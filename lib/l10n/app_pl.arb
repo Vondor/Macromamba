@@ -60,6 +60,7 @@
   "mealBar": "{carbs} kalorii z węglowodanów, {fat} z tłuszczu, {protein} z białka",
   "mealBarUnknown": "Udział węglowodanów, tłuszczu i białka jest nieznany, bo brakuje danych",
   "mealBarNothing": "Bez węglowodanów, tłuszczu i białka",
+  "mealBarTraces": "Tylko śladowe ilości węglowodanów, tłuszczu lub białka",
   "numberInvalid": "Tylko cyfry i jeden przecinek lub kropka, na przykład 250 albo 0,5",
   "numberTooLong": "Ta liczba jest za długa. Wpisz krótszą.",
   "numberAmbiguous": "Chodzi o {whole} czy {decimal}? Wpisz to w ten sposób."

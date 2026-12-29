@@ -18,7 +18,11 @@ sealed class EnergyShares {
     final c = _exact(carbs), f = _exact(fat), p = _exact(protein);
     if (c == null || f == null || p == null) return const SharesUnknown();
     final total = c * 4 + f * 9 + p * 4;
-    if (total == 0) return const NothingToShare();
+    if (total == 0) {
+      return [carbs, fat, protein].any((amount) => amount is TracesAmount)
+          ? const OnlyTracesToShare()
+          : const NothingToShare();
+    }
     // Amounts near the largest number there is.
     if (!total.isFinite) return const SharesUnknown();
     return KnownShares._(c * 4 / total, f * 9 / total, p * 4 / total, (
@@ -51,6 +55,11 @@ final class KnownShares extends EnergyShares {
 /// There is no carbohydrate, fat or protein in it, for example in water.
 final class NothingToShare extends EnergyShares {
   const NothingToShare();
+}
+
+/// There are traces of at least one of the three, and no more of any.
+final class OnlyTracesToShare extends EnergyShares {
+  const OnlyTracesToShare();
 }
 
 /// At least one of the three is not fully known.

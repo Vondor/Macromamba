@@ -214,6 +214,10 @@
   "@mealBarNothing": {
     "description": "Spoken instead of mealBar"
   },
+  "mealBarTraces": "Only traces of carbs, fat or protein",
+  "@mealBarTraces": {
+    "description": "Spoken instead of mealBar. There are traces of at least one of the three, not always of all."
+  },
   "numberInvalid": "Only digits and one comma or point, like 250 or 0.5",
   "@numberInvalid": {
     "description": "Below a number field"

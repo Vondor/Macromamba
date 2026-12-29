@@ -50,11 +50,12 @@ void main() {
       'Update the app, then open it again',
       true,
     ),
+    // It can be full just after the file was created or updated.
     (
       StoreProblem.diskFull,
       'Your phone is full',
       'Delete something you don’t need',
-      true,
+      false,
     ),
     (
       StoreProblem.damaged,
@@ -106,12 +107,12 @@ void main() {
     });
   }
 
-  const full = StoreException(StoreProblem.diskFull);
+  const noCopy = StoreException(StoreProblem.copyFailed);
   for (final button in ['Get the copy back', 'Start without data']) {
     testWidgets('after "$button" it no longer says that nothing was changed', (
       tester,
     ) async {
-      await start(tester, [damaged, full, full]);
+      await start(tester, [damaged, noCopy, noCopy]);
       expect(find.text(unchanged), findsOneWidget);
       await tester.tap(find.text(button));
       await tester.pumpAndSettle();
@@ -119,7 +120,7 @@ void main() {
         await tester.tap(find.text(button));
         await tester.pumpAndSettle();
       }
-      expect(find.text('Your phone is full'), findsOneWidget);
+      expect(find.text('We couldn’t get your data ready'), findsOneWidget);
       expect(find.text(unchanged), findsNothing);
       // Trying again does not make it true.
       await tester.tap(find.text('Try again'));
@@ -190,6 +191,9 @@ void main() {
     await tester.tap(find.text('Start without data'));
     await tester.pumpAndSettle();
     expect(find.text('Start without your data?'), findsOneWidget);
+    // What it costs has to stand there before the answer.
+    expect(find.textContaining('The app will be empty'), findsOneWidget);
+    expect(find.textContaining('you can’t open it'), findsOneWidget);
     expect(wishes, [WhenLost.report]);
 
     // Android's way back leads to the page before.

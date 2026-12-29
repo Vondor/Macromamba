@@ -51,8 +51,13 @@ void main() {
   testWidgets('with large text the last button is reached by scrolling', (
     tester,
   ) async {
-    setScreen(tester, size: smallScreen, text: 2);
+    // Pinned below what scrolls, except with large text.
+    setScreen(tester, size: smallScreen);
     await tester.pumpWidget(inApp(const PartsPage()));
+    expect(find.text('Nicht speichern').hitTestable(), findsOneWidget);
+    setScreen(tester, size: smallScreen, text: 2);
+    await tester.pumpAndSettle();
+    expect(find.text('Nicht speichern').hitTestable(), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Nicht speichern'),
       300,
@@ -125,6 +130,62 @@ void main() {
       });
     }
 
+    testWidgets('traces of each are spoken in the meal bar', (tester) async {
+      final (all, none) = (Amount.known(100), Amount.known(0));
+      const traces = Amount.traces();
+      for (final (carbs, fat, protein, spoken) in [
+        (traces, none, all, ('weniger als 1 %', '0 %', '100 %')),
+        (all, traces, none, ('100 %', 'weniger als 1 %', '0 %')),
+        (none, all, traces, ('0 %', '100 %', 'weniger als 1 %')),
+      ]) {
+        await pump(
+          tester,
+          MealBar(EnergyShares.of(carbs: carbs, fat: fat, protein: protein)),
+        );
+        expect(
+          find.bySemanticsLabel(
+            '${spoken.$1} der Kalorien aus Kohlenhydraten, ${spoken.$2} aus '
+            'Fett, ${spoken.$3} aus Eiweiß',
+          ),
+          findsOneWidget,
+        );
+      }
+    });
+
+    for (final (language, nothing, onlyTraces) in [
+      (
+        'de',
+        'Keine Kohlenhydrate, kein Fett, kein Eiweiß',
+        'Nur Spuren von Kohlenhydraten, Fett oder Eiweiß',
+      ),
+      (
+        'en',
+        'No carbs, fat or protein',
+        'Only traces of carbs, fat or protein',
+      ),
+      (
+        'pl',
+        'Bez węglowodanów, tłuszczu i białka',
+        'Tylko śladowe ilości węglowodanów, tłuszczu lub białka',
+      ),
+    ]) {
+      testWidgets('only traces are not nothing, $language', (tester) async {
+        final none = Amount.known(0);
+        for (final (fat, spoken) in [
+          (none, nothing),
+          (const Amount.traces(), onlyTraces),
+        ]) {
+          await tester.pumpWidget(
+            inApp(
+              MealBar(EnergyShares.of(carbs: none, fat: fat, protein: none)),
+              language: language,
+            ),
+          );
+          expect(find.bySemanticsLabel(spoken), findsOneWidget);
+        }
+      });
+    }
+
     testWidgets('a name and its amount are one', (tester) async {
       await pump(
         tester,
@@ -133,11 +194,12 @@ void main() {
       expect(find.bySemanticsLabel('Eiweiß\n36 g'), findsOneWidget);
     });
 
-    testWidgets('title, row, choice and switch', (tester) async {
+    testWidgets('title, heading, row, choice and switch', (tester) async {
       await pump(
         tester,
         Column(
           children: [
+            const AppHeading('Was ist drin?'),
             AppRow('Sprache', text: 'Deutsch', onTap: () {}),
             ChoiceRow('Polski', isSelected: true, onTap: () {}),
             SwitchBox('Mein Tag', isOn: true, onChanged: (_) {}),
@@ -147,6 +209,10 @@ void main() {
       expect(
         tester.getSemantics(find.text('Page')),
         isSemantics(label: 'Page', isHeader: true, namesRoute: true),
+      );
+      expect(
+        tester.getSemantics(find.text('Was ist drin?')),
+        isSemantics(label: 'Was ist drin?', isHeader: true),
       );
       expect(
         tester.getSemantics(find.text('Sprache')),
@@ -192,6 +258,10 @@ void main() {
         ),
       );
       expect(find.bySemanticsLabel('Im Topf: 500 g'), findsOneWidget);
+      // The same to see.
+      for (final text in ['Im Topf', '500', 'g']) {
+        expect(find.text(text), findsOneWidget);
+      }
       await tester.tap(find.bySemanticsLabel('Im Topf: weniger'));
       await tester.tap(find.bySemanticsLabel('Im Topf: mehr'));
       expect(taps, ['less', 'more']);
@@ -258,6 +328,23 @@ void main() {
       expect(
         tester.getSemantics(find.byType(EditableText)),
         isSemantics(label: 'Gewicht in g', value: '0,7', isTextField: true),
+      );
+      // A search field has only its icon to see.
+      await pump(
+        tester,
+        AppField(
+          'Lebensmittel suchen',
+          icon: AppIcons.search,
+          controller: TextEditingController(text: 'Reis'),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(EditableText)),
+        isSemantics(
+          label: 'Lebensmittel suchen',
+          value: 'Reis',
+          isTextField: true,
+        ),
       );
     });
 
@@ -335,6 +422,11 @@ void main() {
           protein: Amount.known(protein / 4),
         );
 
+    // The head stands at the right end, and most of it has its colour.
+    const headSize = 300;
+    int inHead(List<Offset> pixels) =>
+        pixels.where((pixel) => pixel.dx > 260 && pixel.dx < 286).length;
+
     for (final colors in [AppColors.light, AppColors.dark]) {
       for (final onHero in [false, true]) {
         final where = '${colors.brightness.name}${onHero ? ', hero' : ''}';
@@ -343,8 +435,11 @@ void main() {
             ? (colors.heroCarbs, colors.heroFat, colors.heroProtein)
             : (colors.carbs, colors.fat, colors.protein);
 
-        /// How many pixels of each colour every picture inside [part] has.
-        Future<List<Map<Color, int>>> draw(WidgetTester tester, Widget part) {
+        /// The pixels of each colour in every picture inside [part].
+        Future<List<Map<Color, List<Offset>>>> draw(
+          WidgetTester tester,
+          Widget part,
+        ) {
           setScreen(tester, size: pictureScreen);
           return tester
               .pumpWidget(inApp(Center(child: part), colors: colors))
@@ -360,15 +455,46 @@ void main() {
             // The head has the last colour whatever its share, so only the
             // large differences count.
             final (most, least) = a > c ? (carbs, protein) : (protein, carbs);
-            expect(seen[most], greaterThan(seen[least]! * 2));
-            expect(seen[most], greaterThan(seen[fat]! * 2));
+            int count(Color color) => seen[color]!.length;
+            expect(count(most), greaterThan(count(least) * 2));
+            expect(count(most), greaterThan(count(fat) * 2));
+            // Where the middle of each part is.
+            double middle(Color color) =>
+                seen[color]!.map((pixel) => pixel.dx).reduce((a, b) => a + b) /
+                count(color);
+            expect(middle(carbs), lessThan(middle(fat)));
+            expect(middle(fat), lessThan(middle(protein)));
+            expect(inHead(seen[protein]!), greaterThan(headSize));
+          }
+        });
+
+        testWidgets('a whole snake in one colour without shares, $where', (
+          tester,
+        ) async {
+          final none = Amount.known(0);
+          for (final without in [
+            const SharesUnknown(),
+            EnergyShares.of(carbs: none, fat: none, protein: none),
+            EnergyShares.of(
+              carbs: const Amount.traces(),
+              fat: none,
+              protein: none,
+            ),
+          ]) {
+            final bar = MealBar(without, onHero: onHero);
+            final [seen] = await draw(tester, bar);
+            final snake = seen[onHero ? colors.onHero : colors.muted]!;
+            expect(inHead(snake), greaterThan(headSize));
+            expect(snake.length, greaterThan(headSize * 5));
+            expect(seen.keys, isNot(contains(carbs)));
           }
         });
 
         testWidgets('dots for fat, stripes for protein, $where', (
           tester,
         ) async {
-          int marks(Map<Color, int> seen) => seen[surface] ?? 0;
+          int marks(Map<Color, List<Offset>> seen) =>
+              seen[surface]?.length ?? 0;
           final snakes = <int>[];
           for (final only in [
             shares(1, 0, 0),
@@ -413,7 +539,12 @@ void main() {
         inApp(
           AppPage(
             children: [
-              SwitchBox('Mein Tag', isOn: isOn, onChanged: reported.add),
+              SwitchBox(
+                'Mein Tag',
+                text: 'Zählt mit',
+                isOn: isOn,
+                onChanged: reported.add,
+              ),
             ],
           ),
         ),
@@ -434,11 +565,18 @@ void main() {
         tester.getCenter(knob).dx - tester.getCenter(track).dx,
         isOn ? greaterThan(5) : lessThan(-5),
       );
+      final trackColor =
+          (tester.widget<DecoratedBox>(track).decoration as ShapeDecoration)
+              .color!;
+      final knobColor =
+          (tester.widget<DecoratedBox>(knob).decoration as BoxDecoration)
+              .color!;
       expect(
-        (tester.widget<DecoratedBox>(track).decoration as ShapeDecoration)
-            .color,
+        trackColor,
         isOn ? AppColors.light.button : AppColors.light.switchOff,
       );
+      expect(contrast(knobColor, trackColor), greaterThanOrEqualTo(3));
+      expect(find.text('Zählt mit'), findsOneWidget);
       await tester.tap(find.byType(SwitchBox));
       expect(reported, [!isOn]);
     }
@@ -518,6 +656,44 @@ void main() {
       }
     },
   );
+
+  testWidgets('what warns has the warning colour', (tester) async {
+    final (warning, ink) = (AppColors.light.warning, AppColors.light.ink);
+    AppButton button(ButtonKind kind, {required bool isWarning}) => AppButton(
+      '${kind.name} $isWarning',
+      icon: AppIcons.bin,
+      kind: kind,
+      isWarning: isWarning,
+      onTap: () {},
+    );
+    AppField field(String label, {String? error}) =>
+        AppField(label, controller: TextEditingController(), error: error);
+    await tester.pumpWidget(
+      inApp(
+        AppPage(
+          children: [
+            button(ButtonKind.secondary, isWarning: true),
+            button(ButtonKind.quiet, isWarning: true),
+            button(ButtonKind.secondary, isWarning: false),
+            field('Right'),
+            field('Wrong', error: 'Something is missing.'),
+          ],
+        ),
+      ),
+    );
+    final buttons = find.byType(AppButton);
+    expect(colorsIn(tester, buttons.at(0)), {warning});
+    expect(colorsIn(tester, buttons.at(1)), {warning});
+    expect(colorsIn(tester, buttons.at(2)), {ink});
+
+    final fields = find.byType(TextField);
+    expect(fields.first, isNot(paints..rrect(color: warning)));
+    expect(fields.last, paints..rrect(color: warning));
+    // While typing too.
+    await tester.tap(fields.last);
+    await tester.pumpAndSettle();
+    expect(fields.last, paints..rrect(color: warning));
+  });
 
   for (final width in [220.0, 280.0, 320.0, 390.0]) {
     for (final language in ['de', 'en', 'pl']) {

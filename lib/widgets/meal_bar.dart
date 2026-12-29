@@ -28,9 +28,10 @@ enum _Macro {
 /// The app's own mark: a snake that shows how the calories split between
 /// carbohydrates, fat and protein, from tail to head.
 ///
-/// It is the same grey snake if a share is unknown and if there is nothing to
-/// share. So **a page that shows it for [SharesUnknown] must have the word
-/// "unknown" beside it**, as [MacroNumbers] with `AppTexts.shownAmount` does.
+/// It is the same grey snake if a share is unknown and if there is nothing, or
+/// only traces, to share. So **a page that shows it for [SharesUnknown] must
+/// have the word "unknown" beside it**, as [MacroNumbers] with
+/// `AppTexts.shownAmount` does.
 class MealBar extends StatelessWidget {
   const MealBar(this.shares, {super.key, this.onHero = false});
 
@@ -56,6 +57,7 @@ class MealBar extends StatelessWidget {
             _spoken(texts, protein, isTraces: traces.protein),
           ),
         NothingToShare() => texts.mealBarNothing,
+        OnlyTracesToShare() => texts.mealBarTraces,
         SharesUnknown() => texts.mealBarUnknown,
       },
       child: FittedBox(
@@ -70,7 +72,9 @@ class MealBar extends StatelessWidget {
                 (_Macro.fat, fat),
                 (_Macro.protein, protein),
               ],
-              NothingToShare() || SharesUnknown() => const [],
+              NothingToShare() ||
+              OnlyTracesToShare() ||
+              SharesUnknown() => const [],
             },
             colors: colors,
             onHero: onHero,

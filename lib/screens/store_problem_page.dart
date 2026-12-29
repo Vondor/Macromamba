@@ -76,16 +76,18 @@ class _StoreProblemPageState extends State<StoreProblemPage> {
     final isMissing =
         widget.problem == StoreProblem.damaged ||
         widget.problem == StoreProblem.lost;
-    // Only what StoreProblem promises. If the file is gone, nobody knows why.
+    // Only what is certain. If the file is gone, nobody knows why. The phone
+    // can also be full just after the file was created or updated.
     final isUnchanged =
         !widget.mayHaveChanged &&
         switch (widget.problem) {
           StoreProblem.newerApp ||
-          StoreProblem.diskFull ||
           StoreProblem.damaged ||
           StoreProblem.copyFailed ||
           StoreProblem.migrationFailed => true,
-          StoreProblem.lost || StoreProblem.other => false,
+          StoreProblem.diskFull ||
+          StoreProblem.lost ||
+          StoreProblem.other => false,
         };
     final tryAgain = texts.tryAgain;
     void open() => widget.onOpen(WhenLost.report);

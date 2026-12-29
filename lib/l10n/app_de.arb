@@ -60,6 +60,7 @@
   "mealBar": "{carbs} der Kalorien aus Kohlenhydraten, {fat} aus Fett, {protein} aus Eiweiß",
   "mealBarUnknown": "Die Anteile von Kohlenhydraten, Fett und Eiweiß sind unbekannt, weil ein Wert fehlt",
   "mealBarNothing": "Keine Kohlenhydrate, kein Fett, kein Eiweiß",
+  "mealBarTraces": "Nur Spuren von Kohlenhydraten, Fett oder Eiweiß",
   "numberInvalid": "Nur Ziffern und ein Komma oder Punkt, zum Beispiel 250 oder 0,5",
   "numberTooLong": "Die Zahl ist zu lang. Bitte tipp eine kürzere ein.",
   "numberAmbiguous": "Meinst du {whole} oder {decimal}? Bitte tipp es so ein."

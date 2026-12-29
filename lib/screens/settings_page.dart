@@ -122,10 +122,10 @@ class _ChoicePage<T> extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await onChosen(choice);
-      if (messenger.mounted) hideNotice(messenger);
+      // The notice may be about another setting.
+      if (messenger.mounted && !settings.hasUnsaved) hideNotice(messenger);
     } on StoreException catch (error) {
-      // If the user has chosen something else by now, that one counts.
-      if (!messenger.mounted || choice != selected()) return;
+      if (!messenger.mounted) return;
       showNotice(
         messenger,
         (texts) => error.problem == StoreProblem.diskFull

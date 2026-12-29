@@ -5,13 +5,16 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app.dart';
+import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/screens/settings_page.dart';
+import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_icon.dart';
 import 'package:macromamba/widgets/app_page.dart';
 import 'package:macromamba/widgets/app_rows.dart';
+import 'package:macromamba/widgets/app_tabs.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
@@ -131,6 +134,52 @@ void main() {
     expect(find.textContaining('We couldn’t save that'), findsOneWidget);
     store.problem = null;
     await tap(tester, 'Light');
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('the message stays while another setting is not saved', (
+    tester,
+  ) async {
+    setPhoneLanguages(tester, [const Locale('en')]);
+    final store = FakeStore()..problem = StoreProblem.other;
+    await start(tester, store);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    await tap(tester, 'Look');
+    await tap(tester, 'Dark');
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    store.problem = null;
+    await tap(tester, 'Language');
+    await tap(tester, 'English');
+    expect(store.settings, {SettingKey.language: 'en'});
+    expect(find.textContaining('We couldn’t save that'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Look');
+    await tap(tester, 'Dark');
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('a new message replaces the old one and goes after 8 seconds', (
+    tester,
+  ) async {
+    await tester.pumpWidget(inApp(const AppPage(children: [])));
+    final messenger = tester.state<ScaffoldMessengerState>(
+      find.byType(ScaffoldMessenger),
+    );
+    for (final text in ['First', 'Second']) {
+      showNotice(messenger, (_) => text);
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(find.text('First'), findsNothing);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
   });
 
@@ -301,8 +350,23 @@ void main() {
     }
   }
 
-  testWidgets('tabs say which one is open', (tester) async {
+  testWidgets('tabs say and show which one is open', (tester) async {
+    setPhoneLanguages(tester, [const Locale('en')]);
     await start(tester, FakeStore());
+    void expectOnlyColoured(String open) {
+      final colors = tester.element(find.byType(AppTabs)).colors;
+      for (final name in ['Cook', 'Recipes', 'My\u00a0day', 'More']) {
+        final tab = find.descendant(
+          of: find.byType(AppTabs),
+          matching: find.widgetWithText(Tappable, name),
+        );
+        expect(colorsIn(tester, tab), {
+          name == open ? colors.accent : colors.muted,
+        }, reason: '$name, open is $open');
+      }
+    }
+
+    expectOnlyColoured('Cook');
     expect(
       tester.getSemantics(find.text('More')),
       isSemantics(
@@ -319,6 +383,7 @@ void main() {
       tester.getSemantics(find.text('More').last),
       isSemantics(label: 'More', hasSelectedState: true, isSelected: true),
     );
+    expectOnlyColoured('More');
   });
 
   testWidgets('going back leads to the first tab', (tester) async {

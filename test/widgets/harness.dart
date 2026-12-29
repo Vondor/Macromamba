@@ -191,6 +191,18 @@ Map<ColorPair, String> colorPairs(WidgetTester tester) {
   return pairs;
 }
 
+/// The colours of all texts and icons inside [part].
+Set<Color> colorsIn(WidgetTester tester, Finder part) => {
+  for (final text in tester.widgetList<RichText>(
+    find.descendant(of: part, matching: find.byType(RichText)),
+  ))
+    text.text.style!.color!,
+  for (final icon in tester.elementList(
+    find.descendant(of: part, matching: find.byType(AppIcon)),
+  ))
+    (icon.widget as AppIcon).color ?? icon.colors.ink,
+};
+
 Color _behind(Element element) {
   Color? color;
   element.visitAncestorElements((ancestor) {
@@ -216,10 +228,13 @@ double contrast(Color a, Color b) {
   return one > other ? one / other : other / one;
 }
 
-/// How many pixels of each colour every `CustomPaint` with a painter inside
-/// [part] draws, apart from the half transparent ones at the edges.
-Future<List<Map<Color, int>>> pixels(WidgetTester tester, Finder part) async {
-  final counts = <Map<Color, int>>[];
+/// Where every `CustomPaint` with a painter inside [part] draws each colour,
+/// pixel by pixel, apart from the half transparent ones at the edges.
+Future<List<Map<Color, List<Offset>>>> pixels(
+  WidgetTester tester,
+  Finder part,
+) async {
+  final pictures = <Map<Color, List<Offset>>>[];
   final paints = find.descendant(of: part, matching: find.byType(CustomPaint));
   for (final paint in tester.widgetList<CustomPaint>(paints)) {
     final recorder = PictureRecorder();
@@ -230,7 +245,8 @@ Future<List<Map<Color, int>>> pixels(WidgetTester tester, Finder part) async {
     );
     final bytes = (await tester.runAsync(image.toByteData))!;
     image.dispose();
-    final count = <Color, int>{};
+    final places = <Color, List<Offset>>{};
+    final width = paint.size.width.ceil();
     for (var i = 0; i < bytes.lengthInBytes; i += 4) {
       if (bytes.getUint8(i + 3) != 255) continue;
       final color = Color.fromARGB(
@@ -239,9 +255,12 @@ Future<List<Map<Color, int>>> pixels(WidgetTester tester, Finder part) async {
         bytes.getUint8(i + 1),
         bytes.getUint8(i + 2),
       );
-      count.update(color, (count) => count + 1, ifAbsent: () => 1);
+      final pixel = i ~/ 4;
+      (places[color] ??= []).add(
+        Offset((pixel % width).toDouble(), (pixel ~/ width).toDouble()),
+      );
     }
-    counts.add(count);
+    pictures.add(places);
   }
-  return counts;
+  return pictures;
 }

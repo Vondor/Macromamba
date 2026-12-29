@@ -26,8 +26,15 @@ class AppSettings extends ChangeNotifier {
   AppLook _look = AppLook.phone;
   AppDatabase? _store;
 
+  /// What was chosen last in this run of the app.
+  final _chosen = <SettingKey, String>{};
+  final _unsaved = <SettingKey>{};
+
   AppLanguage get language => _language;
   AppLook get look => _look;
+
+  /// A choice counts that could not be saved, and has not been since.
+  bool get hasUnsaved => _unsaved.isNotEmpty;
 
   /// Takes the choices from [store], and keeps later ones there. A value this
   /// version does not know counts as none. Throws a StoreException.
@@ -40,8 +47,9 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Throws a StoreException if it could not be saved. The choice counts
-  /// nevertheless, until the app is closed.
+  /// Throws a StoreException if it could not be saved, unless the user has
+  /// chosen something else by then. The choice counts nevertheless, until the
+  /// app is closed.
   Future<void> setLanguage(AppLanguage language) {
     _language = language;
     notifyListeners();
@@ -55,8 +63,17 @@ class AppSettings extends ChangeNotifier {
     return _save(SettingKey.look, look.name);
   }
 
-  Future<void> _save(SettingKey key, String value) async =>
-      _store?.writeSetting(key, value);
+  Future<void> _save(SettingKey key, String value) async {
+    _chosen[key] = value;
+    try {
+      await _store?.writeSetting(key, value);
+      if (_chosen[key] == value) _unsaved.remove(key);
+    } catch (_) {
+      if (_chosen[key] != value) return;
+      _unsaved.add(key);
+      rethrow;
+    }
+  }
 }
 
 /// The first of the phone's languages that the app has, otherwise English.

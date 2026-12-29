@@ -28,10 +28,10 @@ void main() {
     expect(problems(files), isEmpty);
   });
 
-  test('the list of texts that stay the same names no others', () {
-    for (final name in _sameInAll) {
-      final texts = {for (final file in files.values) file[name]};
-      expect(texts.length, lessThan(files.length), reason: name);
+  test('the list of texts that are rightly the same names no others', () {
+    for (final MapEntry(key: name, value: languages) in _same.entries) {
+      final texts = {for (final language in languages) files[language]![name]};
+      expect(texts, hasLength(1), reason: name);
       expect(texts, isNot(contains(null)), reason: name);
     }
   });
@@ -75,7 +75,17 @@ void main() {
           'en': english,
           'pl': {...polish, 'a': 'An apple'},
         }),
-        ['pl: a is still English'],
+        ['pl: a is the same as in en'],
+      );
+    });
+    test('a text that is the same in Polish and German', () {
+      expect(
+        problems({
+          'en': english,
+          'de': {'a': 'Ein Apfel', 'b': english['b']!},
+          'pl': {...polish, 'a': 'Ein Apfel'},
+        }),
+        ['de: b is the same as in en', 'pl: a is the same as in de'],
       );
     });
     test('a text that English lacks', () {
@@ -116,16 +126,17 @@ const _forms = {
   'pl': ['one', 'few', 'many', 'other'],
 };
 
-/// Texts that are rightly the same as in English, in German or Polish or both.
-const _sameInAll = {
-  'languageGerman',
-  'languageEnglish',
-  'languagePolish',
-  'grams',
-  'milligrams',
-  'micrograms',
-  'kilocalories',
-  'percent',
+/// Texts that are rightly the same, and in which languages.
+const _same = {
+  'languageGerman': {'en', 'de', 'pl'},
+  'languageEnglish': {'en', 'de', 'pl'},
+  'languagePolish': {'en', 'de', 'pl'},
+  'grams': {'en', 'de', 'pl'},
+  'milligrams': {'en', 'de', 'pl'},
+  'micrograms': {'en', 'de', 'pl'},
+  'kilocalories': {'en', 'de', 'pl'},
+  // German has a space before the sign.
+  'percent': {'en', 'pl'},
 };
 
 List<String> problems(Map<String, Map<String, Object?>> files) {
@@ -143,14 +154,15 @@ List<String> problems(Map<String, Map<String, Object?>> files) {
             if (text.contains(', plural,'))
               for (final form in _forms[language]!)
                 if (!text.contains('$form{')) '$language: $name has no $form',
-            if (files['en']![name] case final String english) ...[
-              if (language != 'en' &&
-                  text.trim() == english.trim() &&
-                  !_sameInAll.contains(name))
-                '$language: $name is still English',
-              if (!setEquals(_placeholders(text), _placeholders(english)))
-                '$language: $name has other placeholders than en',
-            ],
+            // Each pair once.
+            for (final other in files.keys.takeWhile((it) => it != language))
+              if (files[other]![name] case final String otherText
+                  when otherText.trim() == text.trim() &&
+                      !(_same[name] ?? const {}).containsAll([language, other]))
+                '$language: $name is the same as in $other',
+            if (files['en']![name] case final String english
+                when !setEquals(_placeholders(text), _placeholders(english)))
+              '$language: $name has other placeholders than en',
           ]
         else
           '$language: $name is missing',

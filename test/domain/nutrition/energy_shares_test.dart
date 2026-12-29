@@ -35,6 +35,11 @@ void main() {
   test('water has nothing to share', () {
     final none = Amount.known(0);
     expect(of(none, none, none), isA<NothingToShare>());
+    // One of them in traces is something.
+    const traces = Amount.traces();
+    expect(of(traces, none, none), isA<OnlyTracesToShare>());
+    expect(of(none, traces, none), isA<OnlyTracesToShare>());
+    expect(of(none, none, traces), isA<OnlyTracesToShare>());
   });
 
   test('a missing or partly missing value makes all shares unknown', () {
