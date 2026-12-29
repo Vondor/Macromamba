@@ -21,6 +21,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
 
+void _nothing(BuildContext context, BasicFood food) {}
+
 void main() {
   late Map<String, FoodCatalogue> catalogues;
   setUpAll(() async {
@@ -84,17 +86,13 @@ void main() {
 
     await tap(tester, find.widgetWithText(AppRow, 'Butter').first);
     expect(find.byType(SearchPage), findsNothing);
-    // It does not look as if the food was in a pot now.
-    expect(
-      find.text(
-        'Butter: 747 kcal per 100 g. Cooking with it comes with a later '
-        'version.',
-      ),
-      findsOneWidget,
-    );
+    // It is not in the pot yet: the next page asks how much.
+    expect(find.text('Butter'), findsOneWidget);
+    expect(find.text('How much?'), findsOneWidget);
+    expect(find.text('747 kcal per 100 g'), findsOneWidget);
   });
 
-  testWidgets('the page returns the food that was picked', (tester) async {
+  testWidgets('the page hands over the food that was picked', (tester) async {
     setScreen(tester, size: pictureScreen);
     BasicFood? picked;
     await tester.pumpWidget(
@@ -102,10 +100,16 @@ void main() {
         Builder(
           builder: (context) => AppButton(
             'open',
-            onTap: () async => picked = await Navigator.of(context).push(
-              MaterialPageRoute<BasicFood>(
-                builder: (_) =>
-                    SearchPage(openFoods: ready, oftenUsed: starterFoods),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SearchPage(
+                  openFoods: ready,
+                  oftenUsed: starterFoods,
+                  onPick: (context, food) {
+                    picked = food;
+                    Navigator.of(context).pop();
+                  },
+                ),
               ),
             ),
           ),
@@ -122,7 +126,7 @@ void main() {
     expect(picked?.code, 'Q120000');
   });
 
-  testWidgets('each row returns its own food', (tester) async {
+  testWidgets('each row hands over its own food', (tester) async {
     setScreen(tester, size: pictureScreen);
     final foods = ready('en');
     final expected = foods.find('butter').foods;
@@ -132,10 +136,16 @@ void main() {
         Builder(
           builder: (context) => AppButton(
             'open',
-            onTap: () async => picked = await Navigator.of(context).push(
-              MaterialPageRoute<BasicFood>(
-                builder: (_) =>
-                    SearchPage(openFoods: ready, oftenUsed: starterFoods),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SearchPage(
+                  openFoods: ready,
+                  oftenUsed: starterFoods,
+                  onPick: (context, food) {
+                    picked = food;
+                    Navigator.of(context).pop();
+                  },
+                ),
               ),
             ),
           ),
@@ -178,28 +188,18 @@ void main() {
     expect(find.textContaining('Nothing found'), findsOneWidget);
   });
 
-  testWidgets('the notice of the last food goes with the next search', (
-    tester,
-  ) async {
-    await start(tester);
-    await tap(tester, find.widgetWithText(AppChip, 'Onion'));
-    expect(find.byType(SnackBar), findsOneWidget);
-    await openSearch(tester);
-    expect(find.byType(SnackBar), findsNothing);
-    // Another food takes the place of the last one.
-    await tap(tester, find.widgetWithText(AppChip, 'Butter'));
-    expect(find.textContaining('Butter: '), findsOneWidget);
-    await tap(tester, find.widgetWithText(AppChip, 'Rice'));
-    expect(find.textContaining('Butter: '), findsNothing);
-    expect(find.textContaining('Rice: '), findsOneWidget);
-  });
-
   for (final text in [1.0, 2.0]) {
     testWidgets('the typed word is level with the icon, text '
         '${(text * 100).round()} %', (tester) async {
       setScreen(tester, size: smallScreen, text: text);
       await tester.pumpWidget(
-        inApp(SearchPage(openFoods: ready, oftenUsed: starterFoods)),
+        inApp(
+          SearchPage(
+            openFoods: ready,
+            oftenUsed: starterFoods,
+            onPick: _nothing,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
       await type(tester, 'butter');
@@ -294,7 +294,13 @@ void main() {
 
   testWidgets('no heading with nothing below it', (tester) async {
     await tester.pumpWidget(
-      inApp(SearchPage(openFoods: ready, oftenUsed: const ['gone'])),
+      inApp(
+        SearchPage(
+          openFoods: ready,
+          oftenUsed: const ['gone'],
+          onPick: _nothing,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
@@ -396,7 +402,11 @@ void main() {
     final opening = Completer<FoodCatalogue>();
     await tester.pumpWidget(
       inApp(
-        SearchPage(openFoods: (_) => opening.future, oftenUsed: starterFoods),
+        SearchPage(
+          openFoods: (_) => opening.future,
+          oftenUsed: starterFoods,
+          onPick: _nothing,
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 900));
@@ -425,7 +435,7 @@ void main() {
 
   testWidgets('another language changes what is found', (tester) async {
     Widget page(String language) => inApp(
-      SearchPage(openFoods: ready, oftenUsed: starterFoods),
+      SearchPage(openFoods: ready, oftenUsed: starterFoods, onPick: _nothing),
       language: language,
     );
     await tester.pumpWidget(page('en'));
@@ -469,7 +479,7 @@ void main() {
     setScreen(tester, size: pictureScreen);
     await tester.pumpWidget(
       inApp(
-        SearchPage(openFoods: ready, oftenUsed: starterFoods),
+        SearchPage(openFoods: ready, oftenUsed: starterFoods, onPick: _nothing),
         language: 'pl',
       ),
     );
@@ -485,7 +495,9 @@ void main() {
     // With the keyboard so little is left that the page scrolls as a whole.
     setScreen(tester, size: smallScreen);
     await tester.pumpWidget(
-      inApp(SearchPage(openFoods: ready, oftenUsed: starterFoods)),
+      inApp(
+        SearchPage(openFoods: ready, oftenUsed: starterFoods, onPick: _nothing),
+      ),
     );
     await tester.pumpAndSettle();
     await type(tester, 'butt');
@@ -558,12 +570,21 @@ void main() {
           Future<FoodCatalogue> broken(String _) async =>
               throw StateError('made up');
           await show(CookPage(store: FakeStore(), openFoods: ready));
-          await tap(tester, find.byType(AppChip).first);
-          expect(find.byType(SnackBar), findsOneWidget);
-          await check();
           await show(CookPage(store: FakeStore(), openFoods: broken));
-          await show(SearchPage(openFoods: broken, oftenUsed: starterFoods));
-          await show(SearchPage(openFoods: ready, oftenUsed: starterFoods));
+          await show(
+            SearchPage(
+              openFoods: broken,
+              oftenUsed: starterFoods,
+              onPick: _nothing,
+            ),
+          );
+          await show(
+            SearchPage(
+              openFoods: ready,
+              oftenUsed: starterFoods,
+              onPick: _nothing,
+            ),
+          );
           for (final typed in [
             'butt',
             'Wurst',

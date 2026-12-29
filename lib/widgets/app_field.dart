@@ -63,7 +63,7 @@ class AppField extends StatelessWidget {
       textInputAction: action,
       style: text.copyWith(color: colors.ink),
       cursorColor: colors.accent,
-      contextMenuBuilder: (context, field) => _TextMenu(field),
+      contextMenuBuilder: (context, field) => TextMenu(field),
       decoration: InputDecoration(
         isDense: true,
         hintText: hint,
@@ -158,16 +158,7 @@ class _NumberFieldState extends State<NumberField> {
       controller: _controller!,
       hint: widget.hint,
       keyboard: const TextInputType.numberWithOptions(decimal: true),
-      error: switch (TypedNumber.read(_controller!.text)) {
-        NothingTyped() || NumberTyped() => null,
-        NotANumber() => texts.numberInvalid,
-        NumberTooLong() => texts.numberTooLong,
-        AmbiguousNumber(:final ifThousands, :final ifDecimal) =>
-          texts.numberAmbiguous(
-            texts.fieldNumber(ifThousands),
-            texts.fieldNumber(ifDecimal),
-          ),
-      },
+      error: texts.numberProblem(TypedNumber.read(_controller!.text)),
       onChanged: (text) {
         setState(() {});
         widget.onChanged(TypedNumber.read(text));
@@ -179,8 +170,8 @@ class _NumberFieldState extends State<NumberField> {
 /// Copy, paste and so on. Flutter's own menu hides what doesn't fit behind an
 /// icon of its icon font, which the app doesn't have; here it goes into
 /// another line.
-class _TextMenu extends StatelessWidget {
-  const _TextMenu(this.field);
+class TextMenu extends StatelessWidget {
+  const TextMenu(this.field, {super.key});
 
   final EditableTextState field;
 

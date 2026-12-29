@@ -10,7 +10,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/migrations.dart';
+import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
 
 import 'store_helper.dart';
 import 'store_process.dart' show recipesInOneWrite;
@@ -77,6 +80,17 @@ void main() {
     expect(File('${file.path}-journal').lengthSync(), greaterThan(0));
 
     expect(await recipeNames(), ['Chili']);
+  });
+
+  test('killed right after a change, the open meal is there', () async {
+    await killMidway('meal');
+    final db = await openStore(folder);
+    final meal = (await OpenMealStore(db).read())!;
+    await db.close();
+    expect(meal.portions, 21);
+    expect([for (final it in meal.ingredients) it.grams], [160, 160]);
+    // 2 x 160 g x 30 kcal per 100 g
+    expect(meal.total[Nutrient.calories], Amount.known(96));
   });
 
   test('not killed, all of the same write is there', () async {

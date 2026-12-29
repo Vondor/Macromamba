@@ -1,0 +1,306 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/app.dart';
+import 'package:macromamba/data/app_database.dart';
+import 'package:macromamba/data/basic_foods.dart';
+import 'package:macromamba/data/database_file.dart';
+import 'package:macromamba/data/everyday_names.dart';
+import 'package:macromamba/data/food_catalogue.dart';
+import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/store_helper.dart';
+import '../domain/nutrition/example_foods.dart' as example;
+import '../widgets/harness.dart';
+
+/// The made-up foods of docs/BUILD_PLAN.md section 6 as the app's food list,
+/// and three foods with gaps. English, German and Polish names.
+final _foods = <(String, String, String, Nutrients)>[
+  ('Minced beef', 'Hackfleisch', 'Mięso mielone', example.beef),
+  ('Kidney beans', 'Kidneybohnen', 'Fasola czerwona', example.beans),
+  ('Tomatoes, tin', 'Tomaten, Dose', 'Pomidory z puszki', example.tomatoes),
+  ('Onion', 'Zwiebel', 'Cebula', example.onion),
+  ('Oil', 'Öl', 'Olej', example.oil),
+  ('Rice, dry', 'Reis, trocken', 'Ryż, suchy', example.rice),
+  (
+    'Mystery jam',
+    'Rätselmarmelade',
+    'Dżem zagadka',
+    Nutrients({Nutrient.fat: Amount.known(10)}),
+  ),
+  (
+    'Mystery tea',
+    'Rätseltee',
+    'Herbata zagadka',
+    Nutrients({
+      Nutrient.calories: const Amount.traces(),
+      Nutrient.protein: const Amount.traces(),
+      Nutrient.fat: const Amount.traces(),
+      Nutrient.carbohydrates: const Amount.traces(),
+    }),
+  ),
+];
+
+const _columns = [...example.columns, Nutrient.iron];
+
+Future<FoodCatalogue> exampleFoods(String language) {
+  String value(Amount amount) => switch (amount) {
+    KnownAmount(:final value) => '$value',
+    TracesAmount() => 'tr',
+    _ => '-',
+  };
+  const units = {
+    NutrientUnit.kilocalorie: 'kcal',
+    NutrientUnit.gram: 'g',
+    NutrientUnit.milligram: 'mg',
+    NutrientUnit.microgram: 'ug',
+  };
+  return FoodCatalogue.of(
+    language,
+    BasicFoods.parse(
+      [
+        'macromamba-foods\t1\t${_foods.length}\tmade up',
+        [
+          'code',
+          'name:de',
+          'name:en',
+          for (final it in _columns) '${it.code}[${units[it.unit]}]',
+        ].join('\t'),
+        for (final (i, (en, de, _, nutrients)) in _foods.indexed)
+          [
+            'X00000$i',
+            de,
+            en,
+            for (final it in _columns) value(nutrients[it]),
+          ].join('\t'),
+      ].join('\n'),
+    ),
+    EverydayNames.parse(
+      [
+        'macromamba-everyday-names\t1\t${_foods.length}',
+        'code\tde\ten\tpl',
+        for (final (i, (en, de, pl, _)) in _foods.indexed)
+          'X00000$i\t$de\t$en\t$pl',
+      ].join('\n'),
+    ),
+  );
+}
+
+/// The chili of section 6, in the order of its table.
+const chili = {
+  'Minced beef': 500,
+  'Kidney beans': 255,
+  'Tomatoes, tin': 400,
+  'Onion': 160,
+  'Oil': 20,
+  'Rice, dry': 250,
+};
+
+/// The real store, whose changes can be made to fail or to take long.
+class TestStore implements AppDatabase {
+  TestStore(this.real);
+
+  final AppDatabase real;
+  var underWay = 0;
+
+  /// How many changes were asked for.
+  var writes = 0;
+
+  /// If set, a change fails at its very end, when all of it was written.
+  StoreProblem? problem;
+
+  /// If set, nothing can be read.
+  StoreProblem? readProblem;
+
+  /// If set, changes begin when this is completed.
+  Completer<void>? slowly;
+
+  Future<T> _watch<T>(Future<T> Function() action) async {
+    underWay++;
+    try {
+      return await action();
+    } finally {
+      underWay--;
+    }
+  }
+
+  @override
+  Future<T> write<T>(Future<T> Function(Change change) action) async {
+    writes++;
+    await slowly?.future;
+    return _watch(
+      () => real.write((change) async {
+        final result = await action(change);
+        if (problem case final problem?) throw StoreException(problem);
+        return result;
+      }),
+    );
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?>? arguments,
+  ]) => _watch(() {
+    if (readProblem case final problem?) throw StoreException(problem);
+    return real.select(sql, arguments);
+  });
+
+  @override
+  Future<String?> readSetting(SettingKey key) =>
+      _watch(() => real.readSetting(key));
+
+  @override
+  Future<void> writeSetting(SettingKey key, String value) =>
+      _watch(() => real.writeSetting(key, value));
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('${invocation.memberName}');
+}
+
+/// The whole app with the real store in a real file, used by hand.
+class CookingTester {
+  CookingTester(this.tester)
+    : folder = Directory.systemTemp.createTempSync('macromamba-cook') {
+    addTearDown(() => folder.deleteSync(recursive: true));
+    addTearDown(() => tester.runAsync(store.real.close));
+  }
+
+  final WidgetTester tester;
+  final Directory folder;
+  late TestStore store;
+
+  Future<void> start({
+    OpenFoods openFoods = exampleFoods,
+    Size size = pictureScreen,
+    double text = 1,
+    String language = 'en',
+    void Function(TestStore store)? prepare,
+  }) async {
+    setScreen(tester, size: size, text: text);
+    setPhoneLanguages(tester, [Locale(language)]);
+    store = TestStore((await tester.runAsync(() => openStore(folder)))!);
+    prepare?.call(store);
+    await tester.pumpWidget(
+      MacromambaApp(
+        key: UniqueKey(),
+        openFoods: openFoods,
+        openStore: ({WhenLost whenLost = WhenLost.report}) async => store,
+      ),
+    );
+    await finish();
+  }
+
+  /// The app is gone without a word, as when Android kills it, and opened anew.
+  Future<void> restart({OpenFoods openFoods = exampleFoods}) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(store.real.close);
+    await start(openFoods: openFoods);
+  }
+
+  /// Files are read and written outside the test's own clock, so both have to
+  /// run in turn until nothing is under way.
+  Future<void> finish() async {
+    for (var i = 0; i < 2000 && (i < 3 || store.underWay > 0); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 2)),
+      );
+      await tester.pump();
+    }
+    expect(store.underWay, 0);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(Finder what) async {
+    await tester.ensureVisible(what);
+    await tester.pumpAndSettle();
+    await tester.tap(what);
+    await finish();
+  }
+
+  Future<void> tapText(String text) => tap(find.text(text));
+
+  Future<void> tapLabel(String label) => tap(find.bySemanticsLabel(label));
+
+  /// Types into the only field of the page in front, or the one [named].
+  Future<void> type(String text, {Finder? into}) async {
+    await tester.enterText(into ?? find.byType(TextField), text);
+    await finish();
+  }
+
+  /// The key at the lower right of the keyboard.
+  Future<void> enter() async {
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await finish();
+  }
+
+  Future<void> systemBack() async {
+    await tester.binding.handlePopRoute();
+    await finish();
+  }
+
+  /// From an open search page to the one for the amount.
+  Future<void> choose(String food) async {
+    await type(food);
+    // The first one is what was typed.
+    await tap(find.text(food).last);
+  }
+
+  /// From an open search page to the meal.
+  Future<void> pick(String food, num grams) async {
+    await choose(food);
+    await type('$grams');
+    await tapText('Put it in the pot');
+  }
+
+  Future<void> cook(Map<String, num> foods) async {
+    var isFirst = true;
+    for (final MapEntry(key: food, value: grams) in foods.entries) {
+      if (isFirst) {
+        await tapLabel('Search for a food');
+      } else {
+        await tapText('Add a food');
+      }
+      isFirst = false;
+      await pick(food, grams);
+    }
+  }
+
+  Future<void> setPortions(int portions) async {
+    await type('$portions', into: find.byType(TextField));
+  }
+
+  /// What is stored, apart from the app: food, grams and whether in the bin.
+  Future<List<String>> stored() async => (await tester.runAsync(() async {
+    final rows = await store.real.select('''
+SELECT i.food_name, i.grams, i.deleted_at IS NOT NULL AS is_out,
+    r.deleted_at IS NOT NULL AS is_away, r.portions
+  FROM recipe_ingredient i JOIN recipe r ON r.id = i.recipe_id
+  ORDER BY r.change_no, i.position''');
+    return [
+      for (final row in rows)
+        if (row['is_away'] == 0)
+          '${row['food_name']} ${(row['grams']! as num).round()}'
+              '${row['is_out'] == 1 ? ' out' : ''}',
+    ];
+  }))!;
+
+  Future<List<num>> storedPortions() async => (await tester.runAsync(
+    () async => [
+      for (final row in await store.real.select(
+        "SELECT portions FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL",
+      ))
+        row['portions']! as num,
+    ],
+  ))!;
+}

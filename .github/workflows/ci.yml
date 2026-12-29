@@ -109,6 +109,10 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           sh tools/smoke-test.sh
+      - name: Kill the app with an open meal
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          sh tools/meal-test.sh
       - name: Write and read the data on this Android
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -119,6 +123,7 @@ jobs:
           name: emulator-api-${{ matrix.api }}
           path: |
             build/smoke-test.png
+            build/meal-test.png
             emulator.log
           if-no-files-found: ignore
           retention-days: 7

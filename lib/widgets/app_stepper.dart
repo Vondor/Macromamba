@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
 import '../l10n/generated/app_texts.dart';
 import 'app_buttons.dart';
+import 'app_field.dart';
 import 'app_icon.dart';
 import 'app_text.dart';
 
@@ -18,6 +20,8 @@ class AppStepper extends StatelessWidget {
     super.key,
     required this.value,
     this.unit,
+    this.name,
+    this.field,
     required this.onLess,
     required this.onMore,
   }) : isSmall = false;
@@ -27,6 +31,8 @@ class AppStepper extends StatelessWidget {
     this.label, {
     super.key,
     required this.value,
+    this.name,
+    this.field,
     required this.onLess,
     required this.onMore,
   }) : unit = null,
@@ -37,6 +43,12 @@ class AppStepper extends StatelessWidget {
   /// In the format of the language.
   final String value;
   final String? unit;
+
+  /// The spoken name, if [label] is a whole question.
+  final String? name;
+
+  /// Stands in the place of [value] if the number can be typed as well.
+  final StepperField? field;
   final VoidCallback onLess;
   final VoidCallback onMore;
   final bool isSmall;
@@ -47,33 +59,38 @@ class AppStepper extends StatelessWidget {
     final colors = context.colors;
     final less = _StepButton(
       AppIcons.minus,
-      label: texts.less(label),
+      label: texts.less(name ?? label),
       onTap: onLess,
       isSmall: isSmall,
     );
     final more = _StepButton(
       AppIcons.plus,
-      label: texts.more(label),
+      label: texts.more(name ?? label),
       onTap: onMore,
       isSmall: isSmall,
     );
     // Label, number and unit are read as one; a change is read out.
-    Widget spoken(Widget child) => Semantics(
-      container: true,
-      liveRegion: true,
-      label: '$label: $value${unit == null ? '' : ' $unit'}',
-      child: ExcludeSemantics(child: child),
-    );
+    // A field speaks for itself.
+    Widget spoken(Widget child) => field != null
+        ? child
+        : Semantics(
+            container: true,
+            liveRegion: true,
+            label: '$label: $value${unit == null ? '' : ' $unit'}',
+            child: ExcludeSemantics(child: child),
+          );
 
     if (isSmall) {
       final title = AppText(label, AppTextStyle.rowTitle);
       final number = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: AppText(
-          value,
-          AppTextStyle.smallStepperNumber,
-          align: TextAlign.center,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child:
+            field ??
+            AppText(
+              value,
+              AppTextStyle.smallStepperNumber,
+              align: TextAlign.center,
+            ),
       );
       if (context.hasLargeText) {
         return Column(
@@ -116,7 +133,7 @@ class AppStepper extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         spacing: 6,
         children: [
-          Flexible(child: AppText(value, AppTextStyle.stepperNumber)),
+          Flexible(child: field ?? AppText(value, AppTextStyle.stepperNumber)),
           if (unit != null)
             AppText(unit!, AppTextStyle.unit, color: colors.muted),
         ],
@@ -147,6 +164,133 @@ class AppStepper extends StatelessWidget {
             ],
     );
   }
+}
+
+/// The number of an [AppStepper], for typing. It gets smaller instead of being
+/// cut off, and touching it selects the whole number, so that typing replaces
+/// it.
+class StepperField extends StatefulWidget {
+  const StepperField({
+    super.key,
+    required this.name,
+    required this.controller,
+    required this.focus,
+    required this.onChanged,
+    required this.onDone,
+    this.style = AppTextStyle.stepperNumber,
+    this.hasDecimals = false,
+    this.hasFocusAtFirst = false,
+  });
+
+  /// What the screen reader calls it.
+  final String name;
+  final TextEditingController controller;
+  final FocusNode focus;
+  final ValueChanged<String> onChanged;
+
+  /// The key at the lower right of the keyboard.
+  final VoidCallback onDone;
+  final AppTextStyle style;
+  final bool hasDecimals;
+  final bool hasFocusAtFirst;
+
+  @override
+  State<StepperField> createState() => _StepperFieldState();
+}
+
+class _StepperFieldState extends State<StepperField> {
+  var _isNewlyTouched = true;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.focus.addListener(_onFocus);
+  }
+
+  @override
+  void dispose() {
+    widget.focus.removeListener(_onFocus);
+    super.dispose();
+  }
+
+  void _onFocus() {
+    if (!widget.focus.hasFocus) _isNewlyTouched = true;
+  }
+
+  void _onTap() {
+    if (!_isNewlyTouched) return;
+    _isNewlyTouched = false;
+    final controller = widget.controller;
+    controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.length,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final style = widget.style.style.copyWith(color: colors.ink);
+    UnderlineInputBorder border(Color color) => UnderlineInputBorder(
+      borderSide: BorderSide(color: color, width: AppSizes.border),
+    );
+    return MergeSemantics(
+      child: Semantics(
+        label: widget.name,
+        child: LayoutBuilder(
+          builder: (context, place) => ValueListenableBuilder(
+            valueListenable: widget.controller,
+            builder: (context, typed, _) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: AppText.fitting(
+                  context,
+                  // Spaces would count as an end of the word.
+                  typed.text.replaceAll(' ', '0'),
+                  style,
+                  // Room for the cursor.
+                  place.maxWidth - 6,
+                ),
+              ),
+              child: TextField(
+                controller: widget.controller,
+                focusNode: widget.focus,
+                autofocus: widget.hasFocusAtFirst,
+                onTap: _onTap,
+                onChanged: widget.onChanged,
+                onSubmitted: (_) => widget.onDone(),
+                keyboardType: TextInputType.numberWithOptions(
+                  decimal: widget.hasDecimals,
+                ),
+                textInputAction: TextInputAction.done,
+                // Far more than makes sense, but a pasted page is no number.
+                inputFormatters: [LengthLimitingTextInputFormatter(40)],
+                textAlign: TextAlign.center,
+                style: style,
+                cursorColor: colors.accent,
+                contextMenuBuilder: (_, field) => TextMenu(field),
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  constraints: const BoxConstraints(minHeight: AppSizes.touch),
+                  enabledBorder: border(colors.muted),
+                  focusedBorder: border(colors.accent),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Puts the cursor into a field and opens the keyboard, also if the cursor is
+/// there already and only the keyboard was closed.
+void focusField(FocusNode focus) {
+  focus.requestFocus();
+  focus.context
+      ?.findAncestorStateOfType<EditableTextState>()
+      ?.requestKeyboard();
 }
 
 class _StepButton extends StatelessWidget {

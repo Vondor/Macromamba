@@ -13,7 +13,9 @@ import '../widgets/app_text.dart';
 import '../widgets/waiting_page.dart';
 
 /// Opens the foods in the app's language, then shows the page that needs them,
-/// or says that they can't be loaded and what to do.
+/// or says that they can't be loaded and what to do. If the language changes
+/// while the page is open, it stays with the old names until the new ones are
+/// there, so that nothing typed is lost.
 class FoodsGate extends StatefulWidget {
   const FoodsGate({
     super.key,
@@ -50,7 +52,6 @@ class _FoodsGateState extends State<FoodsGate> {
 
   void _open() {
     final language = _language!;
-    _foods = null;
     _hasFailed = false;
     final opening = widget.openFoods(language);
     if (opening is FoodCatalogue) {
@@ -65,7 +66,11 @@ class _FoodsGateState extends State<FoodsGate> {
       },
       // Whatever it is, the user gets a page and not an endless wait.
       onError: (_) {
-        if (isWanted()) setState(() => _hasFailed = true);
+        if (!isWanted()) return;
+        setState(() {
+          _foods = null;
+          _hasFailed = true;
+        });
       },
     );
   }

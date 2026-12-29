@@ -1,0 +1,143 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../app/cooking.dart';
+import '../app/theme.dart';
+import '../data/food_catalogue.dart';
+import '../data/open_meal.dart';
+import '../domain/nutrition/meal.dart';
+import '../domain/nutrition/nutrient.dart';
+import '../domain/typed_number.dart';
+import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/app_page.dart';
+import '../widgets/app_stepper.dart';
+import '../widgets/app_text.dart';
+import '../widgets/grams_input.dart';
+import '../widgets/navigation.dart';
+import 'foods_gate.dart';
+import 'saving.dart';
+
+/// Changes the amount of an ingredient or takes it out.
+class IngredientPage extends StatefulWidget {
+  const IngredientPage({
+    super.key,
+    required this.cooking,
+    required this.ingredient,
+    required this.openFoods,
+  });
+
+  final Cooking cooking;
+  final OpenIngredient ingredient;
+  final OpenFoods openFoods;
+
+  @override
+  State<IngredientPage> createState() => _IngredientPageState();
+}
+
+class _IngredientPageState extends State<IngredientPage> with Saving {
+  final _focus = FocusNode();
+
+  /// Null until the amount is touched.
+  TypedNumber? _typed;
+
+  double? get _grams => switch (_typed) {
+    null => widget.ingredient.grams,
+    final typed => gramsOf(typed),
+  };
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final grams = _grams;
+    if (grams == null) return focusField(_focus);
+    // Looking at an ingredient is no change of the meal.
+    final isSaved = await save(() async {
+      if (grams != widget.ingredient.grams) {
+        await widget.cooking.setGrams(widget.ingredient, grams);
+      }
+    });
+    if (isSaved && mounted) closePage(context);
+  }
+
+  Future<void> _takeOut() async {
+    final isOut = await save(() => widget.cooking.takeOut(widget.ingredient));
+    if (isOut && mounted) closePage(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final grams = _grams;
+    final typed = _typed;
+    return FoodsGate(
+      openFoods: widget.openFoods,
+      title: texts.howMuch,
+      onBack: () => closePage(context),
+      builder: (context, foods) => AppPage(
+        title: ingredientName(foods, widget.ingredient),
+        onBack: () => closePage(context),
+        foot: [
+          if (saveProblem case final problem?) NotSavedNote(problem),
+          AppButton(
+            typed == null ? texts.save : gramsButton(texts, typed, texts.save),
+            onTap: () => unawaited(_save()),
+          ),
+        ],
+        children: [
+          const SizedBox(height: AppSizes.gap),
+          GramsInput(
+            texts.inThePot,
+            initialGrams: widget.ingredient.grams,
+            focus: _focus,
+            onChanged: (typed) => setState(() => _typed = typed),
+            onDone: () => unawaited(_save()),
+          ),
+          if (grams != null)
+            Semantics(
+              container: true,
+              liveRegion: true,
+              child: AppText(
+                texts.shownServing(
+                  Ingredient(
+                    per100Grams: widget.ingredient.ingredient.per100Grams,
+                    grams: grams,
+                  ).nutrients,
+                  Nutrient.calories,
+                ),
+                AppTextStyle.smallStepperNumber,
+                align: TextAlign.center,
+              ),
+            ),
+          const SizedBox(height: AppSizes.gap),
+          AppButton(
+            texts.takeItOut,
+            kind: ButtonKind.secondary,
+            icon: AppIcons.bin,
+            isWarning: true,
+            onTap: () => unawaited(_takeOut()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What to call [ingredient] in the app's language: a basic food as in the
+/// search, anything else by the name it was put in with.
+String ingredientName(FoodCatalogue foods, OpenIngredient ingredient) {
+  final food = ingredient.foodSource == 'basic'
+      ? foods.foods[ingredient.foodKey]
+      : null;
+  return food == null ? ingredient.foodName : foods.nameOf(food);
+}

@@ -1,0 +1,238 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import '../domain/nutrition/meal.dart';
+import '../domain/nutrition/nutrients.dart';
+import 'app_database.dart';
+import 'nutrients.dart';
+import 'tables.dart';
+
+/// Any whole number of portions between these two.
+const leastPortions = 1;
+const mostPortions = 999;
+
+/// What goes into a meal: a food with its name and values, which are copied, and
+/// how much of it. [foodSource] and [foodKey] as in docs/DATA_FORMAT.md.
+typedef NewIngredient = ({
+  String foodSource,
+  String foodKey,
+  String foodName,
+  Nutrients per100Grams,
+  double grams,
+});
+
+/// An ingredient as it is stored, with its own copy of the food's name and
+/// values.
+final class OpenIngredient {
+  OpenIngredient({
+    required this.id,
+    required this.position,
+    required this.foodSource,
+    required this.foodKey,
+    required this.foodName,
+    required this.ingredient,
+  });
+
+  final String id;
+  final int position;
+  final String foodSource;
+  final String foodKey;
+
+  /// The name at the time it was put in, in the language of that time.
+  final String foodName;
+  final Ingredient ingredient;
+
+  double get grams => ingredient.grams;
+}
+
+/// The unfinished meal: a recipe of the kind `draft` (docs/DATA_FORMAT.md).
+final class OpenMeal {
+  OpenMeal({
+    required this.id,
+    required this.portions,
+    required this.ingredients,
+  });
+
+  final String id;
+  final int portions;
+
+  /// In the order in which they were put in.
+  final List<OpenIngredient> ingredients;
+
+  late final _pot = Meal(ingredients.map((i) => i.ingredient));
+
+  /// Everything in the pot. Without ingredients all of it is unknown, not 0.
+  Nutrients get total => _pot.total;
+  Nutrients get portion => _pot.portion(portions);
+
+  OpenMeal withPortions(int portions) =>
+      OpenMeal(id: id, portions: portions, ingredients: ingredients);
+}
+
+/// Reads and writes the unfinished meal. Each change is on the disk before it
+/// is reported as done, and returns the meal as it is stored then: either all
+/// of it happened or nothing. All throw a StoreException.
+final class OpenMealStore {
+  const OpenMealStore(this._store);
+
+  final AppDatabase _store;
+
+  /// The meal that was open last, or null.
+  Future<OpenMeal?> read() async {
+    final rows = await _store.select('''
+SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL
+  ORDER BY edited_at DESC, edited_no DESC LIMIT 1''');
+    final id = rows.firstOrNull?['id'] as String?;
+    return id == null ? null : _read(_store.select, id);
+  }
+
+  /// Begins a new meal of one portion with [ingredient] in it. The one
+  /// that was open goes to the bin, with [openPortions] if they are given.
+  Future<OpenMeal> start(NewIngredient ingredient, {int? openPortions}) =>
+      _store.write((change) async {
+        await _putAway(change, openPortions);
+        final id = await change.insert(SyncedTable.recipe, {
+          'kind': 'draft',
+          // Not a guess such as 4, which nobody would notice.
+          'portions': leastPortions,
+        });
+        await _insert(change, id, ingredient);
+        return _read(change.select, id);
+      });
+
+  /// Puts [ingredient] into the meal [id], behind all others.
+  Future<OpenMeal> add(String id, NewIngredient ingredient, {int? portions}) =>
+      _change(id, portions, (change) => _insert(change, id, ingredient));
+
+  Future<OpenMeal> setGrams(
+    String id,
+    String ingredientId,
+    double grams, {
+    int? portions,
+  }) => _change(
+    id,
+    portions,
+    (change) => change.update(
+      SyncedTable.recipeIngredient,
+      ingredientId,
+      _amount(grams),
+    ),
+  );
+
+  /// The ingredient goes to the bin; [putBack] brings it to its old place.
+  Future<OpenMeal> takeOut(String id, String ingredientId, {int? portions}) =>
+      _change(
+        id,
+        portions,
+        (change) => change.delete(SyncedTable.recipeIngredient, ingredientId),
+      );
+
+  Future<OpenMeal> putBack(String id, String ingredientId, {int? portions}) =>
+      _change(
+        id,
+        portions,
+        (change) => change.restore(SyncedTable.recipeIngredient, ingredientId),
+      );
+
+  Future<OpenMeal> setPortions(String id, int portions) =>
+      _change(id, portions, (_) async {});
+
+  /// Brings the meal [id] back from the bin; the open one goes there, with
+  /// [openPortions] if they are given.
+  Future<OpenMeal> bringBack(String id, {int? openPortions}) =>
+      _store.write((change) async {
+        await _putAway(change, openPortions);
+        await change.restore(SyncedTable.recipe, id);
+        return _read(change.select, id);
+      });
+
+  /// [portions], if given, are stored together with what [action] does.
+  Future<OpenMeal> _change(
+    String id,
+    int? portions,
+    Future<void> Function(Change change) action,
+  ) => _store.write((change) async {
+    if (portions != null) {
+      await change.update(SyncedTable.recipe, id, {'portions': portions});
+    }
+    await action(change);
+    return _read(change.select, id);
+  });
+
+  static Future<void> _putAway(Change change, int? portions) async {
+    for (final row in await change.select(
+      "SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL",
+    )) {
+      final id = row['id']! as String;
+      if (portions != null) {
+        await change.update(SyncedTable.recipe, id, {'portions': portions});
+      }
+      await change.delete(SyncedTable.recipe, id);
+    }
+  }
+
+  static Future<void> _insert(
+    Change change,
+    String id,
+    NewIngredient ingredient,
+  ) async {
+    // Also behind those in the bin, so that they keep their places.
+    final last = await change.select(
+      'SELECT MAX(position) AS last FROM recipe_ingredient WHERE recipe_id = ?',
+      [id],
+    );
+    await change.insert(SyncedTable.recipeIngredient, {
+      'recipe_id': id,
+      'position': (last.single['last'] as int? ?? -1) + 1,
+      'food_source': ingredient.foodSource,
+      'food_key': ingredient.foodKey,
+      'food_name': ingredient.foodName,
+      'nutrients': encodeAmounts(ingredient.per100Grams),
+      ..._amount(ingredient.grams),
+    });
+  }
+
+  static Map<String, Object?> _amount(double grams) => {
+    'amount': grams,
+    'unit': 'g',
+    'grams': grams,
+  };
+
+  static Future<OpenMeal> _read(
+    Future<List<Map<String, Object?>>> Function(String, [List<Object?>?])
+    select,
+    String id,
+  ) async {
+    final recipe = await select('SELECT portions FROM recipe WHERE id = ?', [
+      id,
+    ]);
+    final rows = await select(
+      '''
+SELECT id, position, food_source, food_key, food_name, nutrients, grams
+  FROM recipe_ingredient WHERE recipe_id = ? AND deleted_at IS NULL
+  ORDER BY position, id''',
+      [id],
+    );
+    return OpenMeal(
+      id: id,
+      portions: (recipe.single['portions']! as num).round().clamp(
+        leastPortions,
+        mostPortions,
+      ),
+      ingredients: [
+        for (final row in rows)
+          OpenIngredient(
+            id: row['id']! as String,
+            position: row['position']! as int,
+            foodSource: row['food_source']! as String,
+            foodKey: row['food_key']! as String,
+            foodName: row['food_name']! as String,
+            ingredient: Ingredient(
+              per100Grams: decodeAmounts(row['nutrients']! as String),
+              grams: (row['grams']! as num).toDouble(),
+            ),
+          ),
+      ],
+    );
+  }
+}

@@ -211,7 +211,11 @@ Future<String> checkSearchPage(
         AppTexts.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      home: SearchPage(openFoods: (_) => foods, oftenUsed: starterFoods),
+      home: SearchPage(
+        openFoods: (_) => foods,
+        oftenUsed: starterFoods,
+        onPick: (_, _) {},
+      ),
     ),
   );
   EditableTextState? field;

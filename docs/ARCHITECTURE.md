@@ -11,15 +11,16 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | Component | Responsibility | Depends on |
 |---|---|---|
 | `lib/main.dart`, `lib/app.dart` | Start; look and language of the whole app | `lib/app/` |
-| `lib/app/` | `theme.dart`: every colour, size and text style. `settings.dart`: language and look, saved in the store. `start_page.dart`: opens the store, then shows `home_page.dart` with the four tabs, or the page about a problem | `lib/data/`, `lib/screens/`, `lib/widgets/` |
-| `lib/screens/` | The pages, put together from the shared parts. `foods_gate.dart` opens the foods for a page that needs them, or says why not. `search_page.dart` returns the food that was picked to whoever opened it | `lib/widgets/`, `lib/app/settings.dart`, `lib/data/` |
+| `lib/app/` | `theme.dart`: every colour, size and text style. `settings.dart`: language and look, saved in the store. `cooking.dart`: the open meal as all pages see it. `start_page.dart`: opens the store, then shows `home_page.dart` with the four tabs, or the page about a problem | `lib/data/`, `lib/screens/`, `lib/widgets/` |
+| `lib/screens/` | The pages, put together from the shared parts. `foods_gate.dart` opens the foods for a page that needs them, or says why not. `cook_page.dart` begins a meal and opens the pages for it one after the other: `search_page.dart`, `amount_page.dart`, `meal_page.dart`, `ingredient_page.dart`. `saving.dart`: one change at a time, and the note if it could not be stored | `lib/widgets/`, `lib/app/`, `lib/data/` |
 | `lib/widgets/` | The shared parts: page frame, texts, rows, boxes, buttons, chips, switch, steppers, fields, meal bar, tabs, icons. `test/widgets/parts_page.dart` shows all of them | `lib/app/theme.dart`, `lib/l10n/` |
 | `lib/l10n/` | One file of texts per language (`app_*.arb`) and `numbers.dart` for numbers and amounts. The Dart code made from the texts is not in the repository | intl |
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
 | `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
+| `lib/domain/grams.dart` | The steps of the plus and minus buttons for grams, and the least amount | Dart only |
 | `lib/domain/often_used.dart` | Which foods are offered before anything is typed | Dart only |
 | `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `Nutrient.all` is the one list of nutrients with units and rounding; `roundForDisplay` is the only rounding of amounts; `EnergyShares` splits the calories for the meal bar. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
-| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Of the pages, only language and look write to it so far. `food_uses.dart` reads how often a food is in the user's recipes | sqflite, `lib/platform/` |
+| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Language and look write to it, and `open_meal.dart` for the open meal. `food_uses.dart` reads how often a food is in the user's recipes | sqflite, `lib/platform/` |
 | `lib/data/basic_foods.dart`, `assets/foods/` | The basic foods, read-only and apart from the user's data: `openBasicFoods()` reads the file from the APK into memory once ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)). | `lib/domain/nutrition/` |
 | `lib/data/food_catalogue.dart`, `everyday_names.dart` | The basic foods in one language: what to call each, and the search. Pages use this, not the files. Another language makes a new one | `lib/domain/food_search.dart` |
 | `tools/make_foods.py`, `tools/foods/` | Make that file from the original; not needed to build the app | Python 3 |
@@ -28,7 +29,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
-`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)) and tries the store.
+`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)) and tries the store. `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there.
 
 Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
 
@@ -38,6 +39,21 @@ Calculations and rules go into `lib/domain/`, and whatever needs Android itself 
 - **Every text is an `AppText`.** It gets smaller if a single word would not fit, so long German and Polish words are never cut off. It cannot stand in an `IntrinsicWidth` or `IntrinsicHeight`. With text larger than 130 % (`hasLargeText`) parts go one below the other, and title and buttons scroll with the page.
 - **`AppPage`** is the frame of every page, **`Tappable`** what everything that can be tapped is made of. `expectNothingCutOff` and `expectTouchAreasAndNames` in `test/widgets/harness.dart` check a page at 320 x 640 with 200 % text.
 - **Icons** are our own lines in `lib/widgets/app_icon.dart`. `Icon` and `Icons` need Flutter's icon font, which the app does not have (`THIRD_PARTY.md`); `tools/check-apk.sh` looks for it. Some of Flutter's own parts use it too, for example the arrow of `AppBar` and the menu for copy and paste, which has a replacement in `app_field.dart`.
+
+- **Pages are opened and closed with `openPage` and `closePage`** (`lib/widgets/navigation.dart`), so that the second of two quick taps does nothing.
+- **Whatever changes the user's data goes through `Saving.save`:** it takes one change at a time, and if the store fails the page stays as it is, with what was typed, and says so.
+
+## The unfinished meal
+
+There is one open meal at most: the recipe of the kind `draft` that is not in the bin. **Every change is stored at once, each in one transaction** (`OpenMealStore`), and the screen shows it only then. So an app that is killed loses at most what is being typed. Only the number of portions counts before it is stored, so that quick taps add up.
+
+Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
+
+- **A new meal has 1 portion.** A guess such as 4 would give a wrong number that nobody notices; with 1 the page says "the whole pot".
+- **Beginning something new puts the open meal into the bin.** The page of the new meal offers the way back to it until the app is closed; the bin has it for 28 days (page in M3.4). A meal whose foods were all taken out is not offered.
+- **What was taken out stays in its place in the list, with "Put it back",** until the page is left. A message that disappears after some seconds is too fast for some and would cover the button.
+- **An ingredient has at least 0.001 g;** there is no upper limit but that of the number field, and no comment on large amounts.
+- **Names follow the app's language** as long as the food file has the food; otherwise the stored name is shown.
 
 ## Files of the app
 

@@ -4,10 +4,12 @@
 import 'dart:io';
 
 import 'package:macromamba/data/migrations.dart';
+import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../domain/nutrition/example_foods.dart' show onion;
 import 'store_helper.dart';
 
 /// Recipes written in one go, enough to outgrow SQLite's memory, so that the
@@ -27,6 +29,11 @@ Future<void> main(List<String> arguments) async {
         }
         await _waitToBeKilled();
       });
+    case 'meal':
+      final meals = OpenMealStore(await openStore(folder));
+      final meal = await meals.start(_onion);
+      await meals.add(meal.id, _onion, portions: 21);
+      await _waitToBeKilled();
     case 'migrate':
       await openStore(
         folder,
@@ -70,6 +77,14 @@ Future<void> main(List<String> arguments) async {
   }
   exit(0);
 }
+
+final NewIngredient _onion = (
+  foodSource: 'basic',
+  foodKey: 'X000003',
+  foodName: 'Onion',
+  per100Grams: onion,
+  grams: 160,
+);
 
 Map<String, Object?> _bigRecipe(int i) => {
   'kind': 'saved',

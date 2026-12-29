@@ -254,22 +254,6 @@
   "@oftenUsed": {
     "description": "Above foods to pick without typing"
   },
-  "cookingLater": "You can already look up foods. Cooking with them comes with a later version.",
-  "@cookingLater": {
-    "description": "On the first page, until a meal can be put together"
-  },
-  "foodPicked": "{food}: {calories}. Cooking with it comes with a later version.",
-  "@foodPicked": {
-    "description": "After picking a food, until a meal can be put together. {calories} is like \"741 kcal per 100 g\"",
-    "placeholders": {
-      "food": {
-        "type": "String"
-      },
-      "calories": {
-        "type": "String"
-      }
-    }
-  },
   "perHundredGrams": "{amount} per 100 g",
   "@perHundredGrams": {
     "description": "{amount} is a number with its unit, such as \"741 kcal\"",
@@ -338,5 +322,157 @@
   "foodsProblemKeep": "Don’t delete the app: everything you saved in it would be gone.",
   "@foodsProblemKeep": {
     "description": "Below foodsProblemText"
+  },
+  "pickFoods": "Pick what goes into the pot. The app adds it up.",
+  "@pickFoods": {
+    "description": "On the first page, if no meal was begun"
+  },
+  "goOnWithMeal": "Go on with your meal",
+  "@goOnWithMeal": {
+    "description": "On the first page, opens the unfinished meal"
+  },
+  "foodsInMeal": "{count, plural, one{{count} food} other{{count} foods}}",
+  "@foodsInMeal": {
+    "description": "How many ingredients a meal has",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "soFar": "{foods}, {calories} so far",
+  "@soFar": {
+    "description": "Below goOnWithMeal. {foods} is like \"3 foods\", {calories} like \"1,412 kcal\" or \"at least 1,412 kcal\"",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      },
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "startNew": "Or start something new",
+  "@startNew": {
+    "description": "In the search field of the first page, if there is an unfinished meal"
+  },
+  "mealUnread": "If you had an unfinished meal, we can’t read it right now. Close the app and open it again.",
+  "@mealUnread": {
+    "description": "On the first page"
+  },
+  "howMuch": "How much?",
+  "@howMuch": {
+    "description": "Above the field for the amount of a food"
+  },
+  "inGrams": "In grams",
+  "@inGrams": {
+    "description": "Above the field for the amount"
+  },
+  "thatAdds": "That adds",
+  "@thatAdds": {
+    "description": "Beside the calories of the amount"
+  },
+  "putInPot": "Put it in the pot",
+  "@putInPot": {
+    "description": "Button"
+  },
+  "gramsMissing": "Type in the grams",
+  "@gramsMissing": {
+    "description": "On the button, as long as there is no amount"
+  },
+  "gramsTooLittle": "Type in more than 0 g",
+  "@gramsTooLittle": {
+    "description": "On the button, if the amount is 0"
+  },
+  "gramsUnclear": "Check the grams",
+  "@gramsUnclear": {
+    "description": "On the button, if the field explains what is wrong with the amount"
+  },
+  "myMeal": "My meal",
+  "@myMeal": {
+    "description": "Title of the page of the meal"
+  },
+  "addAnotherFood": "Add another food",
+  "@addAnotherFood": {
+    "description": "Spoken name of the plus at the top"
+  },
+  "portionHas": "{count, plural, one{One portion (the whole pot) has} other{One of {count} portions has}}",
+  "@portionHas": {
+    "description": "Above the calories of a portion",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "howManyPortions": "How many portions?",
+  "@howManyPortions": {
+    "description": "Beside the number of portions"
+  },
+  "portionsName": "Portions",
+  "@portionsName": {
+    "description": "Spoken name of the number of portions and its buttons"
+  },
+  "portionsWrong": "Any whole number from {least} to {most}",
+  "@portionsWrong": {
+    "description": "Below the number of portions",
+    "placeholders": {
+      "least": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "most": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "inThePot": "In the pot",
+  "@inThePot": {
+    "description": "Above the amount of an ingredient, which is in g"
+  },
+  "takeItOut": "Take it out",
+  "@takeItOut": {
+    "description": "Button: takes an ingredient out of the meal"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button"
+  },
+  "takenOut": "{food}: taken out",
+  "@takenOut": {
+    "description": "In the place of an ingredient, beside putBack",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "putBack": "Put it back",
+  "@putBack": {
+    "description": "Undoes takenOut"
+  },
+  "potEmpty": "Nothing in the pot yet",
+  "@potEmpty": {
+    "description": "On the page of the meal, after everything was taken out"
+  },
+  "earlierMeal": "Back to the meal before ({foods})",
+  "@earlierMeal": {
+    "description": "Button, after a new meal was begun although one was open. {foods} is like \"3 foods\"",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "notSaved": "We couldn’t save that. Nothing was changed. Try again.",
+  "@notSaved": {
+    "description": "Above the button that was tapped"
+  },
+  "notSavedFull": "Your phone is full, so we couldn’t save that. Free up some space, then try again.",
+  "@notSavedFull": {
+    "description": "Like notSaved"
   }
 }
