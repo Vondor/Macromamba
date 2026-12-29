@@ -1,0 +1,210 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app/theme.dart';
+import '../domain/typed_number.dart';
+import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
+import 'app_icon.dart';
+import 'app_rows.dart';
+import 'app_text.dart';
+
+/// A field for text. [label] stands above it, or is only spoken if [icon] is
+/// set, as in a search field.
+class AppField extends StatelessWidget {
+  const AppField(
+    this.label, {
+    super.key,
+    required this.controller,
+    this.hint,
+    this.icon,
+    this.error,
+    this.onChanged,
+    this.keyboard,
+    this.inputFormatters,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? hint;
+  final AppIcons? icon;
+
+  /// What is wrong and what to do.
+  final String? error;
+  final ValueChanged<String>? onChanged;
+  final TextInputType? keyboard;
+  final List<TextInputFormatter>? inputFormatters;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = AppTextStyle.body.style;
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: const BorderRadius.all(AppSizes.fieldRadius),
+      borderSide: BorderSide(color: color, width: AppSizes.border),
+    );
+    final field = TextField(
+      controller: controller,
+      onChanged: onChanged,
+      keyboardType: keyboard,
+      inputFormatters: inputFormatters,
+      style: text.copyWith(color: colors.ink),
+      cursorColor: colors.accent,
+      contextMenuBuilder: (context, field) => _TextMenu(field),
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: hint,
+        hintStyle: text.copyWith(color: colors.muted),
+        hintMaxLines: 3,
+        contentPadding: const EdgeInsets.all(14),
+        constraints: const BoxConstraints(minHeight: AppSizes.field),
+        prefixIcon: icon == null
+            ? null
+            : Padding(
+                padding: const EdgeInsetsDirectional.only(start: 14, end: 12),
+                child: AppIcon(icon!, color: colors.muted),
+              ),
+        prefixIconConstraints: const BoxConstraints(),
+        enabledBorder: border(error == null ? colors.line : colors.warning),
+        focusedBorder: border(error == null ? colors.accent : colors.warning),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        // One thing for the screen reader: the field with its name.
+        MergeSemantics(
+          child: icon != null
+              ? Semantics(label: label, child: field)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [AppText(label, AppTextStyle.label), field],
+                ),
+        ),
+        if (error != null)
+          Semantics(
+            liveRegion: true,
+            child: AppNote(error!, icon: AppIcons.warning, isWarning: true),
+          ),
+      ],
+    );
+  }
+}
+
+/// A field for a number, with comma or point. It explains itself if the number
+/// can't be read or could be meant in two ways; [onChanged] gets the case, so
+/// that no page can take such a number.
+class NumberField extends StatefulWidget {
+  const NumberField(
+    this.label, {
+    super.key,
+    this.initialValue,
+    this.hint,
+    required this.onChanged,
+  });
+
+  final String label;
+
+  /// What the field shows at first. A later change of it has no effect.
+  final double? initialValue;
+  final String? hint;
+  final ValueChanged<TypedNumber> onChanged;
+
+  @override
+  State<NumberField> createState() => _NumberFieldState();
+}
+
+class _NumberFieldState extends State<NumberField> {
+  TextEditingController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final value = widget.initialValue;
+    _controller ??= TextEditingController(
+      text: value == null ? '' : AppTexts.of(context).fieldNumber(value),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppField(
+      widget.label,
+      controller: _controller!,
+      hint: widget.hint,
+      keyboard: const TextInputType.numberWithOptions(decimal: true),
+      error: switch (TypedNumber.read(_controller!.text)) {
+        NothingTyped() || NumberTyped() => null,
+        NotANumber() => texts.numberInvalid,
+        NumberTooLong() => texts.numberTooLong,
+        AmbiguousNumber(:final ifThousands, :final ifDecimal) =>
+          texts.numberAmbiguous(
+            texts.fieldNumber(ifThousands),
+            texts.fieldNumber(ifDecimal),
+          ),
+      },
+      onChanged: (text) {
+        setState(() {});
+        widget.onChanged(TypedNumber.read(text));
+      },
+    );
+  }
+}
+
+/// Copy, paste and so on. Flutter's own menu hides what doesn't fit behind an
+/// icon of its icon font, which the app doesn't have; here it goes into
+/// another line.
+class _TextMenu extends StatelessWidget {
+  const _TextMenu(this.field);
+
+  final EditableTextState field;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final anchors = field.contextMenuAnchors;
+    final items = field.contextMenuButtonItems;
+    if (items.isEmpty) return const SizedBox.shrink();
+    return SafeArea(
+      minimum: const EdgeInsets.all(8),
+      child: CustomSingleChildLayout(
+        delegate: TextSelectionToolbarLayoutDelegate(
+          anchorAbove: anchors.primaryAnchor - const Offset(8, 16),
+          anchorBelow:
+              (anchors.secondaryAnchor ?? anchors.primaryAnchor) +
+              const Offset(-8, 28),
+        ),
+        child: Material(
+          color: colors.soft,
+          elevation: 3,
+          borderRadius: const BorderRadius.all(AppSizes.fieldRadius),
+          clipBehavior: Clip.antiAlias,
+          child: Wrap(
+            children: [
+              for (final item in items)
+                TextButton(
+                  onPressed: item.onPressed,
+                  child: Text(
+                    AdaptiveTextSelectionToolbar.getButtonLabel(context, item),
+                    style: AppTextStyle.label.style.copyWith(color: colors.ink),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

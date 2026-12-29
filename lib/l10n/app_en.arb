@@ -1,0 +1,241 @@
+{
+  "@@locale": "en",
+  "tabCook": "Cook",
+  "@tabCook": {
+    "description": "Tab. Short, four of them stand side by side."
+  },
+  "tabRecipes": "Recipes",
+  "@tabRecipes": {
+    "description": "Tab"
+  },
+  "tabDay": "My day",
+  "@tabDay": {
+    "description": "Tab"
+  },
+  "tabMore": "More",
+  "@tabMore": {
+    "description": "Tab and title of its page"
+  },
+  "cookTitle": "What are you cooking?",
+  "@cookTitle": {
+    "description": "Title of the first page. tools/smoke-test.sh waits for the English text."
+  },
+  "comesLater": "This comes with a later version.",
+  "@comesLater": {
+    "description": "On a tab whose page is not built yet"
+  },
+  "back": "Back",
+  "@back": {
+    "description": "Spoken name of the arrow at the top"
+  },
+  "cancel": "Cancel",
+  "tryAgain": "Try again",
+  "openingData": "One moment …",
+  "@openingData": {
+    "description": "Shown if opening the data takes longer than a second"
+  },
+  "settingsTitle": "Settings",
+  "languageTitle": "Language",
+  "lookTitle": "Look",
+  "@lookTitle": {
+    "description": "Light or dark"
+  },
+  "sameAsPhone": "Same as the phone",
+  "@sameAsPhone": {
+    "description": "Choice for the language and for the look"
+  },
+  "lookLight": "Light",
+  "lookDark": "Dark",
+  "languageGerman": "Deutsch",
+  "@languageGerman": {
+    "description": "Always in the language itself"
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Always in the language itself"
+  },
+  "languagePolish": "Polski",
+  "@languagePolish": {
+    "description": "Always in the language itself"
+  },
+  "settingNotSaved": "We couldn’t save that. It only counts until you close the app.",
+  "settingNotSavedFull": "Your phone is full, so we couldn’t save that. Free up some space, then choose again.",
+  "problemNewerTitle": "Your data needs a newer Macromamba",
+  "problemNewerText": "It was last used with a newer version of the app. Update the app, then open it again.",
+  "problemFullTitle": "Your phone is full",
+  "problemFullText": "The app needs a little space to open your data. Delete something you don’t need, then try again.",
+  "problemDamagedTitle": "We can’t read your data",
+  "problemDamagedText": "The file with everything you saved in the app is damaged.",
+  "problemLostTitle": "Your data is gone",
+  "problemLostText": "You had data in the app on this phone, but the file isn’t there any more.",
+  "problemCopyHint": "The app makes a copy before some updates. If there is one, you can get it back. Anything newer than the copy will be missing.",
+  "@problemCopyHint": {
+    "description": "Below problemDamagedText and problemLostText"
+  },
+  "problemNoCopy": "We found no copy that we can read. You can start without data.",
+  "@problemNoCopy": {
+    "description": "Replaces problemCopyHint after trying"
+  },
+  "problemCopyFailedTitle": "We couldn’t get your data ready",
+  "problemCopyFailedText": "After an update the app first makes a copy of your data. That didn’t work. Free up some space, then try again.",
+  "problemMigrationTitle": "We couldn’t update your data",
+  "problemMigrationText": "The new version of the app stores data in another way, and switching didn’t work. Try again. If that doesn’t help, see if there’s a newer version of the app.",
+  "problemOtherTitle": "We can’t open your data",
+  "problemOtherText": "Try again. If that doesn’t help, restart your phone, then open the app again.",
+  "nothingChanged": "Nothing on your phone was changed.",
+  "getCopyBack": "Get the copy back",
+  "startWithoutData": "Start without data",
+  "startWithoutDataTitle": "Start without your data?",
+  "startWithoutDataText": "The app will be empty, as on the first day. What’s left of the old data stays on the phone for 28 days, but you can’t open it in the app.",
+  "less": "{what}: less",
+  "@less": {
+    "description": "Spoken name of a minus button. {what} is the label beside it.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "{what}: more",
+  "@more": {
+    "description": "Spoken name of a plus button",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "portions": "{count, plural, one{{count} portion} other{{count} portions}}",
+  "@portions": {
+    "description": "Also with parts of a portion, such as 1.5",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "grams": "{number} g",
+  "@grams": {
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "description": "A number as text, already in the format of the language"
+      }
+    }
+  },
+  "milligrams": "{number} mg",
+  "@milligrams": {
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "description": "A number as text, already in the format of the language"
+      }
+    }
+  },
+  "micrograms": "{number} µg",
+  "@micrograms": {
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "description": "A number as text, already in the format of the language"
+      }
+    }
+  },
+  "kilocalories": "{number} kcal",
+  "@kilocalories": {
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "description": "A number as text, already in the format of the language"
+      }
+    }
+  },
+  "percent": "{number}%",
+  "@percent": {
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "description": "A number as text, already in the format of the language"
+      }
+    }
+  },
+  "atLeast": "at least {amount}",
+  "@atLeast": {
+    "description": "A sum in which a value is missing",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "A number with its unit, such as \"5 mg\""
+      }
+    }
+  },
+  "lessThan": "less than {amount}",
+  "@lessThan": {
+    "description": "An amount that would be rounded to 0",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "A number with its unit, such as \"5 mg\""
+      }
+    }
+  },
+  "traces": "traces",
+  "@traces": {
+    "description": "More than zero, too little to measure"
+  },
+  "unknown": "unknown",
+  "@unknown": {
+    "description": "There is no value"
+  },
+  "carbs": "Carbs",
+  "fat": "Fat",
+  "protein": "Protein",
+  "mealBar": "{carbs} of the calories from carbs, {fat} from fat, {protein} from protein",
+  "@mealBar": {
+    "description": "What the screen reader says for the coloured snake. Each share is like \"35%\" or \"less than 1%\".",
+    "placeholders": {
+      "carbs": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      },
+      "protein": {
+        "type": "String"
+      }
+    }
+  },
+  "mealBarUnknown": "The shares of carbs, fat and protein are unknown because a value is missing",
+  "@mealBarUnknown": {
+    "description": "Spoken instead of mealBar"
+  },
+  "mealBarNothing": "No carbs, fat or protein",
+  "@mealBarNothing": {
+    "description": "Spoken instead of mealBar"
+  },
+  "mealBarTraces": "Only traces of carbs, fat or protein",
+  "@mealBarTraces": {
+    "description": "Spoken instead of mealBar. There are traces of at least one of the three, not always of all."
+  },
+  "numberInvalid": "Only digits and one comma or point, like 250 or 0.5",
+  "@numberInvalid": {
+    "description": "Below a number field"
+  },
+  "numberTooLong": "That number is too long. Please type a shorter one.",
+  "@numberTooLong": {
+    "description": "Below a number field"
+  },
+  "numberAmbiguous": "Do you mean {whole} or {decimal}? Please type it like that.",
+  "@numberAmbiguous": {
+    "description": "Below a number field in which somebody typed 1.500",
+    "placeholders": {
+      "whole": {
+        "type": "String"
+      },
+      "decimal": {
+        "type": "String"
+      }
+    }
+  }
+}

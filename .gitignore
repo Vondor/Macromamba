@@ -27,3 +27,6 @@
 key.properties
 *.jks
 *.keystore
+
+# Made from the texts in lib/l10n by every `flutter pub get` (l10n.yaml)
+/lib/l10n/generated/

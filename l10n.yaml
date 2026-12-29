@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Texts: one file per language in lib/l10n. `flutter pub get` and every build
+# turn them into Dart code in lib/l10n/generated, which is not committed.
+# test/l10n/texts_test.dart fails if a language lacks a text; without it the
+# app would quietly show English.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n/generated
+output-localization-file: app_texts.dart
+output-class: AppTexts
+nullable-getter: false

@@ -1,21 +1,64 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The app shell. It has no features yet: the look, the tabs and the languages
-/// come with step M2.4 of docs/BUILD_PLAN.md.
-class MacromambaApp extends StatelessWidget {
-  const MacromambaApp({super.key});
+import 'app/settings.dart';
+import 'app/start_page.dart';
+import 'app/theme.dart';
+import 'data/app_store.dart';
+import 'l10n/generated/app_texts.dart';
+
+/// The whole app: its look and its language. What it shows first is
+/// [StartPage].
+class MacromambaApp extends StatefulWidget {
+  const MacromambaApp({super.key, this.openStore = openAppDatabase});
+
+  final OpenStore openStore;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Macromamba',
-      theme: ThemeData(fontFamily: 'Figtree', brightness: Brightness.light),
-      darkTheme: ThemeData(fontFamily: 'Figtree', brightness: Brightness.dark),
-      // The app's name is the only text, and a name is not translated.
-      home: const Scaffold(body: Center(child: Text('Macromamba'))),
-    );
+  State<MacromambaApp> createState() => _MacromambaAppState();
+}
+
+class _MacromambaAppState extends State<MacromambaApp> {
+  final _settings = AppSettings();
+
+  @override
+  void dispose() {
+    _settings.dispose();
+    super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _settings,
+    builder: (context, _) => MaterialApp(
+      // A name, so it is not translated.
+      title: 'Macromamba',
+      debugShowCheckedModeBanner: false,
+      theme: appTheme(AppColors.light),
+      darkTheme: appTheme(AppColors.dark),
+      themeMode: switch (_settings.look) {
+        AppLook.phone => ThemeMode.system,
+        AppLook.light => ThemeMode.light,
+        AppLook.dark => ThemeMode.dark,
+      },
+      themeAnimationStyle: AnimationStyle.noAnimation,
+      locale: _settings.language.locale,
+      supportedLocales: AppTexts.supportedLocales,
+      localeListResolutionCallback: appLocale,
+      // Not AppTexts.localizationsDelegates: those bring the texts for
+      // Flutter's own material parts, while the app uses material_ui.
+      localizationsDelegates: const [
+        AppTexts.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      builder: (context, page) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemBars(context.colors),
+        child: page!,
+      ),
+      home: StartPage(settings: _settings, openStore: widget.openStore),
+    ),
+  );
 }

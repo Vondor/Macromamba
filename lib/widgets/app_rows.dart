@@ -1,0 +1,223 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter/widgets.dart';
+
+import '../app/theme.dart';
+import 'app_buttons.dart';
+import 'app_icon.dart';
+import 'app_text.dart';
+
+/// A row of a list. With [onTap] it leads somewhere and has an arrow.
+class AppRow extends StatelessWidget {
+  const AppRow(
+    this.title, {
+    super.key,
+    this.text,
+    this.value,
+    this.icon,
+    this.trailing,
+    this.onTap,
+    this.isLast = false,
+  });
+
+  final String title;
+
+  /// A second, smaller line.
+  final String? text;
+
+  /// A short text at the right end, such as "500 g".
+  final String? value;
+  final AppIcons? icon;
+
+  /// Stands at the right end instead of the arrow, for example an [AppTag].
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  /// The last row has no line below it.
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isLarge = context.hasLargeText;
+    final valueText = value == null
+        ? null
+        : AppText(value!, AppTextStyle.label, color: colors.muted);
+    final end =
+        trailing ??
+        (onTap == null
+            ? null
+            : AppIcon(
+                AppIcons.next,
+                size: AppSizes.chevron,
+                color: colors.muted,
+              ));
+    final row = _RowFrame(
+      isLast: isLast,
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            AppIcon(icon!, size: AppSizes.rowIcon, color: colors.accent),
+            const SizedBox(width: AppSizes.gap),
+          ],
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText(title, AppTextStyle.rowTitle),
+                if (text != null) ...[
+                  const SizedBox(height: 2),
+                  AppText(text!, AppTextStyle.rowText, color: colors.muted),
+                ],
+                if (isLarge) ?valueText,
+                if (isLarge && trailing != null) ...[
+                  const SizedBox(height: 4),
+                  trailing!,
+                ],
+              ],
+            ),
+          ),
+          if (!isLarge && valueText != null) ...[
+            const SizedBox(width: AppSizes.gap),
+            Flexible(
+              flex: 2,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: valueText,
+              ),
+            ),
+          ],
+          if (end != null && !(isLarge && trailing != null)) ...[
+            const SizedBox(width: AppSizes.gap),
+            end,
+          ],
+        ],
+      ),
+    );
+    return onTap == null
+        ? MergeSemantics(child: row)
+        : Tappable(onTap: onTap!, child: row);
+  }
+}
+
+/// One of several choices below each other, of which one is selected.
+class ChoiceRow extends StatelessWidget {
+  const ChoiceRow(
+    this.title, {
+    super.key,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tappable(
+    onTap: onTap,
+    isButton: false,
+    isOneOfSeveral: true,
+    isSelected: isSelected,
+    child: _RowFrame(
+      minHeight: 66,
+      child: Row(
+        children: [
+          Expanded(child: AppText(title, AppTextStyle.choice)),
+          if (isSelected)
+            AppIcon(AppIcons.check, size: 28, color: context.colors.accent),
+        ],
+      ),
+    ),
+  );
+}
+
+class _RowFrame extends StatelessWidget {
+  const _RowFrame({
+    required this.child,
+    this.isLast = false,
+    this.minHeight = AppSizes.row,
+  });
+
+  final Widget child;
+  final bool isLast;
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: BoxConstraints(minHeight: minHeight),
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    alignment: Alignment.center,
+    decoration: isLast
+        ? null
+        : BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: context.colors.line,
+                width: AppSizes.line,
+              ),
+            ),
+          ),
+    child: child,
+  );
+}
+
+/// A word at the end of a row, such as "mine" or "9 left".
+class AppTag extends StatelessWidget {
+  const AppTag(this.text, {super.key, this.isHighlighted = false});
+
+  final String text;
+  final bool isHighlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ConstrainedBox(
+      // Beside a title it takes no more than this.
+      constraints: const BoxConstraints(maxWidth: 140),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: isHighlighted ? colors.highlight : colors.soft,
+          borderRadius: const BorderRadius.all(AppSizes.tagRadius),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 9),
+          child: AppText(
+            text,
+            AppTextStyle.tag,
+            color: isHighlighted ? colors.onHighlight : colors.muted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A hint with an icon.
+class AppNote extends StatelessWidget {
+  const AppNote(
+    this.text, {
+    super.key,
+    this.icon = AppIcons.info,
+    this.isWarning = false,
+  });
+
+  final String text;
+  final AppIcons icon;
+  final bool isWarning;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isWarning ? context.colors.warning : context.colors.muted;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppIcon(icon, color: color),
+        const SizedBox(width: 10),
+        Expanded(child: AppText(text, AppTextStyle.note, color: color)),
+      ],
+    );
+  }
+}
