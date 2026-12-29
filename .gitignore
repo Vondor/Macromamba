@@ -1,0 +1,16 @@
+# Build output
+/build/
+/dist/
+/target/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Never commit these (AGENTS.md §3.1)
+.env
+*.key
+*.pem
+*.log
