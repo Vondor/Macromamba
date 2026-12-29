@@ -17,4 +17,4 @@ On the user's phone, with versioned migrations and a copy before each one. Share
 
 ## Boundaries
 
-Calculating works fully without a network. Only the barcode lookup and the sharing use it. A barcode lookup sends the barcode and nothing about the user.
+Calculating works fully without a network. Only the barcode lookup and the sharing use it. A barcode lookup sends the barcode, the app's name and version and a contact address of the project, but no user or device id.

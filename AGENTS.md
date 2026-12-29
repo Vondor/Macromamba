@@ -51,7 +51,7 @@ Work is placed in a stage, never "before or after 1.0": **Alpha** (maintainer an
 12. **A missing value is never shown as zero.** The app says that the value is unknown, also in totals that contain it.
 13. **No copy of another app or website.** Screens, texts, pictures, layout and food lists are our own or come from a source whose licence allows it. Ideas for features may come from anywhere; their expression may not.
 14. **No login and no account.** The app calculates right away. A sign-in exists only for a storage place the user turns on.
-15. **Targets are estimates, not medical advice.** The app says so, lets users type in their own number, and offers no calculated target to children or pregnant women.
+15. **Targets are estimates, not medical advice.** The app says so, lets users type in their own number, and offers no calculated target to anyone under 18 or to pregnant women.
 16. **Food databases stay apart.** Each source is stored, marked and credited on its own, so that one licence never spreads to the other data (`docs/THIRD_PARTY.md`).
 
 ### 3.2 Human gates: agents propose, the maintainer decides
@@ -81,7 +81,7 @@ The maintainer may delegate merging of pull requests that touch no human gate to
 | UI | not decided (Q-003) |
 | Storage | on the phone, versioned migrations from day one; format not decided (Q-003) |
 | Build and CI | not decided (Q-003); GitHub Actions |
-| Translation | all texts translatable from day one; languages: Q-004 |
+| Translation | all texts translatable from day one; German, English and Polish (D-010) |
 
 Platform priority is **Android phones**; a later Apple version stays possible (D-001), but nothing is built for it now.
 

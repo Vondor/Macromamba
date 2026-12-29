@@ -21,7 +21,7 @@ The app starts in the simple view. One switch in the settings turns on the gym v
 ## Three ways to use it
 
 1. **Prepping for days.** Cook once, split the pot into portions and see what one portion has. The app remembers how many portions are left.
-2. **Tracking the day.** Log each meal as you eat it: a saved recipe, a packaged product or a single food. The app adds up the day.
+2. **Tracking the day.** Log each meal as you eat it: a saved recipe, a packaged product a single food, or just a number for a restaurant meal. The app adds up the day. Changing a recipe later does not change past days.
 3. **Prepping, plus something extra.** Tap "ate one portion" for the prepped meal, then add the snack or the restaurant meal on top. The day's total includes both.
 
 All three share the same recipes and foods. Someone who only wants to calculate a meal never has to log anything.
@@ -33,11 +33,13 @@ All three share the same recipes and foods. Someone who only wants to calculate 
 - Vague amounts work: "some butter" becomes a suggested amount that can be changed (Q-006).
 - Calories, fat, carbohydrates and protein are always there. Sugar, salt, fibre and others open with a tap, where the food has those values.
 - The same pot can be compared in several portion counts, for example 7 and 21.
-- Any number of recipes can be saved, reused and changed.
+- The weight of the cooked meal can be entered too, for values per 100 g of the finished dish.
+- Any number of recipes can be saved, reused, changed and copied. Deleted ones can be brought back for 4 weeks.
+- Everything can be saved to a file and restored on a new phone.
 
 ## Daily target
 
-The target is optional. The app asks for a goal and suggests calories and protein per day. Anyone can type in their own numbers instead.
+The target is optional. The app asks for a goal, and for height, age and sex, because the formula needs them. Then it suggests calories and protein per day. Anyone can type in their own numbers instead.
 
 | Goal | The app asks | Calories | Protein |
 |---|---|---|---|
@@ -47,7 +49,7 @@ The target is optional. The app asks for a goal and suggests calories and protei
 
 - **Slim weight** is today's weight for someone who is slim, and otherwise the weight they would have when slim. The app suggests the top of the normal range (BMI 25), and people can change it, because muscular people weigh more without being fat.
 - Each person has their own goal, also when two people share recipes.
-- The app calls the target an estimate and does not offer it to children or pregnant women.
+- The app calls the target an estimate and does not offer it to anyone under 18 or to pregnant women.
 - Where the numbers come from: [`RESEARCH.md`](RESEARCH.md).
 
 ## Sharing
@@ -55,20 +57,23 @@ The target is optional. The app asks for a goal and suggests calories and protei
 Three ways, all without a server run by the project (D-006):
 
 - the user's own devices, through their Google Drive or Nextcloud
-- one collection shared with someone else, through a shared folder there (Q-007)
+- one collection shared with someone else, through a shared folder there. It holds recipes and foods only, never the diary, body data or targets
 - a single recipe, sent through any messenger
 
-Google Drive and Nextcloud stay in the settings, for those who want them.
+Google Drive and Nextcloud stay in the settings, for those who want them. Before anything is sent there, the app says what and where, and asks. A password can protect the data.
 
 ## How it behaves
 
 - The first result takes less than a minute, without account, setup or explanation.
 - Extreme amounts are simply calculated, without a warning or a lecture.
+- Every screen has a light and a dark look.
 - Every food shows where its values come from. A missing value is shown as unknown, never as zero.
 
 ## Where people get it
 
-Assumed until the maintainer confirms it (Q-004): from the Play Store for everyone, in German and English, free and without ads.
+The app is in German, English and Polish (D-010). Food names without a Polish original are translated by software, the most common ones are proofread, and the original name stays visible.
+
+Assumed until the maintainer confirms it (Q-004): from the Play Store for everyone, free and without ads.
 
 ## What it does not do
 

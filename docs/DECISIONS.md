@@ -16,8 +16,8 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | D-007 | Decided | **Users do not type in every ingredient:** the app brings food data with it; decided by Vondor (2026-12-29). Which sources: proposed by Claude (claude-opus-5-6) in `THIRD_PARTY.md`. | [`THIRD_PARTY.md`](THIRD_PARTY.md) |
 | D-008 | Decided | **Optional daily target with three goals:** reach a weight (calculated for the wanted weight, not today's), build muscle, lose fat and keep muscle; decided by Vondor (2026-12-29). | [`RESEARCH.md`](RESEARCH.md) |
 | D-009 | Decided | **Protein counts per kg of slim weight,** not of today's weight for someone who carries more fat. The question was raised by Vondor, the rule proposed by Claude (claude-opus-5-6) from the sources in `RESEARCH.md` (2026-12-29); open to correction until the scope is approved. | [`RESEARCH.md`](RESEARCH.md) |
-| D-010 | Reserved | spare number | |
-| D-011 | Reserved | spare number | |
+| D-010 | Decided | **Languages:** German, English and Polish; decided by Vondor (2026-12-29). | Q-004 |
+| D-011 | Decided | **A shared collection holds recipes and foods only,** never the diary, body data or targets, because those can be health data; decided by Claude (claude-opus-5-6) after a data protection check (2026-12-29); open to correction by the maintainer. | Q-007 |
 | D-012 | Reserved | spare number | |
 
 # Open questions
@@ -27,9 +27,9 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | Q-001 | Claude | Which licence does the app get? | GPL-3.0-or-later, another open source licence, or not open source | GPL-3.0-or-later (D-001) |
 | Q-002 | Claude | Should a later Apple version stay possible? With the GPL this needs an added permission, which is easy only while there is a single author | R: keep it possible | Yes, with an added permission (D-001) |
 | Q-003 | Claude | Language, UI toolkit, storage and build tool | after the scope is approved | |
-| Q-004 | Claude | Play Store for everyone, German and English, free and without ads? | R: yes; assumed in `SCOPE.md` | |
+| Q-004 | Claude | Play Store for everyone, free and without ads? (Languages: D-010) | R: yes; assumed in `SCOPE.md` | |
 | Q-005 | Claude | What do the trademark registers (DPMA, EUIPO, WIPO) show for the name? | R: search all three before the offer | |
 | Q-006 | Claude | Where do the weights for one piece, spoon or cup come from? | R: an own list for the most common foods | |
-| Q-007 | Claude | What does a shared collection contain? | R: recipes and foods only, never the diary, body data or targets | |
+| Q-007 | Claude | What does a shared collection contain? | R: recipes and foods only, never the diary, body data or targets | R (D-011) |
 | Q-008 | Claude | Which formula estimates the energy use of people who train a lot? | see `RESEARCH.md` | |
 | Q-009 | Reserved | spare number | | |
