@@ -124,7 +124,11 @@ Future<void> _check() async {
     await for (final entry in file.parent.list())
       if (entry is File && entry.path.startsWith('$path.')) entry,
   ];
-  _expect(aside.length == 3, '${aside.length} files are set aside, not 3');
+  // Android leaves a journal beside a closed database, and what is damaged is
+  // set aside with its journal.
+  final names = [for (final entry in aside) entry.path.substring(path.length)];
+  final count = names.where((name) => !name.endsWith('-journal')).length;
+  _expect(count == 3, '$count files are set aside, not 3: $names');
   for (final entry in aside) {
     final age = DateTime.now().difference(await entry.lastModified());
     _expect(age.abs() < const Duration(minutes: 5), 'a file has a wrong date');

@@ -161,7 +161,7 @@ At the start the app compares the version of the file with its own:
    **The ways on**, the same for both: put the newest good copy back (`WhenLost.putCopyBack`; the copy itself stays, and the phone gets a new id; without a good copy nothing changes) or start without data (`WhenLost.startEmpty`). What is left of the old file, with its journal, is set aside as `macromamba.db.<random>.damaged`. When starting without data the copies are set aside too, as `macromamba.db.v<version>.<random>.copy`, so that the copy of the next migration does not replace them. All of it is kept for 28 days from that start. A later "put back" uses a copy set aside only if there is no other.
 3. **Older file:** copied to `macromamba.db.v<version>.copy`. The copy is compared byte by byte and checked by SQLite. Without a good copy, for example on a full disk, no migration runs.
 4. The copy, all missing migrations and the new version number are made in one transaction, so a kill leaves the old or the new version, and of two openings at once only one migrates.
-5. If one fails, the change is undone; if SQLite could not do that, the copy is put back.
+5. If one fails, the change is undone; if SQLite could not do that, the copy is put back. Either way the copy is gone afterwards, because the file has the same content again.
 
 The copy of the last migration is kept for 28 days, as long as the bin and [counted the same way](#how-28-days-are-counted). Emptying the bin (M3.4) and "delete everything" (M8.1) must delete it too, and everything set aside. Half-made files (`.tmp`) are deleted once they are an hour old; younger ones may belong to another opening.
 
