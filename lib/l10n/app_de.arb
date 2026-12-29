@@ -1,11 +1,8 @@
 {
   "@@locale": "de",
   "tabCook": "Kochen",
-  "tabRecipes": "Rezepte",
-  "tabDay": "Mein Tag",
   "tabMore": "Mehr",
   "cookTitle": "Was kochst du?",
-  "comesLater": "Das kommt mit einer späteren Version.",
   "back": "Zurück",
   "cancel": "Abbrechen",
   "tryAgain": "Nochmal versuchen",
@@ -164,5 +161,6 @@
   "licence": "Lizenz",
   "whatWeChanged": "Was wir geändert haben",
   "whatWeChangedText": "Wir haben {taken} der {all} Nährstoffe übernommen, ohne die Angaben, woher jeder Wert stammt. Werte, die unbekannt, Spuren oder nur eine Untergrenze sind, haben wir gekennzeichnet, auch wo in der Datenbank eine 0 steht. Vitamin B6 steht in mg statt µg. Überflüssige Leerzeichen in Namen sind weg, und die Liste ist sortiert. Alle anderen Zahlen sind die der Datenbank. Die Alltagsnamen der Lebensmittel sind von uns.",
-  "citation": "Quelle"
+  "citation": "Quelle",
+  "appVersion": "Version: {number}"
 }

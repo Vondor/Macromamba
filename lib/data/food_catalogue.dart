@@ -111,10 +111,10 @@ Future<FoodCatalogue> _open(String language) async {
 const _staples = {
   ...starterFoods,
   // Flour, sugar, salt, oats, milk, cream, chicken, carrot, tomato, garlic,
-  // tuna, which most buy in a tin.
+  // tuna, beans, chickpeas and lentils, which most buy in a tin.
   'C214100', 'S111000', 'R111000', 'C133000', 'M111300', 'M173800', //
   'V414100', 'V4A6100', 'G620100', 'G561100', 'G490100',
-  'T121902',
+  'T121902', 'H742902', 'H740902', 'H720902', 'H730902',
 };
 
 /// The food file calls pure back fat "Pork bacon (loin)", which is not what

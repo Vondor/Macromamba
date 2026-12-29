@@ -336,17 +336,15 @@ void main() {
 
         check();
         final words = switch (language) {
-          'de' => ('Rezepte', 'Mein', 'Mehr', 'Einst', 'Sprache', 'Aus', 'Zur'),
-          'pl' => ('Prz', 'Mój', 'Więcej', 'Ust', 'Język', 'Wyg', 'Wstecz'),
-          _ => ('Recipes', 'My', 'More', 'Sett', 'Language', 'Look', 'Back'),
+          'de' => ('Mehr', 'Einst', 'Sprache', 'Aus', 'Zur'),
+          'pl' => ('Więcej', 'Ust', 'Język', 'Wyg', 'Wstecz'),
+          _ => ('More', 'Sett', 'Language', 'Look', 'Back'),
         };
         await open(words.$1);
         await open(words.$2);
         await open(words.$3);
-        await open(words.$4);
         await open(words.$5);
-        await open(words.$7);
-        await open(words.$6);
+        await open(words.$4);
       });
     }
   }
@@ -356,7 +354,7 @@ void main() {
     await start(tester, FakeStore());
     void expectOnlyColoured(String open) {
       final colors = tester.element(find.byType(AppTabs)).colors;
-      for (final name in ['Cook', 'Recipes', 'My\u00a0day', 'More']) {
+      for (final name in ['Cook', 'More']) {
         final tab = find.descendant(
           of: find.byType(AppTabs),
           matching: find.widgetWithText(Tappable, name),
@@ -372,7 +370,7 @@ void main() {
       tester.getSemantics(find.text('More')),
       isSemantics(
         label: 'More',
-        hint: 'Tab 4 of 4',
+        hint: 'Tab 2 of 2',
         isButton: true,
         hasSelectedState: true,
         isSelected: false,

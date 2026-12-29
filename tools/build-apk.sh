@@ -26,6 +26,7 @@ echo "version $name, version code $code"
 
 flutter pub get --enforce-lockfile
 # The last --target counts, so no argument can put another entry point, such as
-# tools/ci/store_check.dart, into this APK.
+# tools/ci/store_check.dart, into this APK. The app shows MACROMAMBA_VERSION on
+# the page More.
 flutter build apk --release --no-pub --build-name="$name" --build-number="$code" "$@" \
-    --target lib/main.dart
+    --dart-define=MACROMAMBA_VERSION="$name" --target lib/main.dart

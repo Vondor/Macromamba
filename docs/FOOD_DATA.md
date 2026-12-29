@@ -236,15 +236,18 @@ Text in UTF-8 with tabs, sorted by code. The first line that is no comment holds
 
 - Names are written as in the middle of a sentence; the app makes the first letter a capital.
 - A food without a name here is shown with its name in the food file, in Polish until step M3.7 with the original German one. Below an everyday name the name of the food file is always shown, because only that says exactly which food it is.
-- **No name is better than a wrong one.** A name must not promise something with clearly different calories: raw or cooked, dried or fresh, powder or ready, breaded, sweetened, another fat level, with or without skin. If there are both, the first name says which one it is ("dried chickpeas", "hot chocolate powder"). So "pierogi", "kaszanka", "double cream" and "squid" find nothing: the source has only something else that sounds like it. `test/data/names_and_calories_test.dart` compares about 70 names with the calories such a food has.
+- **No name is better than a wrong one.** A name must not promise something with clearly different calories: raw or cooked, dried or fresh, powder or ready, breaded, sweetened, another fat level, with or without skin. If there are both, the first name says which one it is ("dried chickpeas", "hot chocolate powder"). So "pierogi", "kaszanka", "double cream" and "squid" find nothing: the source has only something else that sounds like it. `test/data/names_and_calories_test.dart` compares about 100 names with the calories such a food has.
 - The source calls pure back fat (W411000, W412000) "Pork bacon (loin)" in English. These two are found by that name only if all of it is typed.
-- Not in the source at all: many spices, such as oregano, marjoram and cumin. They find nothing. "Cinnamon" finds only pastries and the like that have it in their name.
+- Not in the source at all: many spices, such as oregano, marjoram and cumin. They find nothing, and neither do ground paprika, protein powder, black beans and turkey mince. "Cinnamon" and "caraway" find only pastries, bread and sausages that have it in their name; they are not hidden, because people look for those too. In English "paprika" is therefore the vegetable.
+- **Beans, chickpeas and lentils:** the plain word belongs to the tinned ones as their second name and to the dried ones further behind, so the tinned come first. Dried ones have about 2.5 times the calories, and few people cook with their dry weight. Whoever types "dried" or "dry" gets the dried ones first.
 
 ## How a food is found
 
 `lib/domain/food_search.dart` looks at the everyday names, the name in the app's language and the original German name. Nothing that is typed leaves the phone or is stored.
 
 **Amounts** beside the food are left out: "500 g flour", "2 tbsp oil", "3 eggs". A number without a unit may say which food it is ("flour 405", "milk 3.5"), so it is left out only if no food has it.
+
+**Amounts in words** at the start are left out too, in all three languages: "some butter", "a pinch of salt", "etwas Butter", "trochę masła". Without this "some" was taken for a mistyped "sole". Alone they are searched like any word, and no name of a food begins with one (`test/data/every_food_test.dart`).
 
 **The same letters.** Capitals, accents and umlauts don't matter: Käse, KAESE and kase are the same. Each word is also compared without its ending, for plurals and Polish cases.
 

@@ -4,7 +4,7 @@
 # names that a food goes by in German, English and Polish, separated by "|".
 # The first one is shown, so no two foods have the same first name. In the
 # order of the codes of basic-foods.tsv. See docs/FOOD_DATA.md.
-macromamba-everyday-names	1	583
+macromamba-everyday-names	1	589
 code	de	en	pl
 B101000	Vollkornbrot	wholemeal bread|whole grain bread|wholewheat bread|brown bread	chleb pełnoziarnisty|chleb razowy|razowiec
 B221000	Roggenbrot	rye bread	chleb żytni
@@ -79,7 +79,7 @@ E111100	Ei|Eier|Hühnerei	egg|eggs|hen’s egg	jajko|jajka|jaja|jajo
 E111132	gekochtes Ei|Ei gekocht	boiled egg	jajko gotowane|jajko na twardo
 E112100	Eigelb|Eidotter	egg yolk|yolk	żółtko|żółtka
 E113100	Eiweiß|Eiklar	egg white|egg whites	białko jajka|białka|białko
-E401000	Nudeln|Pasta|Spaghetti|Penne|Makkaroni|Fusilli	pasta|spaghetti|penne|macaroni|noodles	makaron|spaghetti|penne
+E401000	Nudeln|Pasta|Spaghetti|Penne|Makkaroni|Fusilli|Spirelli	pasta|spaghetti|penne|macaroni|noodles	makaron|spaghetti|penne
 E401032	Nudeln gekocht|gekochte Nudeln	cooked pasta|boiled pasta	makaron gotowany
 E432000	Eiernudeln|Bandnudeln|Nudeln	egg noodles|egg pasta|noodles|tagliatelle	makaron jajeczny|makaron
 E438000	frische Nudeln|Frischnudeln	fresh pasta|fresh egg pasta	świeży makaron
@@ -191,12 +191,12 @@ G510100	Aubergine|Melanzani	aubergine|eggplant	bakłażan|oberżyna
 G520100	Gurke|Salatgurke|Schlangengurke	cucumber	ogórek|ogórki|ogórek zielony
 G520802	Gewürzgurke|saure Gurke|Essiggurke	pickled gherkin|gherkin|pickle|pickled cucumber	ogórek konserwowy|korniszon
 G530100	Okra	okra	okra
-G541100	grüne Paprika|Paprika	green pepper|pepper|bell pepper|paprika	papryka zielona|papryka
-G542100	gelbe Paprika|Paprika	yellow pepper|pepper|bell pepper	papryka żółta|papryka
-G543100	rote Paprika|Paprika|Paprikaschote	red pepper|pepper|bell pepper|sweet pepper|paprika	papryka czerwona|papryka|czerwona papryka
+G541100	grüne Paprika|Paprika	green pepper|green bell pepper|peppers|pepper|bell pepper|paprika	papryka zielona|papryka
+G542100	gelbe Paprika|Paprika	yellow pepper|yellow bell pepper|peppers|pepper|bell pepper	papryka żółta|papryka
+G543100	rote Paprika|Paprika|Paprikaschote	red pepper|peppers|pepper|bell pepper|sweet pepper|paprika	papryka czerwona|papryka|czerwona papryka
 G554100	Chilischote|Chili|Peperoni	chilli|chili|chili pepper|red chilli	papryczka chili|chili
 G560400	getrocknete Tomaten	sun-dried tomatoes|dried tomatoes	pomidory suszone|suszone pomidory
-G560900	Dosentomaten|Tomaten aus der Dose|gehackte Tomaten	tinned tomatoes|canned tomatoes|chopped tomatoes	pomidory z puszki|pomidory krojone
+G560900	Dosentomaten|Tomaten aus der Dose|gehackte Tomaten|stückige Tomaten	tinned tomatoes|canned tomatoes|chopped tomatoes|crushed tomatoes	pomidory z puszki|pomidory krojone
 G561100	Tomate|Paradeiser|Kirschtomate|Cherrytomate	tomato|tomatoes|cherry tomato	pomidor|pomidory|pomidorki koktajlowe
 G570100	Mais|Zuckermais|Maiskolben	sweetcorn|corn|corn on the cob	kukurydza|kolba kukurydzy
 G570902	Dosenmais|Mais aus der Dose|Mais	tinned sweetcorn|canned corn|sweetcorn|corn	kukurydza z puszki|kukurydza konserwowa
@@ -221,7 +221,7 @@ G760100	Erbsen|grüne Erbsen	peas|green peas|pea	groszek|groszek zielony|zielony
 G760200	Tiefkühlerbsen|TK-Erbsen|Erbsen	frozen peas|peas	groszek mrożony|groszek
 G760902	Erbsen aus der Dose|Erbsen	tinned peas|canned peas|peas	groszek konserwowy|groszek z puszki
 G761100	Zuckerschote|Kaiserschote	mangetout|snow peas|sugar snap peas	groszek cukrowy
-G770400	getrocknete Kichererbsen|Kichererbsen trocken|Kichererbsen	dried chickpeas|chickpeas|garbanzo beans	ciecierzyca sucha|ciecierzyca|cieciorka
+G770400	getrocknete Kichererbsen|Kichererbsen trocken|trockene Kichererbsen|Kichererbsen	dried chickpeas|dry chickpeas|chickpeas|dried garbanzo beans|garbanzo beans	ciecierzyca sucha|sucha ciecierzyca|suszona ciecierzyca|ciecierzyca|sucha cieciorka|cieciorka
 G860192	Röstzwiebeln	fried onions|crispy onions	cebula prażona
 G890702	Salzgurke|saure Gurke	fermented gherkin|dill pickle|pickle	ogórek kiszony|ogórki kiszone|ogórek kwaszony
 G995000	Nori|Algen	nori|seaweed	nori|wodorosty
@@ -253,14 +253,18 @@ H510802	grüne Oliven|Oliven	green olives|olives	oliwki zielone|oliwki
 H520800	schwarze Oliven|Oliven	black olives|olives	oliwki czarne|oliwki
 H650100	Mungbohnensprossen|Sprossen|Sojasprossen	bean sprouts|beansprouts	kiełki fasoli mung|kiełki
 H720400	Kichererbsenmehl	chickpea flour|gram flour	mąka z ciecierzycy
-H720902	Kichererbsen aus der Dose|Kichererbsen	tinned chickpeas|canned chickpeas|chickpeas|garbanzo beans	ciecierzyca z puszki|ciecierzyca|cieciorka
-H725100	getrocknete Linsen|Linsen|braune Linsen	dried lentils|lentils|brown lentils|green lentils	soczewica sucha|soczewica|soczewica brązowa
-H730000	getrocknete rote Linsen|rote Linsen|Linsen	dried red lentils|red lentils|lentils	soczewica czerwona sucha|soczewica czerwona|soczewica
-H730902	Linsen aus der Dose|Linsen	tinned lentils|canned lentils|lentils	soczewica z puszki
-H739400	getrocknete weiße Bohnen|weiße Bohnen|Bohnen	dried white beans|white beans|haricot beans|navy beans|cannellini beans|beans	fasola biała sucha|fasola biała|fasola|biała fasola
-H740902	weiße Bohnen aus der Dose	tinned white beans|canned white beans	fasola biała z puszki
-H742100	getrocknete Kidneybohnen|Kidneybohnen trocken|Kidneybohnen	dried kidney beans|kidney beans	fasola czerwona sucha|fasola czerwona|fasola kidney|fasola
-H742902	Kidneybohnen aus der Dose|Kidneybohnen|rote Bohnen	tinned kidney beans|canned kidney beans|kidney beans|red beans	fasola czerwona z puszki|czerwona fasola
+H720902	Kichererbsen aus der Dose|Kichererbsen	tinned chickpeas|chickpeas|canned chickpeas|garbanzo beans	ciecierzyca z puszki|ciecierzyca|cieciorka
+H725100	getrocknete Linsen|Linsen trocken|trockene Linsen|Linsen|braune Linsen	dried lentils|dry lentils|lentils|brown lentils|green lentils	soczewica sucha|sucha soczewica|suszona soczewica|soczewica|soczewica brązowa
+H730000	getrocknete rote Linsen|rote Linsen|trockene rote Linsen|Linsen	dried red lentils|red lentils|dry red lentils|lentils	soczewica czerwona sucha|soczewica czerwona|sucha soczewica czerwona|soczewica
+H730032	gekochte rote Linsen|rote Linsen gekocht	cooked red lentils|boiled red lentils	soczewica czerwona gotowana|gotowana soczewica czerwona
+H730132	gekochte Linsen|Linsen gekocht	cooked lentils|boiled lentils	soczewica gotowana|gotowana soczewica
+H730902	Linsen aus der Dose|Linsen	tinned lentils|lentils|canned lentils	soczewica z puszki|soczewica
+H739400	getrocknete weiße Bohnen|weiße Bohnen trocken|trockene weiße Bohnen|weiße Bohnen|Bohnen	dried white beans|dry white beans|white beans|dried haricot beans|dried navy beans|dried cannellini beans|haricot beans|navy beans|cannellini beans|beans	fasola biała sucha|sucha fasola biała|suszona fasola biała|fasola biała|sucha fasola|biała fasola|fasola
+H740132	gekochte weiße Bohnen|weiße Bohnen gekocht	cooked white beans|boiled white beans|cooked haricot beans	fasola biała gotowana|gotowana fasola biała|gotowana biała fasola
+H740902	weiße Bohnen aus der Dose|weiße Bohnen|Bohnen	tinned white beans|white beans|canned white beans|haricot beans|navy beans|cannellini beans|beans	fasola biała z puszki|fasola biała|biała fasola|fasola
+H742100	getrocknete Kidneybohnen|Kidneybohnen trocken|trockene Kidneybohnen|Kidneybohnen	dried kidney beans|dry kidney beans|kidney beans	fasola czerwona sucha|sucha fasola czerwona|suszona fasola czerwona|fasola czerwona|fasola kidney suszona|fasola kidney|fasola
+H742132	gekochte Kidneybohnen|Kidneybohnen gekocht	cooked kidney beans|boiled kidney beans	fasola czerwona gotowana|gotowana fasola czerwona|gotowana czerwona fasola
+H742902	Kidneybohnen aus der Dose|Kidneybohnen|rote Bohnen|Bohnen	tinned kidney beans|kidney beans|canned kidney beans|red beans|beans	fasola czerwona z puszki|fasola czerwona|czerwona fasola|fasola kidney|fasola
 H764400	Sojamehl	soya flour|soy flour	mąka sojowa
 H765000	trockenes Sojagranulat|Sojagranulat|Sojaschnetzel	dried soya mince|soya mince|textured soy protein	granulat sojowy suchy|granulat sojowy
 H800000	Mandeldrink|Mandelmilch	almond milk|almond drink	napój migdałowy|mleko migdałowe
@@ -295,7 +299,7 @@ M021000	Ziegenmilch	goat’s milk	mleko kozie
 M032100	Mozzarella	mozzarella	mozzarella
 M052000	Hirtenkäse|Salatkäse	white salad cheese|salad cheese	ser sałatkowy
 M111100	Magermilch|entrahmte Milch|Milch	skimmed milk|skim milk|milk	mleko odtłuszczone|mleko chude|mleko
-M111200	fettarme Milch|Milch	semi-skimmed milk|low-fat milk|milk	mleko półtłuste|mleko 1,5 %|mleko
+M111200	fettarme Milch|Milch	semi-skimmed milk|low-fat milk|milk|2% milk|reduced-fat milk	mleko półtłuste|mleko 1,5 %|mleko
 M111300	Milch|Vollmilch|Frischmilch|Milch 3,5 %	milk|whole milk|full-fat milk	mleko|mleko pełne|mleko 3,5 %
 M113300	H-Vollmilch|H-Milch|haltbare Milch	UHT whole milk|UHT milk|long-life milk	mleko UHT 3,5 %|mleko UHT
 M114300	laktosefreie Vollmilch|laktosefreie Milch	lactose-free whole milk|lactose-free milk	mleko bez laktozy 3,5 %|mleko bez laktozy
@@ -305,6 +309,7 @@ M141200	fettarmer Joghurt|Joghurt	low-fat yogurt|yogurt|yoghurt	jogurt niskotłu
 M141300	Joghurt|Naturjoghurt	yogurt|yoghurt|natural yogurt|plain yogurt	jogurt|jogurt naturalny
 M141500	griechischer Joghurt|Sahnejoghurt	Greek yogurt|Greek yoghurt	jogurt grecki|jogurt
 M150000	Buttermilch	buttermilk	maślanka
+M161000	flüssige Molke|Molke|Süßmolke	liquid whey|whey|sweet whey	serwatka
 M171500	Kaffeesahne	coffee cream|half-and-half|cream	śmietanka do kawy
 M172500	saure Sahne|Sauerrahm	sour cream|soured cream	śmietana kwaśna|śmietana 12 %|śmietana
 M172700	Schmand	schmand|thick sour cream	śmietana gęsta|śmietana|śmietana 18 %|śmietana 20 %|śmietana 22 %
@@ -317,12 +322,12 @@ M182400	Kondensmilch|Kaffeemilch	evaporated milk	mleko skondensowane niesłodzon
 M2S8300	Ayran	ayran	ajran
 M302600	Bergkäse	mountain cheese|alpine cheese	ser górski
 M303700	Cheddar	cheddar|cheddar cheese|cheese|grated cheese	cheddar|ser cheddar
-M304600	Emmentaler|Käse|geriebener Käse	Emmental|Swiss cheese|cheese	ementaler|ser ementaler
+M304600	Emmentaler|Käse|geriebener Käse|Streukäse	Emmental|Swiss cheese|cheese	ementaler|ser ementaler
 M305700	Greyerzer|Gruyère	Gruyère	gruyère
-M306400	Parmesan|Reibekäse|geriebener Käse	Parmesan|parmesan cheese|grated cheese	parmezan|ser tarty
+M306400	Parmesan|Parmesankäse|Reibekäse|geriebener Käse	Parmesan|parmesan cheese|grated cheese	parmezan|ser tarty
 M307700	Raclettekäse|Raclette	raclette cheese|raclette	ser raclette
 M401600	Edamer|Käse	Edam|cheese	ser edamski|edamski|ser żółty
-M402600	Gouda|Käse|geriebener Käse	Gouda|cheese	gouda|ser gouda|ser żółty|ser|żółty ser|ser tarty
+M402600	Gouda|Käse|geriebener Käse|Streukäse	Gouda|cheese	gouda|ser gouda|ser żółty|ser|żółty ser|ser tarty
 M403600	Tilsiter	Tilsit	ser tylżycki
 M501600	Butterkäse	butterkäse|mild semi-soft cheese	ser maślany
 M502700	Blauschimmelkäse|Edelpilzkäse	blue cheese	ser pleśniowy|ser z niebieską pleśnią
@@ -402,7 +407,7 @@ R160000	Tomatenmark	tomato purée|tomato paste|tomato concentrate	koncentrat pom
 R161200	passierte Tomaten|Passata	passata|sieved tomatoes	passata|przecier z pomidorów
 R211200	Ingwer	ginger	imbir
 R231000	getrocknetes Basilikum	dried basil	bazylia suszona
-R258100	Pfeffer|schwarzer Pfeffer	black pepper|ground pepper|peppercorns|pepper	pieprz|pieprz czarny
+R258100	Pfeffer|schwarzer Pfeffer	black pepper|pepper|ground pepper|peppercorns	pieprz|pieprz czarny
 R421100	Backpulver	baking powder	proszek do pieczenia
 R458000	Trockenhefe|Hefe	dried yeast|dry yeast|yeast	drożdże suszone|drożdże instant|drożdże
 R459000	Hefe|frische Hefe|Backhefe	fresh yeast|yeast	drożdże|drożdże świeże
@@ -468,7 +473,7 @@ T930100	Fischstäbchen	fish fingers|fish sticks	paluszki rybne
 U010100	Rinderhackfleisch|Rinderhack|Rindergehacktes|Hackfleisch	minced beef|beef mince|ground beef|mince	mielona wołowina|mięso mielone wołowe|wołowina mielona
 U020100	Schweinehackfleisch|Schweinehack|Mett|Hackfleisch	minced pork|pork mince|ground pork|mince	mielona wieprzowina|mięso mielone wieprzowe|wieprzowina mielona
 U050100	Hackfleisch|gemischtes Hackfleisch|Gehacktes|Faschiertes	mince|mixed mince|ground meat|minced meat	mięso mielone|mielone|mielone wieprzowo-wołowe
-U070100	Tatar	steak tartare|beef tartare	tatar
+U070100	Tatar	lean minced beef|lean ground beef|lean beef mince|steak tartare|beef tartare	tatar
 U131100	Rindersteak|Steak|Rumpsteak	beef steak|steak|rump steak	stek wołowy|stek
 U151100	Rindergulasch|Gulasch|Gulaschfleisch	diced beef|stewing beef|stewing steak	wołowina na gulasz|wołowina gulaszowa
 U163100	Rinderroulade|Roulade	beef roulade|beef olive	rolada wołowa|zraz wołowy|zrazy
@@ -560,6 +565,7 @@ X469753	Chili con Carne	chilli con carne	chili con carne
 X4A1020	Hühnersuppe|Suppe	chicken soup|soup	zupa z kurczaka|zupa
 X4A8020	Erbsensuppe|Suppe	pea soup|soup	zupa grochowa|grochówka|zupa
 X538212	Kohlroulade|Krautwickel	stuffed cabbage roll|cabbage roll	gołąbek|gołąbki
+X574212	gekochte Kichererbsen|Kichererbsen gekocht	cooked chickpeas|boiled chickpeas	ciecierzyca gotowana|gotowana ciecierzyca|gotowana cieciorka
 X610042	Salzkartoffeln|gekochte Kartoffeln	boiled potatoes	ziemniaki gotowane
 X634012	Kartoffelpüree|Kartoffelbrei|Stampfkartoffeln|Püree	mashed potato|mash|mashed potatoes	puree ziemniaczane|purée|tłuczone ziemniaki
 X654042	Pommes frites|Pommes|Fritten	chips|French fries|fries	frytki

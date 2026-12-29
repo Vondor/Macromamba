@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
@@ -117,6 +118,8 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
     final meal = widget.cooking.meal!;
     final grams = _grams;
     final typed = _typed ?? const NothingTyped();
+    final screen = MediaQuery.of(context);
+    final aboveKeyboard = screen.size.height - screen.viewInsets.bottom;
     return PopScope(
       canPop: !isSaving && !_hasNewNumber,
       onPopInvokedWithResult: (isClosed, _) {
@@ -146,14 +149,19 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
             hasFocusAtFirst: _stored == null,
             onChanged: (typed) => setState(() => _typed = typed),
             onDone: _done,
+            // For the warning, also in large text. The field itself has to
+            // stay in sight on a phone that lies on its side.
+            roomBelow: math.min(200, aboveKeyboard / 2),
           ),
-          if (grams != null) ..._result(texts, meal, grams),
-          if (grams != null && !meal.canWeigh(grams))
-            const ImpossibleWeight()
-          else
-            AppNote(
-              grams == null ? texts.whyWeigh : _explanation(texts, meal, grams),
-            ),
+          if (grams == null)
+            AppNote(texts.whyWeigh)
+          else if (meal.canWeigh(grams)) ...[
+            ..._result(texts, meal, grams),
+            AppNote(_explanation(texts, meal, grams)),
+          ] else
+            // Instead of numbers that are wrong too, and where the keyboard
+            // does not cover it.
+            const ImpossibleWeight(),
           if (_stored != null)
             AppButton(
               texts.removeWeight,

@@ -1,11 +1,8 @@
 {
   "@@locale": "pl",
   "tabCook": "Gotowanie",
-  "tabRecipes": "Przepisy",
-  "tabDay": "Mój dzień",
   "tabMore": "Więcej",
   "cookTitle": "Co gotujesz?",
-  "comesLater": "To pojawi się w jednej z kolejnych wersji.",
   "back": "Wstecz",
   "cancel": "Anuluj",
   "tryAgain": "Spróbuj ponownie",
@@ -164,5 +161,6 @@
   "licence": "Licencja",
   "whatWeChanged": "Co zmieniliśmy",
   "whatWeChangedText": "Wzięliśmy {taken} z {all} składników odżywczych, bez informacji o pochodzeniu każdej wartości. Oznaczyliśmy wartości nieznane, śladowe i te, które są tylko dolną granicą, także tam, gdzie w bazie jest 0. Witamina B6 jest w mg zamiast w µg. Usunęliśmy zbędne spacje z nazw i posortowaliśmy listę. Wszystkie inne liczby pochodzą z bazy. Potoczne nazwy produktów są nasze.",
-  "citation": "Źródło"
+  "citation": "Źródło",
+  "appVersion": "Wersja: {number}"
 }

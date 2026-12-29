@@ -700,6 +700,12 @@ void main() {
       testWidgets('names of the tabs never smaller than normal, $language, '
           '${width.round()} wide', (tester) async {
         final texts = lookupAppTexts(Locale(language));
+        // As many as there can be: Recipes and My day come with M3.3 and M5.2.
+        final (recipes, day) = switch (language) {
+          'de' => ('Rezepte', 'Mein Tag'),
+          'pl' => ('Przepisy', 'Mój dzień'),
+          _ => ('Recipes', 'My day'),
+        };
         for (final text in [1.0, 1.3, 2.0]) {
           setScreen(tester, size: Size(width, 640), text: text);
           for (var selected = 0; selected < 4; selected++) {
@@ -709,8 +715,8 @@ void main() {
                   bottomNavigationBar: AppTabs(
                     tabs: [
                       (AppIcons.pot, texts.tabCook),
-                      (AppIcons.book, texts.tabRecipes),
-                      (AppIcons.day, texts.tabDay),
+                      (AppIcons.book, recipes),
+                      (AppIcons.day, day),
                       (AppIcons.menu, texts.tabMore),
                     ],
                     selected: selected,

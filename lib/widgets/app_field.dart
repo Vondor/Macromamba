@@ -29,6 +29,7 @@ class AppField extends StatelessWidget {
     this.action,
     this.focus,
     this.onDone,
+    this.roomBelow = 20,
   });
 
   final String label;
@@ -52,6 +53,9 @@ class AppField extends StatelessWidget {
   /// What that key does.
   final VoidCallback? onDone;
 
+  /// As much below the typed text stays in sight above the keyboard.
+  final double roomBelow;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -68,6 +72,7 @@ class AppField extends StatelessWidget {
       keyboardType: keyboard,
       inputFormatters: inputFormatters,
       autofocus: hasFocusAtFirst,
+      scrollPadding: const EdgeInsets.all(20).copyWith(bottom: roomBelow),
       textInputAction: action,
       style: text.copyWith(color: colors.ink),
       cursorColor: colors.accent,
@@ -130,6 +135,7 @@ class NumberField extends StatefulWidget {
     this.focus,
     this.hasFocusAtFirst = false,
     this.onDone,
+    this.roomBelow = 20,
     required this.onChanged,
   });
 
@@ -144,6 +150,9 @@ class NumberField extends StatefulWidget {
   final FocusNode? focus;
   final bool hasFocusAtFirst;
   final VoidCallback? onDone;
+
+  /// See [AppField.roomBelow].
+  final double roomBelow;
   final ValueChanged<TypedNumber> onChanged;
 
   @override
@@ -181,6 +190,7 @@ class _NumberFieldState extends State<NumberField> {
       focus: widget.focus,
       hasFocusAtFirst: widget.hasFocusAtFirst,
       onDone: widget.onDone,
+      roomBelow: widget.roomBelow,
       action: widget.onDone == null ? null : TextInputAction.done,
       // Far more than makes sense, but a pasted page is no number.
       inputFormatters: [LengthLimitingTextInputFormatter(40)],

@@ -67,11 +67,15 @@ extension Numbers on AppTexts {
       case ShownNumber(roundedToZero: true, :final decimals):
         // 0.3 g without decimals is "less than 1 g", with one "0.1 g".
         final smallest = 1 / math.pow(10, decimals);
-        return lessThan(_withUnit(number(smallest, decimals: decimals), unit));
+        return lessThan(
+          _onOneLine(_withUnit(number(smallest, decimals: decimals), unit)),
+        );
       case ShownNumber(:final value, :final decimals, atLeast: false):
         return _withUnit(number(value, decimals: decimals), unit);
       case ShownNumber(:final value, :final decimals):
-        return atLeast(_withUnit(number(value, decimals: decimals), unit));
+        return atLeast(
+          _onOneLine(_withUnit(number(value, decimals: decimals), unit)),
+        );
     }
   }
 
@@ -88,6 +92,9 @@ extension Numbers on AppTexts {
         ? (isInside ? caloriesUnknownInside : caloriesUnknown)
         : perHundredGrams(shownAmount(amount, calories.unit));
   }
+
+  /// With other words before it the line may break, but not inside of "1 g".
+  static String _onOneLine(String amount) => amount.replaceAll(' ', '\u00a0');
 
   String _withUnit(String number, NutrientUnit unit) => switch (unit) {
     NutrientUnit.kilocalorie => kilocalories(number),

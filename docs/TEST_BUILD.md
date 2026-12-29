@@ -14,26 +14,50 @@ gh workflow run test-build.yml -R Vondor/Macromamba --ref main
 
 It runs only when somebody starts it, and only for `main` (D-021). When all of it has passed, the run has an artifact `macromamba-test-<version>` with the APK and its SHA-256, for 30 days. What the other artifacts named `not-for-phones-...` hold is not checked to the end. Artifacts of a public repository can be downloaded by everybody who is signed in to GitHub.
 
+## Put it on a phone without a computer
+
+1. In the phone's browser, sign in to GitHub and open [the finished test builds](https://github.com/Vondor/Macromamba/actions/workflows/test-build.yml?query=branch%3Amain+is%3Asuccess). The newest is at the top. In GitHub's own app the files can't be loaded.
+2. Open it and, at the bottom under "Artifacts", tap `macromamba-test-<version>`. The browser loads a **zip file**; Android can't install that.
+3. Open the zip in the phone's file app (Files, My Files) and unpack it. In it are `macromamba-test-<version>.apk` and a small file with its SHA-256.
+4. Tap the APK. The first time, Android asks whether the file app may install apps: allow it, go back and tap the APK again. An update goes the same way.
+
+If the list is empty or the run has no artifacts any more (they are kept for 30 days), [make a new one](#make-one).
+
 ## Put it on a phone with a cable
 
 1. On the computer, install `adb` and `gh` (on Kubuntu: `sudo apt install adb gh`), and sign in with `gh auth login`.
 2. On the phone, open Settings → About phone, tap "Build number" seven times, and switch on "USB debugging" in the new "Developer options". The names differ a little between phones.
-3. Connect the phone and allow the computer on the phone's screen.
-4. Download the newest test version and install it. The same commands update it later:
+3. Connect the phone and allow the computer on the phone's screen. Then look whether it is there:
 
 ```sh
-run=$(gh run list -R Vondor/Macromamba -w test-build.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
-gh run download "$run" -R Vondor/Macromamba -p 'macromamba-test-*' -D ~/macromamba-test/"$run"
-adb install -r ~/macromamba-test/"$run"/*/*.apk
+adb devices
 ```
+
+One line has to end with `device`. If there are several (another phone, an emulator), choose one first, with its number from the start of the line: `export ANDROID_SERIAL=<number>`. It holds until the terminal is closed.
+
+4. Paste this as a whole, in any folder. It takes the newest finished test build of `main` and installs it. The same again later updates the app and keeps the meals:
+
+```sh
+(
+set -e
+run=$(gh run list -R Vondor/Macromamba -w test-build.yml -b main -s success -L 1 --json databaseId -q '.[].databaseId')
+[ -n "$run" ] || { echo "There is no finished test build yet."; exit 1; }
+folder=$(mktemp -d)
+gh run download "$run" -R Vondor/Macromamba -p 'macromamba-test-*' -D "$folder"
+adb install -r "$folder"/macromamba-test-*/macromamba-test-*.apk
+)
+```
+
+It ends with `Success`. **If there is no finished build yet**, look whether one is running or has failed: `gh run list -R Vondor/Macromamba -w test-build.yml -L 3`. A running one takes a while; paste the commands again when it is done. If there is none, or its files are gone after 30 days (`no artifact matches` or `no valid artifacts found`), [make one](#make-one).
 
 | `adb` says | What to do |
 |---|---|
+| `more than one device/emulator` | Choose one with `ANDROID_SERIAL`, as in step 3. |
 | `no devices` or `unauthorized` | Look at the phone: it asks for your consent. Otherwise plug the cable in again. |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | The phone has a newer test version already. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The one on the phone has another key. It can't be updated; removing it deletes its meals. |
 
-The phone shows the version in its settings under Apps → Macromamba Test.
+The version stands in the app at the bottom of More, and in the phone's settings under Apps → Macromamba Test.
 
 ## The test key
 
