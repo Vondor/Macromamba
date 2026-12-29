@@ -5,7 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/domain/nutrition/rounding.dart';
+import 'package:macromamba/domain/typed_number.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/l10n/numbers.dart';
 
@@ -40,6 +42,25 @@ void main() {
       expect(texts.enteredGrams(0.125), small);
       expect(texts.enteredGrams(1160.5), large);
       expect(texts.enteredGrams(20), '20 g');
+    }
+  });
+
+  test('missing calories, alone and behind a weight', () {
+    final none = Nutrients(const {});
+    for (final (texts, alone, inside) in [
+      (de, 'Kalorien unbekannt', 'Kalorien unbekannt'),
+      (en, 'Calories unknown', 'calories unknown'),
+      (pl, 'Kalorie: brak danych', 'kalorie: brak danych'),
+    ]) {
+      expect(texts.caloriesPer100Grams(none), alone);
+      expect(texts.caloriesPer100Grams(none, isInside: true), inside);
+    }
+  });
+
+  test('a weight as the app writes it can be typed in again', () {
+    for (final grams in [250.0, 1900.0, 1234567.0]) {
+      final typed = TypedNumber.read(pl.enteredGrams(grams), unit: 'g');
+      expect((typed as NumberTyped).value, grams);
     }
   });
 

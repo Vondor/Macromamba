@@ -9,9 +9,12 @@ import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/basic_foods.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/everyday_names.dart';
+import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/l10n/nutrient_names.dart';
 import 'package:macromamba/screens/amount_page.dart';
@@ -50,6 +53,41 @@ void main() {
       if (node.getSemanticsData().label case final label when label.isNotEmpty)
         plain(label),
   ];
+
+  Color? colorOf(WidgetTester tester, String text) => tester
+      .widgetList<AppText>(find.byType(AppText))
+      .singleWhere((it) => plain(it.text) == text)
+      .color;
+
+  /// A list of made-up foods with these values. The others are missing, or
+  /// [rest].
+  OpenFoods made(
+    Map<String, Map<Nutrient, String>> foods, {
+    String rest = '-',
+  }) =>
+      (language) => FoodCatalogue.of(
+        language,
+        BasicFoods.parse(
+          [
+            'macromamba-foods\t1\t${foods.length}\tmade up',
+            [
+              'code',
+              'name:de',
+              for (final it in Nutrient.all) _title(it),
+            ].join('\t'),
+            for (final (i, MapEntry(key: name, value: values))
+                in foods.entries.indexed)
+              [
+                'X$i',
+                name,
+                for (final it in Nutrient.all) values[it] ?? rest,
+              ].join('\t'),
+          ].join('\n'),
+        ),
+        EverydayNames.parse(
+          'macromamba-everyday-names\t1\t0\ncode\tde\ten\tpl',
+        ),
+      );
 
   /// The three numbers under the calories.
   List<String> macros(WidgetTester tester) {
@@ -166,7 +204,7 @@ void main() {
       await app.tapText('See all values');
       // T410100, read from assets/foods/basic-foods.tsv.
       final shown = shownTexts(tester);
-      expect(shown.sublist(2, shown.indexOf('Weigh the finished meal') - 3), [
+      expect(shown.sublist(2, shown.indexOf('Weigh the finished meal') - 4), [
         'Calories', '180 kcal', //
         'Carbs', '0 g',
         'of which sugar', '0 g',
@@ -175,7 +213,6 @@ void main() {
         'Protein', '20 g', // 19.9
         'Fibre', 'traces',
         'Salt', '0.1 g', // 0.0798
-        'Alcohol', 'traces',
         'Vitamins',
         'Vitamin A', 'unknown',
         'Vitamin B1', '0.14 mg',
@@ -202,6 +239,115 @@ void main() {
       expect(find.textContaining('“Traces” means'), findsOneWidget);
     });
 
+    const whyNoAlcohol = 'Alcohol is listed from 1\u00a0g per portion.';
+    for (final (alcohol, more, shows, isExplained) in [
+      ('tr', null, null, true),
+      ('0.49', null, null, true),
+      ('0.5', null, '1 g', false),
+      ('5', null, '5 g', false),
+      ('0', null, null, false),
+      ('-', null, 'unknown', false),
+      ('5', '-', 'at least 5 g', false),
+      ('0.4', '-', 'unknown', false),
+      ('0.3', '0.3', '1 g', false),
+    ]) {
+      testWidgets('alcohol $alcohol and $more: $shows', (tester) async {
+        final app = CookingTester(tester);
+        await app.start(
+          openFoods: made({
+            'Eins': {Nutrient.alcohol: alcohol},
+            'Zwei': {Nutrient.alcohol: ?more},
+          }, rest: '12'),
+        );
+        await app.cook({'Eins': 100, if (more != null) 'Zwei': 100});
+        await app.tapText('See all values');
+        final shown = shownTexts(tester);
+        if (shows == null) {
+          expect(shown, isNot(contains('Alcohol')));
+        } else {
+          expect(shown[shown.indexOf('Alcohol') + 1], shows);
+        }
+        expect(
+          find.textContaining(whyNoAlcohol),
+          isExplained ? findsOneWidget : findsNothing,
+        );
+        // Of a word that is not on the page.
+        expect(find.textContaining('“Traces” means'), findsNothing);
+      });
+    }
+
+    testWidgets('a whole with a gap is at least its part', (tester) async {
+      const carbs = Nutrient.carbohydrates;
+      const fat = Nutrient.fat;
+      for (final (first, second, says) in [
+        // 2.6 of 2.6 known: rounded down it would be "at least 2 g".
+        (
+          {carbs: '2.6', Nutrient.sugar: '2.6', fat: '1', _saturated: '1'},
+          {Nutrient.sugar: '0', fat: '1', _saturated: '-'},
+          ['at least 3 g', '3 g', '2 g', 'at least 1 g'],
+        ),
+        (
+          {Nutrient.sugar: '1', _saturated: '4'},
+          {Nutrient.sugar: '-', _saturated: '0.4'},
+          ['at least 1 g', 'at least 1 g', 'at least 4 g', '4 g'],
+        ),
+        (
+          {Nutrient.sugar: '0.2', _saturated: 'tr'},
+          {Nutrient.sugar: '0', _saturated: '0'},
+          ['unknown', 'less than 1 g', 'unknown', 'traces'],
+        ),
+        (
+          {carbs: '9', Nutrient.sugar: '3', fat: '9', _saturated: '-'},
+          {Nutrient.sugar: '3', _saturated: '-'},
+          ['at least 9 g', '6 g', 'at least 9 g', 'unknown'],
+        ),
+      ]) {
+        final app = CookingTester(tester);
+        await app.start(openFoods: made({'Eins': first, 'Zwei': second}));
+        await app.cook({'Eins': 100, 'Zwei': 100});
+        final before = macros(tester);
+        await app.tapText('See all values');
+        final shown = shownTexts(tester);
+        expect([
+          for (final name in [
+            'Carbs', 'of which sugar', 'Fat', 'of which saturated', //
+          ])
+            shown[shown.indexOf(name) + 1],
+        ], says);
+        // Nothing but the words of this page changes.
+        await app.systemBack();
+        expect(macros(tester), before);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('“at least” alone is explained and has the warning colour', (
+      tester,
+    ) async {
+      for (final brightness in Brightness.values) {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final app = CookingTester(tester);
+        await app.start(
+          openFoods: made({
+            'Eins': {},
+            'Zwei': {Nutrient.zinc: '-'},
+          }, rest: '12'),
+        );
+        await app.cook({'Eins': 100, 'Zwei': 100});
+        await app.tapText('See all values');
+        expect(find.text('unknown'), findsNothing);
+        expect(find.text('Why “unknown” and “at least”?'), findsOneWidget);
+        expect(find.textContaining('instead of counting them'), findsOneWidget);
+        final colors = brightness == Brightness.dark
+            ? AppColors.dark
+            : AppColors.light;
+        expect(colorOf(tester, 'at least 12 mg'), colors.warning);
+        expect(colorOf(tester, '24 kcal'), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('numbers and words follow the language', (tester) async {
       for (final (language, salt, iron, vitaminD) in [
         ('de', 'Salz\n0,7 g', 'Eisen\nmindestens 5,1 mg', 'unbekannt'),
@@ -225,26 +371,10 @@ void main() {
     testWidgets('explains only words that are there, and alcohol is not listed '
         'where there is none', (tester) async {
       final app = CookingTester(tester);
-      final full = BasicFoods.parse(
-        [
-          'macromamba-foods\t1\t1\tmade up',
-          [
-            'code',
-            'name:de',
-            for (final it in Nutrient.all) _title(it),
-          ].join('\t'),
-          ['X', 'Alles', for (final it in Nutrient.all) _value(it)].join('\t'),
-        ].join('\n'),
-      );
-      expect(full.all, hasLength(1));
       await app.start(
-        openFoods: (language) => FoodCatalogue.of(
-          language,
-          full,
-          EverydayNames.parse(
-            'macromamba-everyday-names\t1\t0\ncode\tde\ten\tpl',
-          ),
-        ),
+        openFoods: made({
+          'Alles': {Nutrient.alcohol: '0'},
+        }, rest: '12'),
       );
       await app.tapLabel('Search for a food');
       await app.pick('Alles', 100);
@@ -340,6 +470,36 @@ void main() {
       });
     }
 
+    for (final typed in ['190', '1,9', '495']) {
+      testWidgets('that is impossible gets a hint, but is taken: $typed', (
+        tester,
+      ) async {
+        const hint =
+            'That can’t be right: the food weighs more than that even without '
+            'any water. Check the weight.';
+        final app = await withChili(tester);
+        await openWeight(app);
+        await app.type(typed);
+        expect(find.text(hint), findsOneWidget);
+        expect(colorOf(tester, hint), AppColors.light.warning);
+        expect(find.textContaining('boiled away'), findsNothing);
+        await app.tapText('Done');
+        expect(find.text('Finished weight'), findsOneWidget);
+        expect(find.text(hint), findsOneWidget);
+        expect(colorOf(tester, hint), AppColors.light.warning);
+
+        await app.tapText('Finished weight');
+        expect(find.text(hint), findsOneWidget);
+        // 495.77 g without any water.
+        await app.type('496');
+        expect(find.text(hint), findsNothing);
+        expect(find.textContaining('boiled away'), findsOneWidget);
+        await app.tapText('Done');
+        expect(find.text('Finished weight'), findsOneWidget);
+        expect(find.text(hint), findsNothing);
+      });
+    }
+
     for (final (typed, says, problem) in [
       ('', 'Type in the grams', null),
       ('0', 'Type in more than 0 g', null),
@@ -347,6 +507,7 @@ void main() {
       ('1,900 g', 'Check the grams', 'Do you mean 1900 or 1.9?'),
       ('-5', 'Check the grams', 'Only digits and one comma or point'),
       ('1,9 kg', 'Check the grams', 'Only digits and one comma or point'),
+      ('1 90', 'Check the grams', 'Only digits and one comma or point'),
       ('9' * 39, 'Check the grams', 'That number is too long'),
     ]) {
       testWidgets('“$typed” is not taken', (tester) async {
@@ -373,6 +534,8 @@ void main() {
 
     for (final (typed, grams, shown) in [
       ('1900 g', 1900, '1,900 g'),
+      ('1 900', 1900, '1,900 g'),
+      ('1\u00a0900 G', 1900, '1,900 g'),
       ('1900,5', 1900.5, '1,900.5 g'),
       ('250', 250, '250 g'),
     ]) {
@@ -491,6 +654,47 @@ void main() {
       expect(find.text('Finished weight'), findsNothing);
     });
 
+    testWidgets('counts again by itself once the pot is as it was', (
+      tester,
+    ) async {
+      final app = await withChili(tester);
+      await weigh(app, '1900');
+      const row = '1,900 g, 132 kcal per 100 g';
+      await app.tapText('Minced beef');
+      await app.type('400');
+      await app.tapText('Save');
+      expect(find.text(row), findsNothing);
+      expect(find.textContaining('after weighing'), findsOneWidget);
+      await app.tapText('Minced beef');
+      await app.type('500');
+      await app.tapText('Save');
+      expect(find.text(row), findsOneWidget);
+      expect(find.textContaining('after weighing'), findsNothing);
+      expect(await storedWeights(app), [1900]);
+
+      await app.tapText('Oil');
+      await app.tapText('Take it out');
+      expect(find.text(row), findsNothing);
+      await app.tapText('Put it back');
+      expect(find.text(row), findsOneWidget);
+      await app.restart();
+      await app.tapText('Go on with your meal');
+      expect(find.text(row), findsOneWidget);
+    });
+
+    testWidgets('is not offered for a pot that was emptied', (tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.cook({'Onion': 160});
+      await weigh(app, '150');
+      await app.tapText('Onion');
+      await app.tapText('Take it out');
+      await app.tapText('Add a food');
+      await app.pick('Oil', 20);
+      expect(find.textContaining('Still'), findsNothing);
+      expect(find.textContaining('after weighing'), findsNothing);
+    });
+
     testWidgets('counts again if the user says it is still right', (
       tester,
     ) async {
@@ -599,7 +803,7 @@ void main() {
       await app.tapText('Onion');
       await app.tapText('Take it out');
       await app.tapText('Still 400 g');
-      expect(find.text('400 g, Calories unknown'), findsOneWidget);
+      expect(find.text('400 g, calories unknown'), findsOneWidget);
       await app.tapText('Finished weight');
       expect(find.text('100 g of it have'), findsOneWidget);
       expect(find.text('unknown'), findsWidgets);
@@ -652,7 +856,7 @@ void main() {
         'Fat', '0.2 g',
         'Protein', '1.2 g',
         'The values are for',
-        '100 g of the edible part, without peel, bones or stones',
+        '100 g of what you eat, without waste such as peel or bones',
         'Values from',
         'German food database (BLS), version 4.0, Max Rubner-Institut',
         'Name in the database',
@@ -682,6 +886,39 @@ void main() {
       expect(find.byType(IngredientPage), findsOneWidget);
       expect(find.text('170'), findsOneWidget);
       expect(await app.stored(), ['Onion 160']);
+    });
+
+    testWidgets('an ingredient shows its own copy, not the list of foods', (
+      tester,
+    ) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.cook({'Onion': 160});
+      await tester.runAsync(
+        () => app.store.real.write((change) async {
+          final row = await change.select('SELECT id FROM recipe_ingredient');
+          await change.update(
+            SyncedTable.recipeIngredient,
+            row.single['id']! as String,
+            {
+              'nutrients': encodeAmounts(
+                Nutrients({
+                  Nutrient.calories: Amount.known(41),
+                  Nutrient.fat: Amount.known(3),
+                }),
+              ),
+            },
+          );
+        }),
+      );
+      await app.restart();
+      await app.tapText('Go on with your meal');
+      await app.tapText('Onion');
+      await app.tapLabel('Where the values come from');
+      expect(find.byType(FoodInfoPage), findsOneWidget);
+      expect(find.text('41'), findsOneWidget);
+      expect(find.text('30'), findsNothing);
+      expect(macros(tester), ['unknown', '3.0 g', 'unknown']);
     });
 
     testWidgets('does not open while the food is being put in', (tester) async {
@@ -811,6 +1048,8 @@ void main() {
   });
 }
 
+const _saturated = Nutrient.saturatedFat;
+
 String _title(Nutrient nutrient) =>
     '${nutrient.code}[${switch (nutrient.unit) {
       NutrientUnit.kilocalorie => 'kcal',
@@ -818,5 +1057,3 @@ String _title(Nutrient nutrient) =>
       NutrientUnit.milligram => 'mg',
       NutrientUnit.microgram => 'ug',
     }}]';
-
-String _value(Nutrient nutrient) => nutrient == Nutrient.alcohol ? '0' : '12';

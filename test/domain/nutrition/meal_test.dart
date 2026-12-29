@@ -270,4 +270,47 @@ void main() {
     ingredients.clear();
     expect(pot.total[Nutrient.fat], Amount.known(10));
   });
+
+  group('what a finished meal can weigh', () {
+    Meal of(double grams, Map<Nutrient, Amount> per100Grams) =>
+        Meal([Ingredient(per100Grams: Nutrients(per100Grams), grams: grams)]);
+
+    test('the chili not less than its fat, carbohydrates and protein', () {
+      final chili = Meal(chiliIngredients);
+      // 94.65 + 255.25 + 145.87
+      expect(chili.canWeigh(495.77), isTrue);
+      expect(chili.canWeigh(495.76), isFalse);
+      expect(chili.canWeigh(190), isFalse);
+      expect(chili.canWeigh(1.9), isFalse);
+      expect(chili.canWeigh(1900), isTrue);
+    });
+
+    test('pure oil and sugar their own weight, but not less', () {
+      final oil = {
+        Nutrient.calories: Amount.known(900),
+        Nutrient.fat: Amount.known(100),
+      };
+      final sugar = {
+        Nutrient.calories: Amount.known(400),
+        Nutrient.carbohydrates: Amount.known(100),
+      };
+      for (final food in [oil, sugar]) {
+        for (var i = 1; i < 3000; i++) {
+          final grams = i * 0.7;
+          expect(of(grams, food).canWeigh(grams), isTrue, reason: '$grams');
+          expect(of(grams, food).canWeigh(grams * 0.999), isFalse);
+        }
+      }
+    });
+
+    test('is judged by what is known', () {
+      final calories = {Nutrient.calories: Amount.known(450)};
+      expect(of(100, calories).canWeigh(50), isTrue);
+      expect(of(100, calories).canWeigh(49.9), isFalse);
+      final fat = {Nutrient.fat: Amount.atLeast(50)};
+      expect(of(100, fat).canWeigh(50), isTrue);
+      expect(of(100, fat).canWeigh(49.9), isFalse);
+      expect(of(100, const {}).canWeigh(0.001), isTrue);
+    });
+  });
 }

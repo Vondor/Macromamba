@@ -63,14 +63,17 @@ What the whole pot weighs after cooking, optional, in `recipe.finished_weight_g`
 
 Chosen by Claude (claude-opus-5-6) in step M2.9, open to change:
 
-- **A change of the ingredients takes the weight away, in the same transaction (D-020).** The page of the meal says so and offers "Weigh again" and "Still 1,900 g". This offer lasts until the app is closed or another meal is opened; the format has no place for a weight that does not count.
+- **A change of the ingredients takes the weight away, in the same transaction (D-020).** The page of the meal says so and offers "Weigh again" and "Still 1,900 g". This offer lasts until the app is closed, another meal is opened or the pot is empty; the format has no place for a weight that does not count.
+- **If the same is in the pot again as at the weighing, the weight counts again by itself.** The same are the same foods with exactly the same amounts, also if one was taken out and searched for anew. `Cooking` remembers the last weighing and gives it to `OpenMealStore`, which compares and stores the weight in the transaction of the change. This too lasts only until the app is closed or another meal is opened.
+- **An impossible weight gets a hint, on its page and on that of the meal, and is taken nevertheless.** Impossible is one with which 100 g had more than 900 kcal or more than 100 g of fat, carbohydrates and protein (`Meal.canWeigh`). Pure oil and sugar are exactly at these limits, and no food of the shipped list is above them.
 - **A new number is kept when the page is left with back,** as on the page of an ingredient.
 - **Why the weight differs is only called usual** ("usually water you added", "usually water that boiled away"), because the app cannot know it.
 - **The plate of 400 g is an example** and only there if the pot weighs that much. Weighing one's own plate comes with step M5.3.
 
 ## Everything in it, and where values come from
 
-- `nutrients_page.dart` lists every nutrient of `Nutrient.all`; alcohol only if it is not a true 0. A box explains "unknown", "at least" and "traces", each only if the word is on the page.
+- `nutrients_page.dart` lists every nutrient of `Nutrient.all`; alcohol only from 1 g as shown, or if it is not fully known. A box explains "unknown", "at least" and "traces", each only if the word is on the page, and says so if alcohol was left out because there is too little of it.
+- Carbohydrates and fat with a gap are shown there as at least their part in the row below (sugar, saturated fat). Only the page does this; totals and other pages keep the value as it is.
 - The i at the top of the amount and ingredient pages opens `food_info_page.dart`. An ingredient shows its own copy of the values.
 - **`FoodsCredit`** (`lib/widgets/foods_credit.dart`) is the credit that the licence asks for ([`THIRD_PARTY.md`](THIRD_PARTY.md#data)). It stands there and on the tab More, which shows it even if the foods can't be opened. Links are plain text; the app opens none.
 
@@ -83,7 +86,7 @@ Read them with `assetText`, not with `rootBundle` directly. In tests `rootBundle
 - A new text goes into all three `lib/l10n/app_*.arb`; `flutter pub get` turns them into code. English also holds the notes for translators. `test/l10n/texts_test.dart` fails if a language lacks a text, a plural form or a placeholder: Flutter alone would quietly show English.
 - **Language "same as the phone":** the first of the phone's languages that the app has, otherwise English.
 - **Shown numbers** have the format of the app's language. Amounts of nutrients are written only by `shownAmount`, which has words for unknown, at least, traces and an amount that would round to 0.
-- **Typed numbers:** comma and point are both the decimal mark, in every language. There is no mark for thousands. **"1.000" or "1,000" is not taken at all:** it can mean 1000 or 1, so the field asks which. That holds whenever exactly three digits follow the mark and a number from 1 to 999 stands before it, also as in 01.000; 0.125 and 1.50 are clear. A field for grams also takes a "g" behind the number. More than one mark is no number. A number with more than 15 digits before the mark is too long, and the field says so. Chosen by Claude (claude-opus-5-6) in step M2.4, open to change.
+- **Typed numbers:** comma and point are both the decimal mark, in every language. Neither is ever a mark for thousands; spaces are (normal, no-break and narrow no-break), if all of them stand before groups of three digits, as in "1 900", which is how the app writes it in Polish. **"1.000" or "1,000" is not taken at all:** it can mean 1000 or 1, so the field asks which. That holds whenever exactly three digits follow the mark and a number from 1 to 999 stands before it, also as in 01.000; 0.125 and 1.50 are clear. A field for grams also takes a "g" or "G" behind the number. More than one mark is no number. A number with more than 15 digits before the mark is too long, and the field says so. Chosen by Claude (claude-opus-5-6) in step M2.4, open to change.
 
 ## Android build
 

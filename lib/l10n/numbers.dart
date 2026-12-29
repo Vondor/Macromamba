@@ -75,8 +75,9 @@ extension Numbers on AppTexts {
     }
   }
 
-  /// Such as "741 kcal per 100 g", for a food in a list.
-  String caloriesPer100Grams(Nutrients per100Grams) {
+  /// Such as "741 kcal per 100 g". [isInside] a line, behind other words, it
+  /// does not begin with a capital where the language has none there.
+  String caloriesPer100Grams(Nutrients per100Grams, {bool isInside = false}) {
     const calories = Nutrient.calories;
     final amount = roundForDisplay(
       per100Grams[calories],
@@ -84,7 +85,7 @@ extension Numbers on AppTexts {
       ShownFor.per100Grams,
     );
     return amount is ShownUnknown
-        ? caloriesUnknown
+        ? (isInside ? caloriesUnknownInside : caloriesUnknown)
         : perHundredGrams(shownAmount(amount, calories.unit));
   }
 

@@ -37,8 +37,11 @@ class NutrientsPage extends StatelessWidget {
     Nutrient.salt,
   ];
 
-  /// What the row above them has in it.
-  static final _parts = {Nutrient.sugar, Nutrient.saturatedFat};
+  /// What stands below a row because it is a part of it.
+  static final _partOf = {
+    Nutrient.carbohydrates: Nutrient.sugar,
+    Nutrient.fat: Nutrient.saturatedFat,
+  };
 
   static const _vitamins = [
     Nutrient.vitaminA, Nutrient.vitaminB1, Nutrient.vitaminB2, //
@@ -59,14 +62,20 @@ class NutrientsPage extends StatelessWidget {
       final texts = AppTexts.of(context);
       final meal = cooking.meal!;
       final portion = meal.portion;
+      final alcohol = _shown(portion, Nutrient.alcohol);
+      final hasLittleAlcohol = switch (alcohol) {
+        ShownTraces() || ShownNumber(roundedToZero: true) => true,
+        _ => false,
+      };
       final main = [
         ..._main,
-        // Only where there is some, or nobody knows.
-        if (portion[Nutrient.alcohol] != Amount.known(0)) Nutrient.alcohol,
+        // Only where there is enough to matter, or nobody knows.
+        if (!hasLittleAlcohol && portion[Nutrient.alcohol] != Amount.known(0))
+          Nutrient.alcohol,
       ];
       final shown = [
         for (final nutrient in [...main, ..._vitamins, ..._minerals])
-          _rounded(portion, nutrient),
+          _shown(portion, nutrient),
       ];
       final hasGaps = shown.any(
         (it) => it is ShownUnknown || it is ShownNumber && it.atLeast,
@@ -87,7 +96,7 @@ class NutrientsPage extends StatelessWidget {
           _group(texts, null, main, portion),
           _group(texts, texts.vitamins, _vitamins, portion),
           _group(texts, texts.minerals, _minerals, portion),
-          if (hasGaps || hasTraces)
+          if (hasGaps || hasTraces || hasLittleAlcohol)
             AppBox(
               children: [
                 if (hasGaps) ...[
@@ -98,6 +107,7 @@ class NutrientsPage extends StatelessWidget {
                   _explanation(context, texts.whyUnknownText),
                 ],
                 if (hasTraces) _explanation(context, texts.whyTraces),
+                if (hasLittleAlcohol) _explanation(context, texts.whyNoAlcohol),
               ],
             ),
         ],
@@ -105,8 +115,27 @@ class NutrientsPage extends StatelessWidget {
     },
   );
 
-  static ShownAmount _rounded(Nutrients of, Nutrient nutrient) =>
-      roundForDisplay(of[nutrient], nutrient, ShownFor.serving);
+  /// A whole with a gap is at least as much as its part in the row below.
+  /// Otherwise the page would say "at least 2 g, of which sugar 3 g".
+  static ShownAmount _shown(Nutrients of, Nutrient nutrient) {
+    ShownAmount rounded(Nutrient nutrient) =>
+        roundForDisplay(of[nutrient], nutrient, ShownFor.serving);
+    final whole = rounded(nutrient);
+    final known = switch (whole) {
+      ShownUnknown() => 0.0,
+      ShownNumber(atLeast: true, :final value) => value,
+      _ => null,
+    };
+    if (known == null) return whole;
+    return switch (_partOf[nutrient]) {
+      final part? => switch (rounded(part)) {
+        ShownNumber(:final value, :final decimals) when value > known =>
+          ShownNumber(value, decimals: decimals, atLeast: true),
+        _ => whole,
+      },
+      null => whole,
+    };
+  }
 
   Widget _explanation(BuildContext context, String text) =>
       AppText(text, AppTextStyle.note, color: context.colors.muted);
@@ -124,9 +153,9 @@ class NutrientsPage extends StatelessWidget {
       for (final nutrient in nutrients)
         _NutrientRow(
           texts.nutrientName(nutrient),
-          texts.shownServing(portion, nutrient),
-          isPart: _parts.contains(nutrient),
-          isIncomplete: switch (_rounded(portion, nutrient)) {
+          texts.shownAmount(_shown(portion, nutrient), nutrient.unit),
+          isPart: _partOf.containsValue(nutrient),
+          isIncomplete: switch (_shown(portion, nutrient)) {
             ShownUnknown() || ShownNumber(atLeast: true) => true,
             _ => false,
           },

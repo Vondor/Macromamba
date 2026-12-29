@@ -21,6 +21,13 @@ void main() {
   reads('0', 0);
   reads('007', 7);
   reads('50000', 50000);
+  // The app writes thousands with such spaces in Polish.
+  reads('1 900', 1900);
+  reads('1\u00a0900', 1900);
+  reads('1\u202f900', 1900);
+  reads('12 345 678', 12345678);
+  reads('1 900,5', 1900.5);
+  reads('1 900.500', 1900.5);
   // Cannot be thousands: a leading 0, more digits, or another count.
   reads('0.125', 0.125);
   reads('0,500', 0.5);
@@ -48,7 +55,15 @@ void main() {
 
   for (final text in [
     '-1', '+1', ',', '.', 'a', '1a', '1/2', '1e3', '1.000,5', '1.000.000', //
-    '1 000', '1\u00a0000', '1..5', 'NaN', 'Infinity', '٣', '1000000000000000a',
+    '1 90', '1 9000', '1234 567', '1  900', '1 900 5', '0 900', '01 900', //
+    ' 1 ,5',
+    '1,5 000',
+    '1\t900',
+    '1..5',
+    'NaN',
+    'Infinity',
+    '٣',
+    '1000000000000000a',
   ]) {
     test('"$text" is no number', () {
       expect(TypedNumber.read(text), isA<NotANumber>());
@@ -65,7 +80,7 @@ void main() {
   });
 
   test('the unit may stand behind the number, if the field has one', () {
-    for (final text in ['250 g', '250g', ' 250\u00a0g ']) {
+    for (final text in ['250 g', '250g', ' 250\u00a0g ', '250 G', '250G']) {
       expect(
         TypedNumber.read(text, unit: 'g'),
         isA<NumberTyped>().having((it) => it.value, 'value', 250),
@@ -73,14 +88,22 @@ void main() {
       expect(TypedNumber.read(text), isA<NotANumber>());
     }
     expect(TypedNumber.read('1.500 g', unit: 'g'), isA<AmbiguousNumber>());
+    for (final text in ['1 900 g', '1\u00a0900\u00a0G']) {
+      expect(
+        TypedNumber.read(text, unit: 'g'),
+        isA<NumberTyped>().having((it) => it.value, 'value', 1900),
+      );
+    }
     for (final text in [
       'g',
+      'G',
       ' g ',
       'g 5',
       '5 g g',
       '5 kg',
       '5 g 3',
-      '1 000 g',
+      '5 KG',
+      '1 90 g',
     ]) {
       expect(TypedNumber.read(text, unit: 'g'), isA<NotANumber>());
     }

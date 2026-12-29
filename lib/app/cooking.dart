@@ -22,8 +22,11 @@ class Cooking extends ChangeNotifier {
   OpenMeal? _earlier;
   final _takenOut = <OpenIngredient>[];
 
-  /// The weight that a change of the pot has made useless.
-  double? _outdatedGrams;
+  /// The weighing that a change of the pot has made useless.
+  Weighing? _outdated;
+
+  /// Whether the pot was empty since. What is put in then is another meal.
+  var _wasEmptied = false;
 
   /// The portions the user has chosen, until they are stored.
   int? _portions;
@@ -56,8 +59,9 @@ class Cooking extends ChangeNotifier {
 
   /// What the finished meal weighed before its ingredients were changed. It no
   /// longer counts, but the user may know that it still holds, for example
-  /// after correcting a typing mistake. Null after a new weight.
-  double? get outdatedGrams => _outdatedGrams;
+  /// after correcting a typing mistake. Null after a new weight, once the pot
+  /// was empty, and if the same is in it again: then the weight counts again.
+  double? get outdatedGrams => _wasEmptied ? null : _outdated?.grams;
 
   /// Why the number of portions is not stored. It counts nevertheless, and is
   /// stored with the next change that works.
@@ -109,7 +113,7 @@ class Cooking extends ChangeNotifier {
           _earlier = await _readEarlierAfter(before);
           _forgetPortions();
           _takenOut.clear();
-          _outdatedGrams = null;
+          _outdated = null;
         } finally {
           _isReplacing = false;
         }
@@ -127,17 +131,29 @@ class Cooking extends ChangeNotifier {
     }
   }
 
-  Future<void> add(NewIngredient ingredient) =>
-      _change((id, portions) => _meals.add(id, ingredient, portions: portions));
+  Future<void> add(NewIngredient ingredient) => _change(
+    (id, portions, weighing) =>
+        _meals.add(id, ingredient, portions: portions, weighing: weighing),
+  );
 
   Future<void> setGrams(OpenIngredient ingredient, double grams) => _change(
-    (id, portions) =>
-        _meals.setGrams(id, ingredient.id, grams, portions: portions),
+    (id, portions, weighing) => _meals.setGrams(
+      id,
+      ingredient.id,
+      grams,
+      portions: portions,
+      weighing: weighing,
+    ),
   );
 
   Future<void> takeOut(OpenIngredient ingredient) async {
     await _change(
-      (id, portions) => _meals.takeOut(id, ingredient.id, portions: portions),
+      (id, portions, weighing) => _meals.takeOut(
+        id,
+        ingredient.id,
+        portions: portions,
+        weighing: weighing,
+      ),
       () {
         if (_takenOut.every((it) => it.id != ingredient.id)) {
           _takenOut.add(ingredient);
@@ -147,31 +163,42 @@ class Cooking extends ChangeNotifier {
   }
 
   Future<void> putBack(OpenIngredient ingredient) => _change(
-    (id, portions) => _meals.putBack(id, ingredient.id, portions: portions),
+    (id, portions, weighing) => _meals.putBack(
+      id,
+      ingredient.id,
+      portions: portions,
+      weighing: weighing,
+    ),
     () => _takenOut.removeWhere((it) => it.id == ingredient.id),
   );
 
   /// What the whole pot weighs after cooking; null takes the weight away. Any
   /// change of the ingredients does so too ([outdatedGrams]).
   Future<void> setFinishedGrams(double? grams) => _change(
-    (id, portions) => _meals.setFinishedGrams(id, grams, portions: portions),
-    () => _outdatedGrams = null,
+    (id, portions, _) => _meals.setFinishedGrams(id, grams, portions: portions),
+    () => _outdated = null,
   );
 
   /// Takes away what [putBack] could bring back, because its page was left.
   void forgetTakenOut() => _takenOut.clear();
 
   Future<void> _change(
-    Future<OpenMeal> Function(String id, int? portions) action, [
+    Future<OpenMeal> Function(String id, int? portions, Weighing? weighing)
+    action, [
     VoidCallback? andThen,
   ]) => _inTurn(() async {
     final portions = _portions;
     // The meal that is open now, not the one when this was asked for.
     final before = _meal!;
-    final after = _meal = await action(before.id, portions);
-    if (after.finishedGrams == null) {
-      _outdatedGrams = before.finishedGrams ?? _outdatedGrams;
-    }
+    final weighing = switch (before.finishedGrams) {
+      final grams? => (grams: grams, pot: before.pot),
+      null => _outdated,
+    };
+    final after = _meal = await action(before.id, portions, weighing);
+    _outdated = after.finishedGrams == null ? weighing : null;
+    _wasEmptied =
+        after.ingredients.isEmpty ||
+        (_wasEmptied && before.finishedGrams == null);
     andThen?.call();
     if (_portions == portions) _forgetPortions();
     notifyListeners();
