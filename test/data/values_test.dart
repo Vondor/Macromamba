@@ -130,6 +130,8 @@ void main() {
         {'portions': 0},
         {'portions': double.infinity},
         {'finished_weight_g': -1},
+        {'meals_per_day': 0},
+        {'meals_per_day': 1.5},
         {'is_shared': 2},
       ],
       SyncedTable.recipeIngredient: [

@@ -41,6 +41,7 @@ const decimalColumns = {
 const wholeNumberColumns = {
   'fetched_at',
   'is_shared',
+  'meals_per_day',
   'position',
   'counted_at',
   'is_own',

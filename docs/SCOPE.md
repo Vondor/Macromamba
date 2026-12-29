@@ -33,6 +33,7 @@ All three share the same recipes and foods. Someone who only wants to calculate 
 - Vague amounts work: "some butter" becomes a suggested amount that can be changed (Q-006).
 - Calories, fat, carbohydrates and protein are always there. Sugar, salt, fibre and others open with a tap, where the food has those values.
 - The same pot can be compared in several portion counts, for example 7 and 21.
+- Cooking for several days: enter days and meals per day, for example 7 days with 3 meals, and the app makes 21 portions of it. It shows what one portion has and what the pot gives per day, and how many days the rest will last. Any number of days and portions works, and someone who cooks one meal never has to use it.
 - The weight of the cooked meal can be entered too, for values per 100 g of the finished dish.
 - Any number of recipes can be saved, reused, changed and copied. Deleted ones can be brought back for 4 weeks.
 - Everything can be saved to a file and restored on a new phone.

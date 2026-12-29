@@ -207,6 +207,7 @@ Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
     'origin_id': null,
     'name': 'Chili',
     'portions': 21,
+    'meals_per_day': null,
     'finished_weight_g': null,
     'is_shared': 0,
   });
@@ -226,6 +227,7 @@ Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
     'name': 'Chili',
     'cooked_on': '2024-02-29',
     'portions': 21,
+    'meals_per_day': 3,
     'finished_weight_g': 5200.5,
     'ingredients': '[]',
   });
