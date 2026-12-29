@@ -273,7 +273,9 @@ Foods that a newer food file no longer has take up no place there.
 
 ### How fast it is
 
-A food is on the screen within 100 ms after a key. `tools/ci/store_check.dart` types into the search page on the emulators of CI and adds up the slowest search, the slowest building and laying out of the page, the longest wait for the next frame and the slowest drawing. On 29 December 2026 that was 72 ms on Android 7 and 71 ms on Android 16. Only the rows in sight are built.
+A food should be on the screen within 100 ms after a key. `tools/ci/store_check.dart` types into the search page on the emulators of CI. It takes the slowest key up to the drawing (search, building and laying out the page, waiting for the frame) and adds a typical drawing (the median). Only the rows in sight are built.
+
+The slowest single drawing is printed but not judged. The emulators draw without a graphics chip on a shared processor, and with the same code it took between 28 and 78 ms in four runs. So a single key can take longer than 100 ms there; the highest sum of all worst values was 136 ms.
 
 It begins when the keyboard is up. The first version of the check typed while the keyboard was still opening and measured more than 400 ms.
 

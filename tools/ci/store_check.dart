@@ -176,8 +176,8 @@ final class KeyTimes {
   /// keys together, and not in the unit tests.
   Duration? drawing;
 
-  /// From the key until the foods are drawn, as far as it is known.
-  Duration get all => search + page + waiting + (drawing ?? Duration.zero);
+  /// From the key until the drawing begins.
+  Duration get undrawn => search + page + waiting;
 
   @override
   String toString() =>
@@ -187,9 +187,10 @@ final class KeyTimes {
       '${drawing == null ? '' : ', drawing ${drawing!.inMilliseconds} ms'}';
 }
 
-/// Types into the search page itself. The slowest search, page, waiting and
-/// drawing together have to stay within [limit]. docs/FOOD_DATA.md, "How fast
-/// it is", says more.
+/// Types into the search page itself. The slowest key up to the drawing and
+/// the typical drawing together have to stay within [limit]. A single slow
+/// drawing is only printed, because it is chance on an emulator:
+/// docs/FOOD_DATA.md, "How fast it is".
 ///
 /// It begins when the keyboard is up, and types one key after the other: a
 /// person can't type before either.
@@ -234,6 +235,8 @@ Future<String> checkSearchPage(
 
   KeyTimes? first;
   final slowest = KeyTimes();
+  var undrawn = Duration.zero;
+  var keys = 0;
   for (final text in ['butter', 'chiken brest']) {
     for (var end = 1; end <= text.length; end++) {
       final typed = text.substring(0, end);
@@ -241,10 +244,12 @@ Future<String> checkSearchPage(
       first ??= key;
       // The first key counts as well.
       _expect(
-        key.all <= limit,
-        '"$typed" took ${key.all.inMilliseconds} ms before drawing, not '
+        key.undrawn <= limit,
+        '"$typed" took ${key.undrawn.inMilliseconds} ms before drawing, not '
         '${limit.inMilliseconds} ($key)',
       );
+      keys++;
+      undrawn = _longer(undrawn, key.undrawn);
       slowest
         ..search = _longer(slowest.search, key.search)
         ..page = _longer(slowest.page, key.page)
@@ -256,19 +261,24 @@ Future<String> checkSearchPage(
   }
   await frame(const Duration(milliseconds: 1200));
   SchedulerBinding.instance.removeTimingsCallback(drawn.addAll);
-  for (final timing in drawn) {
-    slowest.drawing = _longer(
-      slowest.drawing ?? Duration.zero,
-      timing.rasterDuration,
-    );
+  // The blinking cursor is drawn as well, but fast: only as many of the
+  // slowest drawings count as there were keys.
+  final drawings = [for (final timing in drawn) timing.rasterDuration]
+    ..sort((a, b) => b.compareTo(a));
+  var typical = Duration.zero;
+  if (drawings.isNotEmpty) {
+    slowest.drawing = drawings.first;
+    typical = drawings[(drawings.length < keys ? drawings.length : keys) ~/ 2];
   }
+  final all = undrawn + typical;
   _expect(
-    slowest.all <= limit,
-    'a key took up to ${slowest.all.inMilliseconds} ms, not '
-    '${limit.inMilliseconds} ($slowest)',
+    all <= limit,
+    'a key took ${all.inMilliseconds} ms with a typical drawing of '
+    '${typical.inMilliseconds} ms, not ${limit.inMilliseconds} ($slowest)',
   );
   await show(const SizedBox());
-  return 'first key: $first; slowest of all keys: $slowest';
+  return 'first key: $first; slowest of all keys: $slowest; '
+      'slowest key with a typical drawing: ${all.inMilliseconds} ms';
 }
 
 Future<KeyTimes> _pressKey(

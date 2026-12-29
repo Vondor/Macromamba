@@ -57,7 +57,8 @@ void main() {
         RegExp(
           r'^first key: (search \d+ ms, build and layout \d+ ms, waiting \d+ '
           r'ms); slowest of all keys: search [1-9]\d* ms, '
-          r'build and layout [1-9]\d* ms, waiting \d+ ms$',
+          r'build and layout [1-9]\d* ms, waiting \d+ ms; '
+          r'slowest key with a typical drawing: [1-9]\d* ms$',
         ),
       ),
     );
