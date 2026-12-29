@@ -184,7 +184,7 @@ Made-up, rounded food values per 100 g, used only in tests and pictures:
 | Skyr 200 g with banana 120 g | 237.6 | 23.32 | 0.64 | 32 | 28.4 | 2.4 | 0.2 |
 | Day: skyr, prep 1 of 14, chili 1 of 4 | 1,389.8 | 103.86 | 31.2 | 165.56 | 37.27 | 13.55 | 1.33 |
 
-Whole kcal and grams are shown. Per 100 g every gram value has one decimal, and so has salt below 10 g everywhere. Milligrams and micrograms get their rounding with the nutrient list (Q-009). Tests compare the unrounded values. The same rounding is used on every page, so a list always adds up as well as whole numbers can.
+Whole kcal and grams are shown. Per 100 g every gram value has one decimal, and so has salt below 10 g everywhere. Milligrams and micrograms have two decimals below 1, one below 10 and none from there on ([`FOOD_DATA.md`](FOOD_DATA.md)). Tests compare the unrounded values. The same rounding is used on every page, so a list always adds up as well as whole numbers can.
 
 ## 7. Data model
 
@@ -251,7 +251,7 @@ Versions, dates and licences were read from pub.dev on 2026-12-29. Every one nee
 | M6.3 | flutter_secure_storage | 11.2.0 | BSD-3-Clause | sign-in keys in Android's secret store; comes with M4.8 if a password is kept there |
 | M6.3 | xml | 7.4.0 | MIT | Nextcloud's file lists |
 
-**On purpose without a package:** internet calls (Dart's own), choosing files and opening received ones (a little Android code of our own), Drive's few calls, state management, charts. Google's own sign-in package is not used, because it needs Google Play services. The food file is converted with Python and openpyxl on the development side only; they are not in the app.
+**On purpose without a package:** internet calls (Dart's own), choosing files and opening received ones (a little Android code of our own), Drive's few calls, state management, charts. Google's own sign-in package is not used, because it needs Google Play services. The food file is made with Python alone on the development side only; it is not in the app.
 
 **Data:** BLS 4.0 (CC BY 4.0, Max Rubner-Institut, DOI 10.25826/Data20251217-134202-0), Open Food Facts (ODbL and DbCL, by lookup), FoodData Central as a source for portion weights (terms are confirmed in M3.1).
 
@@ -537,7 +537,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 - [ ] Chili (example table): the pot has 2,511.55 kcal, protein 145.87 g, fat 94.65 g, carbohydrates 255.25 g. One of 4 portions: 628 kcal, 36 g, 24 g, 64 g.
 - [ ] Finished weight 1,900 g: 100 g have 132 kcal, 7.7 g protein, 5.0 g fat, 13.4 g carbohydrates; a plate of 400 g has 529 kcal.
-- [ ] Unknown: iron per 100 g is beef 2.4, beans 1.6, tomatoes 0.5, onion 0.2, rice 0.8 mg, and oil has no value. The known part is 20.4 mg, so one of 4 portions has at least 5.1 mg, shown as "at least 5 mg". An "at least" value is rounded down, so that it stays true. If no ingredient has a value, the result is "unknown". If all have one, it is a plain number. A true 0 shows as 0.
+- [ ] Unknown: iron per 100 g is beef 2.4, beans 1.6, tomatoes 0.5, onion 0.2, rice 0.8 mg, and oil has no value. The known part is 20.4 mg, so one of 4 portions has at least 5.1 mg, shown as "at least 5.1 mg" (with the rounding of M2.5). An "at least" value is rounded down, so that it stays true. If no ingredient has a value, the result is "unknown". If all have one, it is a plain number. A true 0 shows as 0.
 - [ ] Rounding happens only for display. The six chili rows show 1,060, 268, 84, 48, 177 and 875 kcal, which add up to the 2,512 shown for the pot.
 - [ ] Extreme amounts are simply calculated: 50 kg of butter are 370,500 kcal, without a warning.
 - [ ] Portions below 1, negative amounts and an empty finished weight never divide by zero and never crash.
@@ -568,7 +568,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Accepted when:**
 
-- [ ] The chili's portion shows sugar 6 g, fibre 7 g, salt 0.7 g, iron "at least 5 mg" and vitamin D "unknown", using the example values.
+- [ ] The chili's portion shows sugar 6 g, fibre 7 g, salt 0.7 g, iron "at least 5.1 mg" and vitamin D "unknown", using the example values.
 - [ ] "Unknown" and "at least" are words, not only a colour, and the screen reader says them.
 - [ ] 1,900 g gives 132 kcal per 100 g; the plate example shows 529 kcal. The finished weight stays with the meal and can be removed again.
 - [ ] The explanation is also right when the pot became heavier because water was added: the example has 1,585 g of ingredients and 1,900 g finished.

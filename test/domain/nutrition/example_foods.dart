@@ -8,10 +8,10 @@ import 'package:macromamba/domain/nutrition/nutrients.dart';
 
 /// The made-up foods of docs/BUILD_PLAN.md section 6, per 100 g. The iron
 /// values are from the acceptance points of step M2.7.
-const sugar = Nutrient('sugar', NutrientUnit.gram);
-const fibre = Nutrient('fibre', NutrientUnit.gram);
-const iron = Nutrient('iron', NutrientUnit.milligram);
-const vitaminD = Nutrient('vitaminD', NutrientUnit.microgram);
+const sugar = Nutrient.sugar;
+const fibre = Nutrient.fibre;
+const iron = Nutrient.iron;
+const vitaminD = Nutrient.vitaminD;
 
 /// The columns of the table, in its order.
 const columns = [

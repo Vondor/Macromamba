@@ -38,6 +38,8 @@ flutter:
   # it expects that font.
   assets:
     - assets/fonts/OFL.txt
+    # The basic foods (docs/FOOD_DATA.md).
+    - assets/foods/basic-foods.tsv
   fonts:
     - family: Figtree
       fonts:

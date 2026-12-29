@@ -3,6 +3,10 @@
 
 import 'dart:convert';
 
+import '../domain/nutrition/amount.dart';
+import '../domain/nutrition/nutrient.dart';
+import '../domain/nutrition/nutrients.dart';
+
 /// What is known about one nutrient. "Unknown" and "traces" are kinds of their
 /// own and never a 0 (AGENTS.md hard rule 12, docs/FOOD_DATA.md).
 enum NutrientKind { exact, atLeast, traces, unknown }
@@ -49,6 +53,29 @@ Map<String, NutrientValue> decodeNutrients(String text) {
   }
   return json.map((code, value) => MapEntry(code, _fromJson(value)));
 }
+
+/// [values], as the calculation has them, for a `nutrients` column.
+String encodeAmounts(Nutrients values) => encodeNutrients({
+  for (final nutrient in values.nutrients)
+    nutrient.code: switch (values[nutrient]) {
+      KnownAmount(:final value) => NutrientValue.exact(value),
+      AtLeastAmount(:final value) => NutrientValue.atLeast(value),
+      TracesAmount() => NutrientValue.traces,
+      UnknownAmount() => NutrientValue.unknown,
+    },
+});
+
+/// The other way round. Codes that are not in [Nutrient.all], for example from
+/// a later version, are left out: whoever writes the text back loses them.
+Nutrients decodeAmounts(String text) => Nutrients({
+  for (final MapEntry(key: code, :value) in decodeNutrients(text).entries)
+    ?Nutrient.withCode(code): switch (value.kind) {
+      NutrientKind.exact => Amount.known(value.amount!),
+      NutrientKind.atLeast => Amount.atLeast(value.amount!),
+      NutrientKind.traces => const Amount.traces(),
+      NutrientKind.unknown => const Amount.unknown(),
+    },
+});
 
 const _traces = 'traces';
 const _atLeast = 'at_least';

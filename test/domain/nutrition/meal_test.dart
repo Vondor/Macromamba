@@ -136,18 +136,17 @@ void main() {
       expect(shown(plate, Nutrient.calories).value, 529);
     });
 
-    test('unknown: iron without a value for oil is at least 5 mg', () {
+    test('unknown: iron without a value for oil is at least 5.1 mg', () {
       expect((chili.total[iron] as AtLeastAmount).value, closeTo(20.4, 1e-9));
       final portion = chili.portion(4);
       expect((portion[iron] as AtLeastAmount).value, closeTo(5.1, 1e-9));
       final number = shown(portion, iron);
-      expect((number.value, number.decimals, number.atLeast), (5, 0, true));
+      expect((number.value, number.decimals, number.atLeast), (5.1, 1, true));
     });
 
     test('unknown: at least is rounded down', () {
-      final pot = Nutrients({iron: Amount.atLeast(5.9)});
-      expect(shown(pot, iron).value, 5);
-      expect(shown(pot, iron, ShownFor.per100Grams).value, 5.9);
+      final pot = Nutrients({iron: Amount.atLeast(5.99)});
+      expect(shown(pot, iron).value, 5.9);
       final salt = Nutrients({Nutrient.salt: Amount.atLeast(0.79)});
       expect(shown(salt, Nutrient.salt).value, 0.7);
     });
@@ -250,7 +249,11 @@ void main() {
   });
 
   test('the same id in another unit is never added up', () {
-    const inMicrograms = Nutrient('iron', NutrientUnit.microgram);
+    const inMicrograms = Nutrient(
+      'FE',
+      NutrientUnit.microgram,
+      NutrientRounding.small,
+    );
     final sum = Nutrients.sum([
       Nutrients({iron: Amount.known(2)}),
       Nutrients({inMicrograms: Amount.known(500)}),

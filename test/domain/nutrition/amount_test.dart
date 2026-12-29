@@ -89,12 +89,31 @@ void main() {
       expect(number(12.4, Nutrient.salt), (12, 0));
     });
 
+    test('0.9 mg and 1.4 mg stay apart, and so do small amounts', () {
+      for (final shownFor in ShownFor.values) {
+        expect(number(0.9, iron, shownFor), (0.9, 2));
+        expect(number(1.4, iron, shownFor), (1.4, 1));
+        expect(number(0.0349, iron, shownFor), (0.03, 2));
+        expect(number(0.994, iron, shownFor), (0.99, 2));
+        expect(number(0.996, iron, shownFor), (1, 1));
+        expect(number(9.94, iron, shownFor), (9.9, 1));
+        expect(number(9.96, iron, shownFor), (10, 0));
+        expect(number(278.6, iron, shownFor), (279, 0));
+        // 0.29 * 100 is a little less than 29.
+        final least = show(Amount.atLeast(0.29), iron, shownFor);
+        expect((least as ShownNumber).value, 0.29);
+        final down = show(Amount.atLeast(1.99), iron, shownFor) as ShownNumber;
+        expect((down.value, down.decimals, down.atLeast), (1.9, 1, true));
+      }
+      expect(show(Amount.atLeast(0.009), iron), isA<ShownUnknown>());
+    });
+
     test('binary noise does not move a step', () {
       expect(number(1.4999999999999998, Nutrient.fat), (2, 0));
-      final noisy = show(Amount.atLeast(2.9999999999999996), iron);
+      final noisy = show(Amount.atLeast(2.9999999999999996));
       expect((noisy as ShownNumber).value, 3);
       // Really below the step.
-      final below = show(Amount.atLeast(2.999999), iron) as ShownNumber;
+      final below = show(Amount.atLeast(2.999999)) as ShownNumber;
       expect(below.value, 2);
     });
 

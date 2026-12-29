@@ -35,4 +35,6 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.4 Look, shared parts, tabs and languages. Status: in review. PR: #5
 
+- M2.5 The basic foods in the app ([`FOOD_DATA.md`](FOOD_DATA.md)). Status: in review; needs the answer to Q-009. PR: #6
+
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

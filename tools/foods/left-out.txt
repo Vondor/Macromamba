@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Foods of the source that do not go into the app, one per line: the code, a
+# space and the reason. Every other row of the source goes in.
+# None so far.

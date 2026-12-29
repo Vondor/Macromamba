@@ -35,12 +35,18 @@ Each licence was read in step M2.1 (2026-12-29) in the package's own licence fil
 - **Not included: the Material icon font** of the Flutter SDK. Its licence file there is CC-BY-4.0, which the allowlist does not name. The app has icons of our own instead (`lib/widgets/app_icon.dart`), and `tools/check-apk.sh` fails if an icon font is in the APK.
 - **For tests only,** the package `sqlite3` (brought by `sqflite_common_ffi`) downloads a ready-built SQLite from its project's GitHub releases when tests run, and checks its hash. It is not in the app.
 
-## Data (planned, nothing included yet)
+## Data
 
 | Name | What for | Licence | What it asks of us | Status |
 |---|---|---|---|---|
-| [Bundeslebensmittelschlüssel (BLS) 4.0](https://blsdb.de/download), Max Rubner-Institut | 7,140 basic foods and dishes, shipped with the app | CC BY 4.0 | Credit the Max Rubner-Institut, name the licence and say that we changed the data. How missing values are read: [`FOOD_DATA.md`](FOOD_DATA.md) | proposed (Q-009) |
-| [Open Food Facts](https://world.openfoodfacts.org/terms-of-use) | Packaged products by barcode | ODbL (database), DbCL (contents), CC BY-SA 3.0 (pictures) | Credit with a link; derived databases under the same licence. Kept apart from the other data | proposed; needs a legal check |
+| [Bundeslebensmittelschlüssel (BLS) 4.0](https://blsdb.de/download), Max Rubner-Institut | 7,140 basic foods and dishes, shipped with the app | CC BY 4.0 | Credit the Max Rubner-Institut, name the licence and say that we changed the data. How: below | in `assets/foods/`; use and list of nutrients wait for the answer to Q-009 |
+| [Open Food Facts](https://world.openfoodfacts.org/terms-of-use) | Packaged products by barcode | ODbL (database), DbCL (contents), CC BY-SA 3.0 (pictures) | Credit with a link; derived databases under the same licence. Kept apart from the other data | proposed, not included; needs a legal check |
+
+**Credit for the basic foods** (`assets/foods/basic-foods.tsv` and the sample in `test/data/basic_foods_sample.tsv`), which the app shows too (steps M2.9 and M8.1):
+
+> Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. DOI: 10.25826/Data20251217-134202-0
+
+Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), text in `LICENSES/CC-BY-4.0.txt`. **What we changed:** 29 of 138 nutrients taken, without origin, references and notes; unknown values, traces and values that are only a lower limit marked, also where the source has a 0; stray spaces taken out of names; sorted by code. The numbers are the source's own. The rules: [`FOOD_DATA.md`](FOOD_DATA.md). CC-BY-4.0 is a licence for this data only and is not on the allowlist for packages above.
 
 BLS has no weights for pieces, spoons or cups, so the project needs its own list for them (Q-006).
 

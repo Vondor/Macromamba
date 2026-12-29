@@ -7,19 +7,23 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/app_store.dart';
+import 'package:macromamba/data/basic_foods.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/platform/no_backup_folder.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// An app of its own that tries the store on a real Android, whose SQLite is
-/// not the one of the tests. It prints one line, which tools/store-check.sh
-/// waits for. tools/build-store-check.sh builds it; tools/check-apk.sh refuses
-/// an APK with [marker] in it. It destroys the data it finds.
+/// An app of its own that tries the basic foods and the store on a real
+/// Android, whose SQLite is not the one of the tests. It prints one line, which
+/// tools/store-check.sh waits for. tools/build-store-check.sh builds it;
+/// tools/check-apk.sh refuses an APK with [marker] in it. It destroys the data
+/// it finds.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const SizedBox());
@@ -36,14 +40,54 @@ const marker = 'STORE CHECK';
 /// The line to print.
 Future<String> storeCheck() async {
   try {
+    final foodsReady = await _checkFoods();
     await _check();
-    return '$marker OK';
+    return '$marker OK, foods ready after ${foodsReady.inMilliseconds} ms';
   } catch (error) {
     // All data here are made up, so the cause may be shown.
     final cause = error is StoreException ? ' (${error.cause})' : '';
     final reason = '$error$cause'.replaceAll(RegExp(r'\s+'), ' ');
     return '$marker FAILED: $reason';
   }
+}
+
+/// Opens the foods for the first time, as the app does, and looks some up. That
+/// has to be done within 3 seconds (docs/BUILD_PLAN.md, step M2.5). Then reads
+/// every value of every food.
+Future<Duration> _checkFoods() async {
+  final watch = Stopwatch()..start();
+  final foods = await openBasicFoods();
+  for (final (code, name, kcal, iron) in [
+    ('E111100', 'Hühnerei roh', 135.0, null),
+    ('Q120000', 'Olivenöl', 899.0, null),
+    ('S713000', 'Kakaopulver stark entölt', null, 52.789),
+  ]) {
+    final food = foods[code];
+    _expect(food?.nameIn('de') == name, '$code is ${food?.nameIn('de')}');
+    for (final (nutrient, value) in [
+      (Nutrient.calories, kcal),
+      (Nutrient.iron, iron),
+    ]) {
+      final found = food!.per100Grams[nutrient];
+      _expect(
+        value == null || found == Amount.known(value),
+        '$code: $found $nutrient, not $value',
+      );
+    }
+  }
+  final salt = foods['K430100']?.per100Grams[Nutrient.salt];
+  _expect(salt == const Amount.unknown(), 'unknown salt is $salt');
+  final ready = watch.elapsed;
+  _expect(
+    ready <= const Duration(seconds: 3),
+    'the foods were ready after ${ready.inMilliseconds} ms, not within 3000',
+  );
+
+  _expect(foods.all.length == 7140, '${foods.all.length} foods');
+  for (final food in foods.all) {
+    food.per100Grams;
+  }
+  return ready;
 }
 
 Future<void> _check() async {

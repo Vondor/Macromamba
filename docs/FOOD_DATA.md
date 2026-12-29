@@ -1,6 +1,6 @@
-# The basic foods: what is in the file
+# The basic foods: what is in the file, and what the app takes from it
 
-Step M2.2 of [`BUILD_PLAN.md`](BUILD_PLAN.md). The file was downloaded and read on 2026-12-29 by Claude (claude-opus-5-6). The food data is not in this repository yet: the maintainer agrees to it first (Q-009).
+Steps M2.2 and M2.5 of [`BUILD_PLAN.md`](BUILD_PLAN.md). The file was downloaded and read on 2026-12-29 by Claude (claude-opus-5-6). The app's own food file is described [at the end](#the-apps-food-file). It is built on the proposed answer to Q-009, which is still open.
 
 ## The source
 
@@ -57,15 +57,26 @@ There are 985,320 values. No number is negative.
 
 "Traces" adds nothing to a total, but the app shows the word and not a 0.
 
+A few numbers carry binary noise, such as 0.006900000000000001. The app gets the 15 digits that a spreadsheet shows: 0.0069.
+
 ### Totals that hide a gap
 
 Some columns are always calculated from others, and the file counts a missing part as 0. So **a 0 in the file can mean "unknown"**. These rules keep hard rule 12 (`AGENTS.md`):
 
 1. **Salt** is unknown where sodium is `-`. All 26 such foods have salt 0 in the file, for example Topinambur.
-2. **Sugar, saturated fat, vitamin A, vitamin D, folate and niacin** are unknown where the total is 0 and one of their parts is `-`.
-3. **Carbohydrates and calories** are marked "at least" where starch is `-` (142 foods, mostly mushrooms, sprouts and some fruit) or fat is `-` (3 additives). 27 of the 142 show 0 carbohydrates, such as rocket.
+2. **Sugar, saturated fat, vitamin A, vitamin D, vitamin K, folate and niacin** are unknown where the total is 0 and one of their parts is `-`. The parts of sugar are the single sugars: 26 foods lack one although both subtotals say 0, mostly galactose in starch and blue cheese.
+3. **Carbohydrates and calories** are marked "at least" where starch is `-` (142 foods, mostly mushrooms, sprouts and some fruit). Calories also where fat is `-` (3 additives, all among the 142). 27 of the 142 show 0 carbohydrates, such as rocket.
+4. **Traces** instead of 0 where a total of rule 1 or 2 is 0, no part is unknown and one of them is only there in traces. The same for carbohydrates of 0 with traces of a sugar or of starch.
 
-A total above 0 with a missing part stays as it is. It can be a little too low, and the file does not say by how much.
+Vitamin K in rule 2, the single sugars and rule 4 were added in step M2.5. Vitamin K has the same trap: 227 foods, such as dried broad beans, show 0 although vitamin K1 or K2 is `-`. Rules 1, 2 and 4 hold only where the file says that the total was calculated (`Formelberechnung`), which is so for all totals they change. A 0 for fibre or protein was measured, set or worked out in another way by the source and stays.
+
+What the rules leave as it is, and may be a little wrong:
+
+- A total above 0 with a missing part. It can be a little too low, and the file does not say by how much.
+- Calories where alcohol is `-` (65 foods, nearly all raw fruit, juices or cooked fruit), or organic acids or sugar alcohols are. Oligosaccharides are `-` in nearly all foods, so they cannot count as a gap.
+- Calories of 0 stay 0 even with traces of protein (5 foods).
+- Carbohydrates where the sugar is unknown but the starch is not: 47 foods, among them 18 spirits with 0 carbohydrates and "unknown" sugar.
+- Vitamin A of 0 in 96 foods with very little carotene: the source rounds it to whole micrograms.
 
 ## Do the calories add up?
 
@@ -123,7 +134,81 @@ Per 100 g, read twice: with a spreadsheet library and directly from the raw file
 | Always visible | calories, protein, fat, carbohydrates | practically all foods (fat unknown in 3) |
 | With a tap | sugar, saturated fat, fibre, salt | 99.0 to 99.8 % |
 | With a tap, only where present | alcohol | 99.1 % |
-| Vitamins | A, D, E, K, B1, B2, niacin, pantothenic acid, B6, biotin, folate, B12, C | 92.3 % (A) to 99.7 % |
+| Vitamins | A, D, E, K, B1, B2, niacin, pantothenic acid, B6, biotin, folate, B12, C | 91.6 % (K) and 92.3 % (A) to 99.7 % |
 | Minerals | potassium, calcium, magnesium, phosphorus, iron, zinc, iodine | 99.2 % or more, iodine 88.1 % |
 
 Left out: single fatty acids, amino acids, single sugars and the rarely used trace elements. They can be added later from the same file. All 7,140 foods are proposed, including the few additives, because a missing food costs a user more than an extra one.
+
+## The app's food file
+
+`assets/foods/basic-foods.tsv`, made by `tools/make_foods.py` from the data file above, all 7,140 foods with the 29 nutrients proposed. **No row of the source is left out.** Making it needs Python 3 and nothing else; building the app does not need Python, because the file is in the repository:
+
+```
+python3 -I tools/make_foods.py BLS_4_0_Daten_2025_DE.xlsx
+```
+
+- **Fewer foods or nutrients** need no other app code: a food goes with its reason into `tools/foods/left-out.txt`, a nutrient is taken out of `tools/foods/nutrients.txt`, and the tool runs again. The tests name the numbers and follow.
+- **The tool stops** without writing anything if the source has another checksum, an unknown kind of value, another unit, a code twice or a food without a name. A new version of the source is described here first.
+
+### Form
+
+Text in UTF-8, one food per line, tabs between the columns, sorted by code. Lines with `#` at the start are comments. The first other line holds the name and version of the form and the credit, the second the titles: `code`, a name per language such as `name:de`, then the nutrients with their unit such as `FE[mg]` (`ug` is µg).
+
+| Written | Meaning |
+|---|---|
+| `0.9`, `0` | the value per 100 g |
+| `-` | unknown |
+| `tr` | traces |
+| `>=2.9` | at least |
+
+Why text and not a database: `lib/data/basic_foods.dart` reads it from the APK straight into memory. Nothing is copied to the phone's storage, so nothing there can be half-written, outdated after an update or different on old versions of SQLite; a change shows in a comparison of two versions; and the search (M2.6) can go through 7,140 names in memory with its own rules for typing errors and letters. Polish names (M3.7) are one more column. The values of a food are read when it is asked for. The file has 1.4 MB, in the APK about 0.45 MB.
+
+A recipe keeps a copy of the name and values ([`DATA_FORMAT.md`](DATA_FORMAT.md)), so a new food file changes none.
+
+### Unknown and traces, counted
+
+As the tool prints it. "Unknown" is what the source leaves open plus the zeros of rules 1 and 2. Zinc has 59 empty cells instead of `-`.
+
+| Nutrient | Unknown in the source | Unknown | Traces | At least |
+|---|---|---|---|---|
+| ENERCC | 0 | 0 | 0 | 142 |
+| PROT625 | 0 | 0 | 23 | 0 |
+| FAT | 3 | 3 | 25 | 0 |
+| CHO | 0 | 0 | 47 | 142 |
+| SUGAR | 0 | 69 | 50 | 0 |
+| FASAT | 23 | 70 | 6 | 0 |
+| FIBT | 14 | 14 | 39 | 0 |
+| NACL | 0 | 26 | 7 | 0 |
+| ALC | 65 | 65 | 111 | 0 |
+| VITA | 6 | 551 | 30 | 0 |
+| VITD | 136 | 349 | 72 | 0 |
+| VITE | 152 | 152 | 30 | 0 |
+| VITK | 373 | 600 | 53 | 0 |
+| THIA | 31 | 31 | 43 | 0 |
+| RIBF | 23 | 23 | 61 | 0 |
+| NIAEQ | 9 | 24 | 30 | 0 |
+| PANTAC | 98 | 98 | 32 | 0 |
+| VITB6 | 49 | 49 | 70 | 0 |
+| BIOT | 466 | 466 | 54 | 0 |
+| FOL | 4 | 257 | 27 | 0 |
+| VITB12 | 95 | 95 | 115 | 0 |
+| VITC | 164 | 164 | 256 | 0 |
+| K | 16 | 16 | 3 | 0 |
+| CA | 14 | 14 | 5 | 0 |
+| MG | 18 | 18 | 9 | 0 |
+| P | 27 | 27 | 2 | 0 |
+| FE | 22 | 22 | 5 | 0 |
+| ZN | 59 | 59 | 0 | 0 |
+| ID | 852 | 852 | 60 | 0 |
+
+## Units and rounding
+
+The one list of nutrients is `Nutrient.all` in `lib/domain/nutrition/nutrient.dart`; the app refuses a food file whose units differ from it. **Vitamin B6 is in µg here**, while labels have mg. Vitamin A is in retinol equivalents (VITA, not VITAA), niacin and folate are the equivalents too (NIAEQ, FOL).
+
+Calories, grams and salt are rounded as in [`BUILD_PLAN.md`](BUILD_PLAN.md) section 6. **Milligrams and micrograms: two decimals below 1, one below 10, whole numbers from 10 on**, everywhere: 0.90 mg, 1.4 mg, 28 mg. Less than half of the last step is "less than 0.01 mg", and "at least" is rounded down.
+
+This follows the European Commission's [guidance on tolerances for nutrition labels](https://food.ec.europa.eu/system/files/2021-11/labelling_nutrition-vitamins_minerals-guidance_tolerances_1212_da.pdf) (December 2012, section 6, table 4; read in the Danish edition), which gives most vitamins and minerals two significant digits. Our own choices, open to change:
+
+- never more than two decimals, so 0.034 mg shows as 0.03 mg;
+- never coarser than whole numbers, so 123 mg stays 123 mg;
+- the same rule for vitamin A, folate, calcium, phosphorus, magnesium, iodine and potassium, which the guidance gives three digits. It differs only below 100: 12.3 mg shows as 12 mg.
