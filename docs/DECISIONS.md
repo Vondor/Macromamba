@@ -19,7 +19,7 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | D-010 | Decided | **Languages:** German, English and Polish; decided by Vondor (2026-12-29). | Q-004 |
 | D-011 | Decided | **A shared collection holds recipes and foods only,** never the diary, body data or targets, because those can be health data; decided by Claude (claude-opus-5-6) after a data protection check (2026-12-29); open to correction by the maintainer. | Q-007 |
 | D-012 | Decided | **Full scope ordered:** everything in `SCOPE.md`, including the shared collection. Pictures of every screen, light and dark, are approved before app code is written; a trial of the Google Drive sharing may come first. Decided by Vondor (2026-12-29). | Q-004 |
-| D-013 | Reserved | spare number | |
+| D-013 | Decided | The pictures of all 105 screens, each in light and dark, are approved as the basis for building; details may still change. Decided by Vondor (2026-12-29). | D-012 |
 
 # Open questions
 

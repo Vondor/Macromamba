@@ -19,8 +19,8 @@
 
 - M1.2 Licence settled (D-001, done) and trademark registers searched (Q-005). Status: open. PR: -
 
-- M1.3 Technology, building order and an estimate that a separate planning agent has checked. Status: order and estimate done, technology waits for Q-003. PR: -
+- M1.3 Technology, building order and an estimate that a separate planning agent has checked. Status: order, estimate, pictures (D-013) and build steps done; technology waits for Q-003. PR: #1
 
-The steps for building the app are written after the maintainer has ordered it.
+The steps for building the app (M2 to M8) are in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

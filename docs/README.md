@@ -12,6 +12,7 @@ Start here instead of reading the big files in full. Each file below has one lin
 | [`SCOPE.md`](SCOPE.md) | What the finished app does, and what it does not. |
 | [`RESEARCH.md`](RESEARCH.md) | Studies behind the calorie and protein targets, and what they do not show. |
 | [`ROADMAP.md`](ROADMAP.md) | Milestones and their steps with status and pull request. |
+| [`BUILD_PLAN.md`](BUILD_PLAN.md) | Every build step with its tests, order, screens and expected packages. |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | The parts, how they depend on each other, where data lives. |
 | [`GLOSSARY.md`](GLOSSARY.md) | The plain words users see, and the internal terms behind them. |
 | [`THIRD_PARTY.md`](THIRD_PARTY.md) | Every dependency with its licence, and the licence allowlist. |
