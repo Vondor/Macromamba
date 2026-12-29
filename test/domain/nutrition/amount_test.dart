@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/domain/nutrition/rounding.dart';
 
 import 'example_foods.dart';
@@ -40,6 +41,13 @@ void main() {
       expect(Amount.sum(parts), expected, reason: '$parts');
       expect(Amount.sum(parts.reversed), expected, reason: '$parts reversed');
     }
+  });
+
+  test('values do not change with the map they were made from', () {
+    final source = {Nutrient.fat: Amount.known(1)};
+    final nutrients = Nutrients(source);
+    source[Nutrient.fat] = Amount.known(2);
+    expect(nutrients[Nutrient.fat], Amount.known(1));
   });
 
   test('scaling keeps the case', () {
