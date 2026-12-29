@@ -22,9 +22,38 @@ extension Numbers on AppTexts {
       ).format(value);
 
   /// [value] as it stands in a number field.
-  String fieldNumber(double value) => typedForm(
-    value,
-    decimalMark: NumberFormat.decimalPattern(localeName).symbols.DECIMAL_SEP,
+  String fieldNumber(double value) =>
+      typedForm(value, decimalMark: _decimalMark);
+
+  String get _decimalMark =>
+      NumberFormat.decimalPattern(localeName).symbols.DECIMAL_SEP;
+
+  /// What is wrong with a typed number, or null. An empty field and a 0 are
+  /// for the page to judge.
+  String? numberProblem(TypedNumber typed) => switch (typed) {
+    NothingTyped() || NumberTyped() => null,
+    NotANumber() => numberInvalid,
+    NumberTooLong() => numberTooLong,
+    AmbiguousNumber(:final ifThousands, :final ifDecimal) => numberAmbiguous(
+      fieldNumber(ifThousands),
+      fieldNumber(ifDecimal),
+    ),
+  };
+
+  /// Such as "1,500 g" or "0.125 g": all decimals that were typed.
+  String enteredGrams(double value) {
+    final digits = typedForm(value, decimalMark: '.').split('.');
+    final decimals = digits.length == 1
+        ? ''
+        : digits[1].replaceFirst(RegExp(r'0+$'), '');
+    final whole = number(value.truncateToDouble());
+    return grams(decimals.isEmpty ? whole : '$whole$_decimalMark$decimals');
+  }
+
+  /// How much of [nutrient] an amount of food, a pot or a portion has.
+  String shownServing(Nutrients nutrients, Nutrient nutrient) => shownAmount(
+    roundForDisplay(nutrients[nutrient], nutrient, ShownFor.serving),
+    nutrient.unit,
   );
 
   /// The one way to write an amount of a nutrient: a missing value is a word,

@@ -17,6 +17,28 @@ typedef FoundBasicFoods = ({List<BasicFood> foods, int total, bool isGuess});
 final class FoodCatalogue {
   FoodCatalogue._(this.language, this.foods, this._everydayNames, this._search);
 
+  /// [foods] and their [everydayNames] in [language]. Only the app's own foods
+  /// have [_staples].
+  static Future<FoodCatalogue> of(
+    String language,
+    BasicFoods foods,
+    EverydayNames everydayNames,
+  ) async {
+    final search = await FoodSearch.inPieces([
+      for (final food in foods.all)
+        SearchableFood(
+          code: food.code,
+          originalName: food.originalName,
+          name: food.ownNameIn(language),
+          everydayNames: everydayNames.of(food.code, language),
+          isStaple: _staples.contains(food.code),
+          hasMisleadingName:
+              language == 'en' && _misleadingInEnglish.contains(food.code),
+        ),
+    ], language: language);
+    return FoodCatalogue._(language, foods, everydayNames, search);
+  }
+
   /// Such as `pl`.
   final String language;
   final BasicFoods foods;
@@ -81,19 +103,7 @@ Future<FoodCatalogue> _open(String language) async {
   final names = EverydayNames.parse(
     await assetText('assets/foods/everyday-names.tsv'),
   );
-  final search = await FoodSearch.inPieces([
-    for (final food in foods.all)
-      SearchableFood(
-        code: food.code,
-        originalName: food.originalName,
-        name: food.ownNameIn(language),
-        everydayNames: names.of(food.code, language),
-        isStaple: _staples.contains(food.code),
-        hasMisleadingName:
-            language == 'en' && _misleadingInEnglish.contains(food.code),
-      ),
-  ], language: language);
-  return FoodCatalogue._(language, foods, names, search);
+  return FoodCatalogue.of(language, foods, names);
 }
 
 /// What most people mean if the few letters typed so far fit several foods:

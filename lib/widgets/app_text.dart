@@ -28,20 +28,29 @@ class AppText extends StatelessWidget {
     if (MediaQuery.boldTextOf(context)) {
       shown = shown.copyWith(fontWeight: FontWeight.w700);
     }
-    final scaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, place) {
-        final widest = widestWord(context, text, shown, scaler);
         return Text(
           text,
           textAlign: align,
           style: shown,
-          textScaler: widest > place.maxWidth
-              ? _Smaller(scaler, place.maxWidth / widest)
-              : scaler,
+          textScaler: fitting(context, text, shown, place.maxWidth),
         );
       },
     );
+  }
+
+  /// The user's text size, or a smaller one if the longest word of [text] is
+  /// wider than [width].
+  static TextScaler fitting(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    double width,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final widest = widestWord(context, text, style, scaler);
+    return widest > width ? _Smaller(scaler, width / widest) : scaler;
   }
 
   /// The width of the longest word, which is the least width without a break

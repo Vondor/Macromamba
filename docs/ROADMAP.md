@@ -29,7 +29,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.2 Food file opened and described in [`FOOD_DATA.md`](FOOD_DATA.md). Status: done; list agreed (D-017). PR: #1
 
-- M2.7 The calculation, without screens. Status: in review. PR: #3
+- M2.7 The calculation, without screens. Status: done. PR: #3
 
 - M2.3 The database, first version ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Status: done; the maintainer agreed to the first data format (D-016). PR: #4
 
@@ -37,6 +37,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.5 The basic foods in the app ([`FOOD_DATA.md`](FOOD_DATA.md)). Status: done. PR: #6
 
-- M2.6 Find a food ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)). Status: in review. PR: #7
+- M2.6 Find a food ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)). Status: done. PR: #7
+
+- M2.8 Cook a meal ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-unfinished-meal)). Status: in review. PR: #8
 
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

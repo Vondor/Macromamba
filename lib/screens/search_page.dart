@@ -15,18 +15,27 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
+import '../widgets/navigation.dart';
 import 'foods_gate.dart';
 
-/// Finds a food by what is typed. Whoever opens the page gets the food that
-/// was picked, or null.
+/// Finds a food by what is typed. The page stays open when one is picked, so
+/// that a wrong one leads back to what was typed.
 class SearchPage extends StatelessWidget {
   const SearchPage({
     super.key,
     required this.openFoods,
     required this.oftenUsed,
+    required this.onPick,
+    this.isNewMeal = false,
   });
 
   final OpenFoods openFoods;
+
+  /// Whether the food begins a new meal although one is open. The title says so.
+  final bool isNewMeal;
+
+  /// Gets the context of this page, to open the next one from it.
+  final void Function(BuildContext context, BasicFood food) onPick;
 
   /// The codes of the foods to offer before anything is typed.
   final List<String> oftenUsed;
@@ -34,17 +43,31 @@ class SearchPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FoodsGate(
     openFoods: openFoods,
-    title: AppTexts.of(context).addFood,
-    onBack: () => Navigator.of(context).pop(),
-    builder: (_, foods) => _Search(foods: foods, oftenUsed: oftenUsed),
+    title: _title(AppTexts.of(context)),
+    onBack: () => closePage(context),
+    builder: (context, foods) => _Search(
+      title: _title(AppTexts.of(context)),
+      foods: foods,
+      oftenUsed: oftenUsed,
+      onPick: onPick,
+    ),
   );
+
+  String _title(AppTexts texts) => isNewMeal ? texts.newMeal : texts.addFood;
 }
 
 class _Search extends StatefulWidget {
-  const _Search({required this.foods, required this.oftenUsed});
+  const _Search({
+    required this.title,
+    required this.foods,
+    required this.oftenUsed,
+    required this.onPick,
+  });
 
+  final String title;
   final FoodCatalogue foods;
   final List<String> oftenUsed;
+  final void Function(BuildContext context, BasicFood food) onPick;
 
   @override
   State<_Search> createState() => _SearchState();
@@ -76,14 +99,14 @@ class _SearchState extends State<_Search> {
     setState(_find);
   }
 
-  void _pick(BasicFood food) => Navigator.of(context).pop(food);
+  void _pick(BasicFood food) => widget.onPick(context, food);
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     return AppPage(
-      title: texts.addFood,
-      onBack: () => Navigator.of(context).pop(),
+      title: widget.title,
+      onBack: () => closePage(context),
       list: _results(texts),
       children: [
         AppField(

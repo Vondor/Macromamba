@@ -267,7 +267,7 @@ Text in UTF-8 with tabs, sorted by code. The first line that is no comment holds
 
 **Every food can be reached:** a test searches each of the 7,140 by its full name in each language and wants it among the first three.
 
-"Often used" (`lib/domain/often_used.dart`) shows eight foods: the user's own ones, the most used first and among equals the one used last, filled up from a fixed list of our own. Counted are the ingredients of saved recipes and unfinished meals.
+"Often used" (`lib/domain/often_used.dart`) shows eight foods: the user's own ones, the most used first and among equals the one used last, filled up from a fixed list of our own. Counted are the ingredients of saved recipes and of the open meal, not what was taken out of it. It is read again after every change of the meal. The page that adds a food to the open meal leaves out what is in the pot already, and the next ones take its place; where a new meal begins, all are offered.
 
 Foods that a newer food file no longer has take up no place there.
 

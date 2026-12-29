@@ -181,7 +181,8 @@ class MacroNumbers extends StatelessWidget {
       ])
         math.max(
           _dot + _dotGap + needed(name, AppTextStyle.macroName),
-          needed(amount, AppTextStyle.macroNumber),
+          // In one line: "less than 1 g" in three is hard to read.
+          needed(amount.replaceAll(' ', '\u00a0'), AppTextStyle.macroNumber),
         ),
     ];
     final whole =

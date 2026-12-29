@@ -24,6 +24,8 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | D-015 | Decided | **App ID:** `io.github.vondor.macromamba`, permanent after the first release. Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | `BUILD_PLAN.md`, M2.1 |
 | D-016 | Decided | **First data format** as described in [`DATA_FORMAT.md`](DATA_FORMAT.md): one file on the phone, unknown stays unknown, deleted things kept for 28 days, a checked copy before every migration. It may change freely until the first test version (M2.10). Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | `BUILD_PLAN.md`, M2.3 |
 | D-017 | Decided | **Basic foods:** all 7,140 foods of the BLS 4.0 with the nutrient list in [`FOOD_DATA.md`](FOOD_DATA.md). Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | Q-009 |
+| D-018 | Decided | **A new meal starts with 1 portion**, so that the page says "the whole pot"; a guess such as 4 would give a wrong number that nobody notices. Decided by Claude (claude-opus-5-6), open to correction by the maintainer. | [`ARCHITECTURE.md`](ARCHITECTURE.md#the-unfinished-meal), M2.8 |
+| D-019 | Decided | **Starting something new puts the open meal into the bin and offers the way back to it**, on the first page and on that of the new meal, also after a restart. Decided by Claude (claude-opus-5-6), open to correction by the maintainer. | [`ARCHITECTURE.md`](ARCHITECTURE.md#the-unfinished-meal), M2.8 |
 
 # Open questions
 

@@ -31,6 +31,18 @@ void main() {
     expect(de.fieldNumber(2500), '2500');
   });
 
+  test('an amount as it was typed, with all its decimals', () {
+    for (final (language, small, large) in [
+      ('en', '0.125 g', '1,160.5 g'),
+      ('de', '0,125 g', '1.160,5 g'),
+    ]) {
+      final texts = lookupAppTexts(Locale(language));
+      expect(texts.enteredGrams(0.125), small);
+      expect(texts.enteredGrams(1160.5), large);
+      expect(texts.enteredGrams(20), '20 g');
+    }
+  });
+
   test('Polish plurals', () {
     expect(pl.portions(1), '1 porcja');
     expect(pl.portions(2), '2 porcje');

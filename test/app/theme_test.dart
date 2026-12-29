@@ -42,7 +42,11 @@ void main() {
       final foods = await tester.runAsync(() async => openFoodCatalogue('en'));
       await collect(CookPage(store: FakeStore(), openFoods: (_) => foods!));
       await collect(
-        SearchPage(openFoods: (_) => foods!, oftenUsed: starterFoods),
+        SearchPage(
+          openFoods: (_) => foods!,
+          oftenUsed: starterFoods,
+          onPick: (_, _) {},
+        ),
       );
       for (final text in ['butt', 'grandma’s jam']) {
         await tester.enterText(find.byType(TextField), text);

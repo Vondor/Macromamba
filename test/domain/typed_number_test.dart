@@ -24,6 +24,7 @@ void main() {
   // Cannot be thousands: a leading 0, more digits, or another count.
   reads('0.125', 0.125);
   reads('0,500', 0.5);
+  reads('00.500', 0.5);
   reads('1234.567', 1234.567);
   reads('1.2345', 1.2345);
 
@@ -33,6 +34,8 @@ void main() {
     ('1.500', 1500.0, 1.5),
     ('12,345', 12345.0, 12.345),
     ('250.000', 250000.0, 250.0),
+    ('01.000', 1000.0, 1.0),
+    ('0012,345', 12345.0, 12.345),
   ]) {
     test('"$text" is asked about, never taken', () {
       final typed = TypedNumber.read(text);
@@ -59,6 +62,28 @@ void main() {
   }
   test('the longest number that is taken', () {
     expect(TypedNumber.read('9' * 15), isA<NumberTyped>());
+  });
+
+  test('the unit may stand behind the number, if the field has one', () {
+    for (final text in ['250 g', '250g', ' 250\u00a0g ']) {
+      expect(
+        TypedNumber.read(text, unit: 'g'),
+        isA<NumberTyped>().having((it) => it.value, 'value', 250),
+      );
+      expect(TypedNumber.read(text), isA<NotANumber>());
+    }
+    expect(TypedNumber.read('1.500 g', unit: 'g'), isA<AmbiguousNumber>());
+    for (final text in [
+      'g',
+      ' g ',
+      'g 5',
+      '5 g g',
+      '5 kg',
+      '5 g 3',
+      '1 000 g',
+    ]) {
+      expect(TypedNumber.read(text, unit: 'g'), isA<NotANumber>());
+    }
   });
 
   test('empty is empty, not 0', () {

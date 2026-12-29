@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:material_ui/material_ui.dart';
+
+/// Opens [page] above the page of [context], unless that one already has
+/// another above it: the second of two quick taps does nothing.
+void openPage(BuildContext context, Widget page, {String? name}) {
+  if (!ModalRoute.of(context)!.isCurrent) return;
+  // Otherwise the keyboard would come back together with the page below.
+  FocusManager.instance.primaryFocus?.unfocus();
+  Navigator.of(context).push(_route(page, name));
+}
+
+/// Opens [page] above the first one and closes all between them.
+void openPageAfterFirst(BuildContext context, Widget page, {String? name}) =>
+    Navigator.of(context)
+        .pushAndRemoveUntil(_route(page, name), (route) => route.isFirst);
+
+/// Closes the page of [context], unless it is closing already: the second of
+/// two quick taps would close the one below it.
+void closePage(BuildContext context) {
+  if (ModalRoute.of(context)!.isCurrent) Navigator.of(context).pop();
+}
+
+/// Closes all pages above the one that was opened with this [name].
+void closeUntil(BuildContext context, String name) =>
+    Navigator.of(context)
+        .popUntil((route) => route.settings.name == name || route.isFirst);
+
+Route<void> _route(Widget page, String? name) => MaterialPageRoute<void>(
+  settings: RouteSettings(name: name),
+  builder: (_) => page,
+);

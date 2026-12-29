@@ -64,7 +64,7 @@ Widget inApp(
 class FakeStore implements AppDatabase {
   final settings = <SettingKey, String>{};
 
-  /// What every reading of rows finds.
+  /// What reading how often foods were used finds. There is no unfinished meal.
   List<Map<String, Object?>> rows = const [];
 
   /// If set, nothing can be written.
@@ -95,7 +95,7 @@ class FakeStore implements AppDatabase {
     List<Object?>? arguments,
   ]) async {
     if (readProblem case final problem?) throw StoreException(problem);
-    return rows;
+    return sql.contains("kind = 'draft'") ? const [] : rows;
   }
 
   @override
