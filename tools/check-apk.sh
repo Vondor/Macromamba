@@ -7,6 +7,7 @@
 #   - the permissions in it are exactly those in tools/permissions.txt
 #   - Android's cloud backup is off
 #   - it is the app itself, not the one of tools/build-store-check.sh
+#   - Flutter's icon font is not in it (docs/THIRD_PARTY.md)
 # Usage: tools/check-apk.sh [APK]   (needs ANDROID_HOME with build-tools)
 set -eu
 cd "$(dirname "$0")/.."
@@ -28,6 +29,15 @@ if grep -aq 'STORE CHECK' "$tmp/code"; then
 fi
 grep -aq 'Macromamba' "$tmp/code" || { echo "unexpected app code in $apk" >&2; exit 1; }
 echo "the app itself"
+
+# The app's own font has to be in the list, or this would look in the wrong place.
+unzip -l "$apk" >"$tmp/files"
+grep -q 'flutter_assets/.*Figtree' "$tmp/files" || { echo "no fonts found in $apk" >&2; exit 1; }
+if grep -iE 'MaterialIcons|CupertinoIcons' "$tmp/files" >&2; then
+    echo "an icon font is in the APK: its licence is not on the allowlist" >&2
+    exit 1
+fi
+echo "no icon font"
 
 # `dump permissions` prints "package: <id>" and one line per permission the
 # APK declares or asks for. A line without a name in it counts as unexpected.

@@ -7,6 +7,11 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Meal, recipe | recipe | Ingredients with amounts and a number of portions |
 | Portion | portion | One share of a cooked meal |
 | Simple view, gym view | display profile | Which numbers and amounts come first; the data is the same |
+| Look | look | The light or the dark colours of the app |
+| Same as the phone | `phone` | Language or look follow the phone's settings |
+| The coloured snake | meal bar | How the calories split between carbs (plain), fat (dots) and protein (stripes) |
+| At least | at least | A sum in which a value is missing; the true value may be higher |
+| Unknown | unknown | There is no value. Never shown as 0 |
 | Day | diary day | What the user logged on one day, with its total |
 | Goal | target mode | Reach a weight, build muscle, or lose fat and keep muscle |
 | Slim weight | reference weight | What the user would weigh without excess fat; protein targets use it |

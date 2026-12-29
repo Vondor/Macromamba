@@ -30,9 +30,12 @@ dev_dependencies:
   sqflite_common_ffi: 2.4.8
 
 flutter:
+  # Turns the texts in lib/l10n into Dart code (l10n.yaml).
+  generate: true
   # No `uses-material-design`: Flutter's icon font comes with a CC-BY-4.0
   # licence file, which is not on the allowlist (docs/THIRD_PARTY.md). The
-  # build says it expects that font; nothing draws one of its icons yet.
+  # app draws its own icons (lib/widgets/app_icon.dart); the build still says
+  # it expects that font.
   assets:
     - assets/fonts/OFL.txt
   fonts:

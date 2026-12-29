@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/rounding.dart';
+import 'package:macromamba/l10n/generated/app_texts.dart';
+import 'package:macromamba/l10n/numbers.dart';
+
+void main() {
+  final de = lookupAppTexts(const Locale('de'));
+  final en = lookupAppTexts(const Locale('en'));
+  final pl = lookupAppTexts(const Locale('pl'));
+
+  test('0.7 g in the three languages', () {
+    const amount = ShownNumber(0.7, decimals: 1);
+    expect(de.shownAmount(amount, NutrientUnit.gram), '0,7 g');
+    expect(pl.shownAmount(amount, NutrientUnit.gram), '0,7 g');
+    expect(en.shownAmount(amount, NutrientUnit.gram), '0.7 g');
+    expect(de.fieldNumber(0.7), '0,7');
+    expect(pl.fieldNumber(0.7), '0,7');
+    expect(en.fieldNumber(0.7), '0.7');
+  });
+
+  test('thousands are marked when shown, never in a field', () {
+    expect(de.number(2511.55), '2.512');
+    expect(en.number(2511.55), '2,512');
+    expect(pl.number(2511.55), '2\u00a0512');
+    expect(de.fieldNumber(2500), '2500');
+  });
+
+  test('Polish plurals', () {
+    expect(pl.portions(1), '1 porcja');
+    expect(pl.portions(2), '2 porcje');
+    expect(pl.portions(5), '5 porcji');
+    expect(pl.portions(12), '12 porcji');
+    expect(pl.portions(22), '22 porcje');
+    expect(pl.portions(1.5), '1,5 porcji');
+    // Portions are stored as decimals.
+    expect(pl.portions(1.0), '1 porcja');
+    expect(pl.portions(2.0), '2 porcje');
+    expect(pl.portions(5.0), '5 porcji');
+  });
+
+  test('German and English plurals', () {
+    expect([1, 2, 1.5].map(de.portions), [
+      '1 Portion',
+      '2 Portionen',
+      '1,5 Portionen',
+    ]);
+    expect([1, 2, 1.5].map(en.portions), [
+      '1 portion',
+      '2 portions',
+      '1.5 portions',
+    ]);
+  });
+
+  test('a missing value is a word and never 0', () {
+    expect(en.shownAmount(const ShownUnknown(), NutrientUnit.gram), 'unknown');
+    expect(en.shownAmount(const ShownTraces(), NutrientUnit.gram), 'traces');
+    expect(
+      de.shownAmount(
+        const ShownNumber(5, decimals: 0, atLeast: true),
+        NutrientUnit.milligram,
+      ),
+      'mindestens 5 mg',
+    );
+  });
+
+  test('a rounded 0 is told apart from a true 0', () {
+    const fat = Nutrient('FAT', NutrientUnit.gram);
+    String shown(double value, ShownFor what) => en.shownAmount(
+      roundForDisplay(Amount.known(value), fat, what),
+      NutrientUnit.gram,
+    );
+    expect(shown(0, ShownFor.serving), '0 g');
+    expect(shown(0.3, ShownFor.serving), 'less than 1 g');
+    expect(shown(0.03, ShownFor.per100Grams), 'less than 0.1 g');
+  });
+}

@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/// What somebody typed into a number field.
+///
+/// Comma and point are both the decimal mark, in every language, because a
+/// phone's keyboard often offers only one of them. **There is no mark for
+/// thousands.** That leaves one trap: "1.000" is one thousand to a German and
+/// one to an English reader, "1,000" the other way round. Reading either would
+/// make some amounts wrong by a factor of 1000 without a word, so such a
+/// number is [AmbiguousNumber], and the field asks. It is ambiguous if exactly
+/// three digits follow the mark and one to three, not beginning with 0, stand
+/// before it. "0.125", "1.5", "1.50" and "1234.567" can only be meant one way.
+sealed class TypedNumber {
+  const TypedNumber();
+
+  factory TypedNumber.read(String text) {
+    final typed = text.trim();
+    if (typed.isEmpty) return const NothingTyped();
+    final match = _number.firstMatch(typed);
+    if (match == null) return const NotANumber();
+    final whole = match[1]!;
+    final decimals = match[2] ?? '';
+    if (whole.isEmpty && decimals.isEmpty) return const NotANumber();
+    final value = double.parse('0$whole.${decimals}0');
+    // Beyond this a double no longer holds every whole number.
+    if (value >= 1e15) return const NotANumber();
+    if (_couldBeThousands.hasMatch(typed)) {
+      return AmbiguousNumber._(double.parse('$whole$decimals'), value);
+    }
+    return NumberTyped._(value);
+  }
+
+  static final _number = RegExp(r'^([0-9]*)(?:[.,]([0-9]*))?$');
+  static final _couldBeThousands = RegExp(r'^[1-9][0-9]{0,2}[.,][0-9]{3}$');
+}
+
+/// The field is empty. Never the same as 0.
+final class NothingTyped extends TypedNumber {
+  const NothingTyped();
+}
+
+/// Never negative.
+final class NumberTyped extends TypedNumber {
+  const NumberTyped._(this.value);
+
+  final double value;
+}
+
+/// The mark can be meant for thousands or for decimals.
+final class AmbiguousNumber extends TypedNumber {
+  const AmbiguousNumber._(this.ifThousands, this.ifDecimal);
+
+  final double ifThousands;
+  final double ifDecimal;
+}
+
+final class NotANumber extends TypedNumber {
+  const NotANumber();
+}
+
+/// [value] as it can stand in a number field: without a mark for thousands and
+/// in a form that [TypedNumber.read] understands as the same number.
+String typedForm(double value, {required String decimalMark}) {
+  if (!value.isFinite || value < 0) {
+    throw ArgumentError('not a number for a field');
+  }
+  var text = value.toString();
+  // Very small numbers are written as 1e-7.
+  if (text.contains('e')) text = value.toStringAsFixed(20);
+  if (text.contains('.')) {
+    text = text.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+  // 1.234 could be read as 1234, 1.2340 could not.
+  if (TypedNumber._couldBeThousands.hasMatch(text)) text = '${text}0';
+  return text.replaceFirst('.', decimalMark);
+}

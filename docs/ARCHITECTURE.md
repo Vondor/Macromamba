@@ -10,15 +10,34 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 
 | Component | Responsibility | Depends on |
 |---|---|---|
-| `lib/main.dart`, `lib/app.dart` | Start and the app shell. So far an empty screen with the app's name, light or dark as the phone is set | Flutter, material_ui |
-| `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `roundForDisplay` is the only rounding. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
-| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Not used by a screen yet | sqflite, `lib/platform/` |
+| `lib/main.dart`, `lib/app.dart` | Start; look and language of the whole app | `lib/app/` |
+| `lib/app/` | `theme.dart`: every colour, size and text style. `settings.dart`: language and look, saved in the store. `start_page.dart`: opens the store, then shows `home_page.dart` with the four tabs, or the page about a problem | `lib/data/`, `lib/screens/`, `lib/widgets/` |
+| `lib/screens/` | The pages, put together from the shared parts | `lib/widgets/`, `lib/app/settings.dart` |
+| `lib/widgets/` | The shared parts: page frame, texts, rows, boxes, buttons, chips, switch, steppers, fields, meal bar, tabs, icons. `test/widgets/parts_page.dart` shows all of them | `lib/app/theme.dart`, `lib/l10n/` |
+| `lib/l10n/` | One file of texts per language (`app_*.arb`) and `numbers.dart` for numbers and amounts. The Dart code made from the texts is not in the repository | intl |
+| `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
+| `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `roundForDisplay` is the only rounding of amounts; `EnergyShares` splits the calories for the meal bar. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
+| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Of the pages, only language and look use it so far | sqflite, `lib/platform/` |
 | `lib/platform/` | What needs Android itself: the folder that Android never copies | `MainActivity.kt` |
 | `android/` | The Android wrapper: app ID `io.github.vondor.macromamba` (D-015), manifest, launch window | Flutter's Gradle plugin |
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
 Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
+
+## Building a page
+
+- **Colours, sizes and text styles** come from `lib/app/theme.dart` only. A test fails if another file names a colour or a text size, and another measures the contrast of every text and icon on the pages and the page of parts. New pages are added to it.
+- **Every text is an `AppText`.** It gets smaller if a single word would not fit, so long German and Polish words are never cut off. It cannot stand in an `IntrinsicWidth` or `IntrinsicHeight`. With text larger than 130 % (`hasLargeText`) parts go one below the other, and title and buttons scroll with the page.
+- **`AppPage`** is the frame of every page, **`Tappable`** what everything that can be tapped is made of. `expectNothingCutOff` and `expectTouchAreasAndNames` in `test/widgets/harness.dart` check a page at 320 x 640 with 200 % text.
+- **Icons** are our own lines in `lib/widgets/app_icon.dart`. `Icon` and `Icons` need Flutter's icon font, which the app does not have (`THIRD_PARTY.md`); `tools/check-apk.sh` looks for it. Some of Flutter's own parts use it too, for example the arrow of `AppBar` and the menu for copy and paste, which has a replacement in `app_field.dart`.
+
+## Texts and numbers
+
+- A new text goes into all three `lib/l10n/app_*.arb`; `flutter pub get` turns them into code. English also holds the notes for translators. `test/l10n/texts_test.dart` fails if a language lacks a text, a plural form or a placeholder: Flutter alone would quietly show English.
+- **Language "same as the phone":** the first of the phone's languages that the app has, otherwise English.
+- **Shown numbers** have the format of the app's language. Amounts of nutrients are written only by `shownAmount`, which has words for unknown, at least, traces and an amount that would round to 0.
+- **Typed numbers:** comma and point are both the decimal mark, in every language. There is no mark for thousands. **"1.000" or "1,000" is not taken at all:** it can mean 1000 or 1, so the field asks which. That holds whenever exactly three digits follow the mark and one to three, not beginning with 0, stand before it; 0.125 and 1.50 are clear. More than one mark is no number. Chosen by Claude (claude-opus-5-6) in step M2.4, open to change.
 
 ## Android build
 

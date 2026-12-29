@@ -33,13 +33,15 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
 adb shell am start -W -n "$app/.MainActivity"
 
-# The app's name reaches Android's accessibility tree only once Dart runs and
-# Flutter has built the screen.
+# This title (cookTitle in lib/l10n/app_en.arb) reaches Android's accessibility
+# tree only once Dart runs, the store is open and Flutter has built the first
+# page. The page about a problem with the store has another one. The device has
+# to be set to English.
 drawn=no
 for _ in $(seq 1 30); do
     if adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 &&
         adb shell cat /sdcard/window.xml | tr '>' '\n' |
-        grep "package=\"$app\"" | grep -q 'content-desc="Macromamba"'; then
+        grep "package=\"$app\"" | grep -q 'content-desc="What are you cooking?"'; then
         drawn=yes
         break
     fi

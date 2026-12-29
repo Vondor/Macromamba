@@ -33,4 +33,6 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.3 The database, first version ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Status: in review; the maintainer agrees to the first data format. PR: #4
 
+- M2.4 Look, shared parts, tabs and languages. Status: in review. PR: #5
+
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

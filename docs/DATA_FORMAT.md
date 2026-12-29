@@ -129,7 +129,7 @@ Something eaten that the counting device did not know of yet is still taken off,
 |---|---|
 | `own_device` | each id this database was written under on some phone, with the last change number given out: `device_id`, `last_change_no`; `is_retired`: 1 once a newer id has replaced it |
 | `clock` | one row for [How 28 days are counted](#how-28-days-are-counted): `seen_at`, `doubted_at` or empty |
-| `setting` | `name`, `value`, `set_at`. Names so far: `view`, `language`, `look` |
+| `setting` | `name`, `value`, `set_at`. Names so far: `view`; `language`: `phone` (as the phone is set), `de`, `en` or `pl`; `look`: `phone`, `light` or `dark`. No row, or a value this version does not know, counts as `phone` |
 | `sync_state` | what was read from which device, per area of data: `device_id`, `area`, `change_no` up to which everything is known, `last_success_at` or empty (the device's last contact), `last_error` or empty |
 
 Android adds a table of its own, `android_metadata`.
