@@ -76,6 +76,7 @@ jobs:
           path: build/test-build
       - run: sh tools/ci/start-emulator.sh ${{ matrix.api }}
       - name: Update an older version with a meal in it
+        timeout-minutes: 12
         run: sh tools/update-test.sh build/test-build/older.apk build/test-build/newer.apk
       - name: Start and close the new version without any data
         run: sh tools/smoke-test.sh build/test-build/newer.apk
