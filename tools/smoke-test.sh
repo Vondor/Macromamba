@@ -27,7 +27,7 @@ fail() {
     exit 1
 }
 
-adb install -r "$apk"
+sh tools/install-apk.sh "$apk"
 adb logcat -c
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true

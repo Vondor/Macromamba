@@ -41,7 +41,7 @@ if printf '%s\n' "$packages" | grep -qx "package:$app"; then
     adb uninstall "$app"
 fi
 installed=yes
-adb install "$apk"
+sh tools/install-apk.sh "$apk"
 adb logcat -c
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
