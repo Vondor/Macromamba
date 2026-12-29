@@ -2,7 +2,7 @@
 
 An Android app that tells you what is in a meal you cook, per portion, without you having to type in the nutrition values yourself. It needs no login, and calculating works without internet.
 
-This is a draft until the maintainer approves it (ROADMAP M1.1). Points with a Q number are open (`DECISIONS.md`).
+The maintainer ordered this scope on 2026-12-29 (D-012). Points with a Q number are open (`DECISIONS.md`).
 
 ## Who it is for
 
@@ -73,7 +73,7 @@ Google Drive and Nextcloud stay in the settings, for those who want them. Before
 
 The app is in German, English and Polish (D-010). Food names without a Polish original are translated by software, the most common ones are proofread, and the original name stays visible.
 
-Assumed until the maintainer confirms it (Q-004): from the Play Store for everyone, free and without ads.
+From the Play Store for everyone, free and without ads.
 
 ## What it does not do
 

@@ -15,11 +15,11 @@
 
 ## M1: what we build
 
-- M1.1 Product description ([`SCOPE.md`](SCOPE.md)) approved by the maintainer. Status: open. PR: -
+- M1.1 Product description ([`SCOPE.md`](SCOPE.md)) approved by the maintainer. Status: done, ordered in full (D-012). PR: #1
 
 - M1.2 Licence settled (D-001, done) and trademark registers searched (Q-005). Status: open. PR: -
 
-- M1.3 Technology, building order and an estimate that a separate planning agent has checked. Status: open. PR: -
+- M1.3 Technology, building order and an estimate that a separate planning agent has checked. Status: order and estimate done, technology waits for Q-003. PR: -
 
 The steps for building the app are written after the maintainer has ordered it.
 
