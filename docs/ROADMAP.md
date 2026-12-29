@@ -43,4 +43,6 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.9 Everything in it, finished weight, source of the values ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-finished-weight)). Status: in review. PR: #9
 
+- M2.10 First test version on a phone ([`TEST_BUILD.md`](TEST_BUILD.md)). Status: in review; tester round 1 and the maintainer's own try follow. PR: #10
+
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

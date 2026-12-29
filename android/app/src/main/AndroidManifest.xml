@@ -21,7 +21,7 @@
     <!-- allowBackup="false": no cloud backup. What a direct phone-to-phone copy
          may still take along is in docs/ARCHITECTURE.md. -->
     <application
-        android:label="Macromamba"
+        android:label="${appName}"
         android:name="${applicationName}"
         android:icon="@drawable/ic_launcher"
         android:allowBackup="false"

@@ -1,0 +1,73 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Installs an older test version on the one connected emulator, cooks a meal of
+# two portions with a finished weight, installs a newer version over it and
+# looks whether the page of the meal is still the same, word for word. Removes
+# the test version afterwards. Android has to be set to English.
+# Usage: tools/update-test.sh OLDER.apk NEWER.apk [screenshot.png]
+set -eu
+cd "$(dirname "$0")/.."
+[ $# -ge 2 ] || { echo "usage: tools/update-test.sh OLDER.apk NEWER.apk [screenshot.png]" >&2; exit 1; }
+older=$1
+newer=$2
+shot=${3:-build/update-test.png}
+export APP_ID=io.github.vondor.macromamba.test
+# shellcheck source=tools/app-on-device.sh
+. tools/app-on-device.sh
+only_on_an_emulator
+mkdir -p "$(dirname "$shot")"
+
+pages=$(mktemp -d)
+trap 'rm -rf "$screen" "$pages"' EXIT
+
+version_code() {
+    code=$(adb shell dumpsys package "$app" |
+        sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -n 1)
+    [ -n "$code" ] || fail "no version code of $app"
+}
+# Starts the app, goes to the meal and writes every name and typed text of the
+# page into the file $1.
+read_meal() {
+    adb shell am force-stop "$app"
+    start
+    # test/screens/cook_test.dart checks these texts and numbers, "the texts
+    # that tools/update-test.sh waits for".
+    tap 'Go on with your meal&#10;1 food, 54 kcal so far"'
+    wait_for 'Onion&#10;160 g&#10;54 kcal"'
+    wait_for 'Finished weight&#10;150 g, 36 kcal per 100 g"'
+    wait_for 'One of 2 portions has 27 kcal"'
+    grep -oE ' (text|content-desc)="[^"]+"' "$screen" >"$1" || fail "an empty page"
+}
+
+if adb shell pm list packages "$app" | tr -d '\r' | grep -qx "package:$app"; then
+    adb uninstall "$app"
+fi
+sh tools/smoke-test.sh "$older" "$pages/start.png"
+sh tools/meal-test.sh "$pages/meal.png"
+
+start
+tap 'Go on with your meal&#10;1 food, 54 kcal so far"'
+tap 'Portions: more"'
+wait_for 'One of 2 portions has 27 kcal"'
+tap 'See all values"'
+tap 'Weigh the finished meal"'
+wait_for 'Type in the grams"'
+adb shell input text 150
+tap 'Done"'
+wait_for 'Finished weight&#10;150 g, 36 kcal per 100 g"'
+read_meal "$pages/before"
+version_code
+before=$code
+adb shell am force-stop "$app"
+echo "a weighed meal is in version code $before"
+
+adb install -r "$newer"
+version_code
+[ "$code" -gt "$before" ] || fail "version code $code is not above $before"
+read_meal "$pages/after"
+adb exec-out screencap -p >"$shot"
+diff "$pages/before" "$pages/after" >&2 || fail "the page of the meal is not the same"
+adb uninstall "$app"
+echo "updated from $before to $code, and the meal is the same"

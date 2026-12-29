@@ -1,0 +1,126 @@
+# Makes the test version for phones, signed with the test key
+# (docs/TEST_BUILD.md, D-021). Runs only when somebody starts it, and only for
+# main, so the key never meets code that is not merged. Only the step "Sign" gets
+# the key; its job builds nothing and runs no code of the app or its packages.
+# Actions as in ci.yml.
+name: Test build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build the test version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Test versions are made from the branch main only: numbers of another branch may be higher than those of main, and phones would then refuse the next update."
+          exit 1
+      # With the whole history, because the version counts commits.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-flutter
+      - run: sh tools/build-test-apk.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: not-for-phones-built
+          path: build/test-build/*.apk
+          if-no-files-found: error
+          retention-days: 1
+  sign:
+    name: Sign the test version
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: not-for-phones-built
+          path: build/test-build
+      - name: Sign
+        env:
+          TEST_KEYSTORE_BASE64: ${{ secrets.MACROMAMBA_TEST_KEYSTORE_BASE64 }}
+          TEST_KEYSTORE_PASSWORD: ${{ secrets.MACROMAMBA_TEST_KEYSTORE_PASSWORD }}
+        run: sh tools/sign-test-apk.sh build/test-build/newer.apk build/test-build/older.apk
+      - name: Right key, id, name and version code
+        run: sh tools/check-test-apk.sh build/test-build/older.apk build/test-build/newer.apk build/test-build/certificate.sha256
+      - run: sh tools/check-apk.sh build/test-build/newer.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: not-for-phones-untested
+          path: build/test-build/
+          if-no-files-found: error
+          retention-days: 1
+  update:
+    name: Update test (API ${{ matrix.api }})
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # As in ci.yml.
+        api: [24, 36]
+    env:
+      APP_ID: io.github.vondor.macromamba.test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: not-for-phones-untested
+          path: build/test-build
+      - run: sh tools/ci/start-emulator.sh ${{ matrix.api }}
+      - name: Update an older version with a meal in it
+        run: sh tools/update-test.sh build/test-build/older.apk build/test-build/newer.apk
+      - name: Start and close the new version without any data
+        run: sh tools/smoke-test.sh build/test-build/newer.apk
+      - name: Kill it with an open meal
+        run: sh tools/meal-test.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: update-test-api-${{ matrix.api }}
+          path: |
+            build/*.png
+            emulator.log
+          if-no-files-found: ignore
+          retention-days: 7
+  hand-out:
+    name: Hand out the test version
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: not-for-phones-untested
+          path: build/test-build
+      - name: Name the file and write down its SHA-256
+        id: name
+        run: |
+          version=$(sh tools/build-version.sh)
+          name=macromamba-test-$version
+          mkdir "$name"
+          mv build/test-build/newer.apk "$name/$name.apk"
+          (cd "$name" && sha256sum "$name.apk" | tee "$name.apk.sha256")
+          echo "name=$name" >>"$GITHUB_OUTPUT"
+          {
+            echo "**$name.apk** can be downloaded below for 30 days; docs/TEST_BUILD.md says how to install it."
+            echo
+            echo "- SHA-256 of the file: \`$(cut -d ' ' -f 1 "$name/$name.apk.sha256")\`"
+            echo "- SHA-256 of the test key's certificate: \`$(cat build/test-build/certificate.sha256)\`"
+          } >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: ${{ steps.name.outputs.name }}/
+          if-no-files-found: error
+          retention-days: 30
