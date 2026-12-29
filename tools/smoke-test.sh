@@ -1,0 +1,65 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Installs an APK on the one connected device or emulator, starts the app,
+# waits until Flutter has drawn its first screen, closes it and looks for a
+# crash. Saves a picture of the screen.
+# Usage: tools/smoke-test.sh [APK] [screenshot.png]
+set -eu
+cd "$(dirname "$0")/.."
+apk=${1:-build/app/outputs/flutter-apk/app-release.apk}
+shot=${2:-build/smoke-test.png}
+app=io.github.vondor.macromamba
+
+resumed() {
+    # "mResumedActivity" up to Android 9, "topResumedActivity" later.
+    adb shell dumpsys activity activities |
+        grep -E '(mResumedActivity|topResumedActivity)' | grep -q "$app/"
+}
+fail() {
+    echo "FAILED: $1" >&2
+    adb logcat -d -t 200 >&2 || true
+    exit 1
+}
+
+adb install -r "$apk"
+adb logcat -c
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard || true
+adb shell am start -W -n "$app/.MainActivity"
+
+# The app's name reaches Android's accessibility tree only once Dart runs and
+# Flutter has built the screen.
+drawn=no
+for _ in $(seq 1 30); do
+    if adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 &&
+        adb shell cat /sdcard/window.xml | tr '>' '\n' |
+        grep "package=\"$app\"" | grep -q 'content-desc="Macromamba"'; then
+        drawn=yes
+        break
+    fi
+    sleep 2
+done
+[ "$drawn" = yes ] || fail "the first screen did not appear"
+resumed || fail "the app is not in front"
+mkdir -p "$(dirname "$shot")"
+adb exec-out screencap -p >"$shot"
+echo "started"
+
+adb shell input keyevent KEYCODE_BACK
+closed=no
+for _ in $(seq 1 15); do
+    if ! resumed; then
+        closed=yes
+        break
+    fi
+    sleep 1
+done
+[ "$closed" = yes ] || fail "the app did not close"
+adb shell am force-stop "$app"
+if adb logcat -d -b main,system,crash |
+    grep -E "Process: $app|>>> $app <<<|ANR in $app|E flutter *:|E/flutter"; then
+    fail "a crash or an error in the log"
+fi
+echo "closed, no crash"

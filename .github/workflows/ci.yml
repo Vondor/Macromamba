@@ -1,6 +1,7 @@
-# Minimal CI from the template. Add the product's formatter, linter and tests
-# as jobs here; keep the job names stable, because the required checks in the
-# `Protect main` ruleset refer to them by name.
+# Keep the job names stable, because the required checks in the `Protect main`
+# ruleset refer to them by name. Each check of the app is a script under tools/
+# that also runs on a developer's computer (AGENTS.md §7.9). Only actions of
+# GitHub's own `actions/` are used; another one would be a new dependency.
 name: CI
 on:
   pull_request:
@@ -46,3 +47,72 @@ jobs:
       - uses: actions/checkout@v5
       - name: Check every shell script
         run: git ls-files -z '*.sh' | xargs -0 -r shellcheck
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-flutter
+      - run: sh tools/check-format.sh
+  analysis:
+    name: Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-flutter
+      - run: sh tools/check-analysis.sh
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-flutter
+      - run: sh tools/check-tests.sh
+  licenses:
+    name: Package licences
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-flutter
+      - run: sh tools/check-licenses.sh
+  apk:
+    name: APK and permissions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-flutter
+      - run: sh tools/build-apk.sh
+      - run: sh tools/check-apk.sh
+  emulator:
+    name: Emulator start (API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lowest and the target Android version of android/app/build.gradle.kts.
+        api: [24, 36]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-flutter
+      # The same release build, for the emulator's processor only. Built here
+      # and not uploaded: CI publishes no APK.
+      - run: sh tools/build-apk.sh --target-platform android-x64
+      - run: sh tools/ci/start-emulator.sh ${{ matrix.api }}
+      - name: Start and close the app
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          sh tools/smoke-test.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: emulator-api-${{ matrix.api }}
+          path: |
+            build/smoke-test.png
+            emulator.log
+          if-no-files-found: ignore
+          retention-days: 7

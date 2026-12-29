@@ -8,7 +8,23 @@ Release stage: **Alpha**. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Install
 
-There is nothing to install yet. The app is being planned; [`docs/SCOPE.md`](docs/SCOPE.md) describes what it will do.
+There is nothing to install yet: so far the app is an empty screen. [`docs/SCOPE.md`](docs/SCOPE.md) describes what it will do.
+
+## Build and check
+
+You need Flutter 3.50.4 (exactly; `tools/ci/install-flutter.sh DIR` installs it on Linux), for the APK also the Android SDK (`ANDROID_HOME`) and JDK 17 or later, and for the other checks [`reuse`](https://reuse.software) and [ShellCheck](https://www.shellcheck.net).
+
+```sh
+sh tools/check-format.sh      # Dart formatting
+sh tools/check-analysis.sh    # static analysis, warnings are errors
+sh tools/check-tests.sh       # tests
+sh tools/check-licenses.sh    # licences of all packages
+reuse lint                    # licence headers
+git ls-files -z '*.sh' | xargs -0 shellcheck
+sh tools/build-apk.sh         # release APK: build/app/outputs/flutter-apk/
+sh tools/check-apk.sh         # its permissions and backup setting
+sh tools/smoke-test.sh        # start and close it on a connected phone or emulator
+```
 
 ## Contributing
 

@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Looks at the built APK, so at the manifest merged from the app and all its
+# packages:
+#   - the permissions in it are exactly those in tools/permissions.txt
+#   - Android's cloud backup is off
+# Usage: tools/check-apk.sh [APK]   (needs ANDROID_HOME with build-tools)
+set -eu
+cd "$(dirname "$0")/.."
+apk=${1:-build/app/outputs/flutter-apk/app-release.apk}
+[ -f "$apk" ] || { echo "no APK at $apk: run tools/build-apk.sh first" >&2; exit 1; }
+[ -n "${ANDROID_HOME:-}" ] || { echo "set ANDROID_HOME to the Android SDK" >&2; exit 1; }
+aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n 1)
+[ -n "$aapt2" ] || { echo "no aapt2 in $ANDROID_HOME/build-tools" >&2; exit 1; }
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# `dump permissions` prints "package: <id>" and one line per permission the
+# APK declares or asks for. A line without a name in it counts as unexpected.
+"$aapt2" dump permissions "$apk" >"$tmp/dump"
+grep -q '^package: ' "$tmp/dump" || { echo "unexpected output of aapt2" >&2; exit 1; }
+sed -e '/^package: /d' -e '/^[[:space:]]*$/d' -e "s/.*name='\([^']*\)'.*/\1/" "$tmp/dump" |
+    sort -u >"$tmp/found"
+sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' tools/permissions.txt |
+    sort -u >"$tmp/expected"
+if ! diff -u "$tmp/expected" "$tmp/found" >"$tmp/diff"; then
+    echo "The permissions in the APK differ from tools/permissions.txt" >&2
+    echo "(lines with + are in the APK only, lines with - in the list only):" >&2
+    cat "$tmp/diff" >&2
+    exit 1
+fi
+echo "permissions as listed: $(wc -l <"$tmp/found")"
+
+"$aapt2" dump xmltree --file AndroidManifest.xml "$apk" >"$tmp/manifest"
+if ! grep -Eq 'android:allowBackup\(0x[0-9a-f]+\)=false' "$tmp/manifest" ||
+    ! grep -q 'android:dataExtractionRules' "$tmp/manifest"; then
+    echo "cloud backup is not off: allowBackup=false and dataExtractionRules are needed" >&2
+    exit 1
+fi
+echo "cloud backup is off"
