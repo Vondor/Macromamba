@@ -11,6 +11,10 @@ cd "$(dirname "$0")/.."
 apk=${1:-build/app/outputs/flutter-apk/app-release.apk}
 shot=${2:-build/smoke-test.png}
 app=io.github.vondor.macromamba
+if [ -n "${ANDROID_HOME:-}" ]; then
+    PATH=$PATH:$ANDROID_HOME/platform-tools
+fi
+command -v adb >/dev/null || { echo "no adb: set ANDROID_HOME to the Android SDK" >&2; exit 1; }
 
 resumed() {
     # "mResumedActivity" up to Android 9, "topResumedActivity" later.
@@ -58,8 +62,14 @@ for _ in $(seq 1 15); do
 done
 [ "$closed" = yes ] || fail "the app did not close"
 adb shell am force-stop "$app"
-if adb logcat -d -b main,system,crash |
-    grep -E "Process: $app|>>> $app <<<|ANR in $app|E flutter *:|E/flutter"; then
+# Read into a file first, so that a log that can't be read fails too. A release
+# build prints a Flutter error (a grey box on screen) as "I flutter" with its
+# stack trace, "#0" first.
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+adb logcat -d -b main,system,crash >"$log" || fail "the log can't be read"
+[ -s "$log" ] || fail "the log is empty"
+if grep -E "Process: $app|>>> $app <<<|ANR in $app|(E flutter *|E/flutter.*):|flutter *(\([ 0-9]+\))?: (#0 |Another exception was thrown)" "$log"; then
     fail "a crash or an error in the log"
 fi
 echo "closed, no crash"

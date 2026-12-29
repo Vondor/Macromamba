@@ -40,4 +40,21 @@ if ! grep -Eq 'android:allowBackup\(0x[0-9a-f]+\)=false' "$tmp/manifest" ||
     echo "cloud backup is not off: allowBackup=false and dataExtractionRules are needed" >&2
     exit 1
 fi
+# The rules themselves: everything excluded, nothing included. The build renames
+# the file, so its path comes from the resource table.
+"$aapt2" dump resources "$apk" >"$tmp/resources"
+rules=$(grep -A 1 ' xml/data_extraction_rules$' "$tmp/resources" |
+    sed -n 's/.*(file) \([^ ]*\) .*/\1/p')
+[ -n "$rules" ] || { echo "no backup rules in the APK" >&2; exit 1; }
+"$aapt2" dump xmltree --file "$rules" "$apk" >"$tmp/rules"
+sed -n '/E: cloud-backup/,/E: device-transfer/p' "$tmp/rules" >"$tmp/cloud"
+for domain in root file database sharedpref external \
+    device_root device_file device_database device_sharedpref; do
+    grep -A 1 "domain=\"$domain\"" "$tmp/cloud" | grep -q 'path="\."' ||
+        { echo "cloud backup is not off: $domain is not excluded" >&2; exit 1; }
+done
+if grep -q 'E: include' "$tmp/cloud"; then
+    echo "cloud backup is not off: the rules include something" >&2
+    exit 1
+fi
 echo "cloud backup is off"

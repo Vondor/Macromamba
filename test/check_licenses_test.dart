@@ -36,20 +36,35 @@ void main() {
     expect(directRows(thirdParty)['intl'], ('0.20.3', 'BSD-3-Clause'));
   });
 
-  test('tells the licence texts of this repository apart', () {
-    String text(String path) => File(path).readAsStringSync();
-    expect(licencesIn(text('LICENSES/GPL-3.0-or-later.txt')), contains('GPL'));
-    expect(licencesIn(text('LICENSES/CC0-1.0.txt')), {'CC0-1.0'});
+  final known = knownLicences(
+    File('tools/known-licences.txt').readAsStringSync(),
+  );
+  final ofl = File('assets/fonts/OFL.txt').readAsStringSync();
+
+  test('knows a text that was read, whoever holds the copyright', () {
+    expect(licenceOf(ofl, known), 'OFL-1.1');
+    expect(
+      licenceOf('Copyright (c) 1999 Example Authors\n$ofl', known),
+      'OFL-1.1',
+    );
   });
 
-  test('does not pass an unknown or a restricted licence', () {
-    expect(licencesIn('All rights reserved.'), {'unrecognised'});
-    expect(
-      licencesIn(
-        'Redistribution and use in source and binary forms are permitted '
-        'for non-commercial purposes.',
-      ),
-      contains('non-commercial'),
-    );
+  test('does not pass a known text with a condition added', () {
+    for (final extra in [
+      'The Software shall be used for Good, not Evil.',
+      'Copyright 2026 Example Authors. Not for commercial use.',
+    ]) {
+      expect(licenceOf('$ofl\n$extra', known), startsWith('unread text'));
+    }
+  });
+
+  test('does not pass an unknown or a missing text', () {
+    expect(licenceOf('All rights reserved.', known), startsWith('unread text'));
+    expect(licenceOf('', known), 'no licence text');
+  });
+
+  test('reads the version of the font', () {
+    final font = File('assets/fonts/Figtree-Variable.ttf').readAsBytesSync();
+    expect(fontVersion(font), directRows(thirdParty)['Figtree']!.$1);
   });
 }

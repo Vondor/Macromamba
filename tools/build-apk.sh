@@ -8,6 +8,10 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+    echo "the version counts commits: get the full history with git fetch --unshallow" >&2
+    exit 1
+fi
 name=$(sh tools/build-version.sh)
 [ -n "$name" ] || { echo "no version: is this a git checkout with history?" >&2; exit 1; }
 # Android wants a whole number that only grows: MAJOR.YYMMDD.N becomes
