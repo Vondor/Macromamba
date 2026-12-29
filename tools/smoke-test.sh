@@ -67,7 +67,8 @@ adb shell am force-stop "$app"
 # stack trace, "#0" first.
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
-adb logcat -d -b main,system,crash >"$log" || fail "the log can't be read"
+# Android 7 knows no comma list here.
+adb logcat -d -b main -b system -b crash >"$log" || fail "the log can't be read"
 [ -s "$log" ] || fail "the log is empty"
 if grep -E "Process: $app|>>> $app <<<|ANR in $app|(E flutter *|E/flutter.*):|flutter *(\([ 0-9]+\))?: (#0 |Another exception was thrown)" "$log"; then
     fail "a crash or an error in the log"
