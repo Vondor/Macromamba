@@ -128,7 +128,7 @@ The waves follow the dependencies. The maintainer still gets the milestones in o
 | Shared file | Who may change it |
 |---|---|
 | `pubspec.yaml`, lock file | only a step with gate D, never two open at once |
-| Tables and migrations | M2.3 creates the tables of all milestones up to M7. A step that must change one has gate M and is alone with it |
+| Tables and migrations | M2.3 creates the tables of all milestones up to M6; what a collection shared with other people needs comes with M7.1 and its own consent. A step that must change one has gate M and is alone with it |
 | Language files | M2.4 makes one block per area and language; a step writes only in its own block |
 | Theme, shared parts | M2.4. Others add a part in a new file and say so |
 | Android manifest, permission list | M2.1, M4.1, M4.2, M4.5, M6.4, one after the other |
@@ -197,7 +197,7 @@ One SQLite database for what the user makes; the basic foods in a separate read-
 | Recipe | name, portions, finished weight if known, in the shared collection or not |
 | Recipe ingredient | recipe, food and **copy of its name and values**, amount as entered, grams, order |
 | Pot | recipe, **copy of everything**, portions, cooked on |
-| Pot change | pot, eaten, given away, thrown away or corrected, amount, when |
+| Pot change | pot, eaten, given away, thrown away or corrected, amount, when; for a correction also the number counted and when |
 | Day entry | local day, time, kind, amount, **copy of name and values**, pot change if any |
 | Target | valid from, goal, per day and per meal, range, own number or suggested |
 | Body data | age, sex, height, weight, wanted weight, slim weight, activity, training. **Never pregnancy** |
@@ -205,9 +205,9 @@ One SQLite database for what the user makes; the basic foods in a separate read-
 | Device | id, name; the last contact is in the sync state |
 | Sync state | what was read from whom, last success or reason of failure |
 
-**In every table that can be synced:** a random id, the changing device, a change counter per device, the change time and a deletion mark. Counters decide who knew what; the time only decides between two changes made without knowing of each other. Settings such as view and look stay on the device.
+**In every table that can be synced:** a random id (for products, own weights and targets one made of what the row is about), the changing device, a change counter per device, the change time and a deletion mark. Counters decide who knew what; the time only decides between two changes made without knowing of each other. Settings such as view and look stay on the device.
 
-**Copies.** An ingredient keeps the values it was entered with. When an own food is changed, recipes take over the new values and the app says so; days and pots never change.
+**Copies.** An ingredient keeps the values it was entered with. When an own food is changed, recipes take over the new values and the app says so; days and pots never change. Taking them over is no edit of the recipe, so it causes no conflict between devices on its own.
 
 **Bin.** Deleted things vanish from lists at once, are erased after 28 days, and leave only id, time and mark behind.
 

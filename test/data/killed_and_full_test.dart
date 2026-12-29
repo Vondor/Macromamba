@@ -45,7 +45,7 @@ void main() {
   Future<List<Object?>> recipeNames({List<Migration>? newer}) async {
     final db = await openStore(folder, migrations: newer ?? migrations);
     final rows = await db.select('SELECT name FROM recipe ORDER BY change_no');
-    final check = await db.select('PRAGMA integrity_check');
+    final check = await db.select('SELECT * FROM pragma_integrity_check');
     await db.close();
     expect(check.single.values.single, 'ok');
     return [for (final row in rows) row['name']];

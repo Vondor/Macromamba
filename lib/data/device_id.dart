@@ -22,6 +22,9 @@ class DeviceIdFile {
 
   File get _file => File('${folder.path}/device_id');
 
+  /// Whether this phone ever had an id, even one that cannot be read any more.
+  Future<bool> exists() => _file.exists();
+
   /// Null if there is none, or none that can be used.
   Future<String?> read() async {
     if (!await _file.exists()) return null;

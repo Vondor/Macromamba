@@ -14,22 +14,47 @@ typedef Migration = Future<void> Function(Transaction db);
 /// migration that people already have is never edited.
 const List<Migration> migrations = [_version1];
 
-/// The columns of [syncColumns].
-const _sync = '''
-  id TEXT NOT NULL PRIMARY KEY CHECK (length(id) = 32),
+/// The columns of [syncColumns]; [id] is the rule for the id.
+String _syncWith(String id) =>
+    '''
+  id TEXT NOT NULL PRIMARY KEY CHECK ($id),
   changed_by TEXT NOT NULL CHECK (length(changed_by) = 32),
-  change_no INTEGER NOT NULL CHECK (change_no > 0),
-  changed_at INTEGER NOT NULL,
-  deleted_at INTEGER''';
+  ${_integer('change_no', rule: '> 0')},
+  ${_integer('changed_at')},
+  ${_integer('deleted_at', optional: true)}''';
 
-/// The type of a number column whose value, if there is one, meets [rule].
-/// SQLite would take a text in it without the check.
+final _sync = _syncWith('length(id) = 32');
+
+// Old versions of SQLite, 3.9 among them, check a value before they turn it into
+// the column's type, new ones after that. So the rules ask for the type itself, and
+// stored_values.dart hands over the right one.
+
+/// A decimal number that, if there is one, meets [rule].
 String _number(String column, String rule, {bool optional = false}) =>
     '$column REAL ${optional ? '' : 'NOT NULL '}CHECK ($column IS NULL '
     "OR (typeof($column) = 'real' AND $column $rule))";
 
-const _day = "GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'";
-const _time = "GLOB '[0-9][0-9]:[0-9][0-9]'";
+/// A whole number that, if there is one, meets [rule].
+String _integer(String column, {String rule = '', bool optional = false}) =>
+    '$column INTEGER ${optional ? '' : 'NOT NULL '}CHECK ($column IS NULL '
+    "OR (typeof($column) = 'integer'${rule == '' ? '' : ' AND $column $rule'}))";
+
+/// One of [words].
+String _word(String column, List<String> words) =>
+    "$column TEXT NOT NULL CHECK ($column IN ('${words.join("', '")}'))";
+
+/// A day that exists: date() turns February 30 into another day and nonsense
+/// into nothing.
+String _day(String column) =>
+    '$column TEXT NOT NULL '
+    "CHECK ($column GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' "
+    'AND $column IS date($column))';
+
+const _time =
+    "time TEXT NOT NULL CHECK (time GLOB '[0-2][0-9]:[0-5][0-9]' "
+    "AND time < '24:00')";
+
+const _foodSources = ['basic', 'own', 'product'];
 
 Future<void> _version1(Transaction db) async {
   for (final statement in [
@@ -37,20 +62,27 @@ Future<void> _version1(Transaction db) async {
     '''
 CREATE TABLE own_device (
   device_id TEXT NOT NULL PRIMARY KEY CHECK (length(device_id) = 32),
-  last_change_no INTEGER NOT NULL CHECK (last_change_no >= 0)
+  ${_integer('last_change_no', rule: '>= 0')},
+  ${_integer('is_retired', rule: 'IN (0, 1)')}
 )''',
     '''
 CREATE TABLE setting (
   name TEXT NOT NULL PRIMARY KEY,
   value TEXT NOT NULL,
-  set_at INTEGER NOT NULL
+  ${_integer('set_at')}
+)''',
+    // One row, written by clock.dart.
+    '''
+CREATE TABLE clock (
+  ${_integer('seen_at')},
+  ${_integer('doubted_at', optional: true)}
 )''',
     '''
 CREATE TABLE sync_state (
   device_id TEXT NOT NULL CHECK (length(device_id) = 32),
   area TEXT NOT NULL,
-  change_no INTEGER NOT NULL CHECK (change_no >= 0),
-  last_success_at INTEGER,
+  ${_integer('change_no', rule: '>= 0')},
+  ${_integer('last_success_at', optional: true)},
   last_error TEXT,
   PRIMARY KEY (device_id, area)
 )''',
@@ -72,40 +104,42 @@ $_sync,
 )''',
     '''
 CREATE TABLE product (
-$_sync,
+${_syncWith("id = 'product:' || barcode")},
   barcode TEXT NOT NULL,
   name TEXT NOT NULL,
   source TEXT NOT NULL,
-  fetched_at INTEGER NOT NULL,
+  ${_integer('fetched_at')},
   nutrients TEXT NOT NULL
 )''',
-    'CREATE INDEX product_barcode ON product (barcode)',
     '''
 CREATE TABLE unit_weight (
-$_sync,
-  food_source TEXT NOT NULL,
+${_syncWith("id = 'unit_weight:' || unit || ':' || food_source || ':' || food_key")},
+  ${_word('food_source', _foodSources)},
   food_key TEXT NOT NULL,
-  unit TEXT NOT NULL,
+  unit TEXT NOT NULL CHECK (instr(unit, ':') = 0),
   ${_number('grams', '> 0')}
 )''',
     'CREATE INDEX unit_weight_food ON unit_weight (food_source, food_key)',
     '''
 CREATE TABLE recipe (
 $_sync,
-  kind TEXT NOT NULL,
+  ${_word('kind', ['saved', 'draft', 'older'])},
   origin_id TEXT,
   name TEXT,
   ${_number('portions', '> 0')},
   ${_number('finished_weight_g', '> 0', optional: true)},
-  is_shared INTEGER NOT NULL DEFAULT 0 CHECK (is_shared IN (0, 1))
+  is_shared INTEGER NOT NULL DEFAULT 0 CHECK (is_shared IN (0, 1)),
+  edited_by TEXT NOT NULL CHECK (length(edited_by) = 32),
+  ${_integer('edited_no', rule: '> 0')},
+  ${_integer('edited_at')}
 )''',
     '''
 CREATE TABLE recipe_ingredient (
 $_sync,
   recipe_id TEXT NOT NULL REFERENCES recipe (id) ON DELETE CASCADE
     DEFERRABLE INITIALLY DEFERRED,
-  position INTEGER NOT NULL,
-  food_source TEXT NOT NULL,
+  ${_integer('position', rule: '>= 0')},
+  ${_word('food_source', _foodSources)},
   food_key TEXT NOT NULL,
   food_name TEXT NOT NULL,
   nutrients TEXT NOT NULL,
@@ -122,7 +156,7 @@ CREATE TABLE pot (
 $_sync,
   recipe_id TEXT,
   name TEXT NOT NULL,
-  cooked_on TEXT NOT NULL CHECK (cooked_on $_day),
+  ${_day('cooked_on')},
   ${_number('portions', '> 0')},
   ${_number('finished_weight_g', '> 0', optional: true)},
   ingredients TEXT NOT NULL
@@ -131,18 +165,23 @@ $_sync,
 CREATE TABLE pot_change (
 $_sync,
   pot_id TEXT NOT NULL,
-  kind TEXT NOT NULL,
-  ${_number('portions', '<> 0')},
-  day TEXT NOT NULL CHECK (day $_day),
-  time TEXT NOT NULL CHECK (time $_time)
+  ${_word('kind', ['eaten', 'given', 'thrown', 'corrected'])},
+  ${_number('portions', 'IS NOT NULL')},
+  ${_day('day')},
+  $_time,
+  ${_number('counted', '>= 0', optional: true)},
+  ${_integer('counted_at', optional: true)},
+  CHECK (kind = 'corrected' OR portions > 0),
+  CHECK ((kind = 'corrected') = (counted IS NOT NULL)),
+  CHECK ((kind = 'corrected') = (counted_at IS NOT NULL))
 )''',
     'CREATE INDEX pot_change_pot ON pot_change (pot_id)',
     '''
 CREATE TABLE day_entry (
 $_sync,
-  day TEXT NOT NULL CHECK (day $_day),
-  time TEXT NOT NULL CHECK (time $_time),
-  kind TEXT NOT NULL,
+  ${_day('day')},
+  $_time,
+  ${_word('kind', ['basic', 'own', 'product', 'recipe', 'pot', 'number'])},
   source_key TEXT,
   pot_change_id TEXT,
   name TEXT NOT NULL,
@@ -156,9 +195,9 @@ $_sync,
     'CREATE INDEX day_entry_day ON day_entry (day)',
     '''
 CREATE TABLE target (
-$_sync,
-  valid_from TEXT NOT NULL CHECK (valid_from $_day),
-  goal TEXT NOT NULL,
+${_syncWith("id = 'target:' || valid_from")},
+  ${_day('valid_from')},
+  ${_word('goal', ['weight', 'muscle', 'lean', 'none'])},
   is_own INTEGER NOT NULL CHECK (is_own IN (0, 1)),
   ${_number('kcal_min', '>= 0', optional: true)},
   ${_number('kcal_max', '>= 0', optional: true)},
@@ -170,7 +209,7 @@ $_sync,
     '''
 CREATE TABLE body_data (
 $_sync,
-  age INTEGER,
+  ${_integer('age', rule: 'BETWEEN 0 AND 150', optional: true)},
   sex TEXT,
   ${_number('height_cm', '> 0', optional: true)},
   ${_number('weight_kg', '> 0', optional: true)},
@@ -182,7 +221,7 @@ $_sync,
     // What is left of a row after its 28 days in the bin.
     '''
 CREATE TABLE erased (
-$_sync,
+${_syncWith("length(id) > 0")},
   table_name TEXT NOT NULL,
   CHECK (deleted_at IS NOT NULL)
 )''',

@@ -16,6 +16,10 @@ enum StoreProblem {
   /// The file is not a readable database. It was not touched.
   damaged,
 
+  /// The file is gone or empty, although this phone had data. Nothing was
+  /// changed; WhenLost in database_file.dart has the ways on.
+  lost,
+
   /// The copy before a migration failed, so the migration did not run.
   copyFailed,
 
@@ -58,11 +62,19 @@ StoreException asStoreException(
   return StoreException(problem, error);
 }
 
+/// Another connection holds the database.
+bool isBusy(Object? error) => switch (error) {
+  StoreException(:final cause) => isBusy(cause),
+  DatabaseException() => ((error.getResultCode() ?? 0) & 0xff) == _sqliteBusy,
+  _ => false,
+};
+
 // Linux and Android error numbers.
 const _enospc = 28;
 const _edquot = 122;
 
 // https://www.sqlite.org/rescode.html
+const _sqliteBusy = 5;
 const _sqliteCorrupt = 11;
 const _sqliteFull = 13;
 const _sqliteNotADb = 26;

@@ -5,8 +5,10 @@ import 'package:sqflite/sqlite_api.dart';
 
 import 'database_file.dart';
 import 'device_id.dart';
+import 'exclusively.dart';
 import 'migrations.dart' as app;
 import 'store_exception.dart';
+import 'stored_values.dart';
 import 'tables.dart';
 
 /// The store of everything the user makes (docs/DATA_FORMAT.md). The basic
@@ -29,6 +31,7 @@ class AppDatabase {
     List<app.Migration> migrations = app.migrations,
     CopyFile copyFile = copyToDisk,
     DateTime Function() now = DateTime.now,
+    WhenLost whenLost = WhenLost.report,
   }) async {
     final db = await openDatabaseFile(
       factory: factory,
@@ -36,56 +39,66 @@ class AppDatabase {
       now: now(),
       migrations: migrations,
       copyFile: copyFile,
+      hadData: await idFile.exists(),
+      whenLost: whenLost,
     );
     try {
-      final id = await idFile.read();
-      if (id != null && await _isKnown(db, id)) {
-        return AppDatabase._(db, id, now);
-      }
+      // One transaction, so that two openers agree on one id.
+      return await exclusively(db, (txn) async {
+        final id = await idFile.read();
+        if (id != null && await _isInUse(txn, id)) {
+          return AppDatabase._(db, id, now);
+        }
 
-      // A new phone, or data that arrived without the id. An id the database
-      // does not know is not used either: its change numbers would start
-      // again, and other devices would take the new changes for old ones.
-      final opened = AppDatabase._(db, newId(), now);
-      await idFile.write(opened.deviceId);
-      await opened.write((change) async {
-        await change._txn.insert('own_device', {
+        // A new phone, or data that arrived without the id. An id the database
+        // does not know, or has retired, is not used either: its change
+        // numbers would start again, and other devices would take the new
+        // changes for old ones.
+        final opened = AppDatabase._(db, newId(), now);
+        await txn.update('own_device', {'is_retired': 1});
+        await txn.insert('own_device', {
           'device_id': opened.deviceId,
           'last_change_no': 0,
+          'is_retired': 0,
         });
-        await change._insert(SyncedTable.device, opened.deviceId, {});
+        await opened
+            ._change(txn)
+            ._insert(SyncedTable.device, opened.deviceId, {});
+        await idFile.write(opened.deviceId);
+        return opened;
       });
-      return opened;
     } catch (error) {
       await db.close();
       throw asStoreException(error);
     }
   }
 
-  static Future<bool> _isKnown(Database db, String id) async => (await db.query(
-    'own_device',
-    where: 'device_id = ?',
-    whereArgs: [id],
-  )).isNotEmpty;
+  static Future<bool> _isInUse(Transaction txn, String id) async =>
+      (await txn.query(
+        'own_device',
+        where: 'device_id = ? AND is_retired = 0',
+        whereArgs: [id],
+      )).isNotEmpty;
+
+  Change _change(Transaction txn) =>
+      Change._(txn, deviceId, _now().millisecondsSinceEpoch);
 
   /// Everything [action] does happens, or nothing. Inside [action] use only
   /// the [Change]: a call on this object would wait for ever.
   Future<T> write<T>(Future<T> Function(Change change) action) async {
     try {
-      return await _db.transaction(
-        (txn) => action(Change._(txn, deviceId, _now().millisecondsSinceEpoch)),
-        exclusive: true,
-      );
+      return await exclusively(_db, (txn) => action(_change(txn)));
     } on DatabaseException catch (error) {
       throw asStoreException(error);
     }
   }
 
-  /// Reads only. Rows with `deleted_at` are in the bin.
+  /// Reads only, and takes nothing but a SELECT. Rows with `deleted_at` are in
+  /// the bin.
   Future<List<Map<String, Object?>>> select(
     String sql, [
     List<Object?>? arguments,
-  ]) => _db.rawQuery(sql, arguments);
+  ]) => _db.rawQuery(_onlySelect(sql), arguments);
 
   Future<String?> readSetting(SettingKey key) async {
     final rows = await select('SELECT value FROM setting WHERE name = ?', [
@@ -105,6 +118,13 @@ class AppDatabase {
   Future<void> close() => _db.close();
 }
 
+/// SQLite runs one statement at a time, and one that starts with SELECT cannot
+/// write. One that starts with WITH can.
+String _onlySelect(String sql) =>
+    RegExp(r'^\s*SELECT\b', caseSensitive: false).hasMatch(sql)
+    ? sql
+    : throw ArgumentError('not a SELECT', 'sql');
+
 /// The one way to change rows that can be synced: it writes [syncColumns].
 /// All rows of one [AppDatabase.write] get the same change number.
 class Change {
@@ -113,16 +133,29 @@ class Change {
   final Transaction _txn;
   final String _deviceId;
   final int _at;
-  int? _changeNo;
+  Future<int>? _changeNo;
 
   Future<List<Map<String, Object?>>> select(
     String sql, [
     List<Object?>? arguments,
-  ]) => _txn.rawQuery(sql, arguments);
+  ]) => _txn.rawQuery(_onlySelect(sql), arguments);
 
-  /// Returns the new row's id.
+  /// Returns the new row's id. If the table makes its ids of what the row is
+  /// about, a row in the bin with the same id comes back with only the new
+  /// [values], and one in use is an error: change it with [update].
   Future<String> insert(SyncedTable table, Map<String, Object?> values) async {
-    final id = newId();
+    if (table.keyColumns.isEmpty) {
+      final id = newId();
+      await _insert(table, id, values);
+      return id;
+    }
+    final id = table.naturalId(values);
+    await _txn.delete(
+      table.sqlName,
+      where: 'id = ? AND deleted_at IS NOT NULL',
+      whereArgs: [id],
+    );
+    await _txn.delete('erased', where: 'id = ?', whereArgs: [id]);
     await _insert(table, id, values);
     return id;
   }
@@ -132,24 +165,50 @@ class Change {
     String id,
     Map<String, Object?> values,
   ) async {
-    _check(values);
+    for (final column in table.keyColumns) {
+      if (values.containsKey(column)) {
+        throw ArgumentError(
+          'makes the id; delete the row, add another',
+          column,
+        );
+      }
+    }
     // Both, if a part moves to another whole.
     await _touchWhole(table, id);
     await _update(table, id, values);
     if (values.containsKey(table.parentColumn)) await _touchWhole(table, id);
   }
 
+  /// Copies the new name and values of a changed food into an ingredient. That
+  /// changes the recipe, but is no edit of it (docs/DATA_FORMAT.md, "Changed
+  /// and edited").
+  Future<void> copyFoodInto(
+    String ingredientId, {
+    required String foodName,
+    required String nutrients,
+  }) async {
+    await _update(SyncedTable.recipeIngredient, ingredientId, {
+      'food_name': foodName,
+      'nutrients': nutrients,
+    });
+    await _touchWhole(
+      SyncedTable.recipeIngredient,
+      ingredientId,
+      isEdit: false,
+    );
+  }
+
   /// Puts the row into the bin. The parts of a deleted row are not marked:
   /// they come back with it.
   Future<void> delete(SyncedTable table, String id) async {
     await _touchWhole(table, id);
-    await _update(table, id, {'deleted_at': _at});
+    await _update(table, id, {}, deletedAt: (_at,));
   }
 
   /// Brings the row back from the bin.
   Future<void> restore(SyncedTable table, String id) async {
     await _touchWhole(table, id);
-    await _update(table, id, {'deleted_at': null});
+    await _update(table, id, {}, deletedAt: (null,));
   }
 
   Future<void> _insert(
@@ -157,19 +216,28 @@ class Change {
     String id,
     Map<String, Object?> values,
   ) async {
-    _check(values);
-    await _txn.insert(table.sqlName, {...values, 'id': id, ...await _stamp()});
+    await _txn.insert(table.sqlName, {
+      ...storedValues(values),
+      'id': id,
+      ...await _stamp(table),
+    });
     await _touchWhole(table, id);
   }
 
   Future<void> _update(
     SyncedTable table,
     String id,
-    Map<String, Object?> values,
-  ) async {
+    Map<String, Object?> values, {
+    (int?,)? deletedAt,
+    bool isEdit = true,
+  }) async {
     final count = await _txn.update(
       table.sqlName,
-      {...values, ...await _stamp()},
+      {
+        ...storedValues(values),
+        if (deletedAt case (final moment,)) 'deleted_at': moment,
+        ...await _stamp(table, isEdit: isEdit),
+      },
       where: 'id = ?',
       whereArgs: [id],
     );
@@ -177,7 +245,11 @@ class Change {
   }
 
   /// Marks the row that this one is a part of as changed.
-  Future<void> _touchWhole(SyncedTable table, String id) async {
+  Future<void> _touchWhole(
+    SyncedTable table,
+    String id, {
+    bool isEdit = true,
+  }) async {
     final whole = table.partOf;
     if (whole == null) return;
     final rows = await _txn.query(
@@ -187,14 +259,30 @@ class Change {
       whereArgs: [id],
     );
     if (rows.isEmpty) throw StateError('no such row in ${table.sqlName}');
-    await _update(whole, rows.single.values.single! as String, {});
+    await _update(
+      whole,
+      rows.single.values.single! as String,
+      {},
+      isEdit: isEdit,
+    );
   }
 
-  Future<Map<String, Object?>> _stamp() async => {
-    'changed_by': _deviceId,
-    'change_no': _changeNo ??= await _nextChangeNo(),
-    'changed_at': _at,
-  };
+  Future<Map<String, Object?>> _stamp(
+    SyncedTable table, {
+    bool isEdit = true,
+  }) async {
+    final changeNo = await (_changeNo ??= _nextChangeNo());
+    return {
+      'changed_by': _deviceId,
+      'change_no': changeNo,
+      'changed_at': _at,
+      if (table == SyncedTable.recipe && isEdit) ...{
+        'edited_by': _deviceId,
+        'edited_no': changeNo,
+        'edited_at': _at,
+      },
+    };
+  }
 
   Future<int> _nextChangeNo() async {
     await _txn.rawUpdate(
@@ -209,17 +297,5 @@ class Change {
       whereArgs: [_deviceId],
     );
     return rows.single.values.single! as int;
-  }
-
-  static void _check(Map<String, Object?> values) {
-    for (final MapEntry(:key, :value) in values.entries) {
-      if (syncColumns.contains(key)) {
-        throw ArgumentError.value(key, 'values', 'written by the store itself');
-      }
-      // SQLite would turn "not a number" into "no value" without a word.
-      if (value is double && !value.isFinite) {
-        throw ArgumentError.value(value, key, 'not a finite number');
-      }
-    }
   }
 }

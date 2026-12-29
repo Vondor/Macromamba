@@ -15,6 +15,7 @@ import 'store_helper.dart';
 /// Tables that never leave the phone, so without the columns for syncing.
 const onThisPhoneOnly = {
   'own_device', // which ids this database was written under, and how often
+  'clock', // when this phone's app was started last
   'setting', // docs/BUILD_PLAN.md section 7: settings stay on the device
   'sync_state', // what this phone has read from the others
 };
@@ -59,7 +60,9 @@ void main() {
         for (final name in names) {
           if (onThisPhoneOnly.contains(name)) continue;
           final columns = {
-            for (final column in await db.select('PRAGMA table_info($name)'))
+            for (final column in await db.select(
+              "SELECT * FROM pragma_table_info('$name')",
+            ))
               column['name']: column,
           };
           expect(columns.keys, containsAll(syncColumns), reason: name);
@@ -85,7 +88,12 @@ void main() {
         expect(samples.keys, SyncedTable.values);
         for (final MapEntry(key: table, value: values) in samples.entries) {
           final id = await change.insert(table, values);
-          expect(id, matches(RegExp(r'^[0-9a-f]{32}$')));
+          expect(
+            id,
+            table.keyColumns.isEmpty
+                ? matches(RegExp(r'^[0-9a-f]{32}$'))
+                : startsWith('${table.sqlName}:'),
+          );
           expect(ids.add(id), isTrue);
         }
       });
@@ -305,7 +313,9 @@ void main() {
       for (final key in SettingKey.values) key.name,
       for (final table in await tableNames(db)) ...[
         table,
-        for (final column in await db.select('PRAGMA table_info($table)'))
+        for (final column in await db.select(
+          "SELECT * FROM pragma_table_info('$table')",
+        ))
           column['name']! as String,
       ],
     ];

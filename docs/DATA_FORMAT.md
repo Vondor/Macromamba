@@ -4,6 +4,8 @@ Step M2.3 of [`BUILD_PLAN.md`](BUILD_PLAN.md). Everything the user makes lies in
 
 The basic foods are not in it. They get a read-only file of their own (step M2.5).
 
+**Version 1 is for one person's own phone and own devices (up to M6).** It does not cover other people in a shared collection: it does not say which person changed something, or in which collection a thing lies. `recipe.is_shared` only keeps the user's wish. Step M7.1 brings the rest, as a change of the format with its own consent.
+
 ## Never stored here
 
 - Pregnancy: it is asked, used and forgotten.
@@ -18,7 +20,7 @@ A test looks through the names of all tables, columns and settings for them. It 
 
   | Column | Meaning |
   |---|---|
-  | `id` | 128 random bits, as 32 hexadecimal characters |
+  | `id` | 128 random bits, as 32 hexadecimal characters, except in the three tables under [One thing, one id](#one-thing-one-id) |
   | `changed_by` | id of the device that changed the row last |
   | `change_no` | that device's change number. It goes up by one with every write; all rows of one write share it |
   | `changed_at` | when. Decides only between two changes made without knowing of each other |
@@ -26,8 +28,23 @@ A test looks through the names of all tables, columns and settings for them. It 
 
 - **Moments** are milliseconds since 1970 in UTC. **Days** are the user's own calendar day, `2026-03-01`, and times of day are `18:30`. Both stay as they are when the user travels.
 - **Weights** are in grams, body weights in kg. The unit is part of the column's name except in `grams`, `amount` and `portions`.
-- **Unknown is an empty field (`NULL`), never 0.** Number columns refuse text and impossible values.
+- **Unknown is an empty field (`NULL`), never 0.** Impossible values are refused: text or a negative number where neither can be, a day or time that does not exist, an unknown word in a column whose words are listed below, `nutrients` or `ingredients` in another form. The words of `unit` are settled in M3.1 and M3.2, those of `sex`, `activity` and `training` in M5.5; until then the store takes any text there.
+- **Whole numbers and decimals.** SQLite 3.9 checks a value before it converts it, newer versions after that. So `lib/data/stored_values.dart` makes every number in a decimal column a decimal before SQLite sees it, and refuses decimals in the others.
 - **`food_source` and `food_key`** together name a food: `basic` with the code of the food file, `own` with an id from `food`, `product` with an id from `product`. Such references, and those between recipes, pots and days, are not enforced by the database: the other row may be erased, or not have arrived yet, and the copy beside the reference is enough.
+
+### One thing, one id
+
+Three tables hold at most one row for one thing. Their id is made of that thing, so two devices that never met make the same id, and later see two versions of one row instead of two rows. The tables refuse any other id.
+
+| Table | Id | Example |
+|---|---|---|
+| `product` | `product:` barcode | `product:2900000000018` |
+| `unit_weight` | `unit_weight:` unit `:` `food_source` `:` `food_key` | `unit_weight:tablespoon:basic:Q120000` |
+| `target` | `target:` `valid_from` | `target:2026-03-01` |
+
+A unit has no colon in it, so two things never make the same id. What makes the id cannot be changed: a target for another day is another row.
+
+**How a deleted one comes back.** Either it is brought back from the bin, with its old values. Or the user sets the same thing again: then the row in the bin comes back into use under the same id with **only the new values**, nothing of the old ones is left over, and it counts as a new change. After the 28 days the same happens, and the entry in `erased` goes. For other devices (M6.1) the row and an entry in `erased` with the same id are two versions of one thing: the row made with knowledge of the erasing wins.
 
 ### `nutrients`
 
@@ -56,10 +73,10 @@ Empty is allowed only where it says "or empty".
 | `food` | an own food | `name`; `barcode` or empty; `copied_from_source` and `copied_from_key`, or empty if typed in; `nutrients` per 100 g |
 | `product` | a packaged product from an outside list, kept apart because of its licence | `barcode`; `name`; `source`; `fetched_at`; `nutrients` per 100 g |
 | `unit_weight` | the user's own weight of a piece, spoon or cup, for any food | `food_source`, `food_key`; `unit`; `grams` |
-| `recipe` | a recipe | `kind`: `saved`, `draft` (an unfinished meal) or `older` (a version replaced by a newer one); `origin_id`: the recipe it was copied from, is a draft of or an older version of, or empty; `name` or empty; `portions`; `finished_weight_g` or empty; `is_shared`: 1 if in the shared collection |
+| `recipe` | a recipe | `kind`: `saved`, `draft` (an unfinished meal) or `older` (a version replaced by a newer one); `origin_id`: the recipe it was copied from, is a draft of or an older version of, or empty; `name` or empty; `portions`; `finished_weight_g` or empty; `is_shared`: 1 if the user wants it in the shared collection; `edited_by`, `edited_no`, `edited_at`: see [Changed and edited](#changed-and-edited) |
 | `recipe_ingredient` | an ingredient of a recipe | `recipe_id`; `position`; `food_source`, `food_key`; copies: `food_name`, `nutrients` per 100 g; as entered: `amount` or empty (for "some"), `unit`; `grams` |
 | `pot` | a cooked pot | `recipe_id` or empty; copies: `name`, `ingredients` (a JSON list, each with the columns of `recipe_ingredient` from `position` on), `finished_weight_g` or empty; `cooked_on`; `portions` |
-| `pot_change` | portions taken out of a pot | `pot_id`; `kind`: `eaten`, `given`, `thrown` or `corrected`; `portions` taken, below 0 if a correction puts some back; `day`, `time`. What is left is always computed |
+| `pot_change` | portions taken out of a pot | `pot_id`; `kind`: `eaten`, `given`, `thrown` or `corrected`; `portions` taken, above 0 except in a correction; `day`, `time`; only in a correction, and always there: `counted`, `counted_at`. See [What is left in a pot](#what-is-left-in-a-pot) |
 | `day_entry` | something eaten | see below |
 | `target` | a target from a day on | `valid_from`; `goal`: `weight`, `muscle`, `lean`, or `none` from the day the target was removed; `is_own`: 1 for the user's own numbers; or empty: `kcal_min`, `kcal_max`, `protein_min_g`, `protein_max_g` per day (both the same if it is one number), `meal_kcal`, `meal_protein_g` |
 | `body_data` | what the user said about the body; the newest row counts | all or empty: `age`, `sex`, `height_cm`, `weight_kg`, `wanted_weight_kg`, `slim_weight_kg`, `activity`, `training` |
@@ -73,11 +90,40 @@ Empty is allowed only where it says "or empty".
 
 **Whole recipes.** A recipe and its ingredients are one thing. A change of an ingredient also marks its recipe as changed. Devices must take over a recipe with all its ingredients or not at all, never single ingredients. Deleting a recipe marks only the recipe, so it comes back complete.
 
+### Changed and edited
+
+When an own food is changed, the recipes that use it take over its new name and values. That **changes** the recipe, so that other devices fetch it, but nobody has **edited** it. The five columns tell of the last change; `edited_by`, `edited_no` and `edited_at` tell of the last edit by a person: the device, its change number and the moment. The store writes both itself. Only `Change.copyFoodInto` changes without editing.
+
+The rule for M6.1:
+
+- Two versions of a recipe are in conflict only if both were **edited** without knowing of each other. Only then does one of them go to the bin as "older version". `edited_at` decides between them.
+- If only one side was edited, that version is used, whatever the other side copied in the meantime.
+- After that, every ingredient of an own food takes the food's current name and values, and is written only if they differ. The food is synced as a row of its own, so all devices end with the same values.
+
+### What is left in a pot
+
+What is left is never stored, always computed:
+
+> `portions` of the pot, minus the `portions` of all changes that are not corrections, minus the `portions` of **the newest correction**. Older corrections no longer count.
+
+A correction is a count: the user says how many portions are there. It stores
+
+- `counted`: the number the user gave, also 0,
+- `counted_at`: the moment of the count,
+- `portions`: what the pot would have left **without any correction**, minus `counted`. This can be 0, or below 0 if more is there than expected.
+
+The newest correction is the one in use with the latest `counted_at`, and with the greater id if two are the same. Whoever counts again while knowing of an earlier count writes a `counted_at` after it, even if the phone's clock says otherwise. So a wrong clock never makes an old count win over one made with knowledge of it.
+
+Example: 14 portions, 5 eaten. The phone counts 8 (`portions` 1), the tablet, without internet and a little later, counts 7 (`portions` 2). Together 7 are left. Adding both differences would give 6. One more eaten: 6 left.
+
+Something eaten that the counting device did not know of yet is still taken off, even if it was eaten before the count. The user can count again.
+
 ## Tables that stay on this phone
 
 | Table | Holds |
 |---|---|
-| `own_device` | each id this database was written under on some phone, with the last change number given out: `device_id`, `last_change_no` |
+| `own_device` | each id this database was written under on some phone, with the last change number given out: `device_id`, `last_change_no`; `is_retired`: 1 once a newer id has replaced it |
+| `clock` | one row for [How 28 days are counted](#how-28-days-are-counted): `seen_at`, `doubted_at` or empty |
 | `setting` | `name`, `value`, `set_at`. Names so far: `view`, `language`, `look` |
 | `sync_state` | what was read from which device, per area of data: `device_id`, `area`, `change_no` up to which everything is known, `last_success_at` or empty (the device's last contact), `last_error` or empty |
 
@@ -85,24 +131,35 @@ Android adds a table of its own, `android_metadata`.
 
 ## The device id
 
-This phone's id also lies in the file `device_id` in Android's no-backup folder, which Android copies to no other phone. At every start the file and the database are compared. **If the file is missing, or the database does not know its id, the phone gets a new one.** So a new phone that received the data, or a phone whose data were replaced by another phone's, never writes under an id that somebody else uses.
+This phone's id also lies in the file `device_id` in Android's no-backup folder, which Android copies to no other phone. At every start the file and the database are compared. **If the file is missing, or the database does not know its id or has retired it, the phone gets a new one.** That retires all older ids in the database, and a retired id is never used again, not even if the data return to the phone it came from. So a new phone that received the data, or a phone whose data were replaced by another phone's, never writes under an id that somebody else uses.
 
-For later steps: whoever replaces the data from a file (M4.7) must not turn `last_change_no` back for an id that goes on being used.
+For later steps: whoever replaces the data by an older state must retire all ids in it, because the numbers given out since then are not known there. Putting a copy back after a loss does that, and **"replace" in M4.7 must do it too: the phone takes a new id afterwards**, also when going back.
+
+## How 28 days are counted
+
+Deleted things (M3.4) and the copy made before a migration are kept for 28 days. A phone's clock can be wrong, so at every start of the app `lib/data/clock.dart` decides whether the clock is believed. **Nothing is erased for its age at a start where it is not.**
+
+- The clock is believed if it is at most 29 days after the last start at which it was believed (`seen_at`), or before that.
+- A longer step is doubted, and the moment noted (`doubted_at`). The clock is believed again once it stands at least 7 days after that moment, or back in the first range.
+- What is dated in the future was made while the clock was wrong; its 28 days count from now on.
+
+So turning the clock a year forward and back erases nothing, and somebody who was away for months keeps deleted things a week longer. A wrong step of less than 29 days cannot be told from a holiday and is believed. The 7 and 29 days are our own choice. M3.4 uses the same function for the bin.
 
 ## Migrations
 
 At the start the app compares the version of the file with its own:
 
 1. **Newer file:** refused before anything opens it for writing. It stays unchanged.
-2. **Damaged file:** refused and left alone. Android would otherwise delete it.
+2. **Damaged file:** refused and left alone. Android would otherwise delete it. After a kill in the middle of a write the file can only be read once SQLite has undone that write; this is tried on a copy of the file and its journal first, so it needs room for that copy.
+   **Lost file:** if the file is gone or empty, but there is a copy or the phone has an id already, the app does not quietly start anew. It reports it as a problem of its own (`lost`) and can then put the newest good copy back (`WhenLost.putCopyBack`; the copy itself stays, and the phone gets a new id) or start without data (`WhenLost.startEmpty`). As long as the loss is only reported, no copy is deleted.
 3. **Older file:** copied to `macromamba.db.v<version>.copy`. The copy is compared byte by byte and checked by SQLite. Without a good copy, for example on a full disk, no migration runs.
-4. All missing migrations run in one transaction together with the new version number, so a kill leaves the old or the new version.
-5. If one fails, the change is undone and the copy put back.
+4. The copy, all missing migrations and the new version number are made in one transaction, so a kill leaves the old or the new version, and of two openings at once only one migrates.
+5. If one fails, the change is undone; if SQLite could not do that, the copy is put back.
 
-The copy of the last migration is kept for 28 days, as long as the bin. Emptying the bin (M3.4) and "delete everything" (M8.1) must delete it too.
+The copy of the last migration is kept for 28 days, as long as the bin and [counted the same way](#how-28-days-are-counted). Emptying the bin (M3.4) and "delete everything" (M8.1) must delete it too.
 
 **Adding a version:** append a function to `migrations` in `lib/data/migrations.dart`, never edit an old one, describe the change here, and test the step with a filled file of the version before. The oldest supported phones bring SQLite 3.9; newer SQL fails there although it works in the tests.
 
 ## Why all tables exist from the start
 
-The steps M5.1 and M5.6 need tables but have no consent for the data format planned, and one agreed format is simpler than five. Until the first test version (M2.10) version 1 may still be changed in place; after that every change is a migration. Tables that nothing has written to yet are easy to replace.
+The steps M5.1 and M5.6 need tables but have no consent for the data format planned, and one agreed format is simpler than several. This holds up to M6; the shared collection (M7.1) is not covered. Until the first test version (M2.10) version 1 may still be changed in place; after that every change is a migration. Tables that nothing has written to yet are easy to replace.

@@ -20,6 +20,7 @@ Future<AppDatabase> openStore(
   CopyFile copyFile = copyToDisk,
   DateTime? now,
   DatabaseFactory? factory,
+  WhenLost whenLost = WhenLost.report,
 }) => AppDatabase.open(
   factory: factory ?? databaseFactoryFfi,
   path: storeFile(folder).path,
@@ -27,6 +28,7 @@ Future<AppDatabase> openStore(
   migrations: migrations,
   copyFile: copyFile,
   now: () => now ?? DateTime.now(),
+  whenLost: whenLost,
 );
 
 File storeFile(Directory folder) => File('${folder.path}/macromamba.db');

@@ -11,23 +11,8 @@ import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'open_helper.dart';
 import 'store_helper.dart';
-
-Matcher throwsProblem(StoreProblem problem) =>
-    throwsA(isA<StoreException>().having((e) => e.problem, 'problem', problem));
-
-/// Fails the test if a file is opened for writing: on Android that alone can
-/// delete a damaged file.
-class _OnlyReading implements DatabaseFactory {
-  @override
-  Future<Database> openDatabase(String path, {OpenDatabaseOptions? options}) {
-    if (options?.readOnly != true) fail('opened for writing');
-    return databaseFactoryFfi.openDatabase(path, options: options);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 void main() {
   late Directory folder;
@@ -80,7 +65,13 @@ void main() {
     expect(recipe['name'], 'Chili v2');
     expect(recipe['made_up'], 'v2');
     expect(await db.select('SELECT * FROM recipe_ingredient'), hasLength(1));
-    expect((await db.select('PRAGMA user_version')).single.values.single, 2);
+    expect(
+      (await db.select('SELECT * FROM pragma_user_version'))
+          .single
+          .values
+          .single,
+      2,
+    );
     await db.close();
     expect(copy.readAsBytesSync(), version1);
 
@@ -179,6 +170,24 @@ void main() {
         },
         StoreProblem.copyFailed,
       ),
+      // The two that a comparison of the bytes does not find.
+      'the file got damaged since it was checked': (
+        (from, to) async {
+          final all = from.readAsBytesSync();
+          all.fillRange(all.length ~/ 3, all.length ~/ 3 * 2, 0x55);
+          from.writeAsBytesSync(all);
+          to.writeAsBytesSync(all);
+        },
+        StoreProblem.damaged,
+      ),
+      'the copy has another version': (
+        (from, to) async {
+          final all = from.readAsBytesSync()..[63] = 7;
+          from.writeAsBytesSync(all);
+          to.writeAsBytesSync(all);
+        },
+        StoreProblem.copyFailed,
+      ),
     };
     for (final MapEntry(key: name, value: (copyFile, problem))
         in copies.entries) {
@@ -193,6 +202,8 @@ void main() {
           throwsProblem(problem),
         );
         expect(ran, isFalse);
+        expect(folder.listSync(), hasLength(2)); // no half copy
+        file.writeAsBytesSync(version1); // where the test itself changed it
         expectUntouched();
       });
     }
@@ -206,7 +217,7 @@ void main() {
     final modified = file.lastModifiedSync();
 
     await expectLater(
-      openStore(folder, factory: _OnlyReading()),
+      openStore(folder, factory: onlyReading()),
       throwsProblem(StoreProblem.newerApp),
     );
     expect(file.readAsBytesSync(), bytes);
@@ -225,7 +236,7 @@ void main() {
     ]) {
       file.writeAsBytesSync(bytes);
       await expectLater(
-        openStore(folder, factory: _OnlyReading()),
+        openStore(folder, factory: onlyReading()),
         throwsProblem(StoreProblem.damaged),
       );
       expect(file.readAsBytesSync(), bytes);
