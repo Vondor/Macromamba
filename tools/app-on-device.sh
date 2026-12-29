@@ -56,6 +56,17 @@ tap() {
     set -- $place
     adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
 }
+# Scrolls to the end of a page, as a person does when the open keyboard covers
+# its button. It starts above the keyboard and does nothing on a page that fits.
+scroll_down() {
+    # The changed size, if there is one, stands last.
+    size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: *\([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -n 1)
+    [ -n "$size" ] || fail "no screen size"
+    # shellcheck disable=SC2086 # two numbers
+    set -- $size
+    adb shell input swipe $(($1 / 2)) $(($2 * 45 / 100)) $(($1 / 2)) $(($2 * 10 / 100)) 300
+    sleep 1
+}
 start() {
     # The Kotlin class keeps its name in every build, whatever the app's id is.
     adb shell am start -W -n "$app/io.github.vondor.macromamba.MainActivity"

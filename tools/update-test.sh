@@ -55,6 +55,8 @@ tap 'See all values"'
 tap 'Weigh the finished meal"'
 wait_for 'Type in the grams"'
 adb shell input text 150
+wait_for '100 g of it have 36 kcal"'
+scroll_down
 tap 'Done"'
 wait_for 'Finished weight&#10;150 g, 36 kcal per 100 g"'
 read_meal "$pages/before"

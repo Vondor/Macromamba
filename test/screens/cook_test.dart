@@ -220,6 +220,10 @@ void main() {
       await app.tapLabel('Weigh the finished meal');
       expect(find.bySemanticsLabel('Type in the grams'), findsOneWidget);
       await app.type('150');
+      expect(
+        find.bySemanticsLabel(RegExp(r'^100 g of it have 36 kcal')),
+        findsOneWidget,
+      );
       await app.tapLabel('Done');
       // 54.4 kcal in 150 g.
       final weight = find.bySemanticsLabel(
