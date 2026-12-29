@@ -30,6 +30,9 @@ dev_dependencies:
   sqflite_common_ffi: 2.4.8
 
 flutter:
+  # No `uses-material-design`: Flutter's icon font comes with a CC-BY-4.0
+  # licence file, which is not on the allowlist (docs/THIRD_PARTY.md). The
+  # build says it expects that font; nothing draws one of its icons yet.
   assets:
     - assets/fonts/OFL.txt
   fonts:

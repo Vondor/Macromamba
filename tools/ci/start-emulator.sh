@@ -10,6 +10,9 @@ api=$1
 image="system-images;android-$api;default;x86_64"
 sdk=${ANDROID_HOME:?set ANDROID_HOME to the Android SDK}
 PATH="$sdk/cmdline-tools/latest/bin:$sdk/platform-tools:$sdk/emulator:$PATH"
+# avdmanager and the emulator do not agree on the default folder for devices.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 
 # GitHub's runners have KVM but the runner user may not open it.
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -23,6 +26,7 @@ echo no | avdmanager create avd --force --name ci --package "$image" --device pi
 
 nohup emulator -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
     -gpu swiftshader_indirect >emulator.log 2>&1 &
+pid=$!
 
 for _ in $(seq 1 120); do
     if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
@@ -32,8 +36,9 @@ for _ in $(seq 1 120); do
         echo "Android API $api booted"
         exit 0
     fi
+    kill -0 "$pid" 2>/dev/null || break
     sleep 5
 done
-echo "the emulator did not boot within 10 minutes" >&2
+echo "the emulator stopped or did not boot within 10 minutes" >&2
 tail -n 50 emulator.log >&2
 exit 1

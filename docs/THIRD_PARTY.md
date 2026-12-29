@@ -32,6 +32,7 @@ Each licence was read in step M2.1 (2026-12-29) in the package's own licence fil
 - **Indirect packages** are not listed one by one; `pubspec.lock` pins them and the check above reads each one's licence file. All are BSD-3-Clause, BSD-2-Clause, MIT or Apache-2.0.
 - **Flutter's engine** is a part of Flutter and brings its own third-party code, listed in `sky_engine`'s `LICENSE` in the SDK. Its notices are not held against the allowlist: the engine comes with Flutter as approved (D-014), and some of its parts have licences of their own that the allowlist does not name.
 - **Android parts** (AndroidX, the Kotlin library) come into the APK through Flutter's and the packages' build files from Google's and Maven's repositories, not through `pubspec.lock`; the check does not see them.
+- **Not included: the Material icon font** of the Flutter SDK. Its licence file there is CC-BY-4.0, which the allowlist does not name. The first step that needs icons asks the maintainer: allow it, or bring icons of our own.
 - **For tests only,** the package `sqlite3` (brought by `sqflite_common_ffi`) downloads a ready-built SQLite from its project's GitHub releases when tests run, and checks its hash. It is not in the app.
 
 ## Data (planned, nothing included yet)
