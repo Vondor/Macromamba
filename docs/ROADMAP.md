@@ -29,4 +29,6 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.2 Food file opened and described in [`FOOD_DATA.md`](FOOD_DATA.md). Status: in review; the maintainer answers Q-009. PR: #1
 
+- M2.7 The calculation, without screens. Status: built, waiting for its tester. PR: -
+
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

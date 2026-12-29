@@ -11,11 +11,12 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | Component | Responsibility | Depends on |
 |---|---|---|
 | `lib/main.dart`, `lib/app.dart` | Start and the app shell. So far an empty screen with the app's name, light or dark as the phone is set | Flutter, material_ui |
+| `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `roundForDisplay` is the only rounding. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
 | `android/` | The Android wrapper: app ID `io.github.vondor.macromamba` (D-015), manifest, launch window | Flutter's Gradle plugin |
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
-Calculations and rules will go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
+Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
 
 ## Android build
 
