@@ -41,6 +41,30 @@ void main() {
     );
   });
 
+  test('only slowness is measured again, three times at most', () async {
+    var rounds = 0;
+    Future<int> measure(int slowRounds) => inTime(() async {
+      rounds++;
+      if (rounds <= slowRounds) throw TooSlow('round $rounds');
+      return rounds;
+    });
+    expect(await measure(0), 1);
+    rounds = 0;
+    expect(await measure(2), 3);
+    rounds = 0;
+    await expectLater(measure(3), throwsA(isA<TooSlow>()));
+    expect(rounds, 3);
+    rounds = 0;
+    await expectLater(
+      inTime<void>(() async {
+        rounds++;
+        throw StateError('a wrong answer');
+      }),
+      throwsStateError,
+    );
+    expect(rounds, 1);
+  });
+
   testWidgets('the check types into the search page', (tester) async {
     // Opened outside of the test's own time, so it is there at once.
     await tester.runAsync(() async => openFoodCatalogue('en'));
@@ -67,7 +91,7 @@ void main() {
     await expectLater(
       checkSearchPage(tester.pumpWidget, frame, limit: Duration.zero),
       throwsA(
-        isStateError.having(
+        isA<TooSlow>().having(
           (error) => error.message,
           'message',
           contains(' ms before drawing, not 0 '),

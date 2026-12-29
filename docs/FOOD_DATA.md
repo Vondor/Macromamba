@@ -277,6 +277,8 @@ A food should be on the screen within 100 ms after a key. `tools/ci/store_check.
 
 The slowest single drawing is printed but not judged. The emulators draw without a graphics chip on a shared processor, and with the same code it took between 28 and 78 ms in four runs. So a single key can take longer than 100 ms there; the highest sum of all worst values was 136 ms.
 
+**It measures up to three times** and passes with the first round in which every key was within 100 ms. The limit is the same in each round. Other work on the shared processor can only make a round slower: the search for one letter took between 3 and 56 ms in 15 runs and then once 100 ms, with the same code. What is slow by itself is slow in all three rounds and fails. A wrong answer is never tried again, and each slow round is printed.
+
 It begins when the keyboard is up. The first version of the check typed while the keyboard was still opening and measured more than 400 ms.
 
 An emulator is not a phone, so step M2.10 tries it by hand on a real one.

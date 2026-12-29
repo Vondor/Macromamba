@@ -59,6 +59,8 @@ while :; do
     [ "$(date +%s)" -lt "$end" ] || fail "no result after 60 seconds"
     sleep 2
 done
+# Rounds that were too slow are told, also when a later one was in time.
+grep -E 'STORE CHECK, round' "$log" || true
 if grep -E "$line" "$log" | grep -q 'STORE CHECK FAILED'; then
     fail "the foods or the store do not work on this Android"
 fi
