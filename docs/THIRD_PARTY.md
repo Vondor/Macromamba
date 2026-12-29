@@ -10,10 +10,29 @@ A part under the GPL or LGPL that is not ours is checked first: it can block a l
 
 ## Direct dependencies
 
+`tools/check-licenses.sh` compares this table with `pubspec.lock`: the name is the package's name there, the version the locked one (Flutter's version for the parts of the SDK).
+
 | Name | Version | Licence | Why | Approved (Q-n / D-n) |
 |---|---|---|---|---|
+| Flutter | 3.50.4 | BSD-3-Clause | the framework and Dart 3.14.4 (from Flutter's download server) | D-014 |
+| flutter | 3.50.4 | BSD-3-Clause | part of the Flutter SDK: the app | D-014 |
+| flutter_localizations | 3.50.4 | BSD-3-Clause | part of the Flutter SDK: texts of Flutter's own parts in German and Polish | D-014 |
+| flutter_test | 3.50.4 | BSD-3-Clause | part of the Flutter SDK, tests only | D-014 |
+| material_ui | 1.14.0 | BSD-3-Clause | buttons, dialogs, fields | D-014 |
+| intl | 0.20.3 | BSD-3-Clause | numbers, dates, plurals | D-014 |
+| sqflite | 2.4.8 | BSD-2-Clause | the database; uses the phone's own SQLite | D-014 |
+| sqflite_common_ffi | 2.4.8 | BSD-2-Clause | tests only: database tests without a phone | D-014 |
+| flutter_lints | 6.0.0 | BSD-3-Clause | development only: code checks | D-014 |
+| Figtree | 2.002 | OFL-1.1 | the font; `assets/fonts/`, the unchanged variable font (upright, weights 300 to 900) and its licence, from [google/fonts](https://github.com/google/fonts) commit `d50d12f162efc7bde4ce60f64b03949c56c9f317`, `ofl/figtree/`. Copyright 2022 The Figtree Project Authors | D-014 |
 
-Approved in D-014, added to this table by step M2.1 when they enter the code: Flutter 3.50.4, sqflite 2.4.8, material_ui 1.14.0, intl 0.20.3, sqflite_common_ffi 2.4.8 and flutter_lints 6.0.0 (tests and checks only), Figtree. That step also reads each licence text.
+Each licence was read in step M2.1 (2026-12-29) in the package's own licence file; the SDK parts carry Flutter's `LICENSE`. The licence texts of packages are what Flutter puts into the app for its licence page (step M8.1).
+
+## What comes with these
+
+- **Indirect packages** are not listed one by one; `pubspec.lock` pins them and the check above reads each one's licence file. All are BSD-3-Clause, BSD-2-Clause, MIT or Apache-2.0.
+- **Flutter's engine** is a part of Flutter and brings its own third-party code, listed in `sky_engine`'s `LICENSE` in the SDK. Its notices are not held against the allowlist: the engine comes with Flutter as approved (D-014), and some of its parts have licences of their own that the allowlist does not name.
+- **Android parts** (AndroidX, the Kotlin library) come into the APK through Flutter's and the packages' build files from Google's and Maven's repositories, not through `pubspec.lock`; the check does not see them.
+- **For tests only,** the package `sqlite3` (brought by `sqflite_common_ffi`) downloads a ready-built SQLite from its project's GitHub releases when tests run, and checks its hash. It is not in the app.
 
 ## Data (planned, nothing included yet)
 

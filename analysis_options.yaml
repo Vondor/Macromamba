@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# flutter analyze fails on infos and warnings too (its default).
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
