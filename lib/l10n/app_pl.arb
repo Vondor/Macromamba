@@ -63,5 +63,22 @@
   "mealBarTraces": "Tylko śladowe ilości węglowodanów, tłuszczu lub białka",
   "numberInvalid": "Tylko cyfry i jeden przecinek lub kropka, na przykład 250 albo 0,5",
   "numberTooLong": "Ta liczba jest za długa. Wpisz krótszą.",
-  "numberAmbiguous": "Chodzi o {whole} czy {decimal}? Wpisz to w ten sposób."
+  "numberAmbiguous": "Chodzi o {whole} czy {decimal}? Wpisz to w ten sposób.",
+  "searchLabel": "Szukaj produktu",
+  "searchHint": "Masło, ryż, kurczak…",
+  "addFood": "Dodaj składnik",
+  "oftenUsed": "Często używane",
+  "cookingLater": "Możesz już sprawdzać produkty. Gotowanie z nich pojawi się w jednej z kolejnych wersji.",
+  "foodPicked": "{food}: {calories}. Gotowanie z tego pojawi się w jednej z kolejnych wersji.",
+  "perHundredGrams": "{amount} na 100 g",
+  "caloriesUnknown": "Kalorie: brak danych",
+  "foodsFound": "{count, plural, one{Znaleziono {count} produkt} few{Znaleziono {count} produkty} many{Znaleziono {count} produktów} other{Znaleziono {count} produktu}}",
+  "firstFoods": "To pierwsze {shown} z {total} produktów. Wpisz więcej, żeby zawęzić wyniki.",
+  "nothingFound": "Nic nie znaleziono dla „{text}”",
+  "nothingFoundHint": "Sprawdź pisownię albo spróbuj prostszego słowa, na przykład „dżem”.",
+  "nothingFoundWords": "Spróbuj z jednym ze słów:",
+  "searchFor": "Szukaj „{word}”",
+  "foodsProblemTitle": "Nie możemy wczytać produktów",
+  "foodsProblemText": "Lista produktów, która jest częścią aplikacji, się nie otwiera. Spróbuj ponownie. Jeśli to nie pomoże, uruchom telefon ponownie. Jeśli nadal nie działa, zainstaluj najnowszą wersję aplikacji na tej, którą masz.",
+  "foodsProblemKeep": "Nie usuwaj aplikacji: wszystko, co w niej zapisano, zniknie."
 }

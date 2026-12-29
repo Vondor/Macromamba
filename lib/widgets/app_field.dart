@@ -25,6 +25,8 @@ class AppField extends StatelessWidget {
     this.onChanged,
     this.keyboard,
     this.inputFormatters,
+    this.hasFocusAtFirst = false,
+    this.action,
   });
 
   final String label;
@@ -37,6 +39,12 @@ class AppField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final TextInputType? keyboard;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// The keyboard is there as soon as the page is.
+  final bool hasFocusAtFirst;
+
+  /// What the key at the lower right of the keyboard looks like.
+  final TextInputAction? action;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +59,8 @@ class AppField extends StatelessWidget {
       onChanged: onChanged,
       keyboardType: keyboard,
       inputFormatters: inputFormatters,
+      autofocus: hasFocusAtFirst,
+      textInputAction: action,
       style: text.copyWith(color: colors.ink),
       cursorColor: colors.accent,
       contextMenuBuilder: (context, field) => _TextMenu(field),
@@ -59,6 +69,9 @@ class AppField extends StatelessWidget {
         hintText: hint,
         hintStyle: text.copyWith(color: colors.muted),
         hintMaxLines: 3,
+        // A long hint in large text takes several lines. Once it is gone, the
+        // field is as high as the typed word, level with the icon.
+        maintainHintSize: false,
         contentPadding: const EdgeInsets.all(14),
         constraints: const BoxConstraints(minHeight: AppSizes.field),
         prefixIcon: icon == null

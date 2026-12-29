@@ -26,6 +26,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       MacromambaApp(
+        openFoods: noFoods,
         openStore: ({WhenLost whenLost = WhenLost.report}) async => store,
       ),
     );

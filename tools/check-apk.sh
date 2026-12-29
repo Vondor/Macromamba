@@ -8,7 +8,7 @@
 #   - Android's cloud backup is off
 #   - it is the app itself, not the one of tools/build-store-check.sh
 #   - Flutter's icon font is not in it (docs/THIRD_PARTY.md)
-#   - the basic foods are in it, unchanged
+#   - the basic foods and their everyday names are in it, unchanged
 # Usage: tools/check-apk.sh [APK]   (needs ANDROID_HOME with build-tools)
 set -eu
 cd "$(dirname "$0")/.."
@@ -40,10 +40,11 @@ if grep -iE 'MaterialIcons|CupertinoIcons' "$tmp/files" >&2; then
 fi
 echo "no icon font"
 
-foods=assets/foods/basic-foods.tsv
-unzip -p "$apk" "assets/flutter_assets/$foods" >"$tmp/foods" || true
-cmp "$foods" "$tmp/foods" >&2 || { echo "the foods in $apk are not those of $foods" >&2; exit 1; }
-echo "the basic foods"
+for foods in assets/foods/basic-foods.tsv assets/foods/everyday-names.tsv; do
+    unzip -p "$apk" "assets/flutter_assets/$foods" >"$tmp/foods" || true
+    cmp "$foods" "$tmp/foods" >&2 || { echo "the foods in $apk are not those of $foods" >&2; exit 1; }
+done
+echo "the basic foods and their everyday names"
 
 # `dump permissions` prints "package: <id>" and one line per permission the
 # APK declares or asks for. A line without a name in it counts as unexpected.

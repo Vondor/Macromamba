@@ -8,14 +8,20 @@ import 'app/settings.dart';
 import 'app/start_page.dart';
 import 'app/theme.dart';
 import 'data/app_store.dart';
+import 'data/food_catalogue.dart';
 import 'l10n/generated/app_texts.dart';
 
 /// The whole app: its look and its language. What it shows first is
 /// [StartPage].
 class MacromambaApp extends StatefulWidget {
-  const MacromambaApp({super.key, this.openStore = openAppDatabase});
+  const MacromambaApp({
+    super.key,
+    this.openStore = openAppDatabase,
+    this.openFoods = openFoodCatalogue,
+  });
 
   final OpenStore openStore;
+  final OpenFoods openFoods;
 
   @override
   State<MacromambaApp> createState() => _MacromambaAppState();
@@ -58,7 +64,11 @@ class _MacromambaAppState extends State<MacromambaApp> {
         value: systemBars(context.colors),
         child: page!,
       ),
-      home: StartPage(settings: _settings, openStore: widget.openStore),
+      home: StartPage(
+        settings: _settings,
+        openStore: widget.openStore,
+        openFoods: widget.openFoods,
+      ),
     ),
   );
 }

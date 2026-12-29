@@ -10,6 +10,8 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Look | look | The light or the dark colours of the app |
 | Same as the phone | `phone` | Language or look follow the phone's settings |
 | The coloured snake | meal bar | How the calories split between carbs (plain), fat (dots) and protein (stripes) |
+| Often used | often used | Foods to pick without typing: the ones most often in the user's own recipes, filled up from a fixed list |
+| (the name of a food) | everyday name | What people call a food, such as "Mince". The exact name of the food file stands below it |
 | At least | at least | A sum in which a value is missing; the true value may be higher |
 | Unknown | unknown | There is no value. Never shown as 0 |
 | Day | diary day | What the user logged on one day, with its total |

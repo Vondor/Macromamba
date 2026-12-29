@@ -1,0 +1,100 @@
+butter	normal	Q620000,Q630000,Q611000,Q6A4000	
+eier	normal	E111100	
+milch	normal	M111300,M113300,M111200,M113200	
+mehl	normal	C214100,C214200	
+zucker	normal	S111000	
+salz	normal	R111000,R114000,R112000,R111100,R113000,R113100	
+zwiebeln	normal	G480100,G480200	
+hackfleisch	normal	U040100,U050100,U047200,U010100,U020100,U050200,U010200,U020200	
+reis	normal	C352000,C359000,C351000	
+sahne	normal	M173800,M173900	
+haferflocken	normal	C133000	
+tomatenmark	normal	R160000	
+quark	normal	M713100,M713200,M713300,M713500,M713700	
+schmand	normal	M172700	
+kartoffeln	normal	K110100,K120100,K120200	
+nudeln	normal	E401000,E432000	
+spaghetti	normal	E401000,E432000	the list has no pasta shapes, only plain pasta with or without egg
+käse	normal	M402600,M402400,M402500,M401400,M401500,M401600,M401700,M400300,M400400,M400500,M400600,M400700,M400800,M403400,M403500,M403600,M403700,M403800,M501600,M501700,M501800,M304600,M300400,M300600,M300700,M302600,M302700	any plain sliced or hard cheese
+tomaten	normal	G561100	
+knoblauch	normal	G490100,G490200	
+olivenöl	normal	Q120000	
+rapsöl	normal	Q180000	
+sonnenblumenöl	normal	Q320000	
+pfeffer	normal	R258100	
+karotten	normal	G620100,G620200	list says Karotte/Möhre
+möhren	normal	G620100,G620200	
+paprika	normal	G543100,G542100,G541100	the vegetable; the spice is not in the list
+gurke	normal	G520100	
+lauch	normal	G470100,G470200	
+hähnchenbrust	normal	V416100,V4A6100,V416200	
+hähnchen	normal	V413000,V414100,V413200,V416100,V4A6100,V414200,V416200	
+speck	normal	W411300,W415000,W410400,W411000,W412000	
+kochschinken	normal	W424000,W423000	
+eigelb	normal	E112100	
+eiweiß	normal	E113100	egg white, not protein powder or protein bread
+naturjoghurt	normal	M141300,M141200,M141100,M148300,M148200,M148100	
+saure sahne	normal	M172500	
+creme fraiche	normal	M172900,M176800	usual typing without accents, name in list also without
+frischkäse	normal	M710700,M710800,M820500,M820600,M820100,M820200	
+magerquark	normal	M713100	
+mozzarella	normal	M032100,M0A1000	
+parmesan	normal	M306400	
+gouda	normal	M402600,M402400,M402500	
+feta	normal	M012200,M052000	
+margarine	normal	Q400000,Q4C4000,Q4A4000,Q4A1000,Q481000,Q440000	
+weizenmehl	normal	C214100,C214200	
+dinkelmehl	normal	C234000,C234100,C234200	
+vollkornmehl	normal	C211000,C221000	
+speisestärke	normal	C446000,K230000,C216000	
+backpulver	normal	R421100	
+trockenhefe	normal	R458000	
+hefe	normal	R459000,R458000	
+puderzucker	normal	S111100	
+brauner zucker	normal	S112000	
+vanillezucker	normal	S114000,R452000	
+honig	normal	S120000,S121000,S122000	
+kakao	normal	S713000,S711000	baking cocoa, not a drink
+zartbitterschokolade	normal	S570000,S560000	
+paniermehl	normal	B821000	
+semmelbrösel	normal	B821000	
+grieß	normal	C218000,C219300	
+gemüsebrühe	normal	R821000	
+senf	normal	R132000,R133000,R134000,R135000	
+ketchup	normal	R141100	
+mayo	normal	Q991000,Q993000	short form
+essig	normal	R121000,R122000,R123100,R124000	
+sojasoße	normal	R143000	
+passierte tomaten	normal	R161200	
+dosentomaten	normal	G560900,G568900	
+champignons	normal	K701100,K701200	
+spinat	normal	G211100,G211200	
+blumenkohl	normal	G311100,G311200	
+kürbis	normal	G581100,G581000	
+aubergine	normal	G510100	
+erbsen	normal	G760100,G760902,G760200	
+mais	normal	G570100,G570902,G570200	the vegetable, fresh, frozen or tinned
+kidneybohnen	normal	H742100,H742902	
+grüne bohnen	normal	G710100,G710200	
+linsen	normal	H725100,H730000,H730902	
+kichererbsen	normal	G770400,H720902	
+sauerkraut	normal	G345100,G345902,G346100	
+äpfel	normal	F110100,F120100	plural with umlaut
+bananen	normal	F503100	
+zitrone	normal	F601100	
+zitronensaft	normal	F601600	
+gemahlene mandeln	normal	H210400	word order differs from the list
+walnüsse	normal	H120100	plural with umlaut
+rosinen	normal	F840100	
+rinderhack	normal	U010100,U070100,U010200,U070200	short form
+lachs	normal	T410100,T417100,T410200,T417200	
+thunfisch	normal	T121902,T121702,T121100,T121200	the tin is what most people mean; raw also accepted
+zuchini	typo	G582100	one c missing (zucchini)
+brokoli	typo	G312100,G312200	one c or k missing (broccoli/brokkoli)
+kartofeln	typo	K110100,K120100,K120200	one f missing
+zwibel	typo	G480100,G480200	e missing (zwiebel)
+suesskartoffel	typo	K420100	ue for ü, ss for ß
+petersilje	typo	G250100,G250200	j for i
+hänchenschenkel	typo	V4A5100,V4B5100	h missing (hähnchenschenkel)
+kokusmilch	typo	H154000	u for o (kokosmilch)
+erdbeern	typo	F301100	e missing (erdbeeren)

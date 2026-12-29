@@ -237,5 +237,106 @@
         "type": "String"
       }
     }
+  },
+  "searchLabel": "Search for a food",
+  "@searchLabel": {
+    "description": "Spoken name of the search field, which shows searchHint"
+  },
+  "searchHint": "Butter, rice, chicken …",
+  "@searchHint": {
+    "description": "In the empty search field: what one can type"
+  },
+  "addFood": "Add a food",
+  "@addFood": {
+    "description": "Title of the page that searches a food for the meal"
+  },
+  "oftenUsed": "Often used",
+  "@oftenUsed": {
+    "description": "Above foods to pick without typing"
+  },
+  "cookingLater": "You can already look up foods. Cooking with them comes with a later version.",
+  "@cookingLater": {
+    "description": "On the first page, until a meal can be put together"
+  },
+  "foodPicked": "{food}: {calories}. Cooking with it comes with a later version.",
+  "@foodPicked": {
+    "description": "After picking a food, until a meal can be put together. {calories} is like \"741 kcal per 100 g\"",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "perHundredGrams": "{amount} per 100 g",
+  "@perHundredGrams": {
+    "description": "{amount} is a number with its unit, such as \"741 kcal\"",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "caloriesUnknown": "Calories unknown",
+  "@caloriesUnknown": {
+    "description": "Instead of perHundredGrams"
+  },
+  "foodsFound": "{count, plural, one{{count} food found} other{{count} foods found}}",
+  "@foodsFound": {
+    "description": "What the screen reader says while typing in the search field",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "firstFoods": "These are the first {shown} of {total} foods. Type more to narrow it down.",
+  "@firstFoods": {
+    "description": "Below the foods found, if there are more. {shown} is 20, {total} always more",
+    "placeholders": {
+      "shown": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nothingFound": "Nothing found for “{text}”",
+  "@nothingFound": {
+    "description": "{text} is what was typed",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingFoundHint": "Check the spelling, or try a simpler word, like “jam”.",
+  "@nothingFoundHint": {
+    "description": "Below nothingFound"
+  },
+  "nothingFoundWords": "Try just one of the words:",
+  "@nothingFoundWords": {
+    "description": "Below nothingFound, above buttons with searchFor"
+  },
+  "searchFor": "Search for “{word}”",
+  "@searchFor": {
+    "description": "Button. {word} is one of the words typed",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "foodsProblemTitle": "We can’t load the foods",
+  "foodsProblemText": "The list of foods that comes with the app doesn’t open. Try again. If that doesn’t help, restart your phone. If it still doesn’t work, install the newest version of the app over this one.",
+  "foodsProblemKeep": "Don’t delete the app: everything you saved in it would be gone.",
+  "@foodsProblemKeep": {
+    "description": "Below foodsProblemText"
   }
 }

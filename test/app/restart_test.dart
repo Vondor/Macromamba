@@ -30,6 +30,7 @@ void main() {
       store = _WatchedStore(opened!);
       await tester.pumpWidget(
         MacromambaApp(
+          openFoods: noFoods,
           key: UniqueKey(),
           openStore: ({WhenLost whenLost = WhenLost.report}) async => store,
         ),

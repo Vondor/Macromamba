@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/data/food_catalogue.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../tools/ci/store_check.dart';
@@ -24,8 +25,57 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     await databaseFactory.setDatabasesPath(folder.path);
 
-    expect(await storeCheck(), startsWith('STORE CHECK OK, foods ready '));
+    expect(
+      await storeCheck(limit: _patient),
+      matches(
+        RegExp(
+          r'^STORE CHECK OK, foods ready after \d+ ms, '
+          r'search ready after \d+ ms more, slowest search \d+ ms$',
+        ),
+      ),
+    );
     // The app's store is closed by now.
-    expect(await storeCheck(), startsWith('STORE CHECK FAILED: '));
+    expect(
+      await storeCheck(limit: _patient),
+      startsWith('STORE CHECK FAILED: '),
+    );
+  });
+
+  testWidgets('the check types into the search page', (tester) async {
+    // Opened outside of the test's own time, so it is there at once.
+    await tester.runAsync(() async => openFoodCatalogue('en'));
+    Future<void> frame([Duration pause = Duration.zero]) => tester.pump(pause);
+    final times = await checkSearchPage(
+      tester.pumpWidget,
+      frame,
+      limit: _patient,
+    );
+    // Every part is told, so that a slow one can be seen in the log of CI.
+    expect(
+      times,
+      matches(
+        RegExp(
+          r'^first key: (search \d+ ms, build and layout \d+ ms, waiting \d+ '
+          r'ms); slowest of all keys: search [1-9]\d* ms, '
+          r'build and layout [1-9]\d* ms, waiting \d+ ms; '
+          r'slowest key with a typical drawing: [1-9]\d* ms$',
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    // The whole wait is judged.
+    await expectLater(
+      checkSearchPage(tester.pumpWidget, frame, limit: Duration.zero),
+      throwsA(
+        isStateError.having(
+          (error) => error.message,
+          'message',
+          contains(' ms before drawing, not 0 '),
+        ),
+      ),
+    );
   });
 }
+
+/// How fast it is only counts on a phone.
+const _patient = Duration(seconds: 5);

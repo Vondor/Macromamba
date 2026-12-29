@@ -4,23 +4,29 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/app_store.dart';
 import 'package:macromamba/data/basic_foods.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/device_id.dart';
+import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/often_used.dart';
+import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/platform/no_backup_folder.dart';
+import 'package:macromamba/screens/search_page.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// An app of its own that tries the basic foods and the store on a real
-/// Android, whose SQLite is not the one of the tests. It prints one line, which
+/// An app of its own that tries the basic foods, the search and the store on a
+/// real Android, whose SQLite is not the one of the tests. It prints one line, which
 /// tools/store-check.sh waits for. tools/build-store-check.sh builds it;
 /// tools/check-apk.sh refuses an APK with [marker] in it. It destroys the data
 /// it finds.
@@ -28,7 +34,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const SizedBox());
   debugPrint(
-    await storeCheck().timeout(
+    await storeCheck(show: runApp, frame: _frame).timeout(
       const Duration(seconds: 50),
       onTimeout: () => '$marker FAILED: not finished after 50 seconds',
     ),
@@ -37,12 +43,30 @@ Future<void> main() async {
 
 const marker = 'STORE CHECK';
 
-/// The line to print.
-Future<String> storeCheck() async {
+/// The next frame. The app's part of it is done then, the drawing may not be.
+Future<void> _frame([Duration pause = Duration.zero]) async {
+  if (pause > Duration.zero) await Future<void>.delayed(pause);
+  return WidgetsBinding.instance.endOfFrame;
+}
+
+/// The line to print. With [show] and [frame] the search page is typed into as
+/// well; without them only the search itself is measured.
+Future<String> storeCheck({
+  FutureOr<void> Function(Widget page)? show,
+  Frame? frame,
+  Duration limit = answerLimit,
+}) async {
   try {
     final foodsReady = await _checkFoods();
+    final (searchReady, search) = await _checkSearch(limit);
+    final page = show == null || frame == null
+        ? null
+        : await checkSearchPage(show, frame, limit: limit);
     await _check();
-    return '$marker OK, foods ready after ${foodsReady.inMilliseconds} ms';
+    return '$marker OK, foods ready after ${foodsReady.inMilliseconds} ms, '
+        'search ready after ${searchReady.inMilliseconds} ms more, '
+        'slowest search ${search.inMilliseconds} ms'
+        '${page == null ? '' : ', $page'}';
   } catch (error) {
     // All data here are made up, so the cause may be shown.
     final cause = error is StoreException ? ' (${error.cause})' : '';
@@ -88,6 +112,207 @@ Future<Duration> _checkFoods() async {
     food.per100Grams;
   }
   return ready;
+}
+
+/// How long an answer may take after a key (docs/BUILD_PLAN.md, step M2.6). The
+/// unit tests allow more, because they run without optimisation.
+const answerLimit = Duration(milliseconds: 100);
+
+/// What is typed letter by letter, also with mistakes, and what has to be the
+/// first food after the last letter.
+const _typed = {
+  'de': [('zwibel', 'G480100'), ('butter', 'Q611000')],
+  'pl': [('cebula', 'G480100'), ('maslo', 'Q611000')],
+  'en': [('onions', 'G480100'), ('chiken brest', 'V4A6100')],
+};
+
+/// Searches in all languages. Returns how long the first one took to get
+/// ready, and the slowest search of all.
+Future<(Duration, Duration)> _checkSearch(Duration limit) async {
+  Duration? ready;
+  var slowest = Duration.zero;
+  for (final MapEntry(key: language, value: texts) in _typed.entries) {
+    final opening = Stopwatch()..start();
+    final foods = await openFoodCatalogue(language);
+    ready ??= opening.elapsed;
+    for (final (text, code) in texts) {
+      for (var end = 1; end <= text.length; end++) {
+        final typed = text.substring(0, end);
+        final watch = Stopwatch()..start();
+        final found = foods.find(typed);
+        slowest = _slower(
+          slowest,
+          watch.elapsed,
+          limit,
+          'the search for "$typed"',
+        );
+        if (end == text.length) {
+          _expect(
+            found.foods.first.code == code,
+            '"$typed" found ${found.foods.first.originalName}',
+          );
+        }
+      }
+    }
+  }
+  return (ready!, slowest);
+}
+
+/// Waits for a pause if there is one, then for the next frame.
+typedef Frame = Future<void> Function([Duration pause]);
+
+/// The time of one key, or the longest of each part.
+final class KeyTimes {
+  /// The search, up to the wish for a new frame.
+  Duration search = Duration.zero;
+
+  /// Building and laying out the page and handing it over to be drawn.
+  Duration page = Duration.zero;
+
+  /// Until the phone began with the frame. Nothing of the app runs then.
+  Duration waiting = Duration.zero;
+
+  /// What the drawing thread did, or null if it is not known: only for all
+  /// keys together, and not in the unit tests.
+  Duration? drawing;
+
+  /// From the key until the drawing begins.
+  Duration get undrawn => search + page + waiting;
+
+  @override
+  String toString() =>
+      'search ${search.inMilliseconds} ms, '
+      'build and layout ${page.inMilliseconds} ms, '
+      'waiting ${waiting.inMilliseconds} ms'
+      '${drawing == null ? '' : ', drawing ${drawing!.inMilliseconds} ms'}';
+}
+
+/// Types into the search page itself. The slowest key up to the drawing and
+/// the typical drawing together have to stay within [limit]. A single slow
+/// drawing is only printed, because it is chance on an emulator:
+/// docs/FOOD_DATA.md, "How fast it is".
+///
+/// It begins when the keyboard is up, and types one key after the other: a
+/// person can't type before either.
+Future<String> checkSearchPage(
+  FutureOr<void> Function(Widget page) show,
+  Frame frame, {
+  Duration limit = answerLimit,
+}) async {
+  final foods = await openFoodCatalogue('en');
+  final drawn = <FrameTiming>[];
+  SchedulerBinding.instance.addTimingsCallback(drawn.addAll);
+  await show(
+    MaterialApp(
+      theme: appTheme(AppColors.light),
+      locale: const Locale('en'),
+      supportedLocales: AppTexts.supportedLocales,
+      localizationsDelegates: const [
+        AppTexts.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      home: SearchPage(openFoods: (_) => foods, oftenUsed: starterFoods),
+    ),
+  );
+  EditableTextState? field;
+  void find(Element element) {
+    if (element is StatefulElement && element.state is EditableTextState) {
+      field = element.state as EditableTextState;
+    } else {
+      element.visitChildren(find);
+    }
+  }
+
+  for (var i = 0; i < 20 && field == null; i++) {
+    await frame();
+    WidgetsBinding.instance.rootElement!.visitChildren(find);
+  }
+  _expect(field != null, 'the search page has no field');
+  await frame(const Duration(seconds: 2));
+  // The engine reports what it has drawn up to a second later.
+  await frame(const Duration(milliseconds: 1200));
+  drawn.clear();
+
+  KeyTimes? first;
+  final slowest = KeyTimes();
+  var undrawn = Duration.zero;
+  var keys = 0;
+  for (final text in ['butter', 'chiken brest']) {
+    for (var end = 1; end <= text.length; end++) {
+      final typed = text.substring(0, end);
+      final key = await _pressKey(field!, typed, frame);
+      first ??= key;
+      // The first key counts as well.
+      _expect(
+        key.undrawn <= limit,
+        '"$typed" took ${key.undrawn.inMilliseconds} ms before drawing, not '
+        '${limit.inMilliseconds} ($key)',
+      );
+      keys++;
+      undrawn = _longer(undrawn, key.undrawn);
+      slowest
+        ..search = _longer(slowest.search, key.search)
+        ..page = _longer(slowest.page, key.page)
+        ..waiting = _longer(slowest.waiting, key.waiting);
+      // As long as a fast typist takes, so that the drawing of this key is not
+      // counted for the next one.
+      await frame(const Duration(milliseconds: 150));
+    }
+  }
+  await frame(const Duration(milliseconds: 1200));
+  SchedulerBinding.instance.removeTimingsCallback(drawn.addAll);
+  // The blinking cursor is drawn as well, but fast: only as many of the
+  // slowest drawings count as there were keys.
+  final drawings = [for (final timing in drawn) timing.rasterDuration]
+    ..sort((a, b) => b.compareTo(a));
+  var typical = Duration.zero;
+  if (drawings.isNotEmpty) {
+    slowest.drawing = drawings.first;
+    typical = drawings[(drawings.length < keys ? drawings.length : keys) ~/ 2];
+  }
+  final all = undrawn + typical;
+  _expect(
+    all <= limit,
+    'a key took ${all.inMilliseconds} ms with a typical drawing of '
+    '${typical.inMilliseconds} ms, not ${limit.inMilliseconds} ($slowest)',
+  );
+  await show(const SizedBox());
+  return 'first key: $first; slowest of all keys: $slowest; '
+      'slowest key with a typical drawing: ${all.inMilliseconds} ms';
+}
+
+Future<KeyTimes> _pressKey(
+  EditableTextState field,
+  String typed,
+  Frame frame,
+) async {
+  final times = KeyTimes();
+  final watch = Stopwatch()..start();
+  field.userUpdateTextEditingValue(
+    TextEditingValue(
+      text: typed,
+      selection: TextSelection.collapsed(offset: typed.length),
+    ),
+    SelectionChangedCause.keyboard,
+  );
+  times.search = watch.elapsed;
+  Duration? begin;
+  SchedulerBinding.instance
+    ..scheduleFrameCallback((_) => begin = watch.elapsed)
+    ..addPostFrameCallback((_) => times.page = watch.elapsed - begin!);
+  await frame();
+  times.waiting = begin! - times.search;
+  return times;
+}
+
+Duration _longer(Duration a, Duration b) => a > b ? a : b;
+
+Duration _slower(Duration slowest, Duration time, Duration limit, String what) {
+  _expect(
+    time <= limit,
+    '$what took ${time.inMilliseconds} ms, not ${limit.inMilliseconds}',
+  );
+  return time > slowest ? time : slowest;
 }
 
 Future<void> _check() async {

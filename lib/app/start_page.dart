@@ -7,23 +7,27 @@ import 'package:flutter/widgets.dart';
 
 import '../data/app_database.dart';
 import '../data/database_file.dart';
+import '../data/food_catalogue.dart';
 import '../data/store_exception.dart';
-import '../l10n/generated/app_texts.dart';
 import '../screens/store_problem_page.dart';
-import '../widgets/app_page.dart';
-import '../widgets/app_text.dart';
+import '../widgets/waiting_page.dart';
 import 'home_page.dart';
 import 'settings.dart';
-import 'theme.dart';
 
 typedef OpenStore = Future<AppDatabase> Function({WhenLost whenLost});
 
 /// Opens the user's data, then shows the app, or says why that didn't work.
 class StartPage extends StatefulWidget {
-  const StartPage({super.key, required this.settings, required this.openStore});
+  const StartPage({
+    super.key,
+    required this.settings,
+    required this.openStore,
+    required this.openFoods,
+  });
 
   final AppSettings settings;
   final OpenStore openStore;
+  final OpenFoods openFoods;
 
   @override
   State<StartPage> createState() => _StartPageState();
@@ -31,7 +35,7 @@ class StartPage extends StatefulWidget {
 
 class _StartPageState extends State<StartPage> {
   StoreProblem? _problem;
-  var _isOpen = false;
+  AppDatabase? _store;
   var _hasNoCopy = false;
   var _attempts = 0;
 
@@ -49,8 +53,9 @@ class _StartPageState extends State<StartPage> {
     _attempts++;
     if (whenLost != WhenLost.report) _mayHaveChanged = true;
     StoreProblem? problem;
+    AppDatabase? store;
     try {
-      final store = await widget.openStore(whenLost: whenLost);
+      store = await widget.openStore(whenLost: whenLost);
       _mayHaveChanged = true;
       await widget.settings.load(store);
     } catch (error) {
@@ -60,7 +65,7 @@ class _StartPageState extends State<StartPage> {
     if (!mounted) return;
     setState(() {
       _problem = problem;
-      _isOpen = problem == null;
+      _store = problem == null ? store : null;
       _hasNoCopy = whenLost == WhenLost.putCopyBack && _isMissing(problem);
     });
   }
@@ -75,9 +80,15 @@ class _StartPageState extends State<StartPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isOpen) return HomePage(settings: widget.settings);
+    if (_store case final store?) {
+      return HomePage(
+        settings: widget.settings,
+        store: store,
+        openFoods: widget.openFoods,
+      );
+    }
     final problem = _problem;
-    if (problem == null) return const _OpeningPage();
+    if (problem == null) return const WaitingPage();
     return StoreProblemPage(
       // A new page for each answer, even if no frame was drawn in between.
       // Otherwise it would still ask what the user has just answered.
@@ -88,45 +99,4 @@ class _StartPageState extends State<StartPage> {
       onOpen: _openAgain,
     );
   }
-}
-
-/// Usually there for a moment only, so it stays empty for the first second.
-class _OpeningPage extends StatefulWidget {
-  const _OpeningPage();
-
-  @override
-  State<_OpeningPage> createState() => _OpeningPageState();
-}
-
-class _OpeningPageState extends State<_OpeningPage> {
-  late final Timer _timer;
-  var _isSlow = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(
-      const Duration(seconds: 1),
-      () => setState(() => _isSlow = true),
-    );
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AppPage(
-    isCentered: true,
-    children: [
-      if (_isSlow)
-        AppText(
-          AppTexts.of(context).openingData,
-          AppTextStyle.lead,
-          align: TextAlign.center,
-        ),
-    ],
-  );
 }

@@ -20,9 +20,13 @@ class AppPage extends StatelessWidget {
     this.onBack,
     this.action,
     required this.children,
+    this.list,
     this.foot = const [],
     this.isCentered = false,
-  });
+  }) : assert(
+         list == null || (foot.length == 0 && !isCentered),
+         'a page with a list has no foot and is not centered',
+       );
 
   final String? title;
   final String? subtitle;
@@ -33,6 +37,11 @@ class AppPage extends StatelessWidget {
   /// Stands at the right end of the title.
   final IconAction? action;
   final List<Widget> children;
+
+  /// A long list below the [children], a sliver. Only the rows in sight are
+  /// built. A page that has one at times has one always, if only an empty one:
+  /// otherwise its fields would be built anew and lose their focus.
+  final Widget? list;
 
   /// The buttons at the bottom.
   final List<Widget> foot;
@@ -63,51 +72,17 @@ class AppPage extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, place) {
             final scrollsWhole = context.hasLargeText || place.maxHeight < 480;
-            final middle = LayoutBuilder(
-              builder: (context, place) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: place.maxHeight),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: scrollsWhole
-                        ? MainAxisAlignment.spaceBetween
-                        : isCentered
-                        ? MainAxisAlignment.center
-                        : MainAxisAlignment.start,
-                    children: [
-                      // Title and content stay together at the top.
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (scrollsWhole) ?head,
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSizes.page,
-                              6,
-                              AppSizes.page,
-                              16,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: AppSizes.gap,
-                              children: children,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (scrollsWhole) ?bottom,
-                    ],
-                  ),
-                ),
-              ),
-            );
-            if (scrollsWhole) return middle;
+            final middle = list == null
+                ? _scrolling(head, bottom, scrollsWhole)
+                : _scrollingList(head, scrollsWhole);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ?head,
-                Expanded(child: middle),
-                ?bottom,
+                if (!scrollsWhole) ?head,
+                // The keys keep a field and its focus when the keyboard comes
+                // and leaves less room.
+                Expanded(key: const ValueKey('middle'), child: middle),
+                if (!scrollsWhole) ?bottom,
               ],
             );
           },
@@ -115,6 +90,69 @@ class AppPage extends StatelessWidget {
       ),
     );
   }
+
+  Widget _scrolling(Widget? head, Widget? bottom, bool scrollsWhole) =>
+      LayoutBuilder(
+        builder: (context, place) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: place.maxHeight),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: scrollsWhole
+                  ? MainAxisAlignment.spaceBetween
+                  : isCentered
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
+              children: [
+                // Title and content stay together at the top.
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (scrollsWhole) ?head,
+                    Padding(
+                      key: const ValueKey('content'),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSizes.page,
+                        6,
+                        AppSizes.page,
+                        16,
+                      ),
+                      child: _content,
+                    ),
+                  ],
+                ),
+                if (scrollsWhole) ?bottom,
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _scrollingList(Widget? head, bool scrollsWhole) => CustomScrollView(
+    slivers: [
+      if (scrollsWhole) SliverToBoxAdapter(child: head),
+      SliverPadding(
+        key: const ValueKey('content'),
+        padding: const EdgeInsets.fromLTRB(
+          AppSizes.page,
+          6,
+          AppSizes.page,
+          AppSizes.gap,
+        ),
+        sliver: SliverToBoxAdapter(child: _content),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(AppSizes.page, 0, AppSizes.page, 16),
+        sliver: list,
+      ),
+    ],
+  );
+
+  Widget get _content => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppSizes.gap,
+    children: children,
+  );
 
   Widget _head(BuildContext context, String title) {
     final back = onBack;
