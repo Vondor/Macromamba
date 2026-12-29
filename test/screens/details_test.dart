@@ -1,0 +1,822 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/app/settings.dart';
+import 'package:macromamba/app/theme.dart';
+import 'package:macromamba/data/basic_foods.dart';
+import 'package:macromamba/data/food_catalogue.dart';
+import 'package:macromamba/data/everyday_names.dart';
+import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/l10n/generated/app_texts.dart';
+import 'package:macromamba/l10n/nutrient_names.dart';
+import 'package:macromamba/screens/amount_page.dart';
+import 'package:macromamba/screens/finished_page.dart';
+import 'package:macromamba/screens/food_info_page.dart';
+import 'package:macromamba/screens/ingredient_page.dart';
+import 'package:macromamba/screens/meal_page.dart';
+import 'package:macromamba/screens/more_page.dart';
+import 'package:macromamba/screens/nutrients_page.dart';
+import 'package:macromamba/widgets/app_buttons.dart';
+import 'package:macromamba/widgets/app_rows.dart';
+import 'package:macromamba/widgets/app_text.dart';
+import 'package:macromamba/widgets/meal_bar.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../widgets/harness.dart';
+import 'cook_harness.dart';
+
+/// Everything in a portion, the finished weight and where values come from
+/// (step M2.9). The numbers are those of docs/BUILD_PLAN.md section 6, or worked
+/// out beside the test.
+void main() {
+  setUpAll(loadFont);
+
+  String plain(String text) => text.replaceAll(RegExp('[\u00a0\u202f]'), ' ');
+
+  /// The texts of the page in front, from top to bottom.
+  List<String> shownTexts(WidgetTester tester) => [
+    for (final text in tester.widgetList<AppText>(find.byType(AppText)))
+      plain(text.text),
+  ];
+
+  /// Everything the screen reader says, in its order.
+  List<String> spoken(WidgetTester tester) => [
+    for (final node in tester.semantics.simulatedAccessibilityTraversal())
+      if (node.getSemanticsData().label case final label when label.isNotEmpty)
+        plain(label),
+  ];
+
+  /// The three numbers under the calories.
+  List<String> macros(WidgetTester tester) {
+    final it = tester.widget<MacroNumbers>(find.byType(MacroNumbers));
+    return [plain(it.carbs), plain(it.fat), plain(it.protein)];
+  }
+
+  String button(WidgetTester tester) =>
+      tester.widget<AppButton>(find.byType(AppButton).last).text;
+
+  Future<CookingTester> withChili(WidgetTester tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook(chili);
+    await app.setPortions(4);
+    return app;
+  }
+
+  Future<void> openWeight(CookingTester app) async {
+    await app.tapText('See all values');
+    await app.tapText('Weigh the finished meal');
+    expect(find.byType(FinishedPage), findsOneWidget);
+  }
+
+  Future<void> weigh(CookingTester app, String typed) async {
+    await openWeight(app);
+    await app.type(typed);
+    await app.tapText('Done');
+    expect(find.byType(MealPage), findsOneWidget);
+  }
+
+  Future<List<Object?>> storedWeights(CookingTester app) async =>
+      (await app.tester.runAsync(
+        () async => [
+          for (final row in await app.store.real.select(
+            'SELECT finished_weight_g FROM recipe WHERE deleted_at IS NULL',
+          ))
+            row['finished_weight_g'],
+        ],
+      ))!;
+
+  group('everything in one portion', () {
+    testWidgets('of the chili, with what is not known', (tester) async {
+      final app = await withChili(tester);
+      await app.tapText('See all values');
+      expect(shownTexts(tester), [
+        'What’s in one portion',
+        'One of 4 portions has',
+        'Calories', '628 kcal', //
+        'Carbs', '64 g',
+        'of which sugar', '6 g',
+        'Fat', '24 g',
+        'of which saturated', 'unknown',
+        'Protein', '36 g',
+        'Fibre', '7 g',
+        'Salt', '0.7 g',
+        'Alcohol', 'unknown',
+        'Vitamins',
+        for (final name in [
+          'Vitamin A', 'Vitamin B1', 'Vitamin B2', 'Niacin (B3)', //
+          'Pantothenic acid (B5)', 'Vitamin B6', 'Biotin (B7)', 'Folate (B9)',
+          'Vitamin B12', 'Vitamin C', 'Vitamin D', 'Vitamin E', 'Vitamin K',
+        ]) ...[name, 'unknown'],
+        'Minerals',
+        'Calcium', 'unknown', //
+        'Iodine', 'unknown',
+        'Iron', 'at least 5.1 mg',
+        'Magnesium', 'unknown',
+        'Phosphorus', 'unknown',
+        'Potassium', 'unknown',
+        'Zinc', 'unknown',
+        'Why “unknown” and “at least”?',
+        'Some foods have no value for some of these. We tell you, instead of '
+            'counting them as zero.',
+        'Weigh the finished meal',
+      ]);
+    });
+
+    testWidgets('is said by the screen reader, in the same order', (
+      tester,
+    ) async {
+      final app = await withChili(tester);
+      await app.tapText('See all values');
+      // As a very high screen, so that all of it is there.
+      setScreen(tester, size: const Size(390, 3000));
+      await tester.pumpAndSettle();
+      final all = spoken(tester);
+      expect(all.take(5), [
+        'Back',
+        'What’s in one portion',
+        'One of 4 portions has',
+        'Calories\n628 kcal',
+        'Carbs\n64 g',
+      ]);
+      expect(all, contains('Salt\n0.7 g'));
+      expect(all, contains('Iron\nat least 5.1 mg'));
+      expect(all, contains('Vitamin D\nunknown'));
+      expect(all.last, 'Weigh the finished meal');
+    });
+
+    testWidgets('of a real food, each value beside its name and unit', (
+      tester,
+    ) async {
+      final app = CookingTester(tester);
+      final foods = (await tester.runAsync(
+        () async => openFoodCatalogue('en'),
+      ))!;
+      await app.start(openFoods: (_) => foods);
+      await app.tapLabel('Search for a food');
+      await app.type('Salmon raw');
+      await app.tap(find.byType(AppRow).first);
+      await app.type('100');
+      await app.tapText('Put it in the pot');
+      await app.tapText('See all values');
+      // T410100, read from assets/foods/basic-foods.tsv.
+      final shown = shownTexts(tester);
+      expect(shown.sublist(2, shown.indexOf('Weigh the finished meal') - 3), [
+        'Calories', '180 kcal', //
+        'Carbs', '0 g',
+        'of which sugar', '0 g',
+        'Fat', '11 g', // 11.2
+        'of which saturated', '2 g', // 2.398
+        'Protein', '20 g', // 19.9
+        'Fibre', 'traces',
+        'Salt', '0.1 g', // 0.0798
+        'Alcohol', 'traces',
+        'Vitamins',
+        'Vitamin A', 'unknown',
+        'Vitamin B1', '0.14 mg',
+        'Vitamin B2', '0.30 mg',
+        'Niacin (B3)', '12 mg', // 12.323
+        'Pantothenic acid (B5)', '1.0 mg',
+        'Vitamin B6', '0.55 mg',
+        'Biotin (B7)', '4.0 µg',
+        'Folate (B9)', '54 µg', // 53.6
+        'Vitamin B12', '3.9 µg',
+        'Vitamin C', 'traces',
+        'Vitamin D', '3.8 µg',
+        'Vitamin E', '1.9 mg',
+        'Vitamin K', '0.60 µg',
+        'Minerals',
+        'Calcium', '11 mg',
+        'Iodine', '5.0 µg',
+        'Iron', '0.24 mg',
+        'Magnesium', '23 mg', // 23.3
+        'Phosphorus', '232 mg',
+        'Potassium', '396 mg',
+        'Zinc', '0.32 mg',
+      ]);
+      expect(find.textContaining('“Traces” means'), findsOneWidget);
+    });
+
+    testWidgets('numbers and words follow the language', (tester) async {
+      for (final (language, salt, iron, vitaminD) in [
+        ('de', 'Salz\n0,7 g', 'Eisen\nmindestens 5,1 mg', 'unbekannt'),
+        ('pl', 'Sól\n0,7 g', 'Żelazo\nco najmniej 5,1 mg', 'brak danych'),
+      ]) {
+        final texts = lookupAppTexts(Locale(language));
+        final app = await withChili(tester);
+        setPhoneLanguages(tester, [Locale(language)]);
+        await app.finish();
+        await app.tapText(texts.seeAllValues);
+        setScreen(tester, size: const Size(390, 3000));
+        await tester.pumpAndSettle();
+        final all = spoken(tester);
+        expect(all, contains(salt));
+        expect(all, contains(iron));
+        expect(all, contains('${texts.vitamin('D')}\n$vitaminD'));
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('explains only words that are there, and alcohol is not listed '
+        'where there is none', (tester) async {
+      final app = CookingTester(tester);
+      final full = BasicFoods.parse(
+        [
+          'macromamba-foods\t1\t1\tmade up',
+          [
+            'code',
+            'name:de',
+            for (final it in Nutrient.all) _title(it),
+          ].join('\t'),
+          ['X', 'Alles', for (final it in Nutrient.all) _value(it)].join('\t'),
+        ].join('\n'),
+      );
+      expect(full.all, hasLength(1));
+      await app.start(
+        openFoods: (language) => FoodCatalogue.of(
+          language,
+          full,
+          EverydayNames.parse(
+            'macromamba-everyday-names\t1\t0\ncode\tde\ten\tpl',
+          ),
+        ),
+      );
+      await app.tapLabel('Search for a food');
+      await app.pick('Alles', 100);
+      await app.tapText('See all values');
+      final shown = shownTexts(tester);
+      expect(shown, contains('Zinc'));
+      expect(shown, isNot(contains('Alcohol')));
+      expect(shown.join(), isNot(contains('unknown')));
+      expect(shown.join(), isNot(contains('Traces')));
+      expect(shown.last, 'Weigh the finished meal');
+    });
+
+    test('every nutrient has a name of its own in every language', () {
+      for (final language in ['de', 'en', 'pl']) {
+        final texts = lookupAppTexts(Locale(language));
+        final names = {for (final it in Nutrient.all) texts.nutrientName(it)};
+        expect(names, hasLength(Nutrient.all.length));
+      }
+      expect(
+        () => lookupAppTexts(const Locale('en')).nutrientName(
+          const Nutrient('X', NutrientUnit.gram, NutrientRounding.grams),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    testWidgets('follows the portions', (tester) async {
+      final app = await withChili(tester);
+      await app.setPortions(1);
+      await app.tapText('See all values');
+      expect(find.text('One portion (the whole pot) has'), findsOneWidget);
+      expect(find.text('2,512 kcal'), findsOneWidget);
+      await app.systemBack();
+      expect(find.byType(MealPage), findsOneWidget);
+    });
+  });
+
+  group('the finished weight', () {
+    testWidgets('1,900 g: 132 kcal per 100 g, 529 on a plate', (tester) async {
+      final app = await withChili(tester);
+      await openWeight(app);
+      expect(button(tester), 'Type in the grams');
+      expect(find.textContaining('kcal'), findsNothing);
+      expect(find.text('Remove the weight'), findsNothing);
+      expect(
+        find.textContaining('Water goes in or boils away'),
+        findsOneWidget,
+      );
+
+      await app.type('1900');
+      expect(find.text('100 g of it have'), findsOneWidget);
+      expect(find.text('132'), findsOneWidget);
+      expect(macros(tester), ['13.4 g', '5.0 g', '7.7 g']);
+      expect(shownTexts(tester), contains('Put 400 g on your plate?'));
+      expect(find.text('That’s 529 kcal'), findsOneWidget);
+      setScreen(tester, size: const Size(390, 3000));
+      await tester.pumpAndSettle();
+      expect(spoken(tester), contains('100 g of it have 132 kcal'));
+      expect(
+        spoken(tester),
+        contains('Put 400 g on your plate?\nThat’s 529 kcal'),
+      );
+      await app.tapText('Done');
+
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(shownTexts(tester), contains('1,900 g, 132 kcal per 100 g'));
+      // The portion does not depend on it.
+      expect(find.text('628'), findsOneWidget);
+      expect(await storedWeights(app), [1900]);
+    });
+
+    for (final (typed, says) in [
+      (
+        '1900',
+        'The ingredients weigh 1,585 g, the finished meal 315 g more. That’s '
+            'usually water you added. The calories stay the same, but are '
+            'spread over more weight.',
+      ),
+      (
+        '1300,5',
+        'The ingredients weigh 1,585 g, the finished meal 284.5 g less. '
+            'That’s usually water that boiled away. The calories stay the '
+            'same, but are packed into less weight.',
+      ),
+      ('1585', 'The finished meal weighs as much as the ingredients.'),
+    ]) {
+      testWidgets('is explained rightly for $typed g', (tester) async {
+        final app = await withChili(tester);
+        await openWeight(app);
+        await app.type(typed);
+        final note = tester.widget<AppNote>(find.byType(AppNote));
+        expect(plain(note.text), says);
+      });
+    }
+
+    for (final (typed, says, problem) in [
+      ('', 'Type in the grams', null),
+      ('0', 'Type in more than 0 g', null),
+      ('1.900', 'Check the grams', 'Do you mean 1900 or 1.9?'),
+      ('1,900 g', 'Check the grams', 'Do you mean 1900 or 1.9?'),
+      ('-5', 'Check the grams', 'Only digits and one comma or point'),
+      ('1,9 kg', 'Check the grams', 'Only digits and one comma or point'),
+      ('9' * 39, 'Check the grams', 'That number is too long'),
+    ]) {
+      testWidgets('“$typed” is not taken', (tester) async {
+        final app = await withChili(tester);
+        await openWeight(app);
+        await app.type('5');
+        await app.type(typed);
+        final writes = app.store.writes;
+        expect(button(tester), says);
+        if (problem != null) {
+          expect(find.textContaining(problem), findsOneWidget);
+        }
+        expect(find.textContaining('kcal'), findsNothing);
+        await app.tap(find.byType(AppButton).last);
+        await app.enter();
+        expect(find.byType(FinishedPage), findsOneWidget);
+        // Nothing is kept by going back.
+        await app.systemBack();
+        expect(find.byType(NutrientsPage), findsOneWidget);
+        expect(app.store.writes, writes);
+        expect(await storedWeights(app), [null]);
+      });
+    }
+
+    for (final (typed, grams, shown) in [
+      ('1900 g', 1900, '1,900 g'),
+      ('1900,5', 1900.5, '1,900.5 g'),
+      ('250', 250, '250 g'),
+    ]) {
+      testWidgets('“$typed” is taken, also with the keyboard', (tester) async {
+        final app = await withChili(tester);
+        await openWeight(app);
+        await app.type(typed);
+        // Nobody can take 400 g of 250.
+        expect(
+          find.textContaining('on your plate'),
+          grams < 400 ? findsNothing : findsOneWidget,
+        );
+        await app.enter();
+        expect(find.byType(MealPage), findsOneWidget);
+        expect(shownTexts(tester).join('\n'), contains('$shown, '));
+        expect(await storedWeights(app), [grams]);
+      });
+    }
+
+    testWidgets('stays with its meal: restart, portions, another meal', (
+      tester,
+    ) async {
+      final app = await withChili(tester);
+      await weigh(app, '1900');
+      const row = '1,900 g, 132 kcal per 100 g';
+      await app.setPortions(5);
+      expect(find.text(row), findsOneWidget);
+
+      await app.restart();
+      await app.tapText('Go on with your meal');
+      expect(find.text(row), findsOneWidget);
+      await app.systemBack();
+      await app.cook({'Onion': 160});
+      expect(find.text('Finished weight'), findsNothing);
+      expect(find.textContaining('after weighing'), findsNothing);
+      await weigh(app, '120');
+      // 48 / 1.2
+      expect(find.text('120 g, 40 kcal per 100 g'), findsOneWidget);
+
+      await app.tapText('Back to the meal before (6 foods)');
+      expect(find.text(row), findsOneWidget);
+      await app.restart();
+      await app.tapText('Go on with your meal');
+      expect(find.text(row), findsOneWidget);
+      await app.tapText('Back to the meal before (1 food)');
+      expect(find.text('120 g, 40 kcal per 100 g'), findsOneWidget);
+    });
+
+    testWidgets('can be changed and removed again', (tester) async {
+      final app = await withChili(tester);
+      await weigh(app, '1900');
+      await app.tapText('Finished weight');
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, '1900');
+      expect(find.text('132'), findsOneWidget);
+      await app.type('2000');
+      await app.tapText('Done');
+      // 2,511.55 / 20
+      expect(find.text('2,000 g, 126 kcal per 100 g'), findsOneWidget);
+
+      await app.tapText('Finished weight');
+      await app.tapText('Remove the weight');
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(find.text('Finished weight'), findsNothing);
+      expect(find.textContaining('per 100 g'), findsNothing);
+      // It was the user's wish, so there is nothing to ask.
+      expect(find.textContaining('after weighing'), findsNothing);
+      expect(await storedWeights(app), [null]);
+      await app.restart();
+      await app.tapText('Go on with your meal');
+      expect(find.text('Finished weight'), findsNothing);
+    });
+
+    testWidgets('no longer counts after any change of the pot, and the page '
+        'says so', (tester) async {
+      final app = await withChili(tester);
+      const outdated =
+          'You changed the pot after weighing it, so the 1,900 g no longer '
+          'count.';
+      for (final (name, change) in <(String, Future<void> Function())>[
+        (
+          'another amount',
+          () async {
+            await app.tapText('Minced beef');
+            await app.type('400');
+            await app.tapText('Save');
+          },
+        ),
+        (
+          'taken out',
+          () async {
+            await app.tapText('Oil');
+            await app.tapText('Take it out');
+          },
+        ),
+        ('put back', () => app.tapText('Put it back')),
+        (
+          'one more',
+          () async {
+            await app.tapText('Add a food');
+            await app.pick('Mystery jam', 10);
+          },
+        ),
+      ]) {
+        await weigh(app, '1900');
+        expect(find.text('Finished weight'), findsOneWidget, reason: name);
+        await change();
+        expect(find.text('Finished weight'), findsNothing, reason: name);
+        expect(find.textContaining('per 100 g'), findsNothing, reason: name);
+        expect(shownTexts(tester), contains(outdated), reason: name);
+        expect(await storedWeights(app), [null], reason: name);
+      }
+      // Neither does a restart bring it back.
+      await app.restart();
+      await app.tapText('Go on with your meal');
+      expect(find.text('Finished weight'), findsNothing);
+    });
+
+    testWidgets('counts again if the user says it is still right', (
+      tester,
+    ) async {
+      final app = await withChili(tester);
+      await weigh(app, '1900');
+      await app.tapText('Minced beef');
+      await app.type('400');
+      await app.tapText('Save');
+      app.store.problem = StoreProblem.other;
+      await app.tapText('Still 1,900 g');
+      expect(find.textContaining('We couldn’t save that'), findsOneWidget);
+      app.store.problem = null;
+      await app.tapText('Still 1,900 g');
+      // (2,511.55 - 212) / 19
+      expect(find.text('1,900 g, 121 kcal per 100 g'), findsOneWidget);
+      expect(find.textContaining('after weighing'), findsNothing);
+      expect(await storedWeights(app), [1900]);
+
+      // Or it is weighed again.
+      await app.tapText('Onion');
+      await app.tapText('Take it out');
+      await app.tapText('Weigh again');
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      await app.type('1700');
+      await app.tapText('Done');
+      expect(find.textContaining('after weighing'), findsNothing);
+      expect(await storedWeights(app), [1700]);
+    });
+
+    testWidgets('of another meal is never offered', (tester) async {
+      final app = await withChili(tester);
+      await app.systemBack();
+      await app.cook({'Onion': 160, 'Oil': 20});
+      await weigh(app, '150');
+      await app.tapText('Oil');
+      await app.tapText('Take it out');
+      expect(find.text('Still 150 g'), findsOneWidget);
+      await app.tapText('Back to the meal before (6 foods)');
+      expect(find.textContaining('Still'), findsNothing);
+    });
+
+    testWidgets('looking at an ingredient does not take it away', (
+      tester,
+    ) async {
+      final app = await withChili(tester);
+      await weigh(app, '1900');
+      await app.tapText('Onion');
+      await app.tapText('Save');
+      expect(find.text('Finished weight'), findsOneWidget);
+    });
+
+    testWidgets('is kept by going back, and waits while it is stored', (
+      tester,
+    ) async {
+      final app = await withChili(tester);
+      await openWeight(app);
+      await app.type('1900');
+      final slowly = app.store.slowly = Completer();
+      await app.systemBack();
+      await app.systemBack();
+      await app.tapLabel('Back');
+      await tester.tap(find.text('Done'), warnIfMissed: false);
+      expect(find.byType(FinishedPage), findsOneWidget);
+      final writes = app.store.writes;
+      app.store.slowly = null;
+      slowly.complete();
+      await app.finish();
+      expect(app.store.writes, writes);
+      expect(find.byType(NutrientsPage), findsOneWidget);
+      expect(await storedWeights(app), [1900]);
+    });
+
+    testWidgets('that cannot be stored says so and holds nobody back', (
+      tester,
+    ) async {
+      final app = await withChili(tester);
+      await openWeight(app);
+      await app.type('1900');
+      app.store.problem = StoreProblem.diskFull;
+      await app.tapText('Done');
+      expect(find.byType(FinishedPage), findsOneWidget);
+      expect(find.textContaining('Your phone is full'), findsOneWidget);
+      expect(find.text('1900'), findsOneWidget);
+      await app.systemBack();
+      expect(find.byType(NutrientsPage), findsOneWidget);
+      expect(await storedWeights(app), [null]);
+      await app.systemBack();
+      expect(find.text('Finished weight'), findsNothing);
+    });
+
+    testWidgets('gives no number where a value is missing', (tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.cook({'Mystery jam': 50, 'Onion': 160});
+      await openWeight(app);
+      await app.type('400');
+      // 48 kcal in 400 g; fat 5.32 g.
+      expect(find.text('at least 12 kcal'), findsOneWidget);
+      expect(macros(tester), ['at least 2.0 g', '1.3 g', 'at least 0.4 g']);
+      expect(find.text('That’s at least 48 kcal'), findsOneWidget);
+      await app.tapText('Done');
+      expect(find.text('400 g, at least 12 kcal per 100 g'), findsOneWidget);
+      await app.tapText('Onion');
+      await app.tapText('Take it out');
+      await app.tapText('Still 400 g');
+      expect(find.text('400 g, Calories unknown'), findsOneWidget);
+      await app.tapText('Finished weight');
+      expect(find.text('100 g of it have'), findsOneWidget);
+      expect(find.text('unknown'), findsWidgets);
+      expect(find.textContaining('on your plate'), findsNothing);
+    });
+
+    for (final text in [1.0, 2.0]) {
+      testWidgets('with the keyboard open field and button are reached, text '
+          '${(text * 100).round()} %', (tester) async {
+        final app = CookingTester(tester);
+        await app.start(size: smallScreen, text: text);
+        await app.cook({'Onion': 160});
+        await openWeight(app);
+        expect(tester.testTextInput.isVisible, isTrue);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+        await app.finish();
+        const visible = Rect.fromLTWH(0, 0, 320, 380);
+        final field = tester.getRect(find.byType(TextField));
+        expect(visible.contains(field.center), isTrue, reason: '$field');
+        await app.type('120');
+        await tester.ensureVisible(find.text('Done'));
+        await tester.pumpAndSettle();
+        expect(visible.contains(tester.getCenter(find.text('Done'))), isTrue);
+        await app.tapText('Done');
+        expect(await storedWeights(app), [120]);
+      });
+    }
+  });
+
+  group('where the values come from', () {
+    const license = 'CC BY 4.0\nhttps://creativecommons.org/licenses/by/4.0/';
+
+    testWidgets('is one tap from the amount and from the ingredient', (
+      tester,
+    ) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.tapLabel('Search for a food');
+      await app.choose('Onion');
+      await app.type('160');
+      await app.tapLabel('Where the values come from');
+      expect(find.byType(FoodInfoPage), findsOneWidget);
+      expect(shownTexts(tester), [
+        'Onion',
+        'Where the values come from',
+        '100 g have',
+        '30',
+        'kcal',
+        'Carbs', '5.0 g', //
+        'Fat', '0.2 g',
+        'Protein', '1.2 g',
+        'The values are for',
+        '100 g of the edible part, without peel, bones or stones',
+        'Values from',
+        'German food database (BLS), version 4.0, Max Rubner-Institut',
+        'Name in the database',
+        'Zwiebel',
+        'Source',
+        'Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), '
+            'Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. DOI: '
+            '10.25826/Data20251217-134202-0',
+        'Licence',
+        license,
+        'What we changed',
+        startsWith('We took 29 of the 138 nutrients'),
+      ]);
+      await app.systemBack();
+      expect(find.byType(AmountPage), findsOneWidget);
+      expect(find.text('160'), findsOneWidget);
+      await app.tapText('Put it in the pot');
+
+      await app.tapText('Onion');
+      await app.type('170');
+      await app.tapLabel('Where the values come from');
+      expect(find.byType(FoodInfoPage), findsOneWidget);
+      expect(find.text('Zwiebel'), findsOneWidget);
+      // Per 100 g, whatever is in the pot.
+      expect(find.text('30'), findsOneWidget);
+      await app.tapLabel('Back');
+      expect(find.byType(IngredientPage), findsOneWidget);
+      expect(find.text('170'), findsOneWidget);
+      expect(await app.stored(), ['Onion 160']);
+    });
+
+    testWidgets('does not open while the food is being put in', (tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.tapLabel('Search for a food');
+      await app.choose('Onion');
+      await app.type('160');
+      final slowly = app.store.slowly = Completer();
+      await tester.tap(find.text('Put it in the pot'));
+      await tester.pump();
+      await app.tapLabel('Where the values come from');
+      expect(find.byType(FoodInfoPage), findsNothing);
+      slowly.complete();
+      await app.finish();
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(await app.stored(), ['Onion 160']);
+    });
+
+    testWidgets('says unknown where the food has no value', (tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.tapLabel('Search for a food');
+      await app.choose('Mystery jam');
+      await app.tapLabel('Where the values come from');
+      expect(find.text('unknown'), findsNWidgets(3));
+      expect(macros(tester), ['unknown', '10.0 g', 'unknown']);
+      expect(find.text('Rätselmarmelade'), findsOneWidget);
+    });
+
+    testWidgets('names source, original name and licence for real foods, in '
+        'all languages', (tester) async {
+      setScreen(tester, size: const Size(390, 3000));
+      for (final language in ['de', 'en', 'pl']) {
+        final foods = (await tester.runAsync(
+          () async => openFoodCatalogue(language),
+        ))!;
+        final texts = lookupAppTexts(Locale(language));
+        final all = foods.foods.all.toList();
+        for (var i = 0; i < all.length; i += 250) {
+          await tester.pumpWidget(
+            inApp(
+              FoodInfoPage(
+                key: UniqueKey(),
+                name: foods.nameOf(all[i]),
+                food: all[i],
+                per100Grams: all[i].per100Grams,
+              ),
+              language: language,
+            ),
+          );
+          final rows = {
+            for (final row in tester.widgetList<AppRow>(find.byType(AppRow)))
+              row.title: row.text,
+          };
+          expect(rows[texts.valuesFrom], contains('Max Rubner-Institut'));
+          expect(rows[texts.nameInDatabase], all[i].originalName);
+          expect(rows[texts.licence], license);
+          expect(rows[texts.citation], foods.foods.source);
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+
+    test('the credit is that of the food file, and each food has an original '
+        'name', () async {
+      final foods = await openBasicFoods();
+      expect(basicFoodsCredit, foods.source);
+      expect(foods.nutrients, unorderedEquals(Nutrient.all));
+      for (final food in foods.all) {
+        expect(food.originalName.trim(), isNotEmpty, reason: food.code);
+      }
+    });
+
+    testWidgets('an ingredient that is no basic food has no such page', (
+      tester,
+    ) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.cook({'Onion': 160});
+      await app.tester.runAsync(
+        () => app.store.real.write((change) async {
+          final id =
+              (await change.select('SELECT id FROM recipe_ingredient'))
+                      .single['id']!
+                  as String;
+          await change.update(SyncedTable.recipeIngredient, id, {
+            'food_source': 'own',
+          });
+        }),
+      );
+      await app.restart();
+      await app.tapText('Go on with your meal');
+      await app.tapText('Onion');
+      expect(find.byType(IngredientPage), findsOneWidget);
+      expect(find.bySemanticsLabel('Where the values come from'), findsNothing);
+    });
+
+    testWidgets('stands on the tab More, in each language', (tester) async {
+      final settings = AppSettings();
+      addTearDown(settings.dispose);
+      for (final (language, changed) in [
+        ('de', 'Wir haben 29 der 138 Nährstoffe übernommen'),
+        ('en', 'We took 29 of the 138 nutrients'),
+        ('pl', 'Wzięliśmy 29 z 138 składników'),
+      ]) {
+        for (final colors in [AppColors.light, AppColors.dark]) {
+          for (final text in [1.0, 2.0]) {
+            setScreen(tester, size: const Size(320, 4000), text: text);
+            await tester.pumpWidget(
+              inApp(
+                MorePage(key: UniqueKey(), settings: settings),
+                colors: colors,
+                language: language,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.text(basicFoodsCredit), findsOneWidget);
+            expect(find.text(license), findsOneWidget);
+            expect(find.textContaining(changed), findsOneWidget);
+            expectNothingCutOff(tester);
+            expectTouchAreasAndNames(tester);
+          }
+        }
+      }
+    });
+  });
+}
+
+String _title(Nutrient nutrient) =>
+    '${nutrient.code}[${switch (nutrient.unit) {
+      NutrientUnit.kilocalorie => 'kcal',
+      NutrientUnit.gram => 'g',
+      NutrientUnit.milligram => 'mg',
+      NutrientUnit.microgram => 'ug',
+    }}]';
+
+String _value(Nutrient nutrient) => nutrient == Nutrient.alcohol ? '0' : '12';

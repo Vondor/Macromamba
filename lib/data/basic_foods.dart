@@ -8,6 +8,18 @@ import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import 'asset_text.dart';
 
+/// How the Max Rubner-Institut wants to be credited for the basic foods, word
+/// for word and therefore in German. The food file has the same text; it is
+/// here too, so that it can be shown without the foods (docs/THIRD_PARTY.md).
+const basicFoodsCredit =
+    'Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), '
+    'Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. '
+    'DOI: 10.25826/Data20251217-134202-0';
+
+/// Its licence.
+const basicFoodsLicence = 'CC BY 4.0';
+const basicFoodsLicenceLink = 'https://creativecommons.org/licenses/by/4.0/';
+
 /// A food that comes with the app. Nothing can change it.
 final class BasicFood {
   BasicFood._(this.code, this._names, this._values, this._columns);

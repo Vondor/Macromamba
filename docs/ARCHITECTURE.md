@@ -12,12 +12,12 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 |---|---|---|
 | `lib/main.dart`, `lib/app.dart` | Start; look and language of the whole app | `lib/app/` |
 | `lib/app/` | `theme.dart`: every colour, size and text style. `settings.dart`: language and look, saved in the store. `cooking.dart`: the open meal as all pages see it. `start_page.dart`: opens the store, then shows `home_page.dart` with the four tabs, or the page about a problem | `lib/data/`, `lib/screens/`, `lib/widgets/` |
-| `lib/screens/` | The pages, put together from the shared parts. `foods_gate.dart` opens the foods for a page that needs them, or says why not. `cook_page.dart` begins a meal and opens the pages for it one after the other: `search_page.dart`, `amount_page.dart`, `meal_page.dart`, `ingredient_page.dart`. `saving.dart`: one change at a time, and the note if it could not be stored | `lib/widgets/`, `lib/app/`, `lib/data/` |
+| `lib/screens/` | The pages, put together from the shared parts. `foods_gate.dart` opens the foods for a page that needs them, or says why not. `cook_page.dart` begins a meal and opens the pages for it one after the other: `search_page.dart`, `amount_page.dart`, `meal_page.dart`, `ingredient_page.dart`; from there `nutrients_page.dart` (everything in one portion), `finished_page.dart` (the weight after cooking) and `food_info_page.dart` (where the values come from). `saving.dart`: one change at a time, and the note if it could not be stored | `lib/widgets/`, `lib/app/`, `lib/data/` |
 | `lib/widgets/` | The shared parts: page frame, texts, rows, boxes, buttons, chips, switch, steppers, fields, meal bar, tabs, icons. `test/widgets/parts_page.dart` shows all of them | `lib/app/theme.dart`, `lib/l10n/` |
-| `lib/l10n/` | One file of texts per language (`app_*.arb`) and `numbers.dart` for numbers and amounts. The Dart code made from the texts is not in the repository | intl |
+| `lib/l10n/` | One file of texts per language (`app_*.arb`), `numbers.dart` for numbers and amounts, `nutrient_names.dart` for what the nutrients are called. The Dart code made from the texts is not in the repository | intl |
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
 | `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
-| `lib/domain/grams.dart` | The steps of the plus and minus buttons for grams, and the least amount | Dart only |
+| `lib/domain/grams.dart` | The steps of the plus and minus buttons for grams, the least amount, and adding and comparing weights without the noise of binary numbers | Dart only |
 | `lib/domain/often_used.dart` | Which foods are offered before anything is typed | Dart only |
 | `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `Nutrient.all` is the one list of nutrients with units and rounding; `roundForDisplay` is the only rounding of amounts; `EnergyShares` splits the calories for the meal bar. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
 | `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Language and look write to it, and `open_meal.dart` for the open meal. `food_uses.dart` reads how often a food is in the user's recipes | sqflite, `lib/platform/` |
@@ -56,6 +56,23 @@ Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 - **What was taken out stays in its place in the list, with "Put it back",** until the page is left. A message that disappears after some seconds is too fast for some and would cover the button.
 - **An ingredient has at least 0.001 g;** there is no upper limit but that of the number field, and no comment on large amounts.
 - **Names follow the app's language** as long as the food file has the food; otherwise the stored name is shown.
+
+## The finished weight
+
+What the whole pot weighs after cooking, optional, in `recipe.finished_weight_g` of the open meal. It is written and read like every other change of the meal, so it is there after a restart and comes back with an earlier meal. Without it there are no values per 100 g: the weight of the ingredients is never used instead.
+
+Chosen by Claude (claude-opus-5-6) in step M2.9, open to change:
+
+- **A change of the ingredients takes the weight away, in the same transaction (D-020).** The page of the meal says so and offers "Weigh again" and "Still 1,900 g". This offer lasts until the app is closed or another meal is opened; the format has no place for a weight that does not count.
+- **A new number is kept when the page is left with back,** as on the page of an ingredient.
+- **Why the weight differs is only called usual** ("usually water you added", "usually water that boiled away"), because the app cannot know it.
+- **The plate of 400 g is an example** and only there if the pot weighs that much. Weighing one's own plate comes with step M5.3.
+
+## Everything in it, and where values come from
+
+- `nutrients_page.dart` lists every nutrient of `Nutrient.all`; alcohol only if it is not a true 0. A box explains "unknown", "at least" and "traces", each only if the word is on the page.
+- The i at the top of the amount and ingredient pages opens `food_info_page.dart`. An ingredient shows its own copy of the values.
+- **`FoodsCredit`** (`lib/widgets/foods_credit.dart`) is the credit that the licence asks for ([`THIRD_PARTY.md`](THIRD_PARTY.md#data)). It stands there and on the tab More, which shows it even if the foods can't be opened. Links are plain text; the app opens none.
 
 ## Files of the app
 

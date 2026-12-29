@@ -26,6 +26,7 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | D-017 | Decided | **Basic foods:** all 7,140 foods of the BLS 4.0 with the nutrient list in [`FOOD_DATA.md`](FOOD_DATA.md). Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | Q-009 |
 | D-018 | Decided | **A new meal starts with 1 portion**, so that the page says "the whole pot"; a guess such as 4 would give a wrong number that nobody notices. Decided by Claude (claude-opus-5-6), open to correction by the maintainer. | [`ARCHITECTURE.md`](ARCHITECTURE.md#the-unfinished-meal), M2.8 |
 | D-019 | Decided | **Starting something new puts the open meal into the bin and offers the way back to it**, on the first page and on that of the new meal, also after a restart. Decided by Claude (claude-opus-5-6), open to correction by the maintainer. | [`ARCHITECTURE.md`](ARCHITECTURE.md#the-unfinished-meal), M2.8 |
+| D-020 | Decided | **The finished weight stops counting when the ingredients change** (added, another amount, taken out, put back), because the pot was weighed with other things in it and every value per 100 g would be wrong without a word. The page of the meal says so and offers to weigh again or, for a corrected typing mistake, to keep the old weight with one tap. The number of portions does not matter to it. Decided by Claude (claude-opus-5-6), open to correction by the maintainer. | [`ARCHITECTURE.md`](ARCHITECTURE.md#the-finished-weight), M2.9 |
 
 # Open questions
 

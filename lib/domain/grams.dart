@@ -31,3 +31,16 @@ double _step(double grams, {bool isDown = false}) {
   }
   return 100;
 }
+
+/// [parts] together, without the noise that adding decimals leaves behind, such
+/// as 0.30000000000000004.
+double sumOfGrams(Iterable<double> parts) =>
+    _tidy(parts.fold(0, (sum, part) => sum + part));
+
+/// How much heavier than its ingredients a finished meal is. Negative if it is
+/// lighter, 0 only if both weigh the same.
+double gainedGrams({required double finished, required double ingredients}) =>
+    _tidy(finished - ingredients);
+
+/// To thousandths of a gram, the least that an ingredient can have.
+double _tidy(double grams) => (grams * 1000).roundToDouble() / 1000;

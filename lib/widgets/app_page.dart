@@ -171,28 +171,33 @@ class AppPage extends StatelessWidget {
               const SizedBox(width: 2),
             ],
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    container: true,
-                    header: true,
-                    // What the screen reader says when the page opens.
-                    namesRoute: true,
-                    child: AppText(
-                      title,
-                      back == null
-                          ? AppTextStyle.title
-                          : AppTextStyle.pageTitle,
+              // Together, or the subtitle would be read before the title.
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      container: true,
+                      header: true,
+                      // What the screen reader says when the page opens.
+                      namesRoute: true,
+                      child: AppText(
+                        title,
+                        back == null
+                            ? AppTextStyle.title
+                            : AppTextStyle.pageTitle,
+                      ),
                     ),
-                  ),
-                  if (subtitle != null)
-                    AppText(
-                      subtitle!,
-                      AppTextStyle.rowText,
-                      color: context.colors.muted,
-                    ),
-                ],
+                    if (subtitle != null)
+                      AppText(
+                        subtitle!,
+                        AppTextStyle.rowText,
+                        color: context.colors.muted,
+                      ),
+                  ],
+                ),
               ),
             ),
             ?action,

@@ -137,6 +137,13 @@ const _same = {
   'kilocalories': {'en', 'de', 'pl'},
   // German has a space before the sign.
   'percent': {'en', 'pl'},
+  'vitamin': {'en', 'de'},
+  'niacin': {'en', 'de'},
+  'biotin': {'en', 'de'},
+  'calcium': {'en', 'de'},
+  'magnesium': {'en', 'de'},
+  'alcohol': {'de', 'pl'},
+  'iodine': {'de', 'pl'},
 };
 
 List<String> problems(Map<String, Map<String, Object?>> files) {

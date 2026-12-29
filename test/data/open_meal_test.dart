@@ -99,6 +99,66 @@ void main() {
     expect(await afterRestart(), shown(meal));
   });
 
+  group('the finished weight', () {
+    Future<double?> stored() async {
+      await db.close();
+      await open();
+      final row = (await db.select(
+        'SELECT finished_weight_g FROM recipe WHERE deleted_at IS NULL',
+      )).single;
+      final weight = row['finished_weight_g'] as double?;
+      expect((await meals.read())!.finishedGrams, weight);
+      return weight;
+    }
+
+    test('stays until it is taken away', () async {
+      final meal = await meals.start(_beef);
+      expect(meal.finishedGrams, isNull);
+      var weighed = await meals.setFinishedGrams(meal.id, 1900.5, portions: 4);
+      expect(weighed.finishedGrams, 1900.5);
+      expect(weighed.portions, 4);
+      expect(weighed.withPortions(2).finishedGrams, 1900.5);
+      expect(await stored(), 1900.5);
+      weighed = await meals.setPortions(meal.id, 5);
+      expect(weighed.finishedGrams, 1900.5);
+
+      await meals.start(_onion);
+      expect(await stored(), isNull);
+      expect((await meals.readEarlier())!.finishedGrams, 1900.5);
+      await meals.bringBack(meal.id);
+      expect(await stored(), 1900.5);
+      expect((await meals.setFinishedGrams(meal.id, null)).finishedGrams, null);
+      expect(await stored(), isNull);
+    });
+
+    test('goes with every change of what is in the pot', () async {
+      final meal = await meals.start(_beef);
+      final beef = meal.ingredients.single.id;
+      for (final change in [
+        () => meals.add(meal.id, _onion),
+        () => meals.setGrams(meal.id, beef, 400),
+        () => meals.takeOut(meal.id, beef),
+        () => meals.putBack(meal.id, beef),
+      ]) {
+        await meals.setFinishedGrams(meal.id, 1900);
+        expect(await stored(), 1900);
+        expect((await change()).finishedGrams, isNull);
+        expect(await stored(), isNull);
+      }
+    });
+
+    test('is never 0 or less', () async {
+      final meal = await meals.start(_beef);
+      for (final wrong in [0.0, -1.0, double.nan]) {
+        await expectLater(
+          meals.setFinishedGrams(meal.id, wrong),
+          throwsA(anything),
+        );
+      }
+      expect(await stored(), isNull);
+    });
+  });
+
   test('a meal whose foods were all taken out stays the open one', () async {
     final meal = await meals.start(_beef);
     final empty = await meals.takeOut(meal.id, meal.ingredients.single.id);

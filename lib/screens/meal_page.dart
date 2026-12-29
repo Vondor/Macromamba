@@ -22,10 +22,13 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
+import '../widgets/calories_number.dart';
 import '../widgets/meal_bar.dart';
 import '../widgets/navigation.dart';
+import 'finished_page.dart';
 import 'foods_gate.dart';
 import 'ingredient_page.dart';
+import 'nutrients_page.dart';
 import 'saving.dart';
 
 /// The meal that is being cooked: what one portion has, how many portions, and
@@ -54,6 +57,7 @@ class MealPage extends StatefulWidget {
 class _MealPageState extends State<MealPage> with Saving {
   /// The row or button that [saveProblem] is about.
   Object? _tried;
+  static const _outdatedWeight = 'outdated weight';
 
   Cooking get _cooking => widget.cooking;
 
@@ -84,6 +88,35 @@ class _MealPageState extends State<MealPage> with Saving {
   /// Nothing is opened for a meal that is just being changed or replaced.
   void _add(FoodCatalogue foods) {
     if (!isSaving) widget.onAdd(context, foods);
+  }
+
+  void _open(Widget page) {
+    if (!isSaving) openPage(context, page);
+  }
+
+  void _weigh() => _open(FinishedPage(cooking: _cooking));
+
+  /// What the pot weighed before it was changed. It may still be right, which
+  /// only the user can know.
+  List<Widget> _outdated(AppTexts texts, double grams) {
+    final weight = texts.enteredGrams(grams);
+    return [
+      Semantics(
+        liveRegion: true,
+        child: AppNote(texts.weightOutdated(weight), icon: AppIcons.warning),
+      ),
+      ButtonPair(
+        AppButton(texts.weighAgain, kind: ButtonKind.secondary, onTap: _weigh),
+        AppButton(
+          texts.stillWeighs(weight),
+          kind: ButtonKind.secondary,
+          onTap: () => unawaited(
+            _change(_outdatedWeight, () => _cooking.setFinishedGrams(grams)),
+          ),
+        ),
+      ),
+      ?_problemOf(_outdatedWeight),
+    ];
   }
 
   Widget _page(BuildContext context, FoodCatalogue foods) {
@@ -117,6 +150,22 @@ class _MealPageState extends State<MealPage> with Saving {
           ),
           if (_cooking.portionsProblem case final problem?)
             NotSavedNote(problem, stillCounts: true),
+          AppButton(
+            texts.seeAllValues,
+            kind: ButtonKind.link,
+            onTap: () => _open(NutrientsPage(cooking: _cooking)),
+          ),
+          if (meal.finishedGrams case final grams?)
+            AppRow(
+              texts.finishedWeight,
+              text:
+                  '${texts.enteredGrams(grams)}, '
+                  '${texts.caloriesPer100Grams(meal.per100GramsIf(grams))}',
+              isLast: true,
+              onTap: _weigh,
+            )
+          else if (_cooking.outdatedGrams case final grams?)
+            ..._outdated(texts, grams),
         ],
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,17 +236,13 @@ class _MealPageState extends State<MealPage> with Saving {
                 Nutrient.calories,
               ),
             ),
-            onTap: () {
-              if (isSaving) return;
-              openPage(
-                context,
-                IngredientPage(
-                  cooking: _cooking,
-                  ingredient: it,
-                  openFoods: widget.openFoods,
-                ),
-              );
-            },
+            onTap: () => _open(
+              IngredientPage(
+                cooking: _cooking,
+                ingredient: it,
+                openFoods: widget.openFoods,
+              ),
+            ),
           ),
     ];
   }
@@ -220,48 +265,16 @@ class _PortionBox extends StatelessWidget {
     final color = context.colors.onHero;
     final portion = meal.portion;
     String shown(Nutrient nutrient) => texts.shownServing(portion, nutrient);
-    final calories = roundForDisplay(
-      portion[Nutrient.calories],
-      Nutrient.calories,
-      ShownFor.serving,
-    );
     return AppBox(
       isHero: true,
       children: [
-        // Read out when a number of portions brings another result.
-        Semantics(
-          container: true,
-          liveRegion: true,
-          label:
-              '${texts.portionHas(meal.portions)} ${shown(Nutrient.calories)}',
-          child: ExcludeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSizes.smallGap,
-              children: [
-                AppText(
-                  texts.portionHas(meal.portions),
-                  AppTextStyle.note,
-                  color: color,
-                ),
-                switch (calories) {
-                  ShownNumber(
-                    :final value,
-                    atLeast: false,
-                    roundedToZero: false,
-                  ) =>
-                    _bigNumber(texts.number(value), color),
-                  // Words are as big as the number they stand for is important,
-                  // but have to fit.
-                  _ => AppText(
-                    shown(Nutrient.calories),
-                    AppTextStyle.title,
-                    color: color,
-                  ),
-                },
-              ],
-            ),
-          ),
+        CaloriesNumber(
+          portion,
+          label: texts.portionHas(meal.portions),
+          shownFor: ShownFor.serving,
+          style: AppTextStyle.heroNumber,
+          labelColor: color,
+          color: color,
         ),
         MealBar(
           EnergyShares.of(
@@ -280,16 +293,6 @@ class _PortionBox extends StatelessWidget {
       ],
     );
   }
-
-  Widget _bigNumber(String number, Color color) => Row(
-    crossAxisAlignment: CrossAxisAlignment.baseline,
-    textBaseline: TextBaseline.alphabetic,
-    spacing: AppSizes.smallGap,
-    children: [
-      Flexible(child: AppText(number, AppTextStyle.heroNumber, color: color)),
-      AppText('kcal', AppTextStyle.unit, color: color),
-    ],
-  );
 }
 
 /// The number of portions, with the buttons or typed. What can't be a number of

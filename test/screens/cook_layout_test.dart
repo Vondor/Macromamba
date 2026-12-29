@@ -84,10 +84,31 @@ void main() {
           await openAmount(onion);
           await app.type('160');
           await check('05-amount');
+          await app.tapLabel(texts.whereFrom);
+          await check('05a-food-info');
+          await app.systemBack();
           await app.tap(button());
           await app.setPortions(4);
           await app.enter();
           await check('06-meal');
+
+          await app.tapText(texts.seeAllValues);
+          await check('06a-nutrients');
+          await app.tapText(texts.weighFinished);
+          await check('06b-finished-empty');
+          await app.type('1.900');
+          await check('06c-finished-unclear');
+          app.store.problem = StoreProblem.other;
+          await app.type('1900');
+          await app.tap(button());
+          await check('06d-finished-heavier-not-saved');
+          app.store.problem = null;
+          await app.type('500,12');
+          await app.tap(button());
+          await check('06e-meal-weighed');
+          await app.tapText(texts.finishedWeight);
+          await check('06f-finished-lighter');
+          await app.systemBack();
 
           await app.tapText(texts.addFood);
           await check('07-add');
@@ -99,6 +120,12 @@ void main() {
           await app.type('1000', into: find.byType(TextField));
           await check('08-meal-at-least-not-saved');
           app.store.problem = null;
+          await app.tapText(texts.weighAgain);
+          await app.type('123456');
+          await check('08a-finished-at-least');
+          await app.tapLabel(texts.back);
+          await app.tapText(texts.finishedWeight);
+          await app.tapText(texts.removeWeight);
 
           await app.tapText(onion);
           await check('09-ingredient');

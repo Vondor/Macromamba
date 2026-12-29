@@ -22,6 +22,9 @@ class Cooking extends ChangeNotifier {
   OpenMeal? _earlier;
   final _takenOut = <OpenIngredient>[];
 
+  /// The weight that a change of the pot has made useless.
+  double? _outdatedGrams;
+
   /// The portions the user has chosen, until they are stored.
   int? _portions;
   StoreProblem? _portionsProblem;
@@ -50,6 +53,11 @@ class Cooking extends ChangeNotifier {
 
   /// What was taken out and can be put back.
   List<OpenIngredient> get takenOut => List.unmodifiable(_takenOut);
+
+  /// What the finished meal weighed before its ingredients were changed. It no
+  /// longer counts, but the user may know that it still holds, for example
+  /// after correcting a typing mistake. Null after a new weight.
+  double? get outdatedGrams => _outdatedGrams;
 
   /// Why the number of portions is not stored. It counts nevertheless, and is
   /// stored with the next change that works.
@@ -101,6 +109,7 @@ class Cooking extends ChangeNotifier {
           _earlier = await _readEarlierAfter(before);
           _forgetPortions();
           _takenOut.clear();
+          _outdatedGrams = null;
         } finally {
           _isReplacing = false;
         }
@@ -142,6 +151,13 @@ class Cooking extends ChangeNotifier {
     () => _takenOut.removeWhere((it) => it.id == ingredient.id),
   );
 
+  /// What the whole pot weighs after cooking; null takes the weight away. Any
+  /// change of the ingredients does so too ([outdatedGrams]).
+  Future<void> setFinishedGrams(double? grams) => _change(
+    (id, portions) => _meals.setFinishedGrams(id, grams, portions: portions),
+    () => _outdatedGrams = null,
+  );
+
   /// Takes away what [putBack] could bring back, because its page was left.
   void forgetTakenOut() => _takenOut.clear();
 
@@ -151,7 +167,11 @@ class Cooking extends ChangeNotifier {
   ]) => _inTurn(() async {
     final portions = _portions;
     // The meal that is open now, not the one when this was asked for.
-    _meal = await action(_meal!.id, portions);
+    final before = _meal!;
+    final after = _meal = await action(before.id, portions);
+    if (after.finishedGrams == null) {
+      _outdatedGrams = before.finishedGrams ?? _outdatedGrams;
+    }
     andThen?.call();
     if (_portions == portions) _forgetPortions();
     notifyListeners();

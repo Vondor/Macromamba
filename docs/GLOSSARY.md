@@ -16,6 +16,9 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | (the name of a food) | everyday name | What people call a food, such as "Mince". The exact name of the food file stands below it |
 | At least | at least | A sum in which a value is missing; the true value may be higher |
 | Unknown | unknown | There is no value. Never shown as 0 |
+| Traces | traces | There is some in it, but too little to measure |
+| Finished weight | `finished_weight_g` | What the whole pot weighs after cooking, without the pot itself; gives the values per 100 g of the finished meal |
+| Where the values come from | source | The database a food's values are from, its name there, the licence and what we changed |
 | Day | diary day | What the user logged on one day, with its total |
 | Goal | target mode | Reach a weight, build muscle, or lose fat and keep muscle |
 | Slim weight | reference weight | What the user would weigh without excess fat; protein targets use it |

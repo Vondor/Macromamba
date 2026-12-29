@@ -20,6 +20,7 @@ import '../widgets/app_page.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/grams_input.dart';
+import 'food_info_page.dart';
 import 'foods_gate.dart';
 import 'saving.dart';
 
@@ -84,6 +85,13 @@ class _AmountPageState extends State<AmountPage> with Saving {
           title: foods.nameOf(widget.food),
           subtitle: foods.exactNameOf(widget.food),
           onBack: goBack,
+          action: foodInfoAction(
+            context,
+            name: foods.nameOf(widget.food),
+            food: widget.food,
+            per100Grams: widget.food.per100Grams,
+            isSaving: () => isSaving,
+          ),
           foot: [
             if (saveProblem case final problem?) NotSavedNote(problem),
             AppButton(

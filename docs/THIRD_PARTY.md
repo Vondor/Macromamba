@@ -42,7 +42,7 @@ Each licence was read in step M2.1 (2026-12-29) in the package's own licence fil
 | [Bundeslebensmittelschlüssel (BLS) 4.0](https://blsdb.de/download), Max Rubner-Institut | 7,140 basic foods and dishes, shipped with the app | CC BY 4.0 | Credit the Max Rubner-Institut, name the licence and say that we changed the data. How: below | in `assets/foods/`; foods and nutrients agreed (D-017) |
 | [Open Food Facts](https://world.openfoodfacts.org/terms-of-use) | Packaged products by barcode | ODbL (database), DbCL (contents), CC BY-SA 3.0 (pictures) | Credit with a link; derived databases under the same licence. Kept apart from the other data | proposed, not included; needs a legal check |
 
-**Credit for the basic foods** (`assets/foods/basic-foods.tsv` and the sample in `test/data/basic_foods_sample.tsv`), which the app shows too (steps M2.9 and M8.1), at the latest before an APK goes to anybody else (M2.10):
+**Credit for the basic foods** (`assets/foods/basic-foods.tsv` and the sample in `test/data/basic_foods_sample.tsv`), which the app shows too: on the tab More and on the page that says where a food's values come from (step M2.9; a page of its own follows in M8.1). The texts are in `lib/l10n/`, name `whatWeChangedText`; whoever changes the list below changes them too:
 
 > Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. DOI: 10.25826/Data20251217-134202-0
 
