@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -29,6 +31,14 @@ class WatchedFactory implements DatabaseFactory {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// Files beside the database that have been set aside.
+List<File> setAside(File database, String end) => [
+  for (final entry in database.parent.listSync().whereType<File>())
+    if (entry.path.startsWith('${database.path}.') &&
+        RegExp('[0-9a-f]{32}\\.$end\$').hasMatch(entry.path))
+      entry,
+];
 
 /// Fails the test if a file is opened for writing, or only [path]: on Android
 /// that alone can delete a damaged file.

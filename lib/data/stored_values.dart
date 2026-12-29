@@ -22,14 +22,32 @@ Object? _stored(String column, Object? value) {
     throw ArgumentError.value(column, 'values', 'written by the store itself');
   }
   if (decimalColumns.contains(column)) return _decimal(column, value);
-  switch ((column, value)) {
-    case (_, double()):
-      throw ArgumentError('takes no decimals', column);
-    case ('nutrients', _) when !_isNutrients(value):
-    case ('ingredients', _) when !_isIngredients(value):
+  // Whether it may be empty is for the table to say.
+  if (value == null) return null;
+  if (wholeNumberColumns.contains(column)) {
+    if (value is! int) throw ArgumentError('not a whole number', column);
+    return value;
+  }
+  // SQLite would keep bytes as they are and turn a number into text.
+  if (value is! String) throw ArgumentError('not a text', column);
+  switch (column) {
+    case 'barcode':
+      return storedBarcode(value);
+    case 'nutrients' when !_isNutrients(value):
+    case 'ingredients' when !_isIngredients(value):
       throw ArgumentError('not in the format of docs/DATA_FORMAT.md', column);
   }
   return value;
+}
+
+/// The one form in which a barcode is stored. Whoever looks for a barcode must
+/// look for this form. The same product can be read with 12 digits or with 13,
+/// of which the first is a 0.
+String storedBarcode(String barcode) {
+  if (!RegExp(r'^[0-9]+$').hasMatch(barcode)) {
+    throw ArgumentError('not only digits', 'barcode');
+  }
+  return barcode.length == 12 ? '0$barcode' : barcode;
 }
 
 final _name = RegExp(r'^[a-z][a-z_]*$');
@@ -41,8 +59,7 @@ double? _decimal(String column, Object? value) => switch (value) {
   _ => throw ArgumentError('not a finite number', column),
 };
 
-bool _isNutrients(Object? value) {
-  if (value is! String) return false;
+bool _isNutrients(String value) {
   try {
     decodeNutrients(value);
     return true;
@@ -52,12 +69,16 @@ bool _isNutrients(Object? value) {
 }
 
 /// A list of ingredients, each with nutrients as text.
-bool _isIngredients(Object? value) {
-  if (value is! String) return false;
+bool _isIngredients(String value) {
   try {
     final list = jsonDecode(value);
     return list is List &&
-        list.every((e) => e is Map && _isNutrients(e['nutrients']));
+        list.every(
+          (e) => switch (e) {
+            {'nutrients': final String text} => _isNutrients(text),
+            _ => false,
+          },
+        );
   } on FormatException {
     return false;
   }

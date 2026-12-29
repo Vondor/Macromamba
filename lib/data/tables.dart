@@ -36,6 +36,17 @@ const decimalColumns = {
   'slim_weight_kg',
 };
 
+/// The columns that hold whole numbers, in whatever table, without
+/// [syncColumns] and [editColumns]. All others hold text.
+const wholeNumberColumns = {
+  'fetched_at',
+  'is_shared',
+  'position',
+  'counted_at',
+  'is_own',
+  'age',
+};
+
 /// The tables whose rows the app writes and that can be synced. What the
 /// columns mean is in docs/DATA_FORMAT.md, their SQL in migrations.dart.
 enum SyncedTable {
@@ -79,7 +90,8 @@ enum SyncedTable {
   /// if the id is random.
   final List<String> keyColumns;
 
-  /// The id made of [keyColumns]; the tables check the same rule.
+  /// The id made of [keyColumns], with [values] as storedValues() returns
+  /// them; the tables check the same rule.
   String naturalId(Map<String, Object?> values) =>
       [sqlName, for (final column in keyColumns) values[column]].join(':');
 

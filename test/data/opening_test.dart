@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
+import 'package:macromamba/data/clock.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/migrations.dart';
@@ -448,19 +449,50 @@ void main() {
       );
     });
 
-    test('can be given up; the copy stays', () async {
+    test('can be given up; the copy stays 28 days from then on', () async {
+      await fill();
+      await reopened();
+      final copied = copy.readAsBytesSync();
+      file.deleteSync();
+      // Reported for a while: the copy is older than 28 days by now.
+      final start = copy.lastModifiedSync().add(const Duration(days: 100));
+      Future<List<Object?>> on(
+        int day, {
+        List<Migration>? newer,
+        WhenLost whenLost = WhenLost.report,
+      }) async {
+        final db = await openStore(
+          folder,
+          migrations: newer ?? migrations,
+          now: start.add(Duration(days: day, minutes: 1)),
+          whenLost: whenLost,
+        );
+        final names = await recipes(db);
+        await addRecipe(db, 'Day $day');
+        await db.close();
+        return names;
+      }
+
+      expect(await on(0, whenLost: WhenLost.startEmpty), isEmpty);
+      // The migration of the new file makes a copy of the same version.
+      expect(await on(1, newer: toVersion2), ['Day 0 v2']);
+      expect(copy.existsSync(), isTrue);
+      await on(27, newer: toVersion2);
+      expect(setAside(file, 'copy').single.readAsBytesSync(), copied);
+      await on(29, newer: toVersion2);
+      expect(setAside(file, 'copy'), isEmpty);
+    });
+
+    test('a copy set aside is put back if there is no other', () async {
       await fill();
       await reopened();
       file.deleteSync();
-      final db = await openStore(
-        folder,
-        migrations: toVersion2,
-        whenLost: WhenLost.startEmpty,
-      );
-      expect(await recipes(db), isEmpty);
+      final empty = await openStore(folder, whenLost: WhenLost.startEmpty);
+      await empty.close();
+      file.deleteSync();
+      final db = await openStore(folder, whenLost: WhenLost.putCopyBack);
+      expect(await recipes(db), ['Soup']);
       await db.close();
-      expect(await reopened(), isEmpty);
-      expect(copy.existsSync(), isTrue);
     });
 
     test('a note of an old write does not get into the copy', () async {
@@ -504,13 +536,108 @@ void main() {
       await db.execute('PRAGMA user_version = 0');
       await db.close();
       final before = file.readAsBytesSync();
-      for (final way in WhenLost.values) {
+      for (final way in [WhenLost.report, WhenLost.putCopyBack]) {
         await expectLater(
           openStore(folder, whenLost: way),
           throwsProblem(StoreProblem.damaged),
         );
       }
       expect(file.readAsBytesSync(), before);
+    });
+  });
+
+  group('a damaged file', () {
+    late List<int> bytes;
+
+    Future<void> damage() async {
+      final all = file.readAsBytesSync();
+      all.fillRange(4096, all.length, 0x55);
+      file.writeAsBytesSync(bytes = all);
+      // What lies beside it belongs to it.
+      File('${file.path}-wal').writeAsStringSync('beside');
+    }
+
+    void expectSetAside() {
+      expect(setAside(file, 'damaged').single.readAsBytesSync(), bytes);
+      expect(setAside(file, 'damaged-wal').single.readAsStringSync(), 'beside');
+    }
+
+    test('is set aside for 28 days when the copy is put back', () async {
+      final id = await fill();
+      await reopened();
+      await damage();
+      await expectLater(
+        openStore(folder, migrations: toVersion2),
+        throwsProblem(StoreProblem.damaged),
+      );
+      expect(file.readAsBytesSync(), bytes);
+      expect(setAside(file, 'damaged'), isEmpty);
+
+      final start = DateTime.now();
+      final db = await openStore(
+        folder,
+        migrations: toVersion2,
+        whenLost: WhenLost.putCopyBack,
+      );
+      expect(await recipes(db), ['Soup v2']);
+      expect(db.deviceId, isNot(id));
+      await db.close();
+      expectSetAside();
+      for (final (days, kept) in [(27, true), (29, false)]) {
+        final later = await openStore(
+          folder,
+          migrations: toVersion2,
+          now: start.add(Duration(days: days)),
+        );
+        await later.close();
+        expect(setAside(file, 'damaged').isNotEmpty, kept);
+        expect(setAside(file, 'damaged-wal').isNotEmpty, kept);
+      }
+    });
+
+    test('is set aside when the user starts without data', () async {
+      await fill();
+      await damage();
+      final db = await openStore(folder, whenLost: WhenLost.startEmpty);
+      expect(await recipes(db), isEmpty);
+      await db.close();
+      expectSetAside();
+      expect(await reopened(newer: migrations), isEmpty);
+    });
+
+    test('stays where it is if there is no good copy', () async {
+      await fill();
+      await damage();
+      copy.writeAsBytesSync([1, 2, 3]);
+      await expectLater(
+        openStore(folder, whenLost: WhenLost.putCopyBack),
+        throwsProblem(StoreProblem.damaged),
+      );
+      expect(file.readAsBytesSync(), bytes);
+      expect(File('${file.path}-wal').existsSync(), isTrue);
+    });
+
+    test('is replaced once, also by several openings at once', () async {
+      for (final way in [WhenLost.putCopyBack, WhenLost.startEmpty]) {
+        await fill();
+        await reopened();
+        await damage();
+        final opened = await Future.wait([
+          for (var i = 0; i < 3; i++)
+            openStore(folder, migrations: toVersion2, whenLost: way),
+        ]);
+        for (final (i, db) in opened.indexed) {
+          await addRecipe(db, '$i');
+        }
+        expect(await recipes(opened.last), containsAllInOrder(['0', '1', '2']));
+        for (final db in opened) {
+          await db.close();
+        }
+        expect(setAside(file, 'damaged'), hasLength(1));
+        for (final entry in folder.listSync()) {
+          entry.deleteSync(recursive: true);
+        }
+      }
     });
   });
 
@@ -552,6 +679,68 @@ void main() {
       expect(await isKept(const Duration(days: 28)), isTrue);
       expect(await isKept(const Duration(days: 29, minutes: 1)), isFalse);
     });
+
+    test('behind once does not shorten the 28 days', () async {
+      final empty = DateTime.utc(1970).difference(start);
+      expect(await isKept(const Duration(days: 5)), isTrue);
+      expect(await isKept(empty), isTrue);
+      expect(copy.lastModifiedSync(), start);
+      expect(await isKept(const Duration(days: 8)), isTrue);
+      expect(await isKept(const Duration(days: 27)), isTrue);
+      expect(await isKept(const Duration(days: 28, minutes: 1)), isFalse);
+    });
+
+    test('behind during the migration does not shorten them either', () async {
+      final empty = DateTime.utc(1970);
+      final db = await openStore(
+        folder,
+        migrations: [...toVersion2, (txn) async {}],
+        now: empty,
+        copyFile: (from, to) async {
+          await copyToDisk(from, to);
+          to.setLastModifiedSync(empty);
+        },
+      );
+      await db.close();
+      final made = File('${file.path}.v2.copy');
+      for (final (days, kept) in [(1, true), (28, true), (30, false)]) {
+        final later = await openStore(
+          folder,
+          migrations: [...toVersion2, (txn) async {}],
+          now: start.add(Duration(days: days)),
+        );
+        await later.close();
+        expect(made.existsSync(), kept, reason: '$days');
+      }
+    });
+
+    test('is asked the same way forwards and backwards', () async {
+      final db = await plain();
+      Future<bool> on(double day) => isClockBelieved(
+        db,
+        start.add(Duration(minutes: (day * 24 * 60).round())),
+      );
+      expect(await on(0), isTrue);
+      expect(await on(-28), isTrue);
+      expect(await on(0), isTrue);
+      expect(await on(-30), isFalse);
+      expect(await on(1), isTrue); // back at the last seen time
+      // Another wrong step does not confirm the one before.
+      expect(await on(-20000), isFalse);
+      expect(await on(365), isFalse);
+      expect(await on(371), isFalse);
+      expect(await on(1), isTrue);
+      // Wrong for so long that it was believed. The right time is doubted
+      // first, then believed, also by somebody who rarely opens the app.
+      expect(await on(1000), isFalse);
+      expect(await on(1007), isTrue);
+      expect(await on(9), isFalse);
+      expect(await on(15.9), isFalse);
+      expect(await on(16), isTrue);
+      expect(await on(80), isFalse);
+      expect(await on(140), isTrue);
+      await db.close();
+    });
   });
 
   test('data that went to another phone and back get a new id', () async {
@@ -577,12 +766,42 @@ void main() {
     await back.close();
   });
 
-  test('what a killed opening left is cleared away', () async {
+  test('only what a killed opening left is cleared away', () async {
     await fill();
-    final left = File('${file.path}.${newId()}.tmp-journal')
-      ..writeAsStringSync('left');
+    File halfMade(Duration age) => File('${file.path}.${newId()}.tmp-journal')
+      ..writeAsStringSync('half')
+      ..setLastModifiedSync(DateTime.now().subtract(age));
+    final left = halfMade(const Duration(minutes: 70));
+    final inUse = halfMade(const Duration(minutes: 50));
     await reopened(newer: migrations);
     expect(left.existsSync(), isFalse);
+    expect(inUse.existsSync(), isTrue);
+  });
+
+  group('reading', () {
+    test('waits while another opening writes', () async {
+      final db = await openStore(folder);
+      await addRecipe(db, 'Soup');
+      final other = await plain();
+      await other.execute('BEGIN EXCLUSIVE');
+      var isDone = false;
+      final reading = recipes(db).whenComplete(() => isDone = true);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(isDone, isFalse);
+      await other.execute('COMMIT');
+      expect(await reading, ['Soup']);
+      await other.close();
+      await db.close();
+    });
+
+    test('fails with an exception of the store', () async {
+      final db = await openStore(folder);
+      await expectLater(
+        db.select('SELECT x FROM no_such_table'),
+        throwsProblem(StoreProblem.other),
+      );
+      await db.close();
+    });
   });
 }
 

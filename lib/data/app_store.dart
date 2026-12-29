@@ -13,7 +13,8 @@ Future<AppDatabase>? _opening;
 
 /// Opens the user's data on the phone. All callers get the same store, which
 /// stays open as long as the app runs; after a failure the next call tries
-/// again. [whenLost] matters only after [StoreProblem.lost].
+/// again. [whenLost] matters only after [StoreProblem.lost] or
+/// [StoreProblem.damaged].
 Future<AppDatabase> openAppDatabase({WhenLost whenLost = WhenLost.report}) {
   final running = _opening;
   if (running != null) return running;

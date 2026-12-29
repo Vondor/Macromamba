@@ -50,6 +50,10 @@ String _day(String column) =>
     "CHECK ($column GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' "
     'AND $column IS date($column))';
 
+/// Digits only, and never 12 of them: stored_values.dart puts a 0 before those.
+const _barcode =
+    "CHECK (barcode NOT GLOB '*[^0-9]*' AND length(barcode) NOT IN (0, 12))";
+
 const _time =
     "time TEXT NOT NULL CHECK (time GLOB '[0-2][0-9]:[0-5][0-9]' "
     "AND time < '24:00')";
@@ -97,7 +101,7 @@ $_sync,
 CREATE TABLE food (
 $_sync,
   name TEXT NOT NULL,
-  barcode TEXT,
+  barcode TEXT $_barcode,
   copied_from_source TEXT,
   copied_from_key TEXT,
   nutrients TEXT NOT NULL
@@ -105,7 +109,7 @@ $_sync,
     '''
 CREATE TABLE product (
 ${_syncWith("id = 'product:' || barcode")},
-  barcode TEXT NOT NULL,
+  barcode TEXT NOT NULL $_barcode,
   name TEXT NOT NULL,
   source TEXT NOT NULL,
   ${_integer('fetched_at')},

@@ -209,7 +209,7 @@ One SQLite database for what the user makes; the basic foods in a separate read-
 
 **Copies.** An ingredient keeps the values it was entered with. When an own food is changed, recipes take over the new values and the app says so; days and pots never change. Taking them over is no edit of the recipe, so it causes no conflict between devices on its own.
 
-**Bin.** Deleted things vanish from lists at once, are erased after 28 days, and leave only id, time and mark behind.
+**Bin.** Deleted things vanish from lists at once, are erased after 28 days, and leave only id, time and mark behind. The id of a product, own weight or target says which one it was ([`DATA_FORMAT.md`](DATA_FORMAT.md)).
 
 **Never in the database:** passwords, sign-in keys, pregnancy, other people's addresses.
 
@@ -1035,6 +1035,8 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 **Screens:** - · **Needs:** M6.1, M4.8 · **Tier:** strong, health data · **Gate:** S
 
 **Build:** Separate files for recipes and foods, for the day with pots, and for body data and targets; optional password; versions of the format.
+
+**Note from M2.3:** the entry that is left of an erased product, own weight or target still names its barcode, food or day, because its id is made of it ([`DATA_FORMAT.md`](DATA_FORMAT.md), "What stays after erasing"). Such entries go only into the file of their own area, never into a common one, and the text the user agrees to says that they stay.
 
 **Accepted when:**
 

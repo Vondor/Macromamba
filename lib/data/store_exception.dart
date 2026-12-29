@@ -13,11 +13,12 @@ enum StoreProblem {
   /// No space left on the phone. Nothing was changed.
   diskFull,
 
-  /// The file is not a readable database. It was not touched.
+  /// The file is not a readable database. It was not touched; WhenLost in
+  /// database_file.dart has the ways on.
   damaged,
 
   /// The file is gone or empty, although this phone had data. Nothing was
-  /// changed; WhenLost in database_file.dart has the ways on.
+  /// changed; WhenLost has the ways on here too.
   lost,
 
   /// The copy before a migration failed, so the migration did not run.

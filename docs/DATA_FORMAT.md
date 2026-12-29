@@ -28,8 +28,9 @@ A test looks through the names of all tables, columns and settings for them. It 
 
 - **Moments** are milliseconds since 1970 in UTC. **Days** are the user's own calendar day, `2026-03-01`, and times of day are `18:30`. Both stay as they are when the user travels.
 - **Weights** are in grams, body weights in kg. The unit is part of the column's name except in `grams`, `amount` and `portions`.
-- **Unknown is an empty field (`NULL`), never 0.** Impossible values are refused: text or a negative number where neither can be, a day or time that does not exist, an unknown word in a column whose words are listed below, `nutrients` or `ingredients` in another form. The words of `unit` are settled in M3.1 and M3.2, those of `sex`, `activity` and `training` in M5.5; until then the store takes any text there.
+- **Unknown is an empty field (`NULL`), never 0.** Impossible values are refused: text or a negative number where neither can be, bytes or a number in a text column, a day or time that does not exist, an unknown word in a column whose words are listed below, `nutrients` or `ingredients` in another form. The words of `unit` are settled in M3.1 and M3.2, those of `sex`, `activity` and `training` in M5.5; until then the store takes any text there.
 - **Whole numbers and decimals.** SQLite 3.9 checks a value before it converts it, newer versions after that. So `lib/data/stored_values.dart` makes every number in a decimal column a decimal before SQLite sees it, and refuses decimals in the others.
+- **Barcodes** are digits only, and the tables refuse anything else. The same product can be read with 12 digits (UPC-A) or with 13, of which the first is a 0 (EAN-13). **Stored is always the form with 13**: a code of 12 digits gets a 0 before it. All other lengths stay as they are, also the codes of 8 digits. Whoever looks for a barcode (M4.1 to M4.3) brings it into this form first, with `storedBarcode` in `lib/data/stored_values.dart`.
 - **`food_source` and `food_key`** together name a food: `basic` with the code of the food file, `own` with an id from `food`, `product` with an id from `product`. Such references, and those between recipes, pots and days, are not enforced by the database: the other row may be erased, or not have arrived yet, and the copy beside the reference is enough.
 
 ### One thing, one id
@@ -38,7 +39,7 @@ Three tables hold at most one row for one thing. Their id is made of that thing,
 
 | Table | Id | Example |
 |---|---|---|
-| `product` | `product:` barcode | `product:2900000000018` |
+| `product` | `product:` barcode, as stored | `product:2900000000018` |
 | `unit_weight` | `unit_weight:` unit `:` `food_source` `:` `food_key` | `unit_weight:tablespoon:basic:Q120000` |
 | `target` | `target:` `valid_from` | `target:2026-03-01` |
 
@@ -80,7 +81,7 @@ Empty is allowed only where it says "or empty".
 | `day_entry` | something eaten | see below |
 | `target` | a target from a day on | `valid_from`; `goal`: `weight`, `muscle`, `lean`, or `none` from the day the target was removed; `is_own`: 1 for the user's own numbers; or empty: `kcal_min`, `kcal_max`, `protein_min_g`, `protein_max_g` per day (both the same if it is one number), `meal_kcal`, `meal_protein_g` |
 | `body_data` | what the user said about the body; the newest row counts | all or empty: `age`, `sex`, `height_cm`, `weight_kg`, `wanted_weight_kg`, `slim_weight_kg`, `activity`, `training` |
-| `erased` | what is left of a row 28 days after it was deleted | `table_name`. Name, values and everything else are gone |
+| `erased` | what is left of a row 28 days after it was deleted | `table_name` and the five columns. Name and values are gone, but see [What stays after erasing](#what-stays-after-erasing) |
 
 **A day entry** holds a copy of what was eaten, so that a later change of a recipe or food changes no day and the amount can still be corrected: `day`, `time`; `kind`: `basic`, `own`, `product`, `recipe`, `pot` or `number`; `source_key` of that food, recipe or pot, or empty; `pot_change_id` or empty; `name`; `amount` or empty, and `unit`, as entered; `grams` or empty; `nutrients` **of the whole thing**; `whole_portions` and `whole_grams`, the size of that whole, or empty. What was eaten is
 
@@ -89,6 +90,10 @@ Empty is allowed only where it says "or empty".
 - and just `nutrients` for a number.
 
 **Whole recipes.** A recipe and its ingredients are one thing. A change of an ingredient also marks its recipe as changed. Devices must take over a recipe with all its ingredients or not at all, never single ingredients. Deleting a recipe marks only the recipe, so it comes back complete.
+
+### What stays after erasing
+
+An entry in `erased` keeps the id of the row, so that other devices erase it too. A random id says nothing. The ids of [three tables](#one-thing-one-id) do: **the barcode of a deleted product, the unit and food of a deleted own weight (for a basic food its code) and the day from which a deleted target counted stay readable**, together with the time. Values and typed names never stay. Step M6.2 decides how such entries go into the cloud files.
 
 ### Changed and edited
 
@@ -139,24 +144,26 @@ For later steps: whoever replaces the data by an older state must retire all ids
 
 Deleted things (M3.4) and the copy made before a migration are kept for 28 days. A phone's clock can be wrong, so at every start of the app `lib/data/clock.dart` decides whether the clock is believed. **Nothing is erased for its age at a start where it is not.**
 
-- The clock is believed if it is at most 29 days after the last start at which it was believed (`seen_at`), or before that.
-- A longer step is doubted, and the moment noted (`doubted_at`). The clock is believed again once it stands at least 7 days after that moment, or back in the first range.
-- What is dated in the future was made while the clock was wrong; its 28 days count from now on.
+- The clock is believed if it is at most 29 days away from the last start at which it was believed (`seen_at`), before or after it.
+- A longer step in either direction is doubted, and the moment noted (`doubted_at`). The clock is believed again at once when it is back in the first range, or once it stands 7 to 180 days after that moment. If it stands before that moment or more than 180 days after it, this is another step, and the 7 days begin again.
+- What is dated in the future was made while the clock was wrong; its 28 days count from now on. **While the clock is in doubt, no date is changed either.**
+- A copy or a file set aside gets its date only at a start at which the clock is believed. Until then it carries the year 2037.
 
-So turning the clock a year forward and back erases nothing, and somebody who was away for months keeps deleted things a week longer. A wrong step of less than 29 days cannot be told from a holiday and is believed. The 7 and 29 days are our own choice. M3.4 uses the same function for the bin.
+So turning the clock a year forward and back erases nothing, nor does a start in 1970 after the battery was empty, and somebody who was away for months keeps deleted things a week longer. A clock that was wrong for so long that it was believed is doubted for a week when it is put right, then believed. A wrong step of less than 29 days cannot be told from a holiday and is believed, and so is a wrong clock that goes on for a week. The 7, 29 and 180 days are our own choice. M3.4 uses the same function for the bin.
 
 ## Migrations
 
 At the start the app compares the version of the file with its own:
 
 1. **Newer file:** refused before anything opens it for writing. It stays unchanged.
-2. **Damaged file:** refused and left alone. Android would otherwise delete it. After a kill in the middle of a write the file can only be read once SQLite has undone that write; this is tried on a copy of the file and its journal first, so it needs room for that copy.
-   **Lost file:** if the file is gone or empty, but there is a copy or the phone has an id already, the app does not quietly start anew. It reports it as a problem of its own (`lost`) and can then put the newest good copy back (`WhenLost.putCopyBack`; the copy itself stays, and the phone gets a new id) or start without data (`WhenLost.startEmpty`). As long as the loss is only reported, no copy is deleted.
+2. **Damaged file:** refused and left alone until the user has chosen a way on (below). Android would otherwise delete it. After a kill in the middle of a write the file can only be read once SQLite has undone that write; this is tried on a copy of the file and its journal first, so it needs room for that copy.
+   **Lost file:** if the file is gone or empty, but there is a copy or the phone has an id already, the app does not quietly start anew. It reports it as a problem of its own (`lost`). As long as a damaged or lost file is only reported, nothing is changed and no copy is deleted.
+   **The ways on**, the same for both: put the newest good copy back (`WhenLost.putCopyBack`; the copy itself stays, and the phone gets a new id; without a good copy nothing changes) or start without data (`WhenLost.startEmpty`). What is left of the old file, with its journal, is set aside as `macromamba.db.<random>.damaged`. When starting without data the copies are set aside too, as `macromamba.db.v<version>.<random>.copy`, so that the copy of the next migration does not replace them. All of it is kept for 28 days from that start. A later "put back" uses a copy set aside only if there is no other.
 3. **Older file:** copied to `macromamba.db.v<version>.copy`. The copy is compared byte by byte and checked by SQLite. Without a good copy, for example on a full disk, no migration runs.
 4. The copy, all missing migrations and the new version number are made in one transaction, so a kill leaves the old or the new version, and of two openings at once only one migrates.
 5. If one fails, the change is undone; if SQLite could not do that, the copy is put back.
 
-The copy of the last migration is kept for 28 days, as long as the bin and [counted the same way](#how-28-days-are-counted). Emptying the bin (M3.4) and "delete everything" (M8.1) must delete it too.
+The copy of the last migration is kept for 28 days, as long as the bin and [counted the same way](#how-28-days-are-counted). Emptying the bin (M3.4) and "delete everything" (M8.1) must delete it too, and everything set aside. Half-made files (`.tmp`) are deleted once they are an hour old; younger ones may belong to another opening.
 
 **Adding a version:** append a function to `migrations` in `lib/data/migrations.dart`, never edit an old one, describe the change here, and test the step with a filled file of the version before. The oldest supported phones bring SQLite 3.9; newer SQL fails there although it works in the tests.
 

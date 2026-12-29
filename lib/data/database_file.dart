@@ -15,18 +15,27 @@ import 'store_exception.dart';
 /// Copies [from] to [to] and returns when the copy is on the disk.
 typedef CopyFile = Future<void> Function(File from, File to);
 
-/// What to do if the file is gone or empty although this phone had data.
+/// What to do if the file is damaged, or gone or empty although this phone had
+/// data. Whatever is still there is set aside and kept for [keptFor].
 enum WhenLost {
-  /// Throw [StoreProblem.lost], so that a screen can ask.
+  /// Throw [StoreProblem.damaged] or [StoreProblem.lost], so that a screen can
+  /// ask.
   report,
 
   /// Put back the copy made before the last migration, and keep that copy.
-  /// Still [StoreProblem.lost] if there is no good one.
+  /// The same exception if there is no good one; nothing is changed then.
   putCopyBack,
 
-  /// Start without data. A copy stays, as long as any copy does.
+  /// Start without data. The copies are set aside as well.
   startEmpty,
 }
+
+/// The date of a copy until a start of the app at which the clock is believed.
+/// Android with 32 bits cannot store a date after January 2038.
+final _notDatedYet = DateTime.utc(2037);
+
+/// Half-made files older than this are nobody's any more.
+const _halfMadeFor = Duration(hours: 1);
 
 /// Opens the database at [path], creates it, or brings it to the newest
 /// version. [hadData] tells whether this phone had a database before. Throws a
@@ -58,8 +67,8 @@ class _DatabaseFile {
   /// The copy that this opening made before its migration, and its version.
   (File, int)? _copy;
 
-  /// Temporary files in use, of all openings.
-  static final _temporary = <String>{};
+  /// Ends when the last opening that may replace the file is done.
+  static Future<void> _replacing = Future.value();
 
   int get _newest => _migrations.length;
 
@@ -67,20 +76,26 @@ class _DatabaseFile {
     DateTime now, {
     required bool hadData,
     required WhenLost whenLost,
+  }) {
+    Future<Database> open() => _open(now, hadData: hadData, whenLost: whenLost);
+    if (whenLost == WhenLost.report) return open();
+    // One after the other, so that none replaces what another has just put
+    // there.
+    final opening = _replacing.then((_) => open());
+    _replacing = opening.then((_) {}, onError: (_) {});
+    return opening;
+  }
+
+  Future<Database> _open(
+    DateTime now, {
+    required bool hadData,
+    required WhenLost whenLost,
   }) async {
     Database? db;
     try {
       await File(_path).parent.create(recursive: true);
-      if (await _checkBeforeOpening() == 0 &&
-          (hadData || (await _copies()).isNotEmpty)) {
-        switch (whenLost) {
-          case WhenLost.report:
-            throw const StoreException(StoreProblem.lost);
-          case WhenLost.putCopyBack:
-            await _replaceLost();
-          case WhenLost.startEmpty:
-        }
-      }
+      final problem = await _findProblem(hadData: hadData);
+      if (problem != null) await _replace(problem, whenLost);
       db = await _openForWriting(_path);
       await _migrate(db);
       await _tidyUp(clockIsBelieved: await isClockBelieved(db, now), now: now);
@@ -98,6 +113,20 @@ class _DatabaseFile {
     path,
     options: OpenDatabaseOptions(singleInstance: false),
   );
+
+  /// Damaged or lost, or null if the file can be opened.
+  Future<StoreException?> _findProblem({required bool hadData}) async {
+    try {
+      final version = await _checkBeforeOpening();
+      return version == 0 && (hadData || (await _copies()).isNotEmpty)
+          ? const StoreException(StoreProblem.lost)
+          : null;
+    } catch (error) {
+      final problem = asStoreException(error);
+      if (problem.problem == StoreProblem.damaged) return problem;
+      rethrow;
+    }
+  }
 
   /// The version of the file, 0 if there is nothing in it. Refuses a file from
   /// a newer app, or a damaged one, before anything can write to it. Android
@@ -254,6 +283,7 @@ class _DatabaseFile {
           await _checkContent(unfinished.path) != version) {
         throw const StoreException(StoreProblem.copyFailed);
       }
+      await unfinished.setLastModified(_notDatedYet);
       return await unfinished.rename('$_path.v$version.copy');
     } catch (error) {
       throw asStoreException(error, StoreProblem.copyFailed);
@@ -285,19 +315,57 @@ class _DatabaseFile {
     }
   }
 
-  /// The copies made before migrations, the newest version first.
+  /// The copies made before migrations, the newest version first. Those set
+  /// aside come last.
   Future<List<(File, int)>> _copies() async {
-    final name = RegExp('^${RegExp.escape(_path)}\\.v([0-9]+)\\.copy\$');
     final copies = [
       await for (final entry in File(_path).parent.list())
-        if (name.firstMatch(entry.path) case final match? when entry is File)
+        if (_copyName.firstMatch(entry.path) case final match?
+            when entry is File)
           (entry, int.parse(match[1]!)),
     ];
-    return copies..sort((a, b) => b.$2.compareTo(a.$2));
+    int aside((File, int) copy) => _isAside(copy.$1) ? 1 : 0;
+    return copies..sort((a, b) {
+      final order = aside(a).compareTo(aside(b));
+      return order != 0 ? order : b.$2.compareTo(a.$2);
+    });
   }
 
-  /// Puts a copy of the newest good copy where the lost file was.
-  Future<void> _replaceLost() async {
+  /// `.v1.copy`, or `.v1.<random>.copy` once it is set aside.
+  late final _copyName = RegExp(
+    '^${RegExp.escape(_path)}\\.v([0-9]+)\\.([0-9a-f]{32}\\.)?copy\$',
+  );
+
+  bool _isAside(File copy) => _copyName.firstMatch(copy.path)?[2] != null;
+
+  /// Does what [whenLost] says about a lost or damaged file.
+  Future<void> _replace(StoreException problem, WhenLost whenLost) async {
+    if (whenLost == WhenLost.report) throw problem;
+    if (whenLost == WhenLost.putCopyBack) return _putCopyBack(problem);
+    for (final (copy, version) in await _copies()) {
+      await copy.setLastModified(_notDatedYet);
+      // Under its name the copy of the next migration would replace it.
+      if (!_isAside(copy)) {
+        await copy.rename('$_path.v$version.${newId()}.copy');
+      }
+    }
+    await _setAside();
+  }
+
+  /// Moves the file and what SQLite put beside it to other names. The file goes
+  /// first: without its journal it could be taken for a good one after a kill.
+  Future<void> _setAside() async {
+    final aside = '$_path.${newId()}.damaged';
+    for (final end in ['', ..._besides]) {
+      final part = File('$_path$end');
+      if (!await part.exists()) continue;
+      await (await part.rename('$aside$end')).setLastModified(_notDatedYet);
+    }
+  }
+
+  /// Puts a copy of the newest good copy where the file was, or throws
+  /// [problem].
+  Future<void> _putCopyBack(StoreException problem) async {
     for (final (copy, version) in await _copies()) {
       try {
         if (version > _newest || await _checkContent(copy.path) != version) {
@@ -320,42 +388,42 @@ class _DatabaseFile {
         } finally {
           await _closeQuietly(db);
         }
-        // They belong to the lost file.
-        await _deleteBesides(_path);
+        await copy.setLastModified(_notDatedYet);
+        await _setAside();
         await file.rename(_path);
         return;
       } finally {
         await _deleteTemporary(file.path);
       }
     }
-    throw const StoreException(StoreProblem.lost);
+    throw problem;
   }
 
-  /// Deletes copies that are too old, and what a killed opening left.
+  /// Deletes what is too old: copies, files set aside, and what a killed
+  /// opening left. Does not go by a clock that is in doubt.
   Future<void> _tidyUp({
     required bool clockIsBelieved,
     required DateTime now,
   }) async {
     try {
-      await for (final entry in File(_path).parent.list()) {
-        if (entry is! File || !entry.path.startsWith('$_path.')) continue;
-        if (entry.path.contains('.tmp', _path.length) &&
-            !_temporary.any(entry.path.startsWith)) {
-          await entry.delete();
+      if (_copy case (final made, _)) {
+        for (final (copy, _) in await _copies()) {
+          // The one just made replaces it.
+          if (copy.path != made.path && !_isAside(copy)) await copy.delete();
         }
       }
-      final made = _copy?.$1.path;
-      for (final (copy, _) in await _copies()) {
-        if (copy.path == made) continue;
-        if (made != null) {
-          await copy.delete(); // The one just made replaces it.
-        } else if (clockIsBelieved) {
-          final age = now.difference(await copy.lastModified());
-          if (age > keptFor) {
-            await copy.delete();
-          } else if (age.isNegative) {
-            await copy.setLastModified(now); // Made while the clock was wrong.
-          }
+      if (!clockIsBelieved) return;
+      await for (final entry in File(_path).parent.list()) {
+        if (entry is! File || !entry.path.startsWith('$_path.')) continue;
+        final kind = _ownFile.firstMatch(entry.path)?[1];
+        if (kind == null) continue;
+        final isHalfMade = kind == 'tmp';
+        final age = now.difference(await entry.lastModified());
+        if (age > (isHalfMade ? _halfMadeFor : keptFor)) {
+          await entry.delete();
+        } else if (age.isNegative) {
+          // Not dated yet, or made while the clock was wrong.
+          await entry.setLastModified(now);
         }
       }
     } on FileSystemException {
@@ -363,25 +431,25 @@ class _DatabaseFile {
     }
   }
 
-  String _newTemporary() {
-    final path = '$_path.${newId()}.tmp';
-    _temporary.add(path);
-    return path;
-  }
+  String _newTemporary() => '$_path.${newId()}.tmp';
 
   Future<void> _deleteTemporary(String path) async {
     await _deleteQuietly(File(path));
     await _deleteBesides(path);
-    _temporary.remove(path);
   }
 }
 
 Future<int> _version(DatabaseExecutor db) async =>
     (await db.rawQuery('PRAGMA user_version')).single.values.single! as int;
 
-/// Deletes the files that SQLite puts beside the database at [path].
+/// What SQLite adds to the name of a database for the files beside it.
+const _besides = ['-journal', '-wal', '-shm'];
+
+/// The end of the names that this file gives.
+final _ownFile = RegExp('\\.(copy|damaged|tmp)(?:${_besides.join('|')})?\$');
+
 Future<void> _deleteBesides(String path) async {
-  for (final end in ['-journal', '-wal', '-shm']) {
+  for (final end in _besides) {
     await _deleteQuietly(File('$path$end'));
   }
 }

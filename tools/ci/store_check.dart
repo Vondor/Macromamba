@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/app_store.dart';
+import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/nutrients.dart';
@@ -48,19 +49,23 @@ Future<String> storeCheck() async {
 Future<void> _check() async {
   final path = '${await getDatabasesPath()}/macromamba.db';
   final idFile = DeviceIdFile(await noBackupFolder());
-  Future<AppDatabase> reopen([List<Migration> more = const []]) =>
-      AppDatabase.open(
-        factory: databaseFactory,
-        path: path,
-        idFile: idFile,
-        migrations: [...migrations, ...more],
-      );
+  Future<AppDatabase> reopen([
+    List<Migration> more = const [],
+    WhenLost whenLost = WhenLost.report,
+  ]) => AppDatabase.open(
+    factory: databaseFactory,
+    path: path,
+    idFile: idFile,
+    migrations: [...migrations, ...more],
+    whenLost: whenLost,
+  );
 
   // As the app opens it, on a phone without data.
   var db = await openAppDatabase();
   final deviceId = db.deviceId;
   final written = await _writeAll(db);
   await _refusesImpossible(db);
+  await _goesOnAfterFailure(db, written);
   await db.close();
   await _writeLocal(path, written);
 
@@ -103,6 +108,55 @@ Future<void> _check() async {
   bytes.fillRange(4096, bytes.length, 0x55);
   await file.writeAsBytes(bytes, flush: true);
   await _staysAsItIs(file, StoreProblem.damaged, reopen);
+
+  // The ways on. What was there is set aside with a date.
+  for (final (way, foods) in [
+    (WhenLost.putCopyBack, 1),
+    (WhenLost.startEmpty, 0),
+  ]) {
+    await file.writeAsBytes(bytes, flush: true);
+    db = await reopen([], way);
+    final found = await db.select('SELECT id FROM food');
+    _expect(found.length == foods, '${way.name}: ${found.length} foods');
+    await db.close();
+  }
+  final aside = [
+    await for (final entry in file.parent.list())
+      if (entry is File && entry.path.startsWith('$path.')) entry,
+  ];
+  _expect(aside.length == 3, '${aside.length} files are set aside, not 3');
+  for (final entry in aside) {
+    final age = DateTime.now().difference(await entry.lastModified());
+    _expect(age.abs() < const Duration(minutes: 5), 'a file has a wrong date');
+  }
+}
+
+/// A call that fails inside write() is undone alone. Android 7 and 8 would
+/// undo the whole write if it were done in the usual way.
+Future<void> _goesOnAfterFailure(AppDatabase db, _Written written) async {
+  const day = {'valid_from': '2024-03-01', 'goal': 'none', 'is_own': 0};
+  await db.write((change) async {
+    final id = await change.insert(SyncedTable.target, day);
+    await change.delete(SyncedTable.target, id);
+  });
+  await db.write((change) async {
+    final id = written['device']!['id']! as String;
+    await change.update(SyncedTable.device, id, {'name': 'before'});
+    try {
+      await change.insert(SyncedTable.target, {...day, 'is_own': 2});
+      throw StateError('an impossible target was taken');
+    } on DatabaseException {
+      // As it should be.
+    }
+    await change.update(SyncedTable.device, id, {
+      'name': written['device']!['name'],
+    });
+  });
+  final rows = await db.select(
+    "SELECT * FROM target WHERE id = 'target:2024-03-01' "
+    'AND deleted_at IS NOT NULL',
+  );
+  _expect(rows.length == 1, 'a failed insert lost the row in the bin');
 }
 
 /// The columns with their values, for each table.
@@ -300,7 +354,7 @@ Future<void> _refusesImpossible(AppDatabase db) async {
   for (final (table, values) in [
     (SyncedTable.recipe, {'kind': 'saved', 'portions': 0}),
     (SyncedTable.recipe, {'kind': 'other', 'portions': 1}),
-    (SyncedTable.bodyData, {'age': 'much'}),
+    (SyncedTable.bodyData, {'age': 151}),
     (SyncedTable.target, {...target, 'valid_from': '2026-02-30'}),
     (SyncedTable.target, {...target, 'valid_from': '2026-2-1'}),
   ]) {

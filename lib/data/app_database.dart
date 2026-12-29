@@ -87,7 +87,12 @@ class AppDatabase {
   /// the [Change]: a call on this object would wait for ever.
   Future<T> write<T>(Future<T> Function(Change change) action) async {
     try {
-      return await exclusively(_db, (txn) => action(_change(txn)));
+      return await exclusively(_db, (txn) async {
+        final change = _change(txn);
+        final result = await action(change);
+        if (change._transactionLost case final error?) throw error;
+        return result;
+      });
     } on DatabaseException catch (error) {
       throw asStoreException(error);
     }
@@ -98,7 +103,14 @@ class AppDatabase {
   Future<List<Map<String, Object?>>> select(
     String sql, [
     List<Object?>? arguments,
-  ]) => _db.rawQuery(_onlySelect(sql), arguments);
+  ]) async {
+    final query = _onlySelect(sql);
+    try {
+      return await whenFree(() => _db.rawQuery(query, arguments));
+    } on DatabaseException catch (error) {
+      throw asStoreException(error);
+    }
+  }
 
   Future<String?> readSetting(SettingKey key) async {
     final rows = await select('SELECT value FROM setting WHERE name = ?', [
@@ -135,6 +147,43 @@ class Change {
   final int _at;
   Future<int>? _changeNo;
 
+  /// Ends when the last call has, whether it worked or not.
+  Future<void> _last = Future.value();
+
+  /// Set if SQLite has given up the whole transaction. What followed would be
+  /// written on its own.
+  Object? _transactionLost;
+
+  /// Everything one call does happens, or nothing, also if whoever called
+  /// catches the error and goes on. One call at a time, because savepoints
+  /// cannot overlap.
+  Future<T> _asOne<T>(Future<T> Function() action) {
+    final result = _last.then((_) async {
+      if (_transactionLost case final error?) throw error;
+      // Before the savepoint: going back to it must not give the number back,
+      // for other rows have it too.
+      await (_changeNo ??= _nextChangeNo());
+      await _txn.execute('SAVEPOINT change');
+      try {
+        final done = await action();
+        await _txn.execute('RELEASE change');
+        return done;
+      } catch (error) {
+        try {
+          // Android 7 and 8 take a statement that starts with ROLLBACK for the
+          // end of the whole transaction, hence the semicolon.
+          await _txn.execute(';ROLLBACK TO change');
+          await _txn.execute('RELEASE change');
+        } catch (_) {
+          _transactionLost = error;
+        }
+        rethrow;
+      }
+    });
+    _last = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
   Future<List<Map<String, Object?>>> select(
     String sql, [
     List<Object?>? arguments,
@@ -143,13 +192,19 @@ class Change {
   /// Returns the new row's id. If the table makes its ids of what the row is
   /// about, a row in the bin with the same id comes back with only the new
   /// [values], and one in use is an error: change it with [update].
-  Future<String> insert(SyncedTable table, Map<String, Object?> values) async {
+  Future<String> insert(SyncedTable table, Map<String, Object?> values) =>
+      _asOne(() => _insertNew(table, values));
+
+  Future<String> _insertNew(
+    SyncedTable table,
+    Map<String, Object?> values,
+  ) async {
     if (table.keyColumns.isEmpty) {
       final id = newId();
       await _insert(table, id, values);
       return id;
     }
-    final id = table.naturalId(values);
+    final id = table.naturalId(storedValues(values));
     await _txn.delete(
       table.sqlName,
       where: 'id = ? AND deleted_at IS NOT NULL',
@@ -164,7 +219,7 @@ class Change {
     SyncedTable table,
     String id,
     Map<String, Object?> values,
-  ) async {
+  ) => _asOne(() async {
     for (final column in table.keyColumns) {
       if (values.containsKey(column)) {
         throw ArgumentError(
@@ -177,7 +232,7 @@ class Change {
     await _touchWhole(table, id);
     await _update(table, id, values);
     if (values.containsKey(table.parentColumn)) await _touchWhole(table, id);
-  }
+  });
 
   /// Copies the new name and values of a changed food into an ingredient. That
   /// changes the recipe, but is no edit of it (docs/DATA_FORMAT.md, "Changed
@@ -186,7 +241,7 @@ class Change {
     String ingredientId, {
     required String foodName,
     required String nutrients,
-  }) async {
+  }) => _asOne(() async {
     await _update(SyncedTable.recipeIngredient, ingredientId, {
       'food_name': foodName,
       'nutrients': nutrients,
@@ -196,20 +251,20 @@ class Change {
       ingredientId,
       isEdit: false,
     );
-  }
+  });
 
   /// Puts the row into the bin. The parts of a deleted row are not marked:
   /// they come back with it.
-  Future<void> delete(SyncedTable table, String id) async {
+  Future<void> delete(SyncedTable table, String id) => _asOne(() async {
     await _touchWhole(table, id);
     await _update(table, id, {}, deletedAt: (_at,));
-  }
+  });
 
   /// Brings the row back from the bin.
-  Future<void> restore(SyncedTable table, String id) async {
+  Future<void> restore(SyncedTable table, String id) => _asOne(() async {
     await _touchWhole(table, id);
     await _update(table, id, {}, deletedAt: (null,));
-  }
+  });
 
   Future<void> _insert(
     SyncedTable table,

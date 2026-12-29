@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/migrations.dart';
+import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/stored_values.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -73,6 +75,19 @@ void main() {
       "WHERE m.type = 'table' AND c.type = 'REAL'",
     );
     expect(decimals.map((r) => r['name']).toSet(), decimalColumns);
+    final whole = await db.select(
+      'SELECT DISTINCT c.name FROM sqlite_master m, pragma_table_info(m.name) c '
+      "WHERE m.type = 'table' AND c.type = 'INTEGER' AND m.name NOT IN "
+      "('own_device', 'clock', 'setting', 'sync_state')",
+    );
+    expect(whole.map((r) => r['name']).toSet(), {
+      ...wholeNumberColumns,
+      'change_no',
+      'changed_at',
+      'deleted_at',
+      'edited_no',
+      'edited_at',
+    });
   });
 
   test(
@@ -192,6 +207,40 @@ void main() {
       });
     }
 
+    test('every other kind of value, in every column', () async {
+      final bytes = Uint8List.fromList([49, 50]);
+      final db = await open();
+      for (final table in SyncedTable.values) {
+        final columns = await db.select(
+          "SELECT name, type FROM pragma_table_info('${table.sqlName}')",
+        );
+        for (final column in columns) {
+          final name = column['name']! as String;
+          if (syncColumns.contains(name) || editColumns.contains(name)) {
+            continue;
+          }
+          for (final value in <Object>[
+            bytes,
+            true,
+            DateTime(2026),
+            if (column['type'] == 'TEXT') ...[12, 1.5] else '12',
+            if (column['type'] == 'INTEGER') 1.0,
+          ]) {
+            expect(
+              () => storedValues({name: value}),
+              throwsArgumentError,
+              reason: '${table.sqlName}.$name = ${value.runtimeType}',
+            );
+          }
+          expect(storedValues({name: null}), {name: null});
+        }
+      }
+      await expectLater(
+        insert(db, SyncedTable.food, {'name': bytes}),
+        throwsArgumentError,
+      );
+    });
+
     test('columns in another spelling', () async {
       final db = await open();
       final id = await insert(db, SyncedTable.recipe);
@@ -234,6 +283,148 @@ void main() {
         // Fine as well.
       }
       expect(await db.select('select name\nFROM recipe'), hasLength(1));
+    });
+  });
+
+  group('a barcode', () {
+    test('of 12 digits is the one of 13 with a 0 before it', () async {
+      final db = await open();
+      const product = SyncedTable.product;
+      final id = await insert(db, product, {'barcode': '290000000018'});
+      expect(id, 'product:0290000000018');
+      expect((await row(db, product, id))['barcode'], '0290000000018');
+      await expectLater(
+        insert(db, product, {'barcode': '0290000000018'}),
+        throwsA(isA<StoreException>()),
+      );
+      final food = await insert(db, SyncedTable.food, {
+        'barcode': '290000000018',
+      });
+      expect(
+        (await row(db, SyncedTable.food, food))['barcode'],
+        storedBarcode('290000000018'),
+      );
+      // Eight digits are a code of their own.
+      expect(storedBarcode('02900001'), '02900001');
+    });
+
+    test('is made of digits, in the table as well', () async {
+      final db = await open();
+      await insert(db, SyncedTable.food);
+      await insert(db, SyncedTable.product);
+      const wrong = ['', '29000 01', '2900000a', '٢٩٠٠٠٠٠١', '-2900001', '1\n'];
+      for (final barcode in wrong) {
+        for (final table in [SyncedTable.food, SyncedTable.product]) {
+          await expectLater(
+            insert(db, table, {'barcode': barcode}),
+            throwsArgumentError,
+            reason: barcode,
+          );
+        }
+      }
+      await db.close();
+      final plain = await databaseFactoryFfi.openDatabase(
+        storeFile(folder).path,
+      );
+      addTearDown(plain.close);
+      for (final barcode in [...wrong, '290000000018']) {
+        for (final (table, values) in [
+          ('food', {'barcode': barcode}),
+          ('product', {'barcode': barcode, 'id': 'product:$barcode'}),
+        ]) {
+          await expectLater(
+            plain.update(table, values),
+            throwsA(isA<DatabaseException>()),
+            reason: '$table $barcode',
+          );
+        }
+      }
+      expect(await plain.update('food', {'barcode': '02900001'}), 1);
+    });
+  });
+
+  group('a call that fails inside a write', () {
+    const target = SyncedTable.target;
+
+    Future<Object?> lastNumber(AppDatabase db) async =>
+        (await db.select('SELECT last_change_no FROM own_device'))
+            .single
+            .values
+            .single;
+
+    test('takes nothing with it', () async {
+      final db = await open();
+      final id = await insert(db, target, {'kcal_max': 2100});
+      await db.write((c) => c.delete(target, id));
+      final deleted = await row(db, target, id);
+      late String recipe;
+      await db.write((c) async {
+        await expectLater(
+          c.insert(target, {...sampleRows('')[target]!, 'is_own': 2}),
+          throwsA(isA<DatabaseException>()),
+        );
+        recipe = await c.insert(
+          SyncedTable.recipe,
+          sampleRows('')[SyncedTable.recipe]!,
+        );
+      });
+      expect(await row(db, target, id), deleted);
+      // Its number is not given out again.
+      final number = (await row(db, SyncedTable.recipe, recipe))['change_no'];
+      expect(number, greaterThan(deleted['change_no']! as int));
+      expect(await lastNumber(db), number);
+    });
+
+    test('nor does it, if several run at the same time', () async {
+      final db = await open();
+      final rows = sampleRows('');
+      await db.write((c) async {
+        final results = await Future.wait([
+          for (final portions in [1, 0, 2, 0, 3])
+            c
+                .insert(SyncedTable.recipe, {
+                  ...rows[SyncedTable.recipe]!,
+                  'portions': portions,
+                })
+                .then((_) => true, onError: (_) => false),
+        ]);
+        expect(results, [true, false, true, false, true]);
+      });
+      final kept = await db.select('SELECT portions, change_no FROM recipe');
+      expect(kept.map((r) => r['portions']), [1.0, 2.0, 3.0]);
+      expect(kept.map((r) => r['change_no']).toSet(), {await lastNumber(db)});
+    });
+
+    test('undoes the write if SQLite gave up the transaction', () async {
+      final db = await open();
+      final rows = sampleRows('');
+      await db.close();
+      final plain = await databaseFactoryFfi.openDatabase(
+        storeFile(folder).path,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      // As a full disk can do it.
+      await plain.execute(
+        'CREATE TRIGGER gives_up BEFORE INSERT ON pot '
+        "BEGIN SELECT RAISE(ROLLBACK, 'made up'); END",
+      );
+      await plain.close();
+
+      final again = await open();
+      await expectLater(
+        again.write((c) async {
+          try {
+            await c.insert(SyncedTable.pot, rows[SyncedTable.pot]!);
+          } on DatabaseException {
+            // Goes on as if nothing had happened.
+          }
+          await c
+              .insert(SyncedTable.recipe, rows[SyncedTable.recipe]!)
+              .then((_) {}, onError: (_) {});
+        }),
+        throwsA(anything),
+      );
+      expect(await again.select('SELECT * FROM recipe'), isEmpty);
     });
   });
 
