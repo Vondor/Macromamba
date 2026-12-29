@@ -49,14 +49,11 @@ final class ShownNumber extends ShownAmount {
   final bool roundedToZero;
 }
 
-/// Rounds [amount] of [nutrient] by the rules of docs/BUILD_PLAN.md section 6.
+/// Rounds [amount] of [nutrient] by the rules of docs/BUILD_PLAN.md section 6
+/// and, for milligrams and micrograms, of docs/FOOD_DATA.md.
 ///
-/// Open points there, and the reading used here:
-///
-/// - Milligrams and micrograms get their rule with the nutrient list (Q-009).
-///   Until then they are rounded like grams.
-/// - An "at least" that would round down to 0 is shown as unknown. "At least
-///   0" says nothing, and looks like a 0 where a value is missing.
+/// An "at least" that would round down to 0 is shown as unknown. "At least 0"
+/// says nothing, and looks like a 0 where a value is missing.
 ShownAmount roundForDisplay(
   Amount amount,
   Nutrient nutrient,
@@ -88,15 +85,21 @@ ShownAmount roundForDisplay(
   ShownFor shownFor,
   double Function(double) toWhole,
 ) {
-  if (nutrient.unit != NutrientUnit.kilocalorie) {
-    final tenths = toWhole(value * 10) / 10;
-    final oneDecimal = switch (shownFor) {
-      ShownFor.per100Grams => true,
-      // Compared after rounding, so that 9.96 becomes "10" and not "10.0".
-      ShownFor.serving => nutrient.decimalBelowTen && tenths < 10,
-    };
-    // Not finite only for amounts near the largest number there is.
-    if (oneDecimal && tenths.isFinite) return (tenths, 1);
+  // The most decimals first. Compared after rounding, so that 9.96 becomes
+  // "10" and not "10.0". Amounts near the largest number there is become
+  // infinite here and get no decimals.
+  final steps = switch ((nutrient.rounding, shownFor)) {
+    (NutrientRounding.whole, _) => const <(int, double)>[],
+    (NutrientRounding.grams, ShownFor.serving) => const <(int, double)>[],
+    (NutrientRounding.grams || NutrientRounding.salt, ShownFor.per100Grams) =>
+      const [(1, double.infinity)],
+    (NutrientRounding.salt, ShownFor.serving) => const [(1, 10.0)],
+    (NutrientRounding.small, _) => const [(2, 1.0), (1, 10.0)],
+  };
+  for (final (decimals, below) in steps) {
+    final factor = math.pow(10, decimals);
+    final rounded = toWhole(value * factor) / factor;
+    if (rounded < below) return (rounded, decimals);
   }
   return (toWhole(value), 0);
 }

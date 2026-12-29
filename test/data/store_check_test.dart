@@ -24,7 +24,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     await databaseFactory.setDatabasesPath(folder.path);
 
-    expect(await storeCheck(), 'STORE CHECK OK');
+    expect(await storeCheck(), startsWith('STORE CHECK OK, foods ready '));
     // The app's store is closed by now.
     expect(await storeCheck(), startsWith('STORE CHECK FAILED: '));
   });

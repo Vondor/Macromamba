@@ -60,5 +60,5 @@ while :; do
     sleep 2
 done
 if grep -E "$line" "$log" | grep -q 'STORE CHECK FAILED'; then
-    fail "the store does not work on this Android"
+    fail "the foods or the store do not work on this Android"
 fi

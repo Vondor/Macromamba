@@ -70,13 +70,11 @@ void main() {
   });
 
   test('a rounded 0 is told apart from a true 0', () {
-    const fat = Nutrient('FAT', NutrientUnit.gram);
-    String shown(double value, ShownFor what) => en.shownAmount(
-      roundForDisplay(Amount.known(value), fat, what),
-      NutrientUnit.gram,
-    );
+    String shown(double value, ShownFor what, [Nutrient of = Nutrient.fat]) =>
+        en.shownAmount(roundForDisplay(Amount.known(value), of, what), of.unit);
     expect(shown(0, ShownFor.serving), '0 g');
     expect(shown(0.3, ShownFor.serving), 'less than 1 g');
     expect(shown(0.03, ShownFor.per100Grams), 'less than 0.1 g');
+    expect(shown(0.003, ShownFor.serving, Nutrient.iron), 'less than 0.01 mg');
   });
 }

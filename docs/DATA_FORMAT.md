@@ -2,7 +2,7 @@
 
 Step M2.3 of [`BUILD_PLAN.md`](BUILD_PLAN.md). Everything the user makes lies in **one SQLite file** on the phone, `macromamba.db` in the app's database folder. This is **version 1** of the format; the number is SQLite's `user_version`. The SQL is in `lib/data/migrations.dart`; if this page and the code differ, the code is right.
 
-The basic foods are not in it. They get a read-only file of their own (step M2.5).
+The basic foods are not in it. They lie in a read-only file inside the app ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)).
 
 **Version 1 is for one person's own phone and own devices (up to M6).** It does not cover other people in a shared collection: it does not say which person changed something, or in which collection a thing lies. `recipe.is_shared` only keeps the user's wish. Step M7.1 brings the rest, as a change of the format with its own consent.
 
@@ -62,7 +62,7 @@ The values of a food, as JSON: nutrient code (from [`FOOD_DATA.md`](FOOD_DATA.md
 | `"traces"` | more than zero, too little to count |
 | `{"at_least": n}` | a part is unknown, the true value may be higher |
 
-**A new nutrient needs no migration**, only a new code. The list of nutrients is still open (Q-009).
+**A new nutrient needs no migration**, only a new code. The app's list is `Nutrient.all` in `lib/domain/nutrition/nutrient.dart` (Q-009); `encodeAmounts` and `decodeAmounts` in `lib/data/nutrients.dart` turn what the calculation uses into this text and back.
 
 ## Tables that can be synced
 

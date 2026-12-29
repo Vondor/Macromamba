@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2025 Max Rubner-Institut
+# SPDX-License-Identifier: CC-BY-4.0
+# 50 random foods as they stand in the BLS 4.0 data file, special values too,
+# read with another program (openpyxl) than the one that made the food file.
+code	de	en	ENERCC	PROT625	FAT	CHO	SUGAR	FASAT	FIBT	NACL	ALC	VITA	VITD	VITE	VITK	THIA	RIBF	NIAEQ	PANTAC	VITB6	BIOT	FOL	VITB12	VITC	K	CA	MG	P	FE	ZN	ID
+B121100	Roggenvollkornbrot mit Kürbiskernen	Wholemeal rye bread with pumpkin seeds	209	6.87	2.95	33	0.993	0.48	11.54	1.095	0	1	0	0.55	0.9	0.192	0.084	1.9	0.3	101	4	15	0	0	316	25.2	63.7	182	1.643	1.7	3
+B226700	Roggenbrot mit Kürbiskernen	Rye bread with pumpkin seeds	225	7.04	2.98	38	0.899	0.45	8.92	1.138	0	1	0	0.51	0.91	0.198	0.077	2	0.2	76	4	16	0	0	241	20.6	47.1	139	1.323	1.5	0
+B515500	Weizenbrötchen mit Zwiebeln	Wheat roll with onions	299	9.4	3.1	56	2.2	0.87	4.3	1.438	0	0	0	0.41	1	0.17	0.07	2.9	0.19	80	2	15	0	0.309	148	19	22	89	1	0.7	0
+B8A4000	Sauerteigbrot glutenfrei	Sourdough bread gluten-free	180	5.2	1.6	34.4	1	0.22	3.4	1.005	0	5	0	0.341	0.4	0.196	0.065	2.33	0.41	170	1	8.7	0	0.009	229	17	69	126	1.1	1.09	2
+C241100	Einkorn ganzes Korn, roh	Einkorn wheat whole grain, raw	337	13.93	2.86	58.9	1.17664	0.27	10.07	0.0018	0	0	0	0.561	1.95	0.406	0.1	7.68	0.47	460	9.5	39.4	0	0	462	41	124.6	421.2	3.7668	4.604100000000001	-
+C492082	Mehrkornschrot gekocht, gebraten ohne Fett (Pfanne)	Grain mix coarse meal, boiled, fried without fat (pan)	65	2.19	0.6	11.3	0.254	0.11	2.6	0.002	0	0	0	0.177	0.4	0.05	0.015	1.02	0.1	69	1	5	0	0	67	7.9	21	62	0.8	0.56	1
+C515400	Cornflakes ungesüßt	Cornflakes unsweetened	376	7.18	0.84	82.96	0.71	0.113	4.13	0.1472	0	11	0	0.066	0	0.01	0.1	0.8	0.1	<LOQ	0.59	5.3	0	<LOQ	110	2.9	15.2	59.4	0.365	0.3	<LOD
+D1A1200	Rhabarber-Streuselkuchen (Hefeteig)	Rhubarb crumble cake (yeast dough)	169	3.52	6	23	7.48	3.62	3.31	0.04	0	60	0.004	0.346	9	0.056	0.074	1.2	0.16	37	1	7	0.1	4.542	255	60	10	47	0.3	0.3	6
+D208700	Apfel-Quarktorte (ohne Boden)	Apple cheese torte (without cake base)	176	7.7	6.4	21	16.1	3.6	1	0.152	0.002	67	0.004	0.31	12	0.01	0.29	2.1	0.34	50	4	13	0.4	4	144	77	10	163	0.37	0.44	14
+D4A6100	Hefezopf mit Sultaninen	Braided yeast bread with sultanas	349	8.9	7.1	60	14.8	4	4.1	0.08	0	67	0.1	0.38	3	0.11	0.13	2.6	0.29	70	5	17	0.2	0.214	231	37	17	98	0.9	0.6	11
+E606062	Semmelknödel gekocht, gebacken	White bread dumplings boiled, baked	162	7.33	4.22	22.94	2.53	1.88	1.6	0.93	0	61	0.3	0.48	7	0.057	0.134	2.08	0.19	46	4	13	0.5	0.953	106	64	12	112	0.7	0.65	13
+F3B2902	Himbeere ungesüßt, Konserve, abgetropft	Raspberry unsweetened, canned, drained	14	0.5	0.151	1.3	1.3	0.0051	2	0.0042	0	2	0	0.4	4.7	0	0	0.2	0.14	20	0.4	3	0	1	42	11	8	11	0.3	0.16	2.2
+G312100	Broccoli roh	Broccoli raw	35	3.622	0.5967	2.3	1.38	0.1189	3	0.065	0	114	0	2.209	187	0.15	0.12	1.417	0.61	119	4.1	89	0	80.95	396	43	27	45.31	0.978	0.66	2
+G344162	Spitzkohl gebacken	Pointed cabbage baked	36	1.42	0.21	5.33	5.17	0.025	3.5	0.052	0	8	0	0.345	106	0.05	0.03	0.5	0.15	103	0.1	48	0	36	289	55	18	27	0.66	0.21	2
+H190600	Macadamianuss geröstet ohne Fett	Macadamia nut roasted without fat	758	9.19	76.1	5.2	4.1	11.2	8	0.01	0	9	0	0.57	1.23	0.71	0.087	3.37	0.603	359	6.89	10	0	0.7	363	70	118	198	2.65	1.29	5
+H320100	Pinienkern	Pine nut	660	16.4	61.9	6.2	4	4.34	6.4	0.445	0	2	0	11.2	53.9	0.55	0.23	6.3	0.36	155	17.1	49	0	0.8	641.8	10.9	267.4	533.4	4.81	6.01	5
+K391200	Kartoffelrösti tiefgefroren	Potato rösti (fried grated potatoes) deep-frozen	207	2.446	8.557	29	2	0.66	1.9	1.035	0	4	0	1.606	12	0.078	0.009	0.917	0.34	192	1	13	0	12.713	240	14	17	28.7	0.71	0.43	4
+K701902	Champignon Konserve, abgetropft	Button mushroom canned, drained	43	5.518	0.818	3.23	0.108	0.0582	2.536	1.162	0	2	0.45	0.015	0	0.027	0.294	2.57	1.018	76	8	4	0	2.164	160	33	25	113	1.382	0.61	9
+K707100	Edel-Reizker roh	Saffron milk cap (red pine mushroom) raw	36	2.833	0.67	2.9	0.2	0.117	5.53	0.015	0	2	0.4	0.01	0	0.13	0.06	2.79	1.271	55	16	27	-	6	310	6	12.333	74	1.3	0.51	6.79
+N003000	Aperitif alkoholfrei	Aperitif alcohol-free	64	0.129	0	15	15	0	0	0.0042	0.4	0	0	0.004	0	0	0	0.04	0.03	0	0	2.2	0	2.4	52.6	6.9	6.3	15.5	0.112	0.05	0
+N4A1000	Kaffee (Getränk) mit Mandeldrink, ungesüßt	Coffee (infusion) with almond drink, unsweetened	2	0.14	0.072	0.006	0.006	0.006	0.31	0.014	0	0	0	0.038	0.1	0.00013	0.00069	0.683	0.083	0	0.01	0.28	0	0	106.4	7.2	8.3	6.6	0.022	0.01	0.0258
+P219000	Eiswein	Ice wine	141	0.077	0	23.06	23.05	0	0	0.0038	6.7	1	0	0.002	0	0	0.08	0	0.36	0	0.08	2.8	0	4	53.6	6	5.2	13.4	0.093	0.05	-
+Q440000	Pflanzenmargarine Halbfett, angereichert mit Vitaminen	Margarine half-fat, fortified with vitamins	371	0.26	39.66	3.14	0.360864	12.81	TR	0.4805	0	409	5.44	6.522	57.5	TR	TR	0	TR	0	TR	0	TR	0	51.7	19.7	2.7	0.9	0.0544	0.0285	0.53
+R132000	Senf mittelscharf	Mustard medium hot	111	5.51	6.96	2.94	2.76	0.496	4.5	3.275	<LOD	3	0	0.705	3.465	0	0.307	1.751	0.122	62	1.825	11.7	<LOD	<LOD	162	98.3	62.2	158.5	1.635	0.81	-
+S671000	Zartbitter-/Halbbitter-Kuvertüre	Glazing chocolate, bittersweet/semi-sweet 	534	6.62	32.26	49.6	46.9	19.42	9.27	0.0218	0	8.3	2.73	0.377	6.8	0.144	0.083	1.89	0.15	22	9.2	15.5	0.52	0	497.8	49.9	140	192.2	10.0903	2.006	4
+T041600	Aal geräuchert (Räucheraal)	Eel smoked	329	17.9	28.6	0	0	6.597	0	1.25	0	940	90	8	2.5	0.19	0.37	6.5	0.16	160	-	13	1	1.8	243	19	18	250	0.67	2.3	4.5
+T730100	Hummer roh	Lobster raw	81	15.9	1.9	0	0	0.2397	0	0.675	0	2.3	-	1.47	0.1	0.13	0.088	3.82	1.8	1180	5	16.1	0.97	1.9	220	61	24	234	1	1.6	100
+U163100	Rind Roulade (Oberschale) roh	Beef meat for olives (topside/top round) raw	124	20.86	4.527	0	0	2.057	0	0.118	0	5.3	0.4	0.3	4.52	0.05	0.095	8.667	1	333	5	9.4	3.26	0	364	6.3	25	210	2.35	3.7	2
+U271100	Rind Vorderhesse, roh	Beef shin/foreshank, raw	128	20.2	5.3	0	0	1.66	0	0.125	0	8	0.4	0.3	-	0.09	0.19	8.767	0.9	300	0	4.1	1.4	0	295.964	3.818	19.193	165	2.289	5.199	2
+U333182	Kalb Filetsteak, gebraten ohne Fett (Pfanne)	Veal tenderloin steak, fried without fat (pan)	157	27.879	5.041	0	0	1.923	0	0.082	0	15	0.384	0.8	3.53	0.089	0.134	10.656	1.164	308	6	12	4.8	0	394	4.44	26	191	2.836	6.041	3
+U522162	Schwein Stielkotelett, gebraten ohne Fett (Ofen)	Pork chop (loin) fried without fat (oven)	203	26.63	10.75	0	0	3.62	0	0.133	0	8.2	0.16	0.757	3.47	0.41	0.19	13.54	0.6	454	1.1	1.9	0.3	0	337	7.6	22.6	196.9	0.6581	2.2209	1
+U575162	Schwein Bratenfleisch (Nuss) gebraten ohne Fett (Ofen)	Pork meat for roasting (thick flank) fried without fat (oven)	143	29.54	2.78	0	0	0.83	0	0.159	0	3	0	0.652	2.84	0.59	0.28	13.74	0.74	505	1	2.4	0.26	0	392.8	4.7	26.7	236.7	1.1629	3.1707	-
+U632272	Schwein Kamm, tiefgefroren, gegrillt	Pork neck, deep-frozen, grilled	217	24.27	13.34	0	0	4.97	0	0.1608	0	8.2	0.29	1.008	3.47	0.68	0.3	10.78	1.03	335	1.07	2.5	0.5	0	386.6	3.7	24.1	194.9	0.9285	3.5683	-
+U871162	Schaf Vorderhaxe, mager, gebraten ohne Fett (Ofen)	Sheep foreshank, lean, fried without fat (oven)	143	27.3	3.77	0	0	1.19	0	0.245	0	2	0	0.33	-	0.054	0.185	9.8	0.555	125	-	14	1.41	-	368	6	26	221	1.95	4.86	-
+U882242	Schaf Keule, mittelfett, tiefgefroren, geschmort ohne Fett	Sheep leg, medium fat, deep-frozen, baked	242	27.9	14.5	0	0	6.14	0	0.14	0	2	0	0.5	-	0.08	0.21	10.6	0.53	110	-	20	2	-	254	10	24	224	2.5	5.2	3
+U891172	Schaf Hinterhaxe, mager, gegrillt	Sheep hindshank, lean, grilled	161	29.7	4.72	0	0	1.479	0	0.285	0	2	0	0.4	-	0.07	0.224	11.36	0.635	157	-	15	1.73	-	421	7	31	252	2.17	5.23	-
+V474262	Gans Fleisch, mit Haut, tiefgefroren, gebraten ohne Fett (Ofen)	Goose meat, with skin, deep-frozen, fried without fat (oven)	257	22.73	18.507	0	0	5.207	0	0.272	0	39	0.2	0.5101	3.48	0.116	0.349	12.475	2.06	563	0.88	3	0.07	8.6	564	18	29	233	2.694	1.94	4
+V541100	Rind Lunge, roh	Beef lungs, raw	98	18.1	2.9	0	0	0.893	0	0.495	0	55	-	-	-	0.09	0.34	7.103	1	70	6	11	3.3	39	240	11.286	14	250	8.8	2.2	-
+V543100	Schwein Lunge, roh	Pork lungs, raw	114	13.5	6.67	0	0	2.092	0	0.378	0	27	-	-	-	0.06	0.21	5.4	0.9	110	-	12	3.93	13.1	243	3	14	230	5	1.37	-
+V591100	Rind Zunge, roh	Beef tongue, raw	207	16	15.9	0	0	5.197	0	0.25	0	4	0.1	0.23	11.41	0.14	0.29	7.767	2	130	3	4	7	7	260	7.767	18	186	2.65	3.15	-
+W237082	Fleischkäse fettreduziert, gebraten ohne Fett (Pfanne)	Fleischkaese sausage reduced-fat, fried without fat, (pan)	147	19.47	7.56	0.18	0	2.87	0.1	2.2	0	4	0.15	0.36	8.2	0.324	0.111	10.25	0.17	246	0.66	0.45	0.2	0	233.4	6.4	19	230	0.62	1.43	0.69
+W275000	Mortadella süddeutsch	Mortadella South German	172	12.86	13.3	0.15	0.07	4.71	0.09	2	0	6	0.24	0.41	5.9	0.186	0.075	6.52	0.11	148	0.45	0	0.21	0.07	144.9	4.7	10.3	130	0.65	1.1	0.28
+X206750	Rote-Bete-Salat (roh) mit Sellerie, Apfel und Joghurtmarinade	Beetroot salad (raw) with celeriac, apple and yogurt marinade	58	1.77	1.73	7.2	6.74	0.44	2.3	0.215	0.008	12	0	0.353	11	0.03	0.07	0.6	0.2	73	0.5	42	0.027	7	278	30	16	45	0.3	0.26	2
+X346360	Russische Sauce/Tomatenmayonnaise	Russian sauce/tomato mayonnaise	320	5.8	30.4	4.91	4.84	2.53	0.4	1.11	0.03	73	0	6.235	60	0.03	0.263	1.749	0.46	96	6	22	0.63	7.612	146	67	11	131	0.6	0.49	11
+X459263	Hummersuppe mit Schlagsahne, Weißwein und Bleichsellerie	Lobster soup with whipped cream, white wine and celery	64	4	4.5	1	0.4	2.2	0.34	0.62	0.33	67	0.01	0.52	2	0.04	0.06	1.3	0.5	290	1	5	0.3	2	111	38	10	74	0.4	0.5	20
+X523512	Mangold gedünstet (mit Fett und Salz)	Chard stewed (with fat and salt)	62	1.87	5.226	0.881	0.697	0.39	1.8	0.8195	0	441	0	1.467	845	0.036	0.038	1.124	0.155	73.96	0.1	114	0	23.658	359.7	77.7	66.9	40	2.729	0.33	4
+X536343	Rosenkohl gekocht, mit Käsesauce von Bechamelsauce	Brussels sprouts boiled, with cheese sauce from Bechamel sauce	77	4.29	4.6	3.27	1.73	3	2.1	0.452	0	100	0.02	0.517	96	0.06	0.1	1.3	0.45	140	1	41	0.2	33	218	92	14	91	0.4	0.42	5
+X5A9030	Röstzwiebeln	Fried onions	161	2.47	9.5	15.13	7.29	0.69	2.3	0.028	0	2	0	0.441	11	0.077	0.026	1.02	0.06	78	1	14	0	7.59	226	31	14	47.9	0.908	0.31	3
+Y180512	Rindfleisch gekocht	Beef boiled	167	26.17	6.9	0.04	0.04	3	0.1	0.24	0	9	0.421	0.5	10	0.074	0.254	11.5	0.96	208	-	3.8	1.4	1.237	399	9	26	220	3	6.85	2.6
+Y842412	Aprikosenkompott mit Süßstoff	Apricot compote with artificial sweetener	38	0.7	0.115	7.283	6.574	0.0092	1.365	0.015	0	188	0	0.443	3	0.076	0.047	0.614	0.232	56	0	6.7	0	5.83	320	20.6	18	19	0.542	0.19	0.5

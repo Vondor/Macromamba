@@ -16,8 +16,10 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/widgets/` | The shared parts: page frame, texts, rows, boxes, buttons, chips, switch, steppers, fields, meal bar, tabs, icons. `test/widgets/parts_page.dart` shows all of them | `lib/app/theme.dart`, `lib/l10n/` |
 | `lib/l10n/` | One file of texts per language (`app_*.arb`) and `numbers.dart` for numbers and amounts. The Dart code made from the texts is not in the repository | intl |
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
-| `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `roundForDisplay` is the only rounding of amounts; `EnergyShares` splits the calories for the meal bar. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
+| `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `Nutrient.all` is the one list of nutrients with units and rounding; `roundForDisplay` is the only rounding of amounts; `EnergyShares` splits the calories for the meal bar. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
 | `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Of the pages, only language and look use it so far | sqflite, `lib/platform/` |
+| `lib/data/basic_foods.dart`, `assets/foods/` | The basic foods, read-only and apart from the user's data: `openBasicFoods()` reads the file from the APK into memory once ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)). No page uses them yet | `lib/domain/nutrition/` |
+| `tools/make_foods.py`, `tools/foods/` | Make that file from the original; not needed to build the app | Python 3 |
 | `lib/platform/` | What needs Android itself: the folder that Android never copies | `MainActivity.kt` |
 | `android/` | The Android wrapper: app ID `io.github.vondor.macromamba` (D-015), manifest, launch window | Flutter's Gradle plugin |
 | `test/` | Tests of the app and of the check scripts | |
@@ -54,7 +56,7 @@ A **direct copy from phone to phone** (when somebody sets up a new phone) is ano
 
 ## Data storage
 
-On the user's phone, with versioned migrations and a copy before each one ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Shared data lies in the user's own Google Drive or Nextcloud, never on a server of the project (D-006).
+What the user makes: on the user's phone, with versioned migrations and a copy before each one ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Shared data lies in the user's own Google Drive or Nextcloud, never on a server of the project (D-006).
 
 ## Boundaries
 

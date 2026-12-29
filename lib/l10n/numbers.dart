@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 
 import '../domain/nutrition/nutrient.dart';
@@ -33,10 +35,9 @@ extension Numbers on AppTexts {
       case ShownTraces():
         return traces;
       case ShownNumber(roundedToZero: true, :final decimals):
-        // 0.3 g without decimals is "less than 1 g".
-        return lessThan(
-          _withUnit(number(decimals == 0 ? 1 : 0.1, decimals: decimals), unit),
-        );
+        // 0.3 g without decimals is "less than 1 g", with one "0.1 g".
+        final smallest = 1 / math.pow(10, decimals);
+        return lessThan(_withUnit(number(smallest, decimals: decimals), unit));
       case ShownNumber(:final value, :final decimals, atLeast: false):
         return _withUnit(number(value, decimals: decimals), unit);
       case ShownNumber(:final value, :final decimals):
