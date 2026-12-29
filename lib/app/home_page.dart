@@ -13,7 +13,8 @@ import '../widgets/app_tabs.dart';
 import 'settings.dart';
 
 /// The tabs. Steps M3.3 and M5.2 of docs/BUILD_PLAN.md add Recipes and My day
-/// between the two; until then nothing leads to a page that is not there. A page opened from one of them covers the tabs.
+/// between the two; until then nothing leads to a page that is not there. A page
+/// opened from one of them covers the tabs.
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,

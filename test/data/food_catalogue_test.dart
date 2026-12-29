@@ -185,6 +185,9 @@ void main() {
       ('de', 'ein bisschen Mehl', 'Mehl'),
       ('de', 'ein wenig Milch', 'Milch'),
       ('de', 'eine Prise Salz', 'Salz'),
+      ('de', 'Prise Salz', 'Salz'),
+      ('de', 'bißchen Mehl', 'Mehl'),
+      ('en', 'knob of butter', 'Butter'),
       ('pl', 'trochę masła', 'Masło'),
       ('pl', 'troche masla', 'Masło'),
       ('pl', 'odrobina soli', 'Sól'),
@@ -234,6 +237,32 @@ void main() {
       }) {
         final text = said.replaceFirst('%', words.first);
         expect(foods.find(text).foods.first.code, dried, reason: text);
+      }
+    }
+  });
+
+  test('cooked pulses are found, and never the dried ones instead', () {
+    for (final (language, how, names) in [
+      ('de', 'gekochte', ['Linsen', 'weiße Bohnen', 'Kidneybohnen']),
+      ('de', 'gekochte', ['rote Linsen', 'Kichererbsen']),
+      ('en', 'cooked', ['lentils', 'white beans', 'kidney beans']),
+      ('en', 'cooked', ['red lentils', 'chickpeas']),
+      ('en', 'boiled', ['lentils', 'white beans', 'kidney beans']),
+      ('pl', 'gotowana', ['soczewica', 'fasola biała', 'fasola czerwona']),
+      ('pl', 'gotowana', ['soczewica czerwona', 'ciecierzyca']),
+    ]) {
+      for (final name in names) {
+        final found = catalogues[language]!.find('$how $name').foods;
+        expect(
+          found.first.code,
+          matches(r'(032|132|212)$'),
+          reason: '$how $name',
+        );
+        expect(
+          [for (final food in found) food.code],
+          isNot(contains(isIn(['H725100', 'H730000', 'H739400', 'H742100']))),
+          reason: '$how $name',
+        );
       }
     }
   });

@@ -700,9 +700,10 @@ final _amount = RegExp(
 /// be in that of the app. Alone it stays, so that something is searched. "Some"
 /// would otherwise be taken for "sole" with a typing mistake.
 final _some = RegExp(
-  r'^\s*(?:some|a (?:little )?bit(?: of)?|a little(?: of)?|a few|a pinch of|'
-  'a handful of|'
-  'etwas|ein bisschen|ein wenig|ein paar|eine prise|eine handvoll|'
+  r'^\s*(?:some|a (?:little )?bit(?: of)?|a little(?: of)?|a few|'
+  '(?:a )?(?:pinch|handful|splash|dash|knob) of|'
+  'etwas|(?:ein )?(?:bisschen|bißchen|wenig|paar)|'
+  '(?:eine )?(?:prise|handvoll)|'
   'trochę|troche|odrobin[aęe]|kilka|szczypt[aęe]|garść|garsc)'
   r'\s+(?=.*\p{L})',
   caseSensitive: false,

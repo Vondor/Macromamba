@@ -48,7 +48,7 @@ adb install -r "$folder"/macromamba-test-*/macromamba-test-*.apk
 )
 ```
 
-It ends with `Success`. **If there is no finished build yet**, look whether one is running or has failed: `gh run list -R Vondor/Macromamba -w test-build.yml -L 3`. A running one takes a while; paste the commands again when it is done. If there is none, or its files are gone after 30 days (`no artifact matches`), [make one](#make-one).
+It ends with `Success`. **If there is no finished build yet**, look whether one is running or has failed: `gh run list -R Vondor/Macromamba -w test-build.yml -L 3`. A running one takes a while; paste the commands again when it is done. If there is none, or its files are gone after 30 days (`no artifact matches` or `no valid artifacts found`), [make one](#make-one).
 
 | `adb` says | What to do |
 |---|---|

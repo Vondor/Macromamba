@@ -158,9 +158,15 @@ class _MealPageState extends State<MealPage> with Saving {
           if (meal.finishedGrams case final grams?) ...[
             AppRow(
               texts.finishedWeight,
-              text:
-                  '${texts.enteredGrams(grams)}, '
-                  '${texts.caloriesPer100Grams(meal.per100GramsIf(grams), isInside: true)}',
+              text: [
+                texts.enteredGrams(grams),
+                // From an impossible weight this number would be wrong too.
+                if (meal.canWeigh(grams))
+                  texts.caloriesPer100Grams(
+                    meal.per100GramsIf(grams),
+                    isInside: true,
+                  ),
+              ].join(', '),
               isLast: true,
               onTap: _weigh,
             ),

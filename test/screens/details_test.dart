@@ -540,6 +540,8 @@ void main() {
         expect(find.text('Finished weight'), findsOneWidget);
         expect(find.text(hint), findsOneWidget);
         expect(colorOf(tester, hint), AppColors.light.warning);
+        // Neither does the meal show the number that would be wrong.
+        expect(find.textContaining('per 100'), findsNothing);
 
         await app.tapText('Finished weight');
         expect(find.text(hint), findsOneWidget);
@@ -603,7 +605,9 @@ void main() {
         );
         await app.enter();
         expect(find.byType(MealPage), findsOneWidget);
-        expect(shownTexts(tester).join('\n'), contains('$shown, '));
+        // 250 g are impossible, so there is no number per 100 g.
+        final row = grams < 400 ? '\n$shown\n' : '\n$shown, ';
+        expect(shownTexts(tester).join('\n'), contains(row));
         expect(await storedWeights(app), [grams]);
       });
     }

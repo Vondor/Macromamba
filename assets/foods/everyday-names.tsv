@@ -4,7 +4,7 @@
 # names that a food goes by in German, English and Polish, separated by "|".
 # The first one is shown, so no two foods have the same first name. In the
 # order of the codes of basic-foods.tsv. See docs/FOOD_DATA.md.
-macromamba-everyday-names	1	584
+macromamba-everyday-names	1	589
 code	de	en	pl
 B101000	Vollkornbrot	wholemeal bread|whole grain bread|wholewheat bread|brown bread	chleb pełnoziarnisty|chleb razowy|razowiec
 B221000	Roggenbrot	rye bread	chleb żytni
@@ -221,7 +221,7 @@ G760100	Erbsen|grüne Erbsen	peas|green peas|pea	groszek|groszek zielony|zielony
 G760200	Tiefkühlerbsen|TK-Erbsen|Erbsen	frozen peas|peas	groszek mrożony|groszek
 G760902	Erbsen aus der Dose|Erbsen	tinned peas|canned peas|peas	groszek konserwowy|groszek z puszki
 G761100	Zuckerschote|Kaiserschote	mangetout|snow peas|sugar snap peas	groszek cukrowy
-G770400	getrocknete Kichererbsen|Kichererbsen trocken|trockene Kichererbsen|Kichererbsen	dried chickpeas|dry chickpeas|uncooked chickpeas|chickpeas|dried garbanzo beans|garbanzo beans	ciecierzyca sucha|sucha ciecierzyca|suszona ciecierzyca|ciecierzyca|sucha cieciorka|cieciorka
+G770400	getrocknete Kichererbsen|Kichererbsen trocken|trockene Kichererbsen|Kichererbsen	dried chickpeas|dry chickpeas|chickpeas|dried garbanzo beans|garbanzo beans	ciecierzyca sucha|sucha ciecierzyca|suszona ciecierzyca|ciecierzyca|sucha cieciorka|cieciorka
 G860192	Röstzwiebeln	fried onions|crispy onions	cebula prażona
 G890702	Salzgurke|saure Gurke	fermented gherkin|dill pickle|pickle	ogórek kiszony|ogórki kiszone|ogórek kwaszony
 G995000	Nori|Algen	nori|seaweed	nori|wodorosty
@@ -254,12 +254,16 @@ H520800	schwarze Oliven|Oliven	black olives|olives	oliwki czarne|oliwki
 H650100	Mungbohnensprossen|Sprossen|Sojasprossen	bean sprouts|beansprouts	kiełki fasoli mung|kiełki
 H720400	Kichererbsenmehl	chickpea flour|gram flour	mąka z ciecierzycy
 H720902	Kichererbsen aus der Dose|Kichererbsen	tinned chickpeas|chickpeas|canned chickpeas|garbanzo beans	ciecierzyca z puszki|ciecierzyca|cieciorka
-H725100	getrocknete Linsen|Linsen trocken|trockene Linsen|Linsen|braune Linsen	dried lentils|dry lentils|uncooked lentils|lentils|brown lentils|green lentils	soczewica sucha|sucha soczewica|suszona soczewica|soczewica|soczewica brązowa
+H725100	getrocknete Linsen|Linsen trocken|trockene Linsen|Linsen|braune Linsen	dried lentils|dry lentils|lentils|brown lentils|green lentils	soczewica sucha|sucha soczewica|suszona soczewica|soczewica|soczewica brązowa
 H730000	getrocknete rote Linsen|rote Linsen|trockene rote Linsen|Linsen	dried red lentils|red lentils|dry red lentils|lentils	soczewica czerwona sucha|soczewica czerwona|sucha soczewica czerwona|soczewica
+H730032	gekochte rote Linsen|rote Linsen gekocht	cooked red lentils|boiled red lentils	soczewica czerwona gotowana|gotowana soczewica czerwona
+H730132	gekochte Linsen|Linsen gekocht	cooked lentils|boiled lentils	soczewica gotowana|gotowana soczewica
 H730902	Linsen aus der Dose|Linsen	tinned lentils|lentils|canned lentils	soczewica z puszki|soczewica
-H739400	getrocknete weiße Bohnen|weiße Bohnen trocken|trockene weiße Bohnen|weiße Bohnen|Bohnen	dried white beans|dry white beans|uncooked white beans|white beans|dried haricot beans|dried navy beans|dried cannellini beans|haricot beans|navy beans|cannellini beans|beans	fasola biała sucha|sucha fasola biała|suszona fasola biała|fasola biała|sucha fasola|biała fasola|fasola
+H739400	getrocknete weiße Bohnen|weiße Bohnen trocken|trockene weiße Bohnen|weiße Bohnen|Bohnen	dried white beans|dry white beans|white beans|dried haricot beans|dried navy beans|dried cannellini beans|haricot beans|navy beans|cannellini beans|beans	fasola biała sucha|sucha fasola biała|suszona fasola biała|fasola biała|sucha fasola|biała fasola|fasola
+H740132	gekochte weiße Bohnen|weiße Bohnen gekocht	cooked white beans|boiled white beans|cooked haricot beans	fasola biała gotowana|gotowana fasola biała|gotowana biała fasola
 H740902	weiße Bohnen aus der Dose|weiße Bohnen|Bohnen	tinned white beans|white beans|canned white beans|haricot beans|navy beans|cannellini beans|beans	fasola biała z puszki|fasola biała|biała fasola|fasola
-H742100	getrocknete Kidneybohnen|Kidneybohnen trocken|trockene Kidneybohnen|Kidneybohnen	dried kidney beans|dry kidney beans|uncooked kidney beans|kidney beans	fasola czerwona sucha|sucha fasola czerwona|suszona fasola czerwona|fasola czerwona|fasola kidney suszona|fasola kidney|fasola
+H742100	getrocknete Kidneybohnen|Kidneybohnen trocken|trockene Kidneybohnen|Kidneybohnen	dried kidney beans|dry kidney beans|kidney beans	fasola czerwona sucha|sucha fasola czerwona|suszona fasola czerwona|fasola czerwona|fasola kidney suszona|fasola kidney|fasola
+H742132	gekochte Kidneybohnen|Kidneybohnen gekocht	cooked kidney beans|boiled kidney beans	fasola czerwona gotowana|gotowana fasola czerwona|gotowana czerwona fasola
 H742902	Kidneybohnen aus der Dose|Kidneybohnen|rote Bohnen|Bohnen	tinned kidney beans|kidney beans|canned kidney beans|red beans|beans	fasola czerwona z puszki|fasola czerwona|czerwona fasola|fasola kidney|fasola
 H764400	Sojamehl	soya flour|soy flour	mąka sojowa
 H765000	trockenes Sojagranulat|Sojagranulat|Sojaschnetzel	dried soya mince|soya mince|textured soy protein	granulat sojowy suchy|granulat sojowy
@@ -561,6 +565,7 @@ X469753	Chili con Carne	chilli con carne	chili con carne
 X4A1020	Hühnersuppe|Suppe	chicken soup|soup	zupa z kurczaka|zupa
 X4A8020	Erbsensuppe|Suppe	pea soup|soup	zupa grochowa|grochówka|zupa
 X538212	Kohlroulade|Krautwickel	stuffed cabbage roll|cabbage roll	gołąbek|gołąbki
+X574212	gekochte Kichererbsen|Kichererbsen gekocht	cooked chickpeas|boiled chickpeas	ciecierzyca gotowana|gotowana ciecierzyca|gotowana cieciorka
 X610042	Salzkartoffeln|gekochte Kartoffeln	boiled potatoes	ziemniaki gotowane
 X634012	Kartoffelpüree|Kartoffelbrei|Stampfkartoffeln|Püree	mashed potato|mash|mashed potatoes	puree ziemniaczane|purée|tłuczone ziemniaki
 X654042	Pommes frites|Pommes|Fritten	chips|French fries|fries	frytki
