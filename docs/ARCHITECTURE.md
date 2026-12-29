@@ -4,7 +4,7 @@
 
 ## Overview
 
-Not designed yet. The technology is chosen after the maintainer has approved [`SCOPE.md`](SCOPE.md) (Q-003). What is already fixed is below.
+Flutter with SQLite on the phone, no server (D-014). The parts are designed with the first build steps ([`BUILD_PLAN.md`](BUILD_PLAN.md)). What is already fixed is below.
 
 ## Components
 

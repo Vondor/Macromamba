@@ -9,7 +9,7 @@
 
 - M0.1 Rules and docs filled from the template (`AGENTS.md`, `docs/`). Status: in review. PR: #1
 
-- M0.2 CI runs the product's formatter, linter and tests. Status: waits for Q-003. PR: -
+- M0.2 CI runs the product's formatter, linter and tests. Status: comes with step M2.1. PR: -
 
 - M0.3 Repository settings, labels and the `Protect main` ruleset applied (maintainer). Status: open. PR: -
 
@@ -19,8 +19,14 @@
 
 - M1.2 Licence settled (D-001, done) and trademark registers searched (Q-005). Status: open. PR: -
 
-- M1.3 Technology, building order and an estimate that a separate planning agent has checked. Status: order, estimate, pictures (D-013) and build steps done; technology waits for Q-003. PR: #1
+- M1.3 Technology, building order and an estimate that a separate planning agent has checked. Status: order, estimate, pictures (D-013) and build steps done; technology approved (D-014). PR: #1
 
-The steps for building the app (M2 to M8) are in [`BUILD_PLAN.md`](BUILD_PLAN.md).
+## M2: the first calculation
+
+All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
+
+- M2.1 The empty app with its automatic checks. Status: open. PR: -
+
+- M2.2 Food file opened and described in [`FOOD_DATA.md`](FOOD_DATA.md). Status: in review; the maintainer answers Q-009. PR: #1
 
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

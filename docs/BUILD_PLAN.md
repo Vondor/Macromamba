@@ -1,10 +1,10 @@
 # Build plan
 
-> The screen pictures were approved on 2026-12-29 (D-013). The technology still waits for Q-003, and no app code is written before that. Details of a screen may still change; section 8 says what a change would touch.
+> The screen pictures were approved on 2026-12-29 (D-013). The technology is approved too (D-014). Details of a screen may still change; section 8 says what a change would touch.
 
 Made by: Claude (claude-opus-5-6), planning agent, 2026-12-29. What is built: [`SCOPE.md`](SCOPE.md), ordered in full (D-012). Screen names (Main, Meal, ...) are the ids of the pictures: 62 in the tables below, 43 more in section 11.
 
-The technology below is a **proposal** until Q-003 is answered: Flutter 3.50.4 (Dart 3.14.4), SQLite through sqflite, flutter_zxing for barcodes, no server. Separate agents build and test; the tester of a step is never its coder.
+The technology (D-014): Flutter 3.50.4 (Dart 3.14.4), SQLite through sqflite, flutter_zxing for barcodes, no server. Separate agents build and test; the tester of a step is never its coder.
 
 ## 1. Milestones
 
@@ -243,7 +243,7 @@ Versions, dates and licences were read from pub.dev on 2026-12-29. Every one nee
 | M2.1 | sqflite | 2.4.8 | BSD-2-Clause | database; uses the phone's own SQLite |
 | M2.1 | sqflite_common_ffi (tests only) | 2.4.8 | BSD-2-Clause | database tests without a phone |
 | M2.1 | flutter_lints (development only) | 6.0.0 | BSD-3-Clause | code checks |
-| M2.1 | Figtree, the font of the pictures | from Google Fonts | OFL-1.1 | has the Polish letters. **OFL-1.1 is not on the licence allowlist yet** |
+| M2.1 | Figtree, the font of the pictures | from Google Fonts | OFL-1.1 | has the Polish letters. OFL-1.1 is on the licence allowlist (D-014) |
 | M4.1 | flutter_zxing | 4.2.0 | MIT | reads barcodes on the phone. Brings zxing-cpp (Apache-2.0), camera 0.12.2 (BSD-3-Clause) and image_picker 1.2.4 (Apache-2.0, BSD-3-Clause). The camera part asks for the microphone; we take that out. A version 5 is in beta |
 | M4.2 | url_launcher | 6.3.3 | BSD-3-Clause | links to the sources; later the sign-in in the browser |
 | M4.4 | share_plus | 13.3.1 | BSD-3-Clause | the phone's share panel |

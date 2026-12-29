@@ -20,6 +20,7 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | D-011 | Decided | **A shared collection holds recipes and foods only,** never the diary, body data or targets, because those can be health data; decided by Claude (claude-opus-5-6) after a data protection check (2026-12-29); open to correction by the maintainer. | Q-007 |
 | D-012 | Decided | **Full scope ordered:** everything in `SCOPE.md`, including the shared collection. Pictures of every screen, light and dark, are approved before app code is written; a trial of the Google Drive sharing may come first. Decided by Vondor (2026-12-29). | Q-004 |
 | D-013 | Decided | The pictures of all 105 screens, each in light and dark, are approved as the basis for building; details may still change. Decided by Vondor (2026-12-29). | D-012 |
+| D-014 | Decided | **Technology:** Flutter 3.50.4, SQLite through sqflite 2.4.8, material_ui 1.14.0, intl 0.20.3; for tests and code checks sqflite_common_ffi 2.4.8 and flutter_lints 6.0.0; the font Figtree, with OFL-1.1 added to the licence allowlist. Every later package is asked for on its own. Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | Q-003 |
 
 # Open questions
 
@@ -27,10 +28,10 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 |---|---|---|---|---|
 | Q-001 | Claude | Which licence does the app get? | GPL-3.0-or-later, another open source licence, or not open source | GPL-3.0-or-later (D-001) |
 | Q-002 | Claude | Should a later Apple version stay possible? With the GPL this needs an added permission, which is easy only while there is a single author | R: keep it possible | Yes, with an added permission (D-001) |
-| Q-003 | Claude | Language, UI toolkit, storage and build tool | after the scope is approved | |
+| Q-003 | Claude | Language, UI toolkit, storage and build tool | R: Flutter and SQLite | R (D-014) |
 | Q-004 | Claude | Play Store for everyone, free and without ads? (Languages: D-010) | R: yes; assumed in `SCOPE.md` | R, stated as an assumption in the ordered offer and not corrected (D-012) |
 | Q-005 | Claude | What do the trademark registers (DPMA, EUIPO, WIPO) show for the name? | R: search all three before the offer | |
 | Q-006 | Claude | Where do the weights for one piece, spoon or cup come from? | R: an own list for the most common foods | |
 | Q-007 | Claude | What does a shared collection contain? | R: recipes and foods only, never the diary, body data or targets | R (D-011) |
 | Q-008 | Claude | Which formula estimates the energy use of people who train a lot? | see `RESEARCH.md` | |
-| Q-009 | Reserved | spare number | | |
+| Q-009 | Claude | Which foods and nutrients from the BLS file does the app ship? | R: all 7,140 foods with the list in [`FOOD_DATA.md`](FOOD_DATA.md) | |
