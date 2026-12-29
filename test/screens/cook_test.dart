@@ -202,6 +202,40 @@ void main() {
       );
     });
 
+    testWidgets('the texts that tools/update-test.sh waits for', (
+      tester,
+    ) async {
+      final app = CookingTester(tester);
+      final foods = (await tester.runAsync(
+        () async => openFoodCatalogue('en'),
+      ))!;
+      await app.start(openFoods: (_) => foods);
+      await app.tapLabel('Onion');
+      await app.type('160');
+      await app.tapLabel('Put it in the pot');
+      await app.tapLabel('Portions: more');
+      final portion = find.bySemanticsLabel('One of 2 portions has 27 kcal');
+      expect(portion, findsOneWidget);
+      await app.tapLabel('See all values');
+      await app.tapLabel('Weigh the finished meal');
+      expect(find.bySemanticsLabel('Type in the grams'), findsOneWidget);
+      await app.type('150');
+      expect(
+        find.bySemanticsLabel(RegExp(r'^100 g of it have 36 kcal')),
+        findsOneWidget,
+      );
+      await app.tapLabel('Done');
+      // 54.4 kcal in 150 g.
+      final weight = find.bySemanticsLabel(
+        'Finished weight\n150 g, 36 kcal per 100 g',
+      );
+      expect(weight, findsOneWidget);
+      await app.restart(openFoods: (_) => foods);
+      await app.tapLabel('Go on with your meal\n1 food, 54 kcal so far');
+      expect(portion, findsOneWidget);
+      expect(weight, findsOneWidget);
+    });
+
     testWidgets('nothing on the pages promises what is not there', (
       tester,
     ) async {

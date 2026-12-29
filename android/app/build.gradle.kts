@@ -7,6 +7,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Set only by tools/build-test-apk.sh: the build for testers, which stands on a
+// phone beside the later release (docs/TEST_BUILD.md, D-021).
+val isTestBuild = providers.gradleProperty("macromambaTestBuild").isPresent
+
 android {
     namespace = "io.github.vondor.macromamba"
     compileSdk = flutter.compileSdkVersion
@@ -20,6 +24,8 @@ android {
     defaultConfig {
         // Permanent after the first release (D-015).
         applicationId = "io.github.vondor.macromamba"
+        if (isTestBuild) applicationIdSuffix = ".test"
+        manifestPlaceholders["appName"] = if (isTestBuild) "Macromamba Test" else "Macromamba"
         // Android 7.0 to 16, Flutter 3.50.4's own range, written out so that a
         // Flutter update cannot move it unnoticed. CI starts the app on both.
         minSdk = 24
@@ -32,8 +38,9 @@ android {
     buildTypes {
         release {
             // Android's debug key, so that CI can install the release build.
-            // It is not a key to publish with: the test key comes with step
-            // M2.10, the release key with M8.6 of docs/BUILD_PLAN.md.
+            // It is not a key to hand out with: tools/sign-test-apk.sh puts the
+            // test key in its place, and the release key comes with step M8.6
+            // of docs/BUILD_PLAN.md.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

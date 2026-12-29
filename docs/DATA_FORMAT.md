@@ -165,8 +165,10 @@ At the start the app compares the version of the file with its own:
 
 The copy of the last migration is kept for 28 days, as long as the bin and [counted the same way](#how-28-days-are-counted). Emptying the bin (M3.4) and "delete everything" (M8.1) must delete it too, and everything set aside. Half-made files (`.tmp`) are deleted once they are an hour old; younger ones may belong to another opening.
 
-**Adding a version:** append a function to `migrations` in `lib/data/migrations.dart`, never edit an old one, describe the change here, and test the step with a filled file of the version before. The oldest supported phones bring SQLite 3.9; newer SQL fails there although it works in the tests.
+**Version 1 is frozen since the first test version (M2.10), although the stage is Alpha:** meals lie in it on phones. `test/data/schema_test.dart` compares the tables of every version with a stored copy, `test/data/schema_v1.sql`, and fails if one changes. It sees tables and indexes, not what is written into them: a new form of `nutrients`, of an id or of a word in a column that old data does not have is a change of the format too.
+
+**Adding a version:** append a function to `migrations` in `lib/data/migrations.dart`, never edit an old one, describe the change here, and test the step with a filled file of the version before. Store the new tables as `test/data/schema_v<version>.sql`; the test prints them. The files of older versions are never touched. The copy before the migration is made by itself (step 3 above). The oldest supported phones bring SQLite 3.9; newer SQL fails there although it works in the tests.
 
 ## Why all tables exist from the start
 
-The steps M5.1 and M5.6 need tables but have no consent for the data format planned, and one agreed format is simpler than several. This holds up to M6; the shared collection (M7.1) is not covered. Until the first test version (M2.10) version 1 may still be changed in place; after that every change is a migration. Tables that nothing has written to yet are easy to replace.
+The steps M5.1 and M5.6 need tables but have no consent for the data format planned, and one agreed format is simpler than several. This holds up to M6; the shared collection (M7.1) is not covered. Since the first test version (M2.10) every change is a migration. Tables that nothing has written to yet are easy to replace.

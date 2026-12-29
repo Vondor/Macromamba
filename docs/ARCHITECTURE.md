@@ -29,7 +29,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
-`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)) and tries the store. `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there.
+`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)) and tries the store. `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there. `tools/update-test.sh` installs a newer test version over an older one with a weighed meal in it and compares the page of the meal; `tools/app-on-device.sh` is what these two share.
 
 Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
 
@@ -89,7 +89,7 @@ Read them with `assetText`, not with `rootBundle` directly. In tests `rootBundle
 
 - **Versions:** Android 7.0 (API 24) is the lowest, API 36 the target; Flutter 3.50.4's own range, written out in `android/app/build.gradle.kts`. CI starts the app on both. The build plan did not fix them; chosen by Claude in step M2.1 and open to change.
 - **Version number:** `tools/build-apk.sh` passes the number from `tools/build-version.sh` (D-004) as version name, and `MAJOR * 100000000 + YYMMDD * 100 + N` as Android's version code. The `version` in `pubspec.yaml` is a placeholder.
-- **Signing:** the release build is signed with Android's debug key, which each computer makes for itself. Such builds cannot update each other across computers and are not published; the test key comes with step M2.10.
+- **Signing:** `tools/build-apk.sh` signs with Android's debug key, which each computer makes for itself. Such builds cannot update each other across computers and are never handed out. **Test versions** ([`TEST_BUILD.md`](TEST_BUILD.md), D-021) are the same release build with the Gradle property `macromambaTestBuild`, which only changes id and name; `tools/sign-test-apk.sh` then puts the test key in place of the debug key. The release key comes with step M8.6. The Kotlin package and the channel name are the same in every build, so an activity is started as `<id>/io.github.vondor.macromamba.MainActivity`.
 - **Permissions:** the APK holds none, compared with `tools/permissions.txt`. AndroidX's `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, a permission of the app's own that asks the user for nothing, is removed in the manifest. A package that registers a receiver in code through AndroidX would then crash on Android 12L and older; the line then goes back and the name into the list. The debug and profile builds, for developers only, ask for the internet permission so that Flutter's tools can reach the running app.
 
 ## Android's backups and phone-to-phone copy

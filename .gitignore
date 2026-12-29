@@ -26,6 +26,7 @@
 # Keystores are never committed (AGENTS.md §3.1)
 key.properties
 *.jks
+*.p12
 *.keystore
 
 # Made from the texts in lib/l10n by every `flutter pub get` (l10n.yaml)

@@ -101,6 +101,11 @@ jobs:
       - uses: ./.github/actions/setup-flutter
       # Before the app itself, so that the APK left in Flutter's folder is the app.
       - run: sh tools/build-store-check.sh --target-platform android-x64
+      # The test version of docs/TEST_BUILD.md, with a key that is gone after this
+      # step. This workflow never gets the real one.
+      - run: sh tools/build-test-apk.sh --target-platform android-x64
+      - run: sh tools/sign-test-apk.sh --throwaway build/test-build/newer.apk build/test-build/older.apk
+      - run: sh tools/check-test-apk.sh build/test-build/older.apk build/test-build/newer.apk build/test-build/certificate.sha256
       # The same release build, for the emulator's processor only. Built here
       # and not uploaded: CI publishes no APK.
       - run: sh tools/build-apk.sh --target-platform android-x64
@@ -117,6 +122,9 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           sh tools/store-check.sh
+      - name: Update the test version with a meal in it
+        timeout-minutes: 12
+        run: sh tools/update-test.sh build/test-build/older.apk build/test-build/newer.apk
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -124,6 +132,7 @@ jobs:
           path: |
             build/smoke-test.png
             build/meal-test.png
+            build/update-test.png
             emulator.log
           if-no-files-found: ignore
           retention-days: 7

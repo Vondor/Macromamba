@@ -5,12 +5,12 @@
 # Installs an APK on the one connected device or emulator, starts the app,
 # waits until Flutter has drawn its first screen, closes it and looks for a
 # crash. Saves a picture of the screen.
-# Usage: tools/smoke-test.sh [APK] [screenshot.png]
+# Usage: [APP_ID=id] tools/smoke-test.sh [APK] [screenshot.png]
 set -eu
 cd "$(dirname "$0")/.."
 apk=${1:-build/app/outputs/flutter-apk/app-release.apk}
 shot=${2:-build/smoke-test.png}
-app=io.github.vondor.macromamba
+app=${APP_ID:-io.github.vondor.macromamba}
 if [ -n "${ANDROID_HOME:-}" ]; then
     PATH=$PATH:$ANDROID_HOME/platform-tools
 fi
@@ -31,7 +31,7 @@ adb install -r "$apk"
 adb logcat -c
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
-adb shell am start -W -n "$app/.MainActivity"
+adb shell am start -W -n "$app/io.github.vondor.macromamba.MainActivity"
 
 # This title (cookTitle in lib/l10n/app_en.arb) reaches Android's accessibility
 # tree only once Dart runs, the store is open and Flutter has built the first

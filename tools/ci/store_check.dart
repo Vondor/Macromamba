@@ -58,10 +58,10 @@ Future<String> storeCheck({
 }) async {
   try {
     final foodsReady = await _checkFoods();
-    final (searchReady, search) = await _checkSearch(limit);
+    final (searchReady, search) = await inTime(() => _checkSearch(limit));
     final page = show == null || frame == null
         ? null
-        : await checkSearchPage(show, frame, limit: limit);
+        : await inTime(() => checkSearchPage(show, frame, limit: limit));
     await _check();
     return '$marker OK, foods ready after ${foodsReady.inMilliseconds} ms, '
         'search ready after ${searchReady.inMilliseconds} ms more, '
@@ -72,6 +72,27 @@ Future<String> storeCheck({
     final cause = error is StoreException ? ' (${error.cause})' : '';
     final reason = '$error$cause'.replaceAll(RegExp(r'\s+'), ' ');
     return '$marker FAILED: $reason';
+  }
+}
+
+/// Something took longer than it may.
+class TooSlow extends StateError {
+  TooSlow(super.message);
+}
+
+/// Measures up to three times and is content with the first round in which
+/// everything was in time. The emulators of CI share their processor, and other
+/// work on it can only make a round slower, never faster. What is slow by itself
+/// is slow in every round. Only [TooSlow] is tried again: a wrong answer fails
+/// at once. Every round that was too slow is printed.
+Future<T> inTime<T>(Future<T> Function() measure) async {
+  for (var round = 1; ; round++) {
+    try {
+      return await measure();
+    } on TooSlow catch (error) {
+      debugPrint('$marker, round $round was too slow: ${error.message}');
+      if (round == 3) rethrow;
+    }
   }
 }
 
@@ -201,7 +222,24 @@ Future<String> checkSearchPage(
 }) async {
   final foods = await openFoodCatalogue('en');
   final drawn = <FrameTiming>[];
-  SchedulerBinding.instance.addTimingsCallback(drawn.addAll);
+  void add(List<FrameTiming> timings) => drawn.addAll(timings);
+  SchedulerBinding.instance.addTimingsCallback(add);
+  try {
+    return await _typeIntoPage(show, frame, limit, foods, drawn);
+  } finally {
+    SchedulerBinding.instance.removeTimingsCallback(add);
+    // Gone, so that the next round begins with a new page.
+    await show(const SizedBox());
+  }
+}
+
+Future<String> _typeIntoPage(
+  FutureOr<void> Function(Widget page) show,
+  Frame frame,
+  Duration limit,
+  FoodCatalogue foods,
+  List<FrameTiming> drawn,
+) async {
   await show(
     MaterialApp(
       theme: appTheme(AppColors.light),
@@ -247,7 +285,7 @@ Future<String> checkSearchPage(
       final key = await _pressKey(field!, typed, frame);
       first ??= key;
       // The first key counts as well.
-      _expect(
+      _expectInTime(
         key.undrawn <= limit,
         '"$typed" took ${key.undrawn.inMilliseconds} ms before drawing, not '
         '${limit.inMilliseconds} ($key)',
@@ -264,7 +302,6 @@ Future<String> checkSearchPage(
     }
   }
   await frame(const Duration(milliseconds: 1200));
-  SchedulerBinding.instance.removeTimingsCallback(drawn.addAll);
   // The blinking cursor is drawn as well, but fast: only as many of the
   // slowest drawings count as there were keys.
   final drawings = [for (final timing in drawn) timing.rasterDuration]
@@ -275,12 +312,11 @@ Future<String> checkSearchPage(
     typical = drawings[(drawings.length < keys ? drawings.length : keys) ~/ 2];
   }
   final all = undrawn + typical;
-  _expect(
+  _expectInTime(
     all <= limit,
     'a key took ${all.inMilliseconds} ms with a typical drawing of '
     '${typical.inMilliseconds} ms, not ${limit.inMilliseconds} ($slowest)',
   );
-  await show(const SizedBox());
   return 'first key: $first; slowest of all keys: $slowest; '
       'slowest key with a typical drawing: ${all.inMilliseconds} ms';
 }
@@ -312,7 +348,7 @@ Future<KeyTimes> _pressKey(
 Duration _longer(Duration a, Duration b) => a > b ? a : b;
 
 Duration _slower(Duration slowest, Duration time, Duration limit, String what) {
-  _expect(
+  _expectInTime(
     time <= limit,
     '$what took ${time.inMilliseconds} ms, not ${limit.inMilliseconds}',
   );
@@ -671,6 +707,10 @@ Future<void> _expectProblem(
     rethrow;
   }
   throw StateError('$what: ${problem.name} was expected, but it worked');
+}
+
+void _expectInTime(bool isTrue, String otherwise) {
+  if (!isTrue) throw TooSlow(otherwise);
 }
 
 void _expect(bool isTrue, String otherwise) {
