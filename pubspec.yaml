@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: macromamba
+description: Tells you what is in the meals you cook, per portion.
+publish_to: none
+# Not edited per step: tools/build-apk.sh passes the version computed from git
+# by tools/build-version.sh (D-004) to the build.
+version: 0.0.0+1
+
+environment:
+  sdk: ^3.14.4
+  # Pinned (D-014). tools/ci/install-flutter.sh installs this version.
+  flutter: 3.50.4
+
+# Exact versions: each direct package is approved one by one (AGENTS.md §3.2)
+# and listed in docs/THIRD_PARTY.md.
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: 0.20.3
+  material_ui: 1.14.0
+  sqflite: 2.4.8
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+  flutter_test:
+    sdk: flutter
+  sqflite_common_ffi: 2.4.8
+
+flutter:
+  # No `uses-material-design`: Flutter's icon font comes with a CC-BY-4.0
+  # licence file, which is not on the allowlist (docs/THIRD_PARTY.md). The
+  # build says it expects that font; nothing draws one of its icons yet.
+  assets:
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree-Variable.ttf

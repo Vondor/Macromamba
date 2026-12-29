@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Macromamba contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Placeholder icon, a plain green ring. The real one is step M8.5. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#2E7D32"
+        android:fillType="evenOdd"
+        android:pathData="M24,4a20,20 0,1 0,0 40a20,20 0,1 0,0 -40z M24,14a10,10 0,1 1,0 20a10,10 0,1 1,0 -20z" />
+</vector>

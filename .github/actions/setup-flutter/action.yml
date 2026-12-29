@@ -1,0 +1,13 @@
+name: Set up Flutter
+description: Installs the pinned Flutter with the repository's own script.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v5
+      with:
+        path: ~/flutter-sdk
+        key: flutter-${{ runner.os }}-${{ hashFiles('tools/ci/install-flutter.sh') }}
+    - shell: bash
+      run: |
+        sh tools/ci/install-flutter.sh "$HOME/flutter-sdk"
+        echo "$HOME/flutter-sdk/flutter/bin" >> "$GITHUB_PATH"

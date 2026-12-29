@@ -9,7 +9,7 @@
 
 - M0.1 Rules and docs filled from the template (`AGENTS.md`, `docs/`). Status: in review. PR: #1
 
-- M0.2 CI runs the product's formatter, linter and tests. Status: comes with step M2.1. PR: -
+- M0.2 CI runs the product's formatter, linter and tests. Status: in review, with step M2.1. PR: #2
 
 - M0.3 Repository settings, labels and the `Protect main` ruleset applied (maintainer). Status: open. PR: -
 
@@ -25,7 +25,7 @@
 
 All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
-- M2.1 The empty app with its automatic checks. Status: open. PR: -
+- M2.1 The empty app with its automatic checks. Status: in review. PR: #2
 
 - M2.2 Food file opened and described in [`FOOD_DATA.md`](FOOD_DATA.md). Status: in review; the maintainer answers Q-009. PR: #1
 

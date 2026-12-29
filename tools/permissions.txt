@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Every permission the released APK may hold, one full name per line, checked
+# by tools/check-apk.sh. Empty: the app asks for none. Later only step M4.1
+# (camera) and M4.2 (internet) add to it (docs/BUILD_PLAN.md).
