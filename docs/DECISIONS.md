@@ -23,6 +23,7 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | D-014 | Decided | **Technology:** Flutter 3.50.4, SQLite through sqflite 2.4.8, material_ui 1.14.0, intl 0.20.3; for tests and code checks sqflite_common_ffi 2.4.8 and flutter_lints 6.0.0; the font Figtree, with OFL-1.1 added to the licence allowlist. Every later package is asked for on its own. Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | Q-003 |
 | D-015 | Decided | **App ID:** `io.github.vondor.macromamba`, permanent after the first release. Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | `BUILD_PLAN.md`, M2.1 |
 | D-016 | Decided | **First data format** as described in [`DATA_FORMAT.md`](DATA_FORMAT.md): one file on the phone, unknown stays unknown, deleted things kept for 28 days, a checked copy before every migration. It may change freely until the first test version (M2.10). Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | `BUILD_PLAN.md`, M2.3 |
+| D-017 | Decided | **Basic foods:** all 7,140 foods of the BLS 4.0 with the nutrient list in [`FOOD_DATA.md`](FOOD_DATA.md). Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | Q-009 |
 
 # Open questions
 
@@ -36,4 +37,4 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | Q-006 | Claude | Where do the weights for one piece, spoon or cup come from? | R: an own list for the most common foods | |
 | Q-007 | Claude | What does a shared collection contain? | R: recipes and foods only, never the diary, body data or targets | R (D-011) |
 | Q-008 | Claude | Which formula estimates the energy use of people who train a lot? | see `RESEARCH.md` | |
-| Q-009 | Claude | Which foods and nutrients from the BLS file does the app ship? | R: all 7,140 foods with the list in [`FOOD_DATA.md`](FOOD_DATA.md) | |
+| Q-009 | Claude | Which foods and nutrients from the BLS file does the app ship? | R: all 7,140 foods with the list in [`FOOD_DATA.md`](FOOD_DATA.md) | R (D-017) |

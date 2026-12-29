@@ -125,7 +125,7 @@ Per 100 g, read twice: with a spreadsheet library and directly from the raw file
 | T410100 | Lachs roh | Salmon raw | 180 | 19.9 | 11.2 | 0 |
 | V4A6100 | Hähnchen Brust, ohne Haut, roh | Chicken breast, without skin, raw | 109 | 21.81 | 2.42 | 0 |
 
-## Proposed list of nutrients (Q-009)
+## List of nutrients (D-017)
 
 "Has an answer" means a number or traces, after the rules above.
 
