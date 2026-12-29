@@ -174,9 +174,9 @@ Made-up, rounded food values per 100 g, used only in tests and pictures:
 
 | | kcal | Protein | Fat | Carbohydrates | Sugar | Fibre | Salt |
 |---|---|---|---|---|---|---|---|
-| Chili, whole pot | 2,511.55 | 145.87 | 94.65 | 255.25 | 25.36 | 26.95 | 2.93 |
+| Chili, whole pot | 2,511.55 | 145.87 | 94.65 | 255.25 | 25.37 | 26.96 | 2.93 |
 | Chili, 1 of 4 | 627.89 | 36.47 | 23.66 | 63.81 | 6.34 | 6.74 | 0.73 |
-| Chili, 100 g finished | 132.19 | 7.68 | 4.98 | 13.43 | 1.33 | 1.42 | 0.15 |
+| Chili, 100 g finished | 132.19 | 7.68 | 4.98 | 13.43 | 1.34 | 1.42 | 0.15 |
 | Prep, whole pot | 7,340.4 | 617 | 96.6 | 976.5 | 35.4 | 61.8 | 5.5 |
 | Prep, 1 of 7 | 1,048.63 | 88.14 | 13.8 | 139.5 | 5.06 | 8.83 | 0.79 |
 | Prep, 1 of 10 | 734.04 | 61.7 | 9.66 | 97.65 | 3.54 | 6.18 | 0.55 |
@@ -184,7 +184,7 @@ Made-up, rounded food values per 100 g, used only in tests and pictures:
 | Skyr 200 g with banana 120 g | 237.6 | 23.32 | 0.64 | 32 | 28.4 | 2.4 | 0.2 |
 | Day: skyr, prep 1 of 14, chili 1 of 4 | 1,389.8 | 103.86 | 31.2 | 165.56 | 37.27 | 13.55 | 1.33 |
 
-Whole kcal and grams are shown, one decimal below 10 g only per 100 g and for salt. Tests compare the unrounded values. The same rounding is used on every page, so a list always adds up as well as whole numbers can.
+Whole kcal and grams are shown. Per 100 g every gram value has one decimal, and so has salt below 10 g everywhere. Milligrams and micrograms get their rounding with the nutrient list (Q-009). Tests compare the unrounded values. The same rounding is used on every page, so a list always adds up as well as whole numbers can.
 
 ## 7. Data model
 
@@ -503,6 +503,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 - [ ] The number of foods equals the number of rows found in M2.2; every left-out row is listed with a reason.
 - [ ] The ten foods checked by hand in M2.2 match exactly, and so does a random sample of 50 that a tester reads from the original file.
 - [ ] The count of "no value" per nutrient is the same in the source and in the app.
+- [ ] All nutrients come from one fixed list, each with its unit and its rounding, so that 0.9 mg and 1.4 mg do not both show as 1.
 - [ ] Running the tool twice gives the same file, byte for byte.
 - [ ] A new version of the food file changes no saved recipe silently: a made-up version that changes butter shows it.
 - [ ] First start on an emulator of the lowest Android version: the foods are usable within 3 seconds.
@@ -555,7 +556,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 - [ ] A new user reaches the calories per portion of a meal with three foods in under a minute, without internet, account or explanation; measured by a tester from the first start.
 - [ ] The app killed while the meal is open brings the meal back unchanged.
 - [ ] Changing beef from 500 g to 400 g changes the portion from 628 to 575 kcal. Removing an ingredient can be undone.
-- [ ] "How much?" never opens with a silent 0; the button says what is missing.
+- [ ] "How much?" never opens with a silent 0; the button says what is missing. An amount of 0 g and an empty meal are not accepted, because they would make a sum look as if something were missing.
 
 #### M2.9 Everything in it, finished weight, source of the values
 
@@ -914,7 +915,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 **Accepted when:**
 
 - [ ] 1½ portions of a soup with 310 kcal are 465 kcal. A single banana of 120 g is 112 kcal. A restaurant meal of 700 kcal has calories only.
-- [ ] With that restaurant meal the day shows 2,090 kcal; carbohydrates, fat and protein stay 166, 31 and 104 g with the note that one meal is not in them.
+- [ ] With that restaurant meal the day shows 2,090 kcal; carbohydrates, fat and protein stay 166, 31 and 104 g with the note that one meal is not in them. A meal entered as calories only is left out of the other sums, so the note takes the place of "at least".
 - [ ] "Ate one" on the start of this page takes one portion from the pot and logs it once, also when tapped twice quickly.
 - [ ] "I weighed it instead": 400 g of the chili with a finished weight of 1,900 g are 529 kcal. Without a finished weight the app asks for it.
 - [ ] An entry can be changed in amount and time and removed with undo; removing a portion from a pot asks whether it goes back into the pot.
