@@ -3,7 +3,7 @@
 This file is the entry point for **every AI agent and contributor** working in this repository (Claude, Gemini, Codex, Copilot or any other). Read it completely before you plan, write code or open a pull request. Then read `docs/README.md`, the one-page map of the docs folder, and from there only what your task needs. Look up decisions in `docs/DECISIONS.md` by their number.
 
 - Project name: **Macromamba** (D-000)
-- Licence: **not decided yet** (Q-001). No app code is written before it is.
+- Licence: **GPL-3.0-or-later**, with an App Store permission in [`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md) (D-001)
 - Maintainer: **Vondor**, the repository owner. He has the final say (see §3.2).
 - The agents' own working rules (roles, Sprints, coordination) are in the maintainer's Agent-Teams repository. This file wins on everything about this product's code; nothing there changes the boundaries or human gates here.
 
@@ -83,7 +83,7 @@ The maintainer may delegate merging of pull requests that touch no human gate to
 | Build and CI | not decided (Q-003); GitHub Actions |
 | Translation | all texts translatable from day one; languages: Q-004 |
 
-Platform priority is **Android phones**; there is no second platform for now (Q-002).
+Platform priority is **Android phones**; a later Apple version stays possible (D-001), but nothing is built for it now.
 
 ## 5. Domain rules
 

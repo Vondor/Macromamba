@@ -7,7 +7,7 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | ID | Status | Decision | Source |
 |---|---|---|---|
 | D-000 | Decided | The project is called **Macromamba** (macros plus mamba); decided by Vondor (2026-12-29). The trademark registers are searched before the release (Q-005). | |
-| D-001 | Open | Code licence: Q-001. Until it is decided there is no code. Documentation CC-BY-SA-4.0, small configuration files CC0-1.0 (`REUSE.toml`), as in every project of the team. | |
+| D-001 | Decided | Code licence **GPL-3.0-or-later with an App Store permission** ([`LICENSE-EXCEPTION.md`](../LICENSE-EXCEPTION.md)), so that an Apple version stays possible; documentation CC-BY-SA-4.0, small configuration files CC0-1.0 (`REUSE.toml`); decided by Vondor (2026-12-29). The text of the permission was written by Claude (claude-opus-5-6) and is checked in the law review of the offer. The first source file brings `LICENSES/GPL-3.0-or-later.txt`, because REUSE rejects a licence text that no file uses. | Q-001, Q-002 |
 | D-002 | Decided | Every commit is signed off under the DCO. Agents of the maintainer's team sign off every commit in his own git identity as committer, a standing permission for all his projects (2026-12-18, as in KassenSturz); never in their own or anyone else's name; decided by Vondor (team standard). | AGENTS.md §7.10 |
 | D-003 | Decided | Pull requests that touch no human gate are merged by the maintainer's own agent team itself once CI is green, under its rules in Agent-Teams (default for every project, 2026-12-18); every other human gate stays with the maintainer; decided by Vondor (team standard, as KassenSturz D-154). | AGENTS.md §3.2 |
 | D-004 | Decided | Build numbers are `MAJOR.YYMMDD.N`, computed from git by `tools/build-version.sh`; no step pull request edits a version file; decided by Vondor (team standard). | AGENTS.md §7.11 |
@@ -24,8 +24,8 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 
 | ID | Asked by | Question | Options (R = recommended) | Answer |
 |---|---|---|---|---|
-| Q-001 | Claude | Which licence does the app get? | GPL-3.0-or-later, another open source licence, or not open source | |
-| Q-002 | Claude | Should a later Apple version stay possible? With the GPL this needs an added permission, which is easy only while there is a single author | R: keep it possible | |
+| Q-001 | Claude | Which licence does the app get? | GPL-3.0-or-later, another open source licence, or not open source | GPL-3.0-or-later (D-001) |
+| Q-002 | Claude | Should a later Apple version stay possible? With the GPL this needs an added permission, which is easy only while there is a single author | R: keep it possible | Yes, with an added permission (D-001) |
 | Q-003 | Claude | Language, UI toolkit, storage and build tool | after the scope is approved | |
 | Q-004 | Claude | Play Store for everyone, German and English, free and without ads? | R: yes; assumed in `SCOPE.md` | |
 | Q-005 | Claude | What do the trademark registers (DPMA, EUIPO, WIPO) show for the name? | R: search all three before the offer | |

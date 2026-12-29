@@ -17,7 +17,7 @@
 
 - M1.1 Product description ([`SCOPE.md`](SCOPE.md)) approved by the maintainer. Status: open. PR: -
 
-- M1.2 Licence settled (Q-001, Q-002) and trademark registers searched (Q-005). Status: open. PR: -
+- M1.2 Licence settled (D-001, done) and trademark registers searched (Q-005). Status: open. PR: -
 
 - M1.3 Technology, building order and an estimate that a separate planning agent has checked. Status: open. PR: -
 
