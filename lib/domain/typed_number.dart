@@ -9,13 +9,18 @@
 /// one to an English reader, "1,000" the other way round. Reading either would
 /// make some amounts wrong by a factor of 1000 without a word, so such a
 /// number is [AmbiguousNumber], and the field asks. It is ambiguous if exactly
-/// three digits follow the mark and one to three, not beginning with 0, stand
-/// before it. "0.125", "1.5", "1.50" and "1234.567" can only be meant one way.
+/// three digits follow the mark and a number from 1 to 999 stands before it,
+/// also as in "01.000". "0.125", "1.5", "1.50" and "1234.567" can only be meant
+/// one way.
 sealed class TypedNumber {
   const TypedNumber();
 
-  factory TypedNumber.read(String text) {
-    final typed = text.trim();
+  /// [unit], such as "g", may stand behind the number, as in a pasted "250 g".
+  factory TypedNumber.read(String text, {String? unit}) {
+    var typed = text.trim();
+    if (unit != null && typed.length > unit.length && typed.endsWith(unit)) {
+      typed = typed.substring(0, typed.length - unit.length).trimRight();
+    }
     if (typed.isEmpty) return const NothingTyped();
     final match = _number.firstMatch(typed);
     if (match == null) return const NotANumber();
@@ -32,7 +37,7 @@ sealed class TypedNumber {
   }
 
   static final _number = RegExp(r'^([0-9]*)(?:[.,]([0-9]*))?$');
-  static final _couldBeThousands = RegExp(r'^[1-9][0-9]{0,2}[.,][0-9]{3}$');
+  static final _couldBeThousands = RegExp(r'^0*[1-9][0-9]{0,2}[.,][0-9]{3}$');
 }
 
 /// The field is empty. Never the same as 0.

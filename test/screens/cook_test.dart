@@ -9,6 +9,7 @@ import 'package:macromamba/data/basic_foods.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/energy_shares.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/screens/amount_page.dart';
 import 'package:macromamba/screens/cook_page.dart';
@@ -18,6 +19,7 @@ import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_text.dart';
+import 'package:macromamba/widgets/meal_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
@@ -227,6 +229,8 @@ void main() {
         'Protein',
         '2 g',
         'How many portions?',
+        'In the pot',
+        '48 kcal',
         'Onion',
         '160 g',
         '48 kcal',
@@ -284,7 +288,10 @@ void main() {
       ('0.0001', 'Type in more than 0 g', null),
       ('   ', 'Type in the grams', null),
       ('-5', 'Check the grams', 'Only digits and one comma or point'),
-      ('250 g', 'Check the grams', 'Only digits and one comma or point'),
+      ('g', 'Check the grams', 'Only digits and one comma or point'),
+      ('250 kg', 'Check the grams', 'Only digits and one comma or point'),
+      ('01.000', 'Check the grams', 'Do you mean 1000 or 1?'),
+      ('1.000 g', 'Check the grams', 'Do you mean 1000 or 1?'),
       ('a cup', 'Check the grams', 'Only digits and one comma or point'),
       ('1,5,5', 'Check the grams', 'Only digits and one comma or point'),
       ('1.500', 'Check the grams', 'Do you mean 1500 or 1.5?'),
@@ -313,6 +320,9 @@ void main() {
       ('162,5', '162.5 g', '49 kcal'), // 48.75
       ('162.5', '162.5 g', '49 kcal'),
       (' 160 ', '160 g', '48 kcal'),
+      ('250 g', '250 g', '75 kcal'),
+      ('250g', '250 g', '75 kcal'),
+      ('162,5\u00a0g ', '162.5 g', '49 kcal'),
       ('0,5', '0.5 g', 'less than 1 kcal'), // 0.15
       ('250000', '250,000 g', '75,000 kcal'),
     ]) {
@@ -503,8 +513,9 @@ void main() {
       await app.type('50');
       expect(find.text('unknown'), findsOneWidget);
       await app.tapText('Put it in the pot');
-      // Calories twice, carbs and protein; the jam has 5 g of fat.
-      expect(find.text('unknown'), findsNWidgets(4));
+      // Calories of the portion, the pot and the jam, carbs and protein; the
+      // jam has 5 g of fat.
+      expect(find.text('unknown'), findsNWidgets(5));
       expect(find.text('5 g'), findsOneWidget);
       expect(find.text('0'), findsNothing);
       await app.systemBack();
@@ -513,7 +524,7 @@ void main() {
       await app.tapText('Go on with your meal');
       await app.tapText('Add a food');
       await app.pick('Onion', 160);
-      expect(find.text('at least 48 kcal'), findsOneWidget);
+      expect(find.text('at least 48 kcal'), findsNWidgets(2)); // and the pot
       expect(find.text('at least 8 g'), findsOneWidget);
       expect(find.text('at least 1 g'), findsOneWidget); // 1.92
       expect(find.text('5 g'), findsOneWidget); // 5 + 0.32
@@ -525,7 +536,7 @@ void main() {
       final app = CookingTester(tester);
       await app.start();
       await app.cook({'Mystery tea': 300});
-      expect(find.text('traces'), findsNWidgets(5));
+      expect(find.text('traces'), findsNWidgets(6));
       expect(find.text('0'), findsNothing);
       expect(find.text('0 kcal'), findsNothing);
       expect(find.text('0 g'), findsNothing);
@@ -638,7 +649,6 @@ void main() {
       await app.cook({'Onion': 160});
       for (final back in [app.systemBack, () => app.tapLabel('Back')]) {
         await app.tapText('Onion');
-        await app.type('999');
         await back();
         expect(find.byType(MealPage), findsOneWidget);
         await app.tapText('Add a food');
@@ -651,7 +661,7 @@ void main() {
       expect(await app.stored(), ['Onion 160']);
     });
 
-    testWidgets('while it is being stored: in the pot once', (tester) async {
+    testWidgets('while it is being stored: the page waits', (tester) async {
       final app = CookingTester(tester);
       await app.start();
       await app.cook({'Rice, dry': 250});
@@ -660,13 +670,14 @@ void main() {
       await app.type('160');
       app.store.slowly = Completer();
       await tester.tap(find.text('Put it in the pot'));
+      await tester.pump();
       await app.systemBack();
-      expect(find.byType(SearchPage), findsOneWidget);
+      expect(find.byType(AmountPage), findsOneWidget);
+      await app.tapLabel('Back');
+      expect(find.byType(AmountPage), findsOneWidget);
       app.store.slowly!.complete();
       await app.finish();
-      // The answer does not close or open anything any more.
-      expect(find.byType(SearchPage), findsOneWidget);
-      await app.systemBack();
+      expect(find.byType(MealPage), findsOneWidget);
       expect(find.text('160 g'), findsOneWidget);
       expect(await app.stored(), ['Rice, dry 250', 'Onion 160']);
     });
@@ -864,19 +875,390 @@ void main() {
     expect(await app.storedPortions(), [1]);
   });
 
+  group('the meal before', () {
+    const three = {'Rice, dry': 250, 'Oil': 20, 'Onion': 160};
+    const back = 'Back to the meal before (3 foods)';
+
+    Future<CookingTester> withTwo(WidgetTester tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.cook(three);
+      await app.setPortions(4);
+      await app.systemBack();
+      await app.cook({'Tomatoes, tin': 400});
+      return app;
+    }
+
+    Future<void> empty(CookingTester app) async {
+      await app.tapText('Tomatoes, tin');
+      await app.tapText('Take it out');
+      expect(find.text('Nothing in the pot yet'), findsOneWidget);
+    }
+
+    testWidgets('is offered on the first page, behind an emptied one', (
+      tester,
+    ) async {
+      final app = await withTwo(tester);
+      await empty(app);
+      expect(find.text(back), findsOneWidget);
+      await app.systemBack();
+      expect(find.text('Go on with your meal'), findsNothing);
+      await app.tapText(back);
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(find.text('One of 4 portions has'), findsOneWidget);
+      expect(await app.stored(), ['Rice, dry 250', 'Oil 20', 'Onion 160']);
+      // The emptied one is nothing to go back to, and what was taken out of it
+      // is not in this pot.
+      expect(find.textContaining('Back to the meal before'), findsNothing);
+      expect(find.text('Put it back'), findsNothing);
+      await app.systemBack();
+      expect(find.text('Go on with your meal'), findsOneWidget);
+      expect(find.textContaining('Back to the meal before'), findsNothing);
+    });
+
+    testWidgets('survives that Android kills the app', (tester) async {
+      final app = await withTwo(tester);
+      await app.restart();
+      expect(find.text('1 food, 84 kcal so far'), findsOneWidget);
+      expect(find.text(back), findsOneWidget);
+      await app.tapText('Go on with your meal');
+      expect(find.text(back), findsOneWidget);
+      await empty(app);
+      await app.restart();
+      await app.tapText(back);
+      expect(find.text('One of 4 portions has'), findsOneWidget);
+    });
+
+    testWidgets('survives a second new meal after an emptied one', (
+      tester,
+    ) async {
+      final app = await withTwo(tester);
+      await empty(app);
+      await app.systemBack();
+      await app.cook({'Minced beef': 100});
+      expect(find.text(back), findsOneWidget);
+      await app.tapText(back);
+      expect(await app.stored(), ['Rice, dry 250', 'Oil 20', 'Onion 160']);
+      expect(find.text('Back to the meal before (1 food)'), findsOneWidget);
+    });
+
+    testWidgets('back and forth loses neither, from both pages', (
+      tester,
+    ) async {
+      final app = await withTwo(tester);
+      for (var i = 0; i < 3; i++) {
+        await app.tapText(back);
+        expect(await app.stored(), ['Rice, dry 250', 'Oil 20', 'Onion 160']);
+        expect(await app.storedPortions(), [4]);
+        await app.systemBack();
+        await app.tapText('Back to the meal before (1 food)');
+        expect(find.byType(MealPage), findsOneWidget);
+        expect(await app.stored(), ['Tomatoes, tin 400']);
+        expect(await app.storedPortions(), [1]);
+      }
+    });
+
+    testWidgets('says on the first page if it could not be opened', (
+      tester,
+    ) async {
+      final app = await withTwo(tester);
+      await app.systemBack();
+      app.store.problem = StoreProblem.other;
+      await app.tapText(back);
+      expect(find.byType(CookPage), findsOneWidget);
+      expect(find.textContaining('We couldn’t save that'), findsOneWidget);
+      app.store.problem = null;
+      await app.tapText(back);
+      expect(find.byType(MealPage), findsOneWidget);
+      await app.systemBack();
+      expect(find.textContaining('We couldn’t save that'), findsNothing);
+    });
+
+    testWidgets('what was taken out of the one cannot go into the other', (
+      tester,
+    ) async {
+      final app = await withTwo(tester);
+      await app.tapText('Add a food');
+      await app.pick('Kidney beans', 255);
+      await app.tapText('Kidney beans');
+      await app.tapText('Take it out');
+      expect(find.text('Put it back'), findsOneWidget);
+      await app.tapText(back);
+      expect(find.text('Put it back'), findsNothing);
+      expect(find.text('Kidney beans: taken out'), findsNothing);
+      await app.tapText('Back to the meal before (1 food)');
+      expect(find.text('Put it back'), findsNothing);
+    });
+
+    testWidgets('portions typed at the last moment stay with their meal', (
+      tester,
+    ) async {
+      final app = await withTwo(tester);
+      final slowly = app.store.slowly = Completer();
+      await tester.enterText(find.byType(TextField), '7');
+      await tester.pump();
+      await tester.ensureVisible(find.text(back));
+      await tester.pump();
+      await tester.tap(find.text(back));
+      await tester.pump();
+      app.store.slowly = null;
+      slowly.complete();
+      await app.finish();
+      final field = find.byType(TextField);
+      expect(tester.widget<TextField>(field).controller!.text, '4');
+      expect(await app.storedPortions(), [4]);
+      await app.tapText('Back to the meal before (1 food)');
+      expect(await app.storedPortions(), [7]);
+      expect(tester.widget<TextField>(field).controller!.text, '7');
+
+      // And when something new begins.
+      final again = app.store.slowly = Completer();
+      await tester.enterText(field, '9');
+      await tester.pump();
+      await app.systemBack();
+      await app.tapLabel('Search for a food');
+      await app.choose('Oil');
+      await app.type('5');
+      await tester.tap(find.text('Put it in the pot'));
+      await tester.pump();
+      app.store.slowly = null;
+      again.complete();
+      await app.finish();
+      expect(await app.storedPortions(), [1]);
+      await app.tapText('Back to the meal before (1 food)');
+      expect(await app.storedPortions(), [9]);
+    });
+
+    testWidgets('back does nothing while it is on its way', (tester) async {
+      final app = await withTwo(tester);
+      final slowly = app.store.slowly = Completer();
+      await tester.tap(find.text(back));
+      await tester.pump();
+      await app.systemBack();
+      await app.tapLabel('Back');
+      await app.tapText('Add a food');
+      await app.tapText('Tomatoes, tin');
+      expect(find.byType(MealPage), findsOneWidget);
+      slowly.complete();
+      await app.finish();
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(find.text('Rice, dry'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the search says whether it begins a new meal', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.tapLabel('Search for a food');
+    expect(find.text('Add a food'), findsOneWidget);
+    await app.pick('Onion', 160);
+    await app.tapText('Add a food');
+    expect(find.text('Add a food'), findsOneWidget);
+    expect(find.text('Start a new meal'), findsNothing);
+    await app.systemBack();
+    await app.systemBack();
+    await app.tapLabel('Search for a food');
+    expect(find.text('Start a new meal'), findsOneWidget);
+    expect(find.text('Add a food'), findsNothing);
+    setPhoneLanguages(tester, [const Locale('de')]);
+    await app.finish();
+    expect(find.text('Neues Essen anfangen'), findsOneWidget);
+  });
+
+  testWidgets('back while the first food is stored makes no second meal', (
+    tester,
+  ) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.tapLabel('Search for a food');
+    await app.choose('Onion');
+    await app.type('160');
+    app.store.slowly = Completer();
+    await tester.tap(find.text('Put it in the pot'));
+    await tester.pump();
+    for (var i = 0; i < 2; i++) {
+      await app.systemBack();
+      await app.tapLabel('Back');
+    }
+    expect(find.byType(AmountPage), findsOneWidget);
+    app.store.slowly!.complete();
+    await app.finish();
+    expect(find.byType(MealPage), findsOneWidget);
+    await app.tapText('Add a food');
+    await app.pick('Oil', 20);
+    expect(await app.stored(), ['Onion 160', 'Oil 20']);
+    expect(find.textContaining('Back to the meal before'), findsNothing);
+  });
+
+  group('a changed amount', () {
+    testWidgets('is kept by going back, if it is one', (tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.cook({'Onion': 160});
+      var grams = 200;
+      for (final back in [app.systemBack, () => app.tapLabel('Back')]) {
+        await app.tapText('Onion');
+        await app.type('${++grams}');
+        await back();
+        expect(find.byType(MealPage), findsOneWidget);
+        expect(find.text('$grams g'), findsOneWidget);
+        expect(await app.stored(), ['Onion $grams']);
+        for (final wrong in ['', '0', 'x', '1.500']) {
+          await app.tapText('Onion');
+          await app.type(wrong);
+          await back();
+          expect(find.byType(MealPage), findsOneWidget);
+          expect(await app.stored(), ['Onion $grams']);
+        }
+      }
+      // Looking changes nothing.
+      final writes = app.store.writes;
+      await app.tapText('Onion');
+      await app.systemBack();
+      expect(app.store.writes, writes);
+    });
+
+    testWidgets('that cannot be stored holds nobody back', (tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.cook({'Onion': 160});
+      await app.tapText('Onion');
+      await app.type('200');
+      app.store.problem = StoreProblem.diskFull;
+      await app.systemBack();
+      expect(find.byType(IngredientPage), findsOneWidget);
+      expect(find.textContaining('Your phone is full'), findsOneWidget);
+      // Another number is another try.
+      await app.type('201');
+      await app.systemBack();
+      expect(find.byType(IngredientPage), findsOneWidget);
+      await app.systemBack();
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(find.text('160 g'), findsOneWidget);
+      expect(await app.stored(), ['Onion 160']);
+    });
+  });
+
+  testWidgets('the heading of the pot has what the rows add up to', (
+    tester,
+  ) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook(chili);
+    await app.setPortions(4);
+    final texts = shownTexts(tester);
+    final pot = texts.indexOf('In the pot');
+    expect(texts[pot + 1], '2,512 kcal');
+    expect(texts.sublist(0, pot), contains('628'));
+    int kcal(String text) => int.parse(text.replaceAll(RegExp('[^0-9]'), ''));
+    final rows = [
+      for (final it in texts.skip(pot + 2))
+        if (it.endsWith(' kcal')) kcal(it),
+    ];
+    expect(rows, hasLength(6));
+    expect(rows.reduce((a, b) => a + b), closeTo(2512, 3));
+    final heading = tester
+        .getSemantics(find.text('In the pot'))
+        .getSemanticsData();
+    expect(heading.label, 'In the pot\n2,512 kcal');
+    expect(heading.flagsCollection.isHeader, isTrue);
+
+    // It does not follow the portions, but what is taken out.
+    await app.tapLabel('Portions: more');
+    expect(find.text('2,512 kcal'), findsOneWidget);
+    await app.tapText('Minced beef');
+    await app.tapText('Take it out');
+    expect(find.text('1,452 kcal'), findsOneWidget);
+  });
+
+  testWidgets('the amount is said to be for the whole pot', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.tapLabel('Search for a food');
+    await app.choose('Onion');
+    expect(find.text('For the whole pot'), findsOneWidget);
+  });
+
+  testWidgets('carbs, fat and protein stand under their own names', (
+    tester,
+  ) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook(chili);
+    await app.setPortions(4);
+    final texts = shownTexts(tester);
+    for (final (name, grams) in [
+      ('Carbs', '64 g'),
+      ('Fat', '24 g'),
+      ('Protein', '36 g'),
+    ]) {
+      expect(texts[texts.indexOf(name) + 1], grams);
+    }
+    // And the snake: calories of 4, 9 and 4 per gram.
+    final shares = tester.widget<MealBar>(find.byType(MealBar)).shares;
+    final expected = EnergyShares.of(
+      carbs: Amount.known(64.1),
+      fat: Amount.known(24.1),
+      protein: Amount.known(35.6),
+    );
+    final (KnownShares shown, KnownShares right) = (
+      shares as KnownShares,
+      expected as KnownShares,
+    );
+    expect(shown.carbs, closeTo(right.carbs, 0.02));
+    expect(shown.fat, closeTo(right.fat, 0.02));
+    expect(shown.protein, closeTo(right.protein, 0.02));
+    expect((right.fat - right.protein).abs(), greaterThan(0.1));
+  });
+
+  testWidgets('the plus at the top adds to the same meal', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook({'Onion': 160});
+    await app.tapLabel('Add another food');
+    expect(find.byType(SearchPage), findsOneWidget);
+    await app.pick('Oil', 20);
+    expect(await app.stored(), ['Onion 160', 'Oil 20']);
+  });
+
+  testWidgets('the keyboard for grams has a decimal key, that for portions '
+      'does not', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    TextInputType keyboard() =>
+        tester.widget<TextField>(find.byType(TextField)).keyboardType;
+    const grams = TextInputType.numberWithOptions(decimal: true);
+    await app.tapLabel('Search for a food');
+    await app.choose('Onion');
+    expect(keyboard(), grams);
+    await app.type('160');
+    await app.tapText('Put it in the pot');
+    expect(keyboard(), TextInputType.number);
+    await app.tapText('Onion');
+    expect(keyboard(), grams);
+  });
+
   testWidgets('often used follows each change of the meal', (tester) async {
     final app = CookingTester(tester);
     await app.start();
     // None of the usual foods for the start is in the made-up list.
     expect(find.text('Often used'), findsNothing);
     await app.cook({'Rice, dry': 250, 'Onion': 160});
+    // What is in the pot already is not offered for it once more.
     await app.tapText('Add a food');
+    expect(find.text('Often used'), findsNothing);
+    await app.systemBack();
+    await app.systemBack();
+    // A new meal can have the same foods.
+    await app.tapLabel('Search for a food');
     expect(find.text('Often used'), findsOneWidget);
     expect(find.text('Onion'), findsOneWidget);
     await app.systemBack();
+    await app.tapText('Go on with your meal');
     await app.tapText('Onion');
     await app.tapText('Take it out');
-    await app.tapText('Add a food');
+    await app.systemBack();
+    await app.tapLabel('Search for a food');
     expect(find.text('Rice, dry'), findsOneWidget);
     expect(find.text('Onion'), findsNothing);
   });

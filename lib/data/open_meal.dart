@@ -5,6 +5,7 @@ import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrients.dart';
 import 'app_database.dart';
 import 'nutrients.dart';
+import 'store_exception.dart';
 import 'tables.dart';
 
 /// Any whole number of portions between these two.
@@ -86,6 +87,18 @@ SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL
     return id == null ? null : _read(_store.select, id);
   }
 
+  /// The unfinished meal to go back to: the one that was put away last, if it
+  /// has any foods. Neither a restart nor an emptied meal hides it.
+  Future<OpenMeal?> readEarlier() async {
+    final rows = await _store.select('''
+SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
+  AND EXISTS (SELECT 1 FROM recipe_ingredient i
+    WHERE i.recipe_id = r.id AND i.deleted_at IS NULL)
+  ORDER BY deleted_at DESC, change_no DESC LIMIT 1''');
+    final id = rows.firstOrNull?['id'] as String?;
+    return id == null ? null : _read(_store.select, id);
+  }
+
   /// Begins a new meal of one portion with [ingredient] in it. The one
   /// that was open goes to the bin, with [openPortions] if they are given.
   Future<OpenMeal> start(NewIngredient ingredient, {int? openPortions}) =>
@@ -109,8 +122,9 @@ SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL
     String ingredientId,
     double grams, {
     int? portions,
-  }) => _change(
+  }) => _changeIngredient(
     id,
+    ingredientId,
     portions,
     (change) => change.update(
       SyncedTable.recipeIngredient,
@@ -121,15 +135,17 @@ SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL
 
   /// The ingredient goes to the bin; [putBack] brings it to its old place.
   Future<OpenMeal> takeOut(String id, String ingredientId, {int? portions}) =>
-      _change(
+      _changeIngredient(
         id,
+        ingredientId,
         portions,
         (change) => change.delete(SyncedTable.recipeIngredient, ingredientId),
       );
 
   Future<OpenMeal> putBack(String id, String ingredientId, {int? portions}) =>
-      _change(
+      _changeIngredient(
         id,
+        ingredientId,
         portions,
         (change) => change.restore(SyncedTable.recipeIngredient, ingredientId),
       );
@@ -157,6 +173,22 @@ SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL
     }
     await action(change);
     return _read(change.select, id);
+  });
+
+  /// Fails if the ingredient belongs to another meal: that one may be in the
+  /// bin by now, and nobody would see the change.
+  Future<OpenMeal> _changeIngredient(
+    String id,
+    String ingredientId,
+    int? portions,
+    Future<void> Function(Change change) action,
+  ) => _change(id, portions, (change) async {
+    final found = await change.select(
+      'SELECT 1 FROM recipe_ingredient WHERE id = ? AND recipe_id = ?',
+      [ingredientId, id],
+    );
+    if (found.isEmpty) throw const StoreException(StoreProblem.other);
+    await action(change);
   });
 
   static Future<void> _putAway(Change change, int? portions) async {

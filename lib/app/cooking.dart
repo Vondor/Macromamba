@@ -11,7 +11,8 @@ import '../data/store_exception.dart';
 /// is stored, so what is on the screen is there after a restart too. Only the
 /// number of portions counts at once, so that quick taps add up.
 ///
-/// Changes throw a [StoreException] if they could not be stored; nothing has
+/// Changes run one after the other, in the order in which they were asked for.
+/// They throw a [StoreException] if they could not be stored; nothing has
 /// changed then, and the same call can be made again.
 class Cooking extends ChangeNotifier {
   Cooking(AppDatabase store) : _meals = OpenMealStore(store);
@@ -25,7 +26,8 @@ class Cooking extends ChangeNotifier {
   int? _portions;
   StoreProblem? _portionsProblem;
   StoreProblem? _readProblem;
-  var _isStoringPortions = false;
+  var _isReplacing = false;
+  Future<void> _last = Future.value();
   var _isLoaded = false;
   var _isDisposed = false;
 
@@ -42,7 +44,8 @@ class Cooking extends ChangeNotifier {
     null => _meal,
   };
 
-  /// The meal that was open before this one, if it was not empty.
+  /// The unfinished meal to go back to, also after a restart. It always has
+  /// foods in it.
   OpenMeal? get earlier => _earlier;
 
   /// What was taken out and can be put back.
@@ -52,41 +55,67 @@ class Cooking extends ChangeNotifier {
   /// stored with the next change that works.
   StoreProblem? get portionsProblem => _portionsProblem;
 
-  Future<void> load() async {
+  /// Runs the changes strictly one after the other, so that each begins with
+  /// what the one before has left. One that fails does not hold up the next.
+  Future<void> _inTurn(Future<void> Function() change) {
+    final mine = _last.then((_) => change());
+    _last = mine.then((_) {}, onError: (_) {});
+    return mine;
+  }
+
+  Future<void> load() => _inTurn(() async {
     try {
-      _meal = await _meals.read();
+      final meal = await _meals.read();
+      _earlier = await _meals.readEarlier();
+      _meal = meal;
       _readProblem = null;
     } catch (error) {
       _readProblem = asStoreException(error).problem;
     }
     _isLoaded = true;
     notifyListeners();
-  }
+  });
 
   /// Begins a new meal. The one before can be brought back with [goToEarlier].
   Future<void> start(NewIngredient ingredient) =>
-      _replace(() => _meals.start(ingredient, openPortions: _portions));
+      _replace((portions) => _meals.start(ingredient, openPortions: portions));
 
-  Future<void> goToEarlier() async {
-    final earlier = _earlier;
-    if (earlier == null) return;
-    await _replace(() => _meals.bringBack(earlier.id, openPortions: _portions));
-  }
+  Future<void> goToEarlier() => _replace(
+    (portions) => switch (_earlier) {
+      final earlier? => _meals.bringBack(earlier.id, openPortions: portions),
+      null => throw const StoreException(StoreProblem.other),
+    },
+  );
 
-  Future<void> _replace(Future<OpenMeal> Function() action) async {
-    // Otherwise a meal that could not be read would be put away unseen.
-    if (_readProblem != null) {
-      _meal = await _meals.read();
-      _readProblem = null;
+  Future<void> _replace(Future<OpenMeal> Function(int? portions) action) =>
+      _inTurn(() async {
+        _isReplacing = true;
+        try {
+          // Otherwise a meal that could not be read would be put away unseen.
+          if (_readProblem != null) {
+            _meal = await _meals.read();
+            _readProblem = null;
+          }
+          final before = meal;
+          _meal = await action(_portions);
+          _earlier = await _readEarlierAfter(before);
+          _forgetPortions();
+          _takenOut.clear();
+        } finally {
+          _isReplacing = false;
+        }
+        notifyListeners();
+      });
+
+  /// The new meal is stored already, so a failure here must not look like one
+  /// of the change.
+  Future<OpenMeal?> _readEarlierAfter(OpenMeal? before) async {
+    try {
+      return await _meals.readEarlier();
+    } catch (_) {
+      if (before != null && before.ingredients.isNotEmpty) return before;
+      return _earlier?.id == _meal?.id ? null : _earlier;
     }
-    final before = meal;
-    _meal = await action();
-    _earlier = before == null || before.ingredients.isEmpty ? null : before;
-    _portions = null;
-    _portionsProblem = null;
-    _readProblem = null;
-    _takenOut.clear();
-    notifyListeners();
   }
 
   Future<void> add(NewIngredient ingredient) =>
@@ -119,42 +148,36 @@ class Cooking extends ChangeNotifier {
   Future<void> _change(
     Future<OpenMeal> Function(String id, int? portions) action, [
     VoidCallback? andThen,
-  ]) async {
+  ]) => _inTurn(() async {
     final portions = _portions;
+    // The meal that is open now, not the one when this was asked for.
     _meal = await action(_meal!.id, portions);
     andThen?.call();
     if (_portions == portions) _forgetPortions();
     notifyListeners();
-  }
+  });
 
-  /// Counts at once. Whether it could be stored says [portionsProblem].
+  /// Counts at once. Whether it could be stored says [portionsProblem]. Does
+  /// nothing while another meal is taking the place of this one.
   Future<void> setPortions(int portions) async {
-    if (portions == meal?.portions) return;
+    if (_isReplacing || _meal == null || portions == meal?.portions) return;
     _portions = portions;
     notifyListeners();
-    await _storePortions();
+    await _inTurn(_storePortions);
   }
 
-  /// One at a time, and only the last number of several quick ones.
+  /// The last number of several quick ones; for the others there is nothing
+  /// left to do then.
   Future<void> _storePortions() async {
-    if (_isStoringPortions) return;
-    _isStoringPortions = true;
+    final portions = _portions;
+    if (portions == null) return;
     try {
-      while (_portions != null) {
-        final (id, portions) = (_meal!.id, _portions!);
-        try {
-          final stored = await _meals.setPortions(id, portions);
-          if (_meal?.id != id) break;
-          _meal = stored;
-          if (_portions == portions) _forgetPortions();
-        } catch (error) {
-          if (_portions != portions) continue;
-          _portionsProblem = asStoreException(error).problem;
-          break;
-        }
+      _meal = await _meals.setPortions(_meal!.id, portions);
+      if (_portions == portions) _forgetPortions();
+    } catch (error) {
+      if (_portions == portions) {
+        _portionsProblem = asStoreException(error).problem;
       }
-    } finally {
-      _isStoringPortions = false;
     }
     notifyListeners();
   }

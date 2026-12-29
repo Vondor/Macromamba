@@ -20,7 +20,6 @@ import '../widgets/app_page.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/grams_input.dart';
-import '../widgets/navigation.dart';
 import 'foods_gate.dart';
 import 'saving.dart';
 
@@ -76,32 +75,44 @@ class _AmountPageState extends State<AmountPage> with Saving {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    return FoodsGate(
-      openFoods: widget.openFoods,
-      title: texts.howMuch,
-      onBack: () => closePage(context),
-      builder: (context, foods) => AppPage(
-        title: foods.nameOf(widget.food),
-        subtitle: foods.exactNameOf(widget.food),
-        onBack: () => closePage(context),
-        foot: [
-          if (saveProblem case final problem?) NotSavedNote(problem),
-          AppButton(
-            gramsButton(texts, _typed, texts.putInPot),
-            onTap: () => unawaited(_put(foods)),
-          ),
-        ],
-        children: [
-          AppHeading(texts.howMuch),
-          GramsInput(
-            texts.inGrams,
-            focus: _focus,
-            hasFocusAtFirst: true,
-            onChanged: (typed) => setState(() => _typed = typed),
-            onDone: () => unawaited(_put(foods)),
-          ),
-          _calories(texts),
-        ],
+    return stayWhileSaving(
+      FoodsGate(
+        openFoods: widget.openFoods,
+        title: texts.howMuch,
+        onBack: goBack,
+        builder: (context, foods) => AppPage(
+          title: foods.nameOf(widget.food),
+          subtitle: foods.exactNameOf(widget.food),
+          onBack: goBack,
+          foot: [
+            if (saveProblem case final problem?) NotSavedNote(problem),
+            AppButton(
+              gramsButton(texts, _typed, texts.putInPot),
+              onTap: () => unawaited(_put(foods)),
+            ),
+          ],
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppHeading(texts.howMuch),
+                AppText(
+                  texts.forWholePot,
+                  AppTextStyle.note,
+                  color: context.colors.muted,
+                ),
+              ],
+            ),
+            GramsInput(
+              texts.inGrams,
+              focus: _focus,
+              hasFocusAtFirst: true,
+              onChanged: (typed) => setState(() => _typed = typed),
+              onDone: () => unawaited(_put(foods)),
+            ),
+            _calories(texts),
+          ],
+        ),
       ),
     );
   }

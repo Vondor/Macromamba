@@ -45,12 +45,14 @@ Calculations and rules go into `lib/domain/`, and whatever needs Android itself 
 
 ## The unfinished meal
 
-There is one open meal at most: the recipe of the kind `draft` that is not in the bin. **Every change is stored at once, each in one transaction** (`OpenMealStore`), and the screen shows it only then. So an app that is killed loses at most what is being typed. Only the number of portions counts before it is stored, so that quick taps add up.
+There is one open meal at most: the recipe of the kind `draft` that is not in the bin. **Every change is stored at once, each in one transaction** (`OpenMealStore`), and the screen shows it only then. So an app that is killed loses at most what is being typed. Only the number of portions counts before it is stored, so that quick taps add up. `Cooking` runs its changes strictly one after the other, and each takes the meal that is open when it starts. While a change is being stored, its page cannot be left.
 
 Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 
-- **A new meal has 1 portion.** A guess such as 4 would give a wrong number that nobody notices; with 1 the page says "the whole pot".
-- **Beginning something new puts the open meal into the bin.** The page of the new meal offers the way back to it until the app is closed; the bin has it for 28 days (page in M3.4). A meal whose foods were all taken out is not offered.
+- **A new meal has 1 portion (D-018).** A guess such as 4 would give a wrong number that nobody notices; with 1 the page says "the whole pot".
+- **Beginning something new puts the open meal into the bin (D-019).** The first page and the page of the new meal offer the way back. It leads to the unfinished meal that went to the bin last and still has foods in it, read from the store, so it is there after a restart too, and an emptied meal neither hides nor replaces it. Older ones wait in the bin (page in M3.4).
+- **A changed amount is kept when the page is left with back,** if it is a possible one. Only if it could not be stored, which the page then says, does the next back leave without it.
+- **The big number is one portion, the list is the whole pot.** The heading of the list says so and has the calories of the pot.
 - **What was taken out stays in its place in the list, with "Put it back",** until the page is left. A message that disappears after some seconds is too fast for some and would cover the button.
 - **An ingredient has at least 0.001 g;** there is no upper limit but that of the number field, and no comment on large amounts.
 - **Names follow the app's language** as long as the food file has the food; otherwise the stored name is shown.
@@ -64,7 +66,7 @@ Read them with `assetText`, not with `rootBundle` directly. In tests `rootBundle
 - A new text goes into all three `lib/l10n/app_*.arb`; `flutter pub get` turns them into code. English also holds the notes for translators. `test/l10n/texts_test.dart` fails if a language lacks a text, a plural form or a placeholder: Flutter alone would quietly show English.
 - **Language "same as the phone":** the first of the phone's languages that the app has, otherwise English.
 - **Shown numbers** have the format of the app's language. Amounts of nutrients are written only by `shownAmount`, which has words for unknown, at least, traces and an amount that would round to 0.
-- **Typed numbers:** comma and point are both the decimal mark, in every language. There is no mark for thousands. **"1.000" or "1,000" is not taken at all:** it can mean 1000 or 1, so the field asks which. That holds whenever exactly three digits follow the mark and one to three, not beginning with 0, stand before it; 0.125 and 1.50 are clear. More than one mark is no number. A number with more than 15 digits before the mark is too long, and the field says so. Chosen by Claude (claude-opus-5-6) in step M2.4, open to change.
+- **Typed numbers:** comma and point are both the decimal mark, in every language. There is no mark for thousands. **"1.000" or "1,000" is not taken at all:** it can mean 1000 or 1, so the field asks which. That holds whenever exactly three digits follow the mark and a number from 1 to 999 stands before it, also as in 01.000; 0.125 and 1.50 are clear. A field for grams also takes a "g" behind the number. More than one mark is no number. A number with more than 15 digits before the mark is too long, and the field says so. Chosen by Claude (claude-opus-5-6) in step M2.4, open to change.
 
 ## Android build
 

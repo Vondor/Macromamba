@@ -250,6 +250,10 @@
   "@addFood": {
     "description": "Title of the page that searches a food for the meal"
   },
+  "newMeal": "Start a new meal",
+  "@newMeal": {
+    "description": "Title of the page that searches the first food of a new meal, if another meal is open"
+  },
   "oftenUsed": "Often used",
   "@oftenUsed": {
     "description": "Above foods to pick without typing"
@@ -365,6 +369,10 @@
   "@howMuch": {
     "description": "Above the field for the amount of a food"
   },
+  "forWholePot": "For the whole pot",
+  "@forWholePot": {
+    "description": "Below howMuch: the amount is not that of one portion"
+  },
   "inGrams": "In grams",
   "@inGrams": {
     "description": "Above the field for the amount"
@@ -431,7 +439,7 @@
   },
   "inThePot": "In the pot",
   "@inThePot": {
-    "description": "Above the amount of an ingredient, which is in g"
+    "description": "Above the amount of an ingredient, which is in g, and above the list of ingredients with their calories beside it"
   },
   "takeItOut": "Take it out",
   "@takeItOut": {

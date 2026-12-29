@@ -7,6 +7,7 @@ import '../data/store_exception.dart';
 import '../l10n/generated/app_texts.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_rows.dart';
+import '../widgets/navigation.dart';
 
 /// Says beside a button that what it does could not be stored, and what to do.
 class NotSavedNote extends StatelessWidget {
@@ -37,15 +38,27 @@ class NotSavedNote extends StatelessWidget {
 }
 
 /// For a page whose buttons change the meal: one change at a time, so that a
-/// quick second tap does nothing, and why the last one failed.
+/// quick second tap does nothing, and why the last one failed. Until a change is
+/// stored the page cannot be left: what comes after it depends on it.
 mixin Saving<T extends StatefulWidget> on State<T> {
   var _isSaving = false;
   StoreProblem? saveProblem;
 
+  bool get isSaving => _isSaving;
+
+  /// For the arrow at the top.
+  void goBack() {
+    if (!_isSaving) closePage(context);
+  }
+
+  /// For the back of the phone. [closePage] is not held up by it.
+  Widget stayWhileSaving(Widget page) =>
+      PopScope(canPop: !_isSaving, child: page);
+
   /// Whether [change] worked and this page is still the one in front.
   Future<bool> save(Future<void> Function() change) async {
     if (_isSaving) return false;
-    _isSaving = true;
+    setState(() => _isSaving = true);
     StoreProblem? problem;
     try {
       await change();

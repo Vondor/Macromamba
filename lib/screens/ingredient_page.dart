@@ -46,6 +46,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
 
   /// Null until the amount is touched.
   TypedNumber? _typed;
+  double? _notSaved;
 
   double? get _grams => switch (_typed) {
     null => widget.ingredient.grams,
@@ -67,7 +68,25 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
         await widget.cooking.setGrams(widget.ingredient, grams);
       }
     });
-    if (isSaved && mounted) closePage(context);
+    if (!mounted) return;
+    if (isSaved) return closePage(context);
+    if (saveProblem != null) setState(() => _notSaved = grams);
+  }
+
+  /// A new number that can go into the meal and is not stored yet. One that
+  /// could not be stored, which the page has said, holds nobody back.
+  bool get _hasNewNumber =>
+      _grams != null &&
+      _grams != widget.ingredient.grams &&
+      _grams != _notSaved;
+
+  /// Keeps the new number, as the button does.
+  void _back() {
+    if (!isSaving && _hasNewNumber) {
+      unawaited(_save());
+    } else {
+      goBack();
+    }
   }
 
   Future<void> _takeOut() async {
@@ -80,54 +99,62 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
     final texts = AppTexts.of(context);
     final grams = _grams;
     final typed = _typed;
-    return FoodsGate(
-      openFoods: widget.openFoods,
-      title: texts.howMuch,
-      onBack: () => closePage(context),
-      builder: (context, foods) => AppPage(
-        title: ingredientName(foods, widget.ingredient),
-        onBack: () => closePage(context),
-        foot: [
-          if (saveProblem case final problem?) NotSavedNote(problem),
-          AppButton(
-            typed == null ? texts.save : gramsButton(texts, typed, texts.save),
-            onTap: () => unawaited(_save()),
-          ),
-        ],
-        children: [
-          const SizedBox(height: AppSizes.gap),
-          GramsInput(
-            texts.inThePot,
-            initialGrams: widget.ingredient.grams,
-            focus: _focus,
-            onChanged: (typed) => setState(() => _typed = typed),
-            onDone: () => unawaited(_save()),
-          ),
-          if (grams != null)
-            Semantics(
-              container: true,
-              liveRegion: true,
-              child: AppText(
-                texts.shownServing(
-                  Ingredient(
-                    per100Grams: widget.ingredient.ingredient.per100Grams,
-                    grams: grams,
-                  ).nutrients,
-                  Nutrient.calories,
-                ),
-                AppTextStyle.smallStepperNumber,
-                align: TextAlign.center,
-              ),
+    return PopScope(
+      canPop: !isSaving && !_hasNewNumber,
+      onPopInvokedWithResult: (isClosed, _) {
+        if (!isClosed) _back();
+      },
+      child: FoodsGate(
+        openFoods: widget.openFoods,
+        title: texts.howMuch,
+        onBack: _back,
+        builder: (context, foods) => AppPage(
+          title: ingredientName(foods, widget.ingredient),
+          onBack: _back,
+          foot: [
+            if (saveProblem case final problem?) NotSavedNote(problem),
+            AppButton(
+              typed == null
+                  ? texts.save
+                  : gramsButton(texts, typed, texts.save),
+              onTap: () => unawaited(_save()),
             ),
-          const SizedBox(height: AppSizes.gap),
-          AppButton(
-            texts.takeItOut,
-            kind: ButtonKind.secondary,
-            icon: AppIcons.bin,
-            isWarning: true,
-            onTap: () => unawaited(_takeOut()),
-          ),
-        ],
+          ],
+          children: [
+            const SizedBox(height: AppSizes.gap),
+            GramsInput(
+              texts.inThePot,
+              initialGrams: widget.ingredient.grams,
+              focus: _focus,
+              onChanged: (typed) => setState(() => _typed = typed),
+              onDone: () => unawaited(_save()),
+            ),
+            if (grams != null)
+              Semantics(
+                container: true,
+                liveRegion: true,
+                child: AppText(
+                  texts.shownServing(
+                    Ingredient(
+                      per100Grams: widget.ingredient.ingredient.per100Grams,
+                      grams: grams,
+                    ).nutrients,
+                    Nutrient.calories,
+                  ),
+                  AppTextStyle.smallStepperNumber,
+                  align: TextAlign.center,
+                ),
+              ),
+            const SizedBox(height: AppSizes.gap),
+            AppButton(
+              texts.takeItOut,
+              kind: ButtonKind.secondary,
+              icon: AppIcons.bin,
+              isWarning: true,
+              onTap: () => unawaited(_takeOut()),
+            ),
+          ],
+        ),
       ),
     );
   }

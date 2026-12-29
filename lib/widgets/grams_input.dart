@@ -41,7 +41,7 @@ class GramsInput extends StatefulWidget {
 class _GramsInputState extends State<GramsInput> {
   TextEditingController? _controller;
 
-  TypedNumber get _typed => TypedNumber.read(_controller!.text);
+  TypedNumber get _typed => TypedNumber.read(_controller!.text, unit: 'g');
 
   @override
   void didChangeDependencies() {

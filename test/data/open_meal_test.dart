@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/food_uses.dart';
 import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
@@ -154,6 +155,70 @@ void main() {
       "SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL",
     );
     expect(open, hasLength(1));
+  });
+
+  test(
+    'the way back leads to the newest meal put away that has foods',
+    () async {
+      expect(await meals.readEarlier(), isNull);
+      final first = await meals.start(_beef);
+      expect(await meals.readEarlier(), isNull);
+      final second = await meals.start(_onion, openPortions: 7);
+      expect(shown((await meals.readEarlier())!), ['7', 'beef 500.0']);
+
+      // Emptied, and then put away as well: it hides nothing.
+      await meals.takeOut(second.id, second.ingredients.single.id);
+      expect((await meals.readEarlier())!.id, first.id);
+      final third = await meals.start(_oil);
+      expect((await meals.readEarlier())!.id, first.id);
+      final fourth = await meals.start(_onion);
+      expect((await meals.readEarlier())!.id, third.id);
+      await db.close();
+      await open();
+      expect((await meals.readEarlier())!.id, third.id);
+
+      await meals.bringBack(third.id);
+      expect((await meals.readEarlier())!.id, fourth.id);
+    },
+  );
+
+  test('neither a saved recipe nor an older version is a way back', () async {
+    await db.write((change) async {
+      for (final kind in ['saved', 'older']) {
+        final id = await change.insert(SyncedTable.recipe, {
+          'kind': kind,
+          'portions': 4.0,
+        });
+        await change.insert(SyncedTable.recipeIngredient, {
+          'recipe_id': id,
+          'position': 0,
+          'food_source': 'basic',
+          'food_key': 'BEEF',
+          'food_name': 'beef',
+          'nutrients': '{}',
+          'amount': 1.0,
+          'unit': 'g',
+          'grams': 1.0,
+        });
+        await change.delete(SyncedTable.recipe, id);
+      }
+    });
+    expect(await meals.readEarlier(), isNull);
+  });
+
+  test('an ingredient of another meal is not changed', () async {
+    final first = await meals.start(_beef);
+    final second = await meals.start(_onion);
+    final beef = first.ingredients.single.id;
+    for (final change in [
+      () => meals.setGrams(second.id, beef, 5, portions: 3),
+      () => meals.takeOut(second.id, beef, portions: 3),
+      () => meals.putBack(second.id, beef, portions: 3),
+    ]) {
+      await expectLater(change(), throwsA(isA<StoreException>()));
+    }
+    expect(await afterRestart(), ['1', 'onion 160.0']);
+    expect(shown((await meals.readEarlier())!), ['1', 'beef 500.0']);
   });
 
   test('saved recipes are never opened or put away', () async {

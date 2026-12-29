@@ -28,6 +28,7 @@ import '../widgets/waiting_page.dart';
 import 'amount_page.dart';
 import 'foods_gate.dart';
 import 'meal_page.dart';
+import 'saving.dart';
 import 'search_page.dart';
 
 /// The first tab: begins a meal, or goes on with the unfinished one.
@@ -41,7 +42,7 @@ class CookPage extends StatefulWidget {
   State<CookPage> createState() => _CookPageState();
 }
 
-class _CookPageState extends State<CookPage> {
+class _CookPageState extends State<CookPage> with Saving {
   late final _cooking = Cooking(widget.store);
   var _uses = const <FoodUse>[];
   var _usesAsked = 0;
@@ -75,8 +76,24 @@ class _CookPageState extends State<CookPage> {
     }
   }
 
-  List<String> _oftenUsed(FoodCatalogue foods) =>
-      oftenUsed(_uses, exists: (code) => foods.foods[code] != null);
+  /// Without the foods that are [inPot] already.
+  List<String> _oftenUsed(FoodCatalogue foods, {OpenMeal? inPot}) {
+    final codes = {
+      for (final it in inPot?.ingredients ?? const <OpenIngredient>[])
+        if (it.foodSource == 'basic') it.foodKey,
+    };
+    return oftenUsed(
+      _uses,
+      exists: (code) => foods.foods[code] != null && !codes.contains(code),
+    );
+  }
+
+  bool get _hasMeal => _cooking.meal?.ingredients.isNotEmpty ?? false;
+
+  Future<void> _goToEarlier() async {
+    final isThere = await save(_cooking.goToEarlier);
+    if (isThere && mounted) openPage(context, _mealPage(), name: MealPage.name);
+  }
 
   /// Each step is opened from the page before it, [from].
   void _search(
@@ -87,7 +104,8 @@ class _CookPageState extends State<CookPage> {
     from,
     SearchPage(
       openFoods: widget.openFoods,
-      oftenUsed: _oftenUsed(foods),
+      isNewMeal: isNewMeal && _hasMeal,
+      oftenUsed: _oftenUsed(foods, inPot: isNewMeal ? null : _cooking.meal),
       onPick: (from, food) => _askAmount(from, food, isNewMeal: isNewMeal),
     ),
   );
@@ -124,18 +142,27 @@ class _CookPageState extends State<CookPage> {
         // Nobody begins a new meal before it is known that there is one.
         if (!_cooking.isLoaded) return WaitingPage(title: texts.cookTitle);
         final meal = _cooking.meal;
-        final hasMeal = meal != null && meal.ingredients.isNotEmpty;
+        final hasMeal = _hasMeal;
         final problem = _cooking.readProblem;
         return AppPage(
           title: texts.cookTitle,
           children: [
             if (problem != null) AppNote(texts.mealUnread),
-            if (hasMeal)
+            if (meal != null && hasMeal)
               _GoOnBox(
                 meal,
                 onTap: () =>
                     openPage(context, _mealPage(), name: MealPage.name),
               ),
+            if (_cooking.earlier case final earlier?)
+              AppButton(
+                texts.earlierMeal(
+                  texts.foodsInMeal(earlier.ingredients.length),
+                ),
+                kind: ButtonKind.secondary,
+                onTap: () => unawaited(_goToEarlier()),
+              ),
+            if (saveProblem case final problem?) NotSavedNote(problem),
             _SearchButton(
               hint: hasMeal ? texts.startNew : texts.searchHint,
               onTap: () => _search(context, foods, isNewMeal: true),

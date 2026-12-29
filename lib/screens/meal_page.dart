@@ -69,15 +69,22 @@ class _MealPageState extends State<MealPage> with Saving {
   }
 
   @override
-  Widget build(BuildContext context) => FoodsGate(
-    openFoods: widget.openFoods,
-    title: AppTexts.of(context).myMeal,
-    onBack: () => closePage(context),
-    builder: (context, foods) => ListenableBuilder(
-      listenable: _cooking,
-      builder: (context, _) => _page(context, foods),
+  Widget build(BuildContext context) => stayWhileSaving(
+    FoodsGate(
+      openFoods: widget.openFoods,
+      title: AppTexts.of(context).myMeal,
+      onBack: goBack,
+      builder: (context, foods) => ListenableBuilder(
+        listenable: _cooking,
+        builder: (context, _) => _page(context, foods),
+      ),
     ),
   );
+
+  /// Nothing is opened for a meal that is just being changed or replaced.
+  void _add(FoodCatalogue foods) {
+    if (!isSaving) widget.onAdd(context, foods);
+  }
 
   Widget _page(BuildContext context, FoodCatalogue foods) {
     final texts = AppTexts.of(context);
@@ -85,17 +92,17 @@ class _MealPageState extends State<MealPage> with Saving {
     final isEmpty = meal.ingredients.isEmpty;
     return AppPage(
       title: texts.myMeal,
-      onBack: () => closePage(context),
+      onBack: goBack,
       action: IconAction(
         AppIcons.plus,
         label: texts.addAnotherFood,
-        onTap: () => widget.onAdd(context, foods),
+        onTap: () => _add(foods),
       ),
       foot: [
         AppButton(
           texts.addFood,
           kind: ButtonKind.secondary,
-          onTap: () => widget.onAdd(context, foods),
+          onTap: () => _add(foods),
         ),
       ],
       children: [
@@ -104,6 +111,7 @@ class _MealPageState extends State<MealPage> with Saving {
         else ...[
           _PortionBox(meal),
           _Portions(
+            key: ValueKey(meal.id),
             meal.portions,
             onChanged: (portions) => unawaited(_cooking.setPortions(portions)),
           ),
@@ -112,7 +120,11 @@ class _MealPageState extends State<MealPage> with Saving {
         ],
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _rows(context, texts, foods, meal),
+          children: [
+            if (!isEmpty)
+              _PotTotal(texts.shownServing(meal.total, Nutrient.calories)),
+            ..._rows(context, texts, foods, meal),
+          ],
         ),
         if (_cooking.earlier case final earlier?) ...[
           AppButton(
@@ -175,14 +187,17 @@ class _MealPageState extends State<MealPage> with Saving {
                 Nutrient.calories,
               ),
             ),
-            onTap: () => openPage(
-              context,
-              IngredientPage(
-                cooking: _cooking,
-                ingredient: it,
-                openFoods: widget.openFoods,
-              ),
-            ),
+            onTap: () {
+              if (isSaving) return;
+              openPage(
+                context,
+                IngredientPage(
+                  cooking: _cooking,
+                  ingredient: it,
+                  openFoods: widget.openFoods,
+                ),
+              );
+            },
           ),
     ];
   }
@@ -280,7 +295,7 @@ class _PortionBox extends StatelessWidget {
 /// The number of portions, with the buttons or typed. What can't be a number of
 /// portions is explained and changes nothing.
 class _Portions extends StatefulWidget {
-  const _Portions(this.portions, {required this.onChanged});
+  const _Portions(this.portions, {super.key, required this.onChanged});
 
   final int portions;
   final ValueChanged<int> onChanged;
@@ -381,6 +396,33 @@ class _PortionsState extends State<_Portions> {
       ],
     );
   }
+}
+
+/// Stands above the ingredients. They are the whole pot, unlike the big number
+/// above, and this is what their calories add up to.
+class _PotTotal extends StatelessWidget {
+  const _PotTotal(this.calories);
+
+  final String calories;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSizes.smallGap),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSizes.gap,
+          children: [
+            AppText(AppTexts.of(context).inThePot, AppTextStyle.sectionTitle),
+            AppText(calories, AppTextStyle.label),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// The right end of an ingredient's row.

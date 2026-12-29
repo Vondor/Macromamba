@@ -115,6 +115,14 @@ void main() {
           await app.tapText(onion);
           await app.tapText(texts.takeItOut);
           await check('13-meal-empty');
+          await app.systemBack();
+          await check('14-main-meal-before');
+          await app.tap(find.byType(AppButton));
+          await check('15-meal-before');
+          await app.systemBack();
+          await app.tapLabel(texts.searchLabel);
+          expect(find.text(texts.newMeal), findsOneWidget);
+          await check('16-new-meal');
         });
       }
     }

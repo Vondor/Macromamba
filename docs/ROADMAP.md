@@ -29,7 +29,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.2 Food file opened and described in [`FOOD_DATA.md`](FOOD_DATA.md). Status: done; list agreed (D-017). PR: #1
 
-- M2.7 The calculation, without screens. Status: in review. PR: #3
+- M2.7 The calculation, without screens. Status: done. PR: #3
 
 - M2.3 The database, first version ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Status: done; the maintainer agreed to the first data format (D-016). PR: #4
 

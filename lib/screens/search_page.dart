@@ -26,9 +26,13 @@ class SearchPage extends StatelessWidget {
     required this.openFoods,
     required this.oftenUsed,
     required this.onPick,
+    this.isNewMeal = false,
   });
 
   final OpenFoods openFoods;
+
+  /// Whether the food begins a new meal although one is open. The title says so.
+  final bool isNewMeal;
 
   /// Gets the context of this page, to open the next one from it.
   final void Function(BuildContext context, BasicFood food) onPick;
@@ -39,20 +43,28 @@ class SearchPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FoodsGate(
     openFoods: openFoods,
-    title: AppTexts.of(context).addFood,
+    title: _title(AppTexts.of(context)),
     onBack: () => closePage(context),
-    builder: (_, foods) =>
-        _Search(foods: foods, oftenUsed: oftenUsed, onPick: onPick),
+    builder: (context, foods) => _Search(
+      title: _title(AppTexts.of(context)),
+      foods: foods,
+      oftenUsed: oftenUsed,
+      onPick: onPick,
+    ),
   );
+
+  String _title(AppTexts texts) => isNewMeal ? texts.newMeal : texts.addFood;
 }
 
 class _Search extends StatefulWidget {
   const _Search({
+    required this.title,
     required this.foods,
     required this.oftenUsed,
     required this.onPick,
   });
 
+  final String title;
   final FoodCatalogue foods;
   final List<String> oftenUsed;
   final void Function(BuildContext context, BasicFood food) onPick;
@@ -93,7 +105,7 @@ class _SearchState extends State<_Search> {
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     return AppPage(
-      title: texts.addFood,
+      title: widget.title,
       onBack: () => closePage(context),
       list: _results(texts),
       children: [
