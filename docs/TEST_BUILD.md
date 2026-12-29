@@ -35,7 +35,7 @@ adb devices
 
 One line has to end with `device`. If there are several (another phone, an emulator), choose one first, with its number from the start of the line: `export ANDROID_SERIAL=<number>`. It holds until the terminal is closed.
 
-4. Paste this as a whole, in any folder. It takes the newest finished test build of `main` and installs it. The same again later updates the app and keeps the meals:
+4. Paste this as a whole, in any folder. It takes the newest finished test build of `main` and copies it into the phone's Download folder:
 
 ```sh
 (
@@ -44,18 +44,25 @@ run=$(gh run list -R Vondor/Macromamba -w test-build.yml -b main -s success -L 1
 [ -n "$run" ] || { echo "There is no finished test build yet."; exit 1; }
 folder=$(mktemp -d)
 gh run download "$run" -R Vondor/Macromamba -p 'macromamba-test-*' -D "$folder"
-adb install -r "$folder"/macromamba-test-*/macromamba-test-*.apk
+adb push "$folder"/macromamba-test-*/macromamba-test-*.apk /sdcard/Download/
 )
 ```
 
-It ends with `Success`. **If there is no finished build yet**, look whether one is running or has failed: `gh run list -R Vondor/Macromamba -w test-build.yml -L 3`. A running one takes a while; paste the commands again when it is done. If there is none, or its files are gone after 30 days (`no artifact matches` or `no valid artifacts found`), [make one](#make-one).
+It ends with `1 file pushed`.
 
-| `adb` says | What to do |
+5. On the phone, open the file app (Files, My Files), go to Download and tap `macromamba-test-<version>.apk`. The first time, Android asks whether the file app may install apps: allow it, go back and tap the APK again. The same steps later update the app and keep the meals.
+
+The computer only copies the file, because some phones let it install apps only with an account of their maker. Where that is no problem, `adb install -r` instead of `adb push`, without the folder at the end, saves the tap.
+
+**If there is no finished build yet**, look whether one is running or has failed: `gh run list -R Vondor/Macromamba -w test-build.yml -L 3`. A running one takes a while; paste the commands again when it is done. If there is none, or its files are gone after 30 days (`no artifact matches` or `no valid artifacts found`), [make one](#make-one).
+
+| Message | What to do |
 |---|---|
 | `more than one device/emulator` | Choose one with `ANDROID_SERIAL`, as in step 3. |
 | `no devices` or `unauthorized` | Look at the phone: it asks for your consent. Otherwise plug the cable in again. |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | The phone has a newer test version already. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The one on the phone has another key. It can't be updated; removing it deletes its meals. |
+| On the phone: the app was not installed | One of the two reasons above, which the phone doesn't name. Compare the versions first (More, at the bottom). |
 
 The version stands in the app at the bottom of More, and in the phone's settings under Apps → Macromamba Test.
 
