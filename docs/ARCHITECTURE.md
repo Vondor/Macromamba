@@ -12,18 +12,23 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 |---|---|---|
 | `lib/main.dart`, `lib/app.dart` | Start; look and language of the whole app | `lib/app/` |
 | `lib/app/` | `theme.dart`: every colour, size and text style. `settings.dart`: language and look, saved in the store. `start_page.dart`: opens the store, then shows `home_page.dart` with the four tabs, or the page about a problem | `lib/data/`, `lib/screens/`, `lib/widgets/` |
-| `lib/screens/` | The pages, put together from the shared parts | `lib/widgets/`, `lib/app/settings.dart` |
+| `lib/screens/` | The pages, put together from the shared parts. `foods_gate.dart` opens the foods for a page that needs them, or says why not. `search_page.dart` returns the food that was picked to whoever opened it | `lib/widgets/`, `lib/app/settings.dart`, `lib/data/` |
 | `lib/widgets/` | The shared parts: page frame, texts, rows, boxes, buttons, chips, switch, steppers, fields, meal bar, tabs, icons. `test/widgets/parts_page.dart` shows all of them | `lib/app/theme.dart`, `lib/l10n/` |
 | `lib/l10n/` | One file of texts per language (`app_*.arb`) and `numbers.dart` for numbers and amounts. The Dart code made from the texts is not in the repository | intl |
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
+| `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
+| `lib/domain/often_used.dart` | Which foods are offered before anything is typed | Dart only |
 | `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `Nutrient.all` is the one list of nutrients with units and rounding; `roundForDisplay` is the only rounding of amounts; `EnergyShares` splits the calories for the meal bar. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
-| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Of the pages, only language and look use it so far | sqflite, `lib/platform/` |
-| `lib/data/basic_foods.dart`, `assets/foods/` | The basic foods, read-only and apart from the user's data: `openBasicFoods()` reads the file from the APK into memory once ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)). No page uses them yet | `lib/domain/nutrition/` |
+| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Of the pages, only language and look write to it so far. `food_uses.dart` reads how often a food is in the user's recipes | sqflite, `lib/platform/` |
+| `lib/data/basic_foods.dart`, `assets/foods/` | The basic foods, read-only and apart from the user's data: `openBasicFoods()` reads the file from the APK into memory once ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)). | `lib/domain/nutrition/` |
+| `lib/data/food_catalogue.dart`, `everyday_names.dart` | The basic foods in one language: what to call each, and the search. Pages use this, not the files. Another language makes a new one | `lib/domain/food_search.dart` |
 | `tools/make_foods.py`, `tools/foods/` | Make that file from the original; not needed to build the app | Python 3 |
 | `lib/platform/` | What needs Android itself: the folder that Android never copies | `MainActivity.kt` |
 | `android/` | The Android wrapper: app ID `io.github.vondor.macromamba` (D-015), manifest, launch window | Flutter's Gradle plugin |
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
+
+`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most from a key to the drawn foods) and tries the store.
 
 Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
 
@@ -33,6 +38,10 @@ Calculations and rules go into `lib/domain/`, and whatever needs Android itself 
 - **Every text is an `AppText`.** It gets smaller if a single word would not fit, so long German and Polish words are never cut off. It cannot stand in an `IntrinsicWidth` or `IntrinsicHeight`. With text larger than 130 % (`hasLargeText`) parts go one below the other, and title and buttons scroll with the page.
 - **`AppPage`** is the frame of every page, **`Tappable`** what everything that can be tapped is made of. `expectNothingCutOff` and `expectTouchAreasAndNames` in `test/widgets/harness.dart` check a page at 320 x 640 with 200 % text.
 - **Icons** are our own lines in `lib/widgets/app_icon.dart`. `Icon` and `Icons` need Flutter's icon font, which the app does not have (`THIRD_PARTY.md`); `tools/check-apk.sh` looks for it. Some of Flutter's own parts use it too, for example the arrow of `AppBar` and the menu for copy and paste, which has a replacement in `app_field.dart`.
+
+## Files of the app
+
+Read them with `assetText`, not with `rootBundle` directly. In tests `rootBundle` answers with a `SynchronousFuture`, and `await` on one crashed the test process (Flutter 3.50.4) when much work followed.
 
 ## Texts and numbers
 

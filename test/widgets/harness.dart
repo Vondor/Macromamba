@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/app_database.dart';
+import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
@@ -59,9 +60,12 @@ Widget inApp(
   home: page,
 );
 
-/// A store that only knows settings, for tests that are not about the file.
+/// A store that only knows settings and [rows], for tests that are not about the file.
 class FakeStore implements AppDatabase {
   final settings = <SettingKey, String>{};
+
+  /// What every reading of rows finds.
+  List<Map<String, Object?>> rows = const [];
 
   /// If set, nothing can be written.
   StoreProblem? problem;
@@ -86,9 +90,22 @@ class FakeStore implements AppDatabase {
   }
 
   @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?>? arguments,
+  ]) async {
+    if (readProblem case final problem?) throw StoreException(problem);
+    return rows;
+  }
+
+  @override
   Object? noSuchMethod(Invocation invocation) =>
       throw UnsupportedError('${invocation.memberName}');
 }
+
+/// Foods that never open, for tests of the app that are about something else.
+Future<FoodCatalogue> noFoods(String language) =>
+    Completer<FoodCatalogue>().future;
 
 /// Every text on the screen stands completely in its place and inside the
 /// screen, and no word is broken. What is too big for a fixed height fails as

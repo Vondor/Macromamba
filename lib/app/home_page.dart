@@ -3,7 +3,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/app_database.dart';
+import '../data/food_catalogue.dart';
 import '../l10n/generated/app_texts.dart';
+import '../screens/cook_page.dart';
 import '../screens/more_page.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
@@ -14,9 +17,16 @@ import 'theme.dart';
 
 /// The four tabs. A page opened from one of them covers the tabs.
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.settings});
+  const HomePage({
+    super.key,
+    required this.settings,
+    required this.store,
+    required this.openFoods,
+  });
 
   final AppSettings settings;
+  final AppDatabase store;
+  final OpenFoods openFoods;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -38,8 +48,8 @@ class _HomePageState extends State<HomePage> {
         body: IndexedStack(
           index: _selected,
           children: [
-            // Steps M2.6 and M2.8, M3.3, M5.2 of docs/BUILD_PLAN.md.
-            _LaterPage(texts.cookTitle),
+            CookPage(store: widget.store, openFoods: widget.openFoods),
+            // Steps M3.3 and M5.2 of docs/BUILD_PLAN.md.
             _LaterPage(texts.tabRecipes),
             _LaterPage(texts.tabDay),
             MorePage(settings: widget.settings),

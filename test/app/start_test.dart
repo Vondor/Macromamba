@@ -26,6 +26,7 @@ void main() {
     final wishes = <WhenLost>[];
     await tester.pumpWidget(
       MacromambaApp(
+        openFoods: noFoods,
         openStore: ({WhenLost whenLost = WhenLost.report}) async {
           wishes.add(whenLost);
           final answer = answers[wishes.length - 1];
@@ -219,6 +220,7 @@ void main() {
     final opening = Completer<AppDatabase>();
     await tester.pumpWidget(
       MacromambaApp(
+        openFoods: noFoods,
         openStore: ({WhenLost whenLost = WhenLost.report}) => opening.future,
       ),
     );

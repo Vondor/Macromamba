@@ -4,23 +4,28 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/app_store.dart';
 import 'package:macromamba/data/basic_foods.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/device_id.dart';
+import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/often_used.dart';
+import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/platform/no_backup_folder.dart';
+import 'package:macromamba/screens/search_page.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// An app of its own that tries the basic foods and the store on a real
-/// Android, whose SQLite is not the one of the tests. It prints one line, which
+/// An app of its own that tries the basic foods, the search and the store on a
+/// real Android, whose SQLite is not the one of the tests. It prints one line, which
 /// tools/store-check.sh waits for. tools/build-store-check.sh builds it;
 /// tools/check-apk.sh refuses an APK with [marker] in it. It destroys the data
 /// it finds.
@@ -28,7 +33,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const SizedBox());
   debugPrint(
-    await storeCheck().timeout(
+    await storeCheck(show: runApp, frame: _frame).timeout(
       const Duration(seconds: 50),
       onTimeout: () => '$marker FAILED: not finished after 50 seconds',
     ),
@@ -37,12 +42,27 @@ Future<void> main() async {
 
 const marker = 'STORE CHECK';
 
-/// The line to print.
-Future<String> storeCheck() async {
+/// The next thing drawn on the phone.
+Future<void> _frame() => WidgetsBinding.instance.endOfFrame;
+
+/// The line to print. With [show] and [frame] the search page is typed into as
+/// well; without them only the search itself is measured.
+Future<String> storeCheck({
+  FutureOr<void> Function(Widget page)? show,
+  Future<void> Function()? frame,
+  Duration limit = answerLimit,
+}) async {
   try {
     final foodsReady = await _checkFoods();
+    final (searchReady, search) = await _checkSearch(limit);
+    final page = show == null || frame == null
+        ? null
+        : await checkSearchPage(show, frame, limit: limit);
     await _check();
-    return '$marker OK, foods ready after ${foodsReady.inMilliseconds} ms';
+    return '$marker OK, foods ready after ${foodsReady.inMilliseconds} ms, '
+        'search ready after ${searchReady.inMilliseconds} ms more, '
+        'slowest search ${search.inMilliseconds} ms'
+        '${page == null ? '' : ', slowest key ${page.inMilliseconds} ms'}';
   } catch (error) {
     // All data here are made up, so the cause may be shown.
     final cause = error is StoreException ? ' (${error.cause})' : '';
@@ -88,6 +108,120 @@ Future<Duration> _checkFoods() async {
     food.per100Grams;
   }
   return ready;
+}
+
+/// How long an answer may take after a key (docs/BUILD_PLAN.md, step M2.6). The
+/// unit tests allow more, because they run without optimisation.
+const answerLimit = Duration(milliseconds: 100);
+
+/// What is typed letter by letter, also with mistakes, and what has to be the
+/// first food after the last letter.
+const _typed = {
+  'de': [('zwibel', 'G480100'), ('butter', 'Q611000')],
+  'pl': [('cebula', 'G480100'), ('maslo', 'Q611000')],
+  'en': [('onions', 'G480100'), ('chiken brest', 'V4A6100')],
+};
+
+/// Searches in all languages. Returns how long the first one took to get
+/// ready, and the slowest search of all.
+Future<(Duration, Duration)> _checkSearch(Duration limit) async {
+  Duration? ready;
+  var slowest = Duration.zero;
+  for (final MapEntry(key: language, value: texts) in _typed.entries) {
+    final opening = Stopwatch()..start();
+    final foods = await openFoodCatalogue(language);
+    ready ??= opening.elapsed;
+    for (final (text, code) in texts) {
+      for (var end = 1; end <= text.length; end++) {
+        final typed = text.substring(0, end);
+        final watch = Stopwatch()..start();
+        final found = foods.find(typed);
+        slowest = _slower(
+          slowest,
+          watch.elapsed,
+          limit,
+          'the search for "$typed"',
+        );
+        if (end == text.length) {
+          _expect(
+            found.foods.first.code == code,
+            '"$typed" found ${found.foods.first.originalName}',
+          );
+        }
+      }
+    }
+  }
+  return (ready!, slowest);
+}
+
+/// Types into the search page itself and returns the longest time from a key
+/// until the foods are drawn. The very first key is not counted, because
+/// letters are drawn for the first time then.
+Future<Duration> checkSearchPage(
+  FutureOr<void> Function(Widget page) show,
+  Future<void> Function() frame, {
+  Duration limit = answerLimit,
+}) async {
+  final foods = await openFoodCatalogue('en');
+  await show(
+    MaterialApp(
+      theme: appTheme(AppColors.light),
+      locale: const Locale('en'),
+      supportedLocales: AppTexts.supportedLocales,
+      localizationsDelegates: const [
+        AppTexts.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      home: SearchPage(openFoods: (_) => foods, oftenUsed: starterFoods),
+    ),
+  );
+  EditableTextState? field;
+  void find(Element element) {
+    if (element is StatefulElement && element.state is EditableTextState) {
+      field = element.state as EditableTextState;
+    } else {
+      element.visitChildren(find);
+    }
+  }
+
+  for (var i = 0; i < 20 && field == null; i++) {
+    await frame();
+    WidgetsBinding.instance.rootElement!.visitChildren(find);
+  }
+  _expect(field != null, 'the search page has no field');
+
+  var slowest = Duration.zero;
+  for (final text in ['butter', 'chiken brest']) {
+    for (var end = 1; end <= text.length; end++) {
+      final typed = text.substring(0, end);
+      final watch = Stopwatch()..start();
+      field!.userUpdateTextEditingValue(
+        TextEditingValue(
+          text: typed,
+          selection: TextSelection.collapsed(offset: end),
+        ),
+        SelectionChangedCause.keyboard,
+      );
+      await frame();
+      if (text == 'butter' && end == 1) continue;
+      slowest = _slower(
+        slowest,
+        watch.elapsed,
+        limit,
+        'the page after "$typed"',
+      );
+    }
+  }
+  await show(const SizedBox());
+  return slowest;
+}
+
+Duration _slower(Duration slowest, Duration time, Duration limit, String what) {
+  _expect(
+    time <= limit,
+    '$what took ${time.inMilliseconds} ms, not ${limit.inMilliseconds}',
+  );
+  return time > slowest ? time : slowest;
 }
 
 Future<void> _check() async {

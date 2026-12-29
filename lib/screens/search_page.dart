@@ -1,0 +1,240 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app/theme.dart';
+import '../data/basic_foods.dart';
+import '../data/food_catalogue.dart';
+import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_field.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/app_page.dart';
+import '../widgets/app_rows.dart';
+import '../widgets/app_text.dart';
+import 'foods_gate.dart';
+
+/// Finds a food by what is typed. Whoever opens the page gets the food that
+/// was picked, or null.
+class SearchPage extends StatelessWidget {
+  const SearchPage({
+    super.key,
+    required this.openFoods,
+    required this.oftenUsed,
+  });
+
+  final OpenFoods openFoods;
+
+  /// The codes of the foods to offer before anything is typed.
+  final List<String> oftenUsed;
+
+  @override
+  Widget build(BuildContext context) => FoodsGate(
+    openFoods: openFoods,
+    title: AppTexts.of(context).addFood,
+    onBack: () => Navigator.of(context).pop(),
+    builder: (_, foods) => _Search(foods: foods, oftenUsed: oftenUsed),
+  );
+}
+
+class _Search extends StatefulWidget {
+  const _Search({required this.foods, required this.oftenUsed});
+
+  final FoodCatalogue foods;
+  final List<String> oftenUsed;
+
+  @override
+  State<_Search> createState() => _SearchState();
+}
+
+class _SearchState extends State<_Search> {
+  final _controller = TextEditingController();
+  late var _found = widget.foods.find('');
+
+  @override
+  void didUpdateWidget(_Search old) {
+    super.didUpdateWidget(old);
+    if (widget.foods != old.foods) _find();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _find() => _found = widget.foods.find(_controller.text);
+
+  void _searchFor(String word) {
+    _controller.value = TextEditingValue(
+      text: word,
+      selection: TextSelection.collapsed(offset: word.length),
+    );
+    setState(_find);
+  }
+
+  void _pick(BasicFood food) => Navigator.of(context).pop(food);
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppPage(
+      title: texts.addFood,
+      onBack: () => Navigator.of(context).pop(),
+      children: [
+        AppField(
+          texts.searchLabel,
+          controller: _controller,
+          hint: texts.searchHint,
+          icon: AppIcons.search,
+          hasFocusAtFirst: true,
+          action: TextInputAction.search,
+          // Longer than any name of a food.
+          inputFormatters: [LengthLimitingTextInputFormatter(200)],
+          onChanged: (_) => setState(_find),
+        ),
+        if (_controller.text.trim().isEmpty)
+          OftenUsed(foods: widget.foods, codes: widget.oftenUsed, onPick: _pick)
+        else if (_found.foods.isEmpty)
+          _NothingFound(
+            text: _controller.text.trim(),
+            foods: widget.foods,
+            onSearch: _searchFor,
+          )
+        else
+          _results(texts),
+      ],
+    );
+  }
+
+  Widget _results(AppTexts texts) {
+    final (:foods, :total, isGuess: _) = _found;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      liveRegion: true,
+      label: texts.foodsFound(total),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, food) in foods.indexed)
+            AppRow(
+              widget.foods.nameOf(food),
+              text: [
+                ?widget.foods.exactNameOf(food),
+                texts.caloriesPer100Grams(food.per100Grams),
+              ].join('\n'),
+              isLast: i == foods.length - 1,
+              onTap: () => _pick(food),
+            ),
+          if (total > foods.length)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSizes.gap),
+              child: AppText(
+                texts.firstFoods(foods.length, total),
+                AppTextStyle.note,
+                color: context.colors.muted,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The page NotFound of the pictures. It offers only what works already;
+/// scanning a package and typing a food in come with M4.
+class _NothingFound extends StatelessWidget {
+  const _NothingFound({
+    required this.text,
+    required this.foods,
+    required this.onSearch,
+  });
+
+  final String text;
+  final FoodCatalogue foods;
+  final ValueChanged<String> onSearch;
+
+  /// The words of [text] that surely find something, at most three.
+  Iterable<String> get _words => {
+    for (final word in text.split(RegExp(r'[\s,;/()]+')))
+      if (word != text && word.length > 2) word,
+  }.where((word) => !foods.find(word, limit: 1).isGuess).take(3);
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final words = _words.toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.gap,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: AppHeading(
+            texts.nothingFound(text),
+            style: AppTextStyle.pageTitle,
+          ),
+        ),
+        AppText(
+          words.isEmpty ? texts.nothingFoundHint : texts.nothingFoundWords,
+          AppTextStyle.body,
+          color: context.colors.muted,
+        ),
+        for (final word in words)
+          AppButton(
+            texts.searchFor(word),
+            kind: ButtonKind.secondary,
+            icon: AppIcons.search,
+            onTap: () => onSearch(word),
+          ),
+      ],
+    );
+  }
+}
+
+/// The foods to pick without typing.
+class OftenUsed extends StatelessWidget {
+  const OftenUsed({
+    super.key,
+    required this.foods,
+    required this.codes,
+    required this.onPick,
+  });
+
+  final FoodCatalogue foods;
+  final List<String> codes;
+  final ValueChanged<BasicFood> onPick;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: AppSizes.gap,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: AppSizes.smallGap),
+        child: AppHeading(
+          AppTexts.of(context).oftenUsed,
+          style: AppTextStyle.sectionTitle,
+        ),
+      ),
+      Wrap(
+        spacing: AppSizes.smallGap,
+        runSpacing: AppSizes.gap,
+        children: [
+          for (final code in codes)
+            // A food can be missing in a newer food file.
+            if (foods.foods[code] case final food?)
+              AppChip(
+                foods.nameOf(food),
+                isSelected: null,
+                onTap: () => onPick(food),
+              ),
+        ],
+      ),
+    ],
+  );
+}

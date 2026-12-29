@@ -214,16 +214,19 @@ class AppChip extends StatelessWidget {
 
   final String text;
   final VoidCallback onTap;
-  final bool isSelected;
+
+  /// Null if tapping does something at once instead of selecting it.
+  final bool? isSelected;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isFilled = isSelected ?? false;
     return Tappable(
       onTap: onTap,
       isSelected: isSelected,
-      color: isSelected ? colors.button : colors.background,
-      border: isSelected ? colors.button : colors.line,
+      color: isFilled ? colors.button : colors.background,
+      border: isFilled ? colors.button : colors.line,
       radius: AppSizes.chipRadius,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
@@ -239,7 +242,7 @@ class AppChip extends StatelessWidget {
                 child: AppText(
                   text,
                   AppTextStyle.label,
-                  color: isSelected ? colors.onButton : colors.ink,
+                  color: isFilled ? colors.onButton : colors.ink,
                 ),
               ),
             ],

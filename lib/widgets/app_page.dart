@@ -81,6 +81,7 @@ class AppPage extends StatelessWidget {
                         children: [
                           if (scrollsWhole) ?head,
                           Padding(
+                            key: const ValueKey('content'),
                             padding: const EdgeInsets.fromLTRB(
                               AppSizes.page,
                               6,
@@ -101,13 +102,14 @@ class AppPage extends StatelessWidget {
                 ),
               ),
             );
-            if (scrollsWhole) return middle;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ?head,
-                Expanded(child: middle),
-                ?bottom,
+                if (!scrollsWhole) ?head,
+                // The keys keep a field and its focus when the keyboard comes
+                // and leaves less room.
+                Expanded(key: const ValueKey('middle'), child: middle),
+                if (!scrollsWhole) ?bottom,
               ],
             );
           },

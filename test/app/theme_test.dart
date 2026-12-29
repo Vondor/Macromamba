@@ -6,8 +6,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app/settings.dart';
 import 'package:macromamba/app/theme.dart';
+import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/domain/often_used.dart';
+import 'package:macromamba/screens/cook_page.dart';
 import 'package:macromamba/screens/more_page.dart';
+import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/screens/settings_page.dart';
 import 'package:macromamba/screens/store_problem_page.dart';
 import 'package:macromamba/widgets/app_page.dart';
@@ -35,6 +39,22 @@ void main() {
       }
 
       await collect(const PartsPage());
+      final foods = await tester.runAsync(() async => openFoodCatalogue('en'));
+      await collect(CookPage(store: FakeStore(), openFoods: (_) => foods!));
+      await collect(
+        SearchPage(openFoods: (_) => foods!, oftenUsed: starterFoods),
+      );
+      for (final text in ['butt', 'grandma’s jam']) {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.pumpAndSettle();
+        pairs.addAll(colorPairs(tester));
+      }
+      await collect(
+        CookPage(
+          store: FakeStore(),
+          openFoods: (_) async => throw StateError('made up'),
+        ),
+      );
       await collect(MorePage(settings: settings));
       await collect(SettingsPage(settings: settings));
       await collect(LanguagePage(settings: settings));

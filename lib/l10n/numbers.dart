@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 
 import '../domain/nutrition/nutrient.dart';
+import '../domain/nutrition/nutrients.dart';
 import '../domain/nutrition/rounding.dart';
 import '../domain/typed_number.dart';
 import 'generated/app_texts.dart';
@@ -43,6 +44,19 @@ extension Numbers on AppTexts {
       case ShownNumber(:final value, :final decimals):
         return atLeast(_withUnit(number(value, decimals: decimals), unit));
     }
+  }
+
+  /// Such as "741 kcal per 100 g", for a food in a list.
+  String caloriesPer100Grams(Nutrients per100Grams) {
+    const calories = Nutrient.calories;
+    final amount = roundForDisplay(
+      per100Grams[calories],
+      calories,
+      ShownFor.per100Grams,
+    );
+    return amount is ShownUnknown
+        ? caloriesUnknown
+        : perHundredGrams(shownAmount(amount, calories.unit));
   }
 
   String _withUnit(String number, NutrientUnit unit) => switch (unit) {

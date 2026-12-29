@@ -1,0 +1,582 @@
+# SPDX-FileCopyrightText: 2026 Macromamba contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What people call the most common foods. Our own list, written by hand: the
+# names that a food goes by in German, English and Polish, separated by "|".
+# The first one is shown, so no two foods have the same first name. In the
+# order of the codes of basic-foods.tsv. See docs/FOOD_DATA.md.
+macromamba-everyday-names	1	574
+code	de	en	pl
+B101000	Vollkornbrot	wholemeal bread|whole grain bread|wholewheat bread|brown bread	chleb pełnoziarnisty|chleb razowy|razowiec
+B221000	Roggenbrot	rye bread	chleb żytni
+B251000	Weizenmischbrot|Mischbrot|Brot	mixed wheat bread|bread	chleb pszenno-żytni|chleb
+B271000	Roggenmischbrot|Graubrot|Brot	mixed rye bread|bread	chleb mieszany|chleb żytnio-pszenny
+B311000	Weißbrot|Weizenbrot|Brot	white bread|bread|loaf	chleb pszenny|chleb biały|chleb|pieczywo
+B314000	Toastbrot|Toast	toast bread|toast|sliced bread	chleb tostowy|tost|tosty
+B401000	Vollkornbrötchen	wholemeal roll	bułka pełnoziarnista|grahamka
+B511000	Brötchen|Semmel|Schrippe|Weck	bread roll|roll|bun	bułka|kajzerka|bułki
+B591000	Mehrkornbrötchen|Körnerbrötchen	multigrain roll	bułka wieloziarnista
+B6A2000	Knäckebrot	crispbread|crisp bread	pieczywo chrupkie
+B710500	Dinkelbrot	spelt bread	chleb orkiszowy
+B723000	Brezel|Laugenbrezel|Breze|Laugengebäck	pretzel|soft pretzel	precel
+B780500	Pumpernickel	pumpernickel	pumpernikiel
+B781200	Baguette|Stangenbrot	baguette|French bread	bagietka
+B782100	Fladenbrot|Pita	flatbread|pita|pitta bread	chlebek pita|pita|placek
+B783012	Tortilla|Wrap	tortilla|wrap	tortilla
+B821000	Semmelbrösel|Paniermehl|Brotkrumen	breadcrumbs|bread crumbs	bułka tarta|tarta bułka
+C114000	Weizenkeime	wheat germ	zarodki pszenne
+C118000	Quinoa	quinoa	komosa ryżowa|quinoa
+C119100	Bulgur	bulgur|bulgur wheat	kasza bulgur|bulgur
+C119200	Couscous	couscous	kasza kuskus|kuskus
+C133000	Haferflocken	oats|porridge oats|rolled oats|oatmeal|oat flakes	płatki owsiane|owsianka|płatki
+C138000	Haferkleie	oat bran	otręby owsiane
+C148000	Graupen|Perlgraupen	pearl barley|barley	kasza jęczmienna|pęczak|kasza
+C211000	Weizenvollkornmehl|Vollkornmehl	wholemeal flour|whole wheat flour	mąka pełnoziarnista|mąka razowa
+C214100	Mehl|Weizenmehl|Weißmehl|Mehl Type 405	flour|wheat flour|plain flour|white flour|all-purpose flour	mąka|mąka pszenna
+C214200	Weizenmehl Type 550|Mehl	bread flour|strong flour|flour	mąka chlebowa|mąka
+C217000	Weizenkleie|Kleie	wheat bran|bran	otręby pszenne|otręby
+C218000	Grieß|Weichweizengrieß	semolina	kasza manna|grysik|manna
+C219300	Hartweizengrieß|Grieß	durum semolina|semolina	semolina|kasza manna z pszenicy durum
+C223100	Roggenmehl	rye flour	mąka żytnia
+C234000	Dinkelmehl	spelt flour	mąka orkiszowa
+C322000	Buchweizen	buckwheat	kasza gryczana|gryka|kasza
+C332000	Hirse	millet	kasza jaglana|jagły|kasza
+C335000	Amaranth	amaranth	amarantus
+C341000	Maiskörner	maize|corn grain	ziarno kukurydzy
+C346000	Polenta|Maisgrieß	polenta|cornmeal|grits	kaszka kukurydziana|polenta
+C351000	Naturreis|Vollkornreis|brauner Reis	brown rice|wholegrain rice	ryż brązowy|ryż pełnoziarnisty|ryż
+C352000	Reis|weißer Reis|Basmatireis|Milchreis roh	rice|white rice|basmati rice|long grain rice	ryż|ryż biały|ryż basmati
+C352032	Reis gekocht|gekochter Reis	cooked rice|boiled rice	ryż gotowany
+C353100	Wildreis	wild rice	ryż dziki
+C359000	Parboiled-Reis|Reis	parboiled rice|rice	ryż parboiled|ryż
+C443000	Maismehl	corn flour|maize flour	mąka kukurydziana
+C446000	Speisestärke|Maisstärke|Stärke	cornflour|cornstarch|corn starch|starch	skrobia kukurydziana|mąka kukurydziana skrobiowa
+C453000	Reismehl	rice flour	mąka ryżowa
+C512000	Müsli	muesli|cereal	musli
+C515000	gesüßte Cornflakes	sweetened cornflakes	płatki kukurydziane słodzone
+C515400	Cornflakes	cornflakes|corn flakes|cereal	płatki kukurydziane|płatki śniadaniowe
+C518000	Popcorn	popcorn	popcorn
+C546000	Tortillachips|Nachos	tortilla chips|nachos	chipsy kukurydziane|nachosy
+C558000	Seitan	seitan	seitan
+C559000	Reisnudeln	rice noodles	makaron ryżowy
+C650000	Reisdrink|Reismilch	rice milk|rice drink	napój ryżowy|mleko ryżowe
+C660000	Haferdrink|Hafermilch	oat milk|oat drink	napój owsiany|mleko owsiane
+D038000	Zwieback	rusk|zwieback	suchary|suchar
+D050000	Cracker	crackers|cracker	krakersy|krakers
+D064000	Salzstangen|Salzbrezeln	pretzel sticks|salted pretzels	słone paluszki|paluszki
+D072000	Blätterteig	puff pastry	ciasto francuskie
+D079000	Pizzateig	pizza dough	ciasto na pizzę
+D131200	Apfelkuchen	apple cake|apple pie	szarlotka|jabłecznik
+D422600	Rührkuchen|Kuchen	sponge cake|cake	babka|ciasto
+D433300	Schokoladenkuchen|Schokokuchen	chocolate cake	ciasto czekoladowe
+D480200	Käsekuchen	cheesecake	sernik
+D621000	Waffeln	waffles|waffle	gofry|gofr
+D630400	Butterkekse|Kekse	butter biscuits|biscuits|cookies	herbatniki|ciastka
+D741600	Donut	doughnut|donut	donut|oponka
+D771600	Croissant	croissant	rogalik|croissant
+D7A6200	Berliner|Krapfen	jam doughnut	pączek|pączki
+E111100	Ei|Eier|Hühnerei	egg|eggs|hen’s egg	jajko|jajka|jaja|jajo
+E111132	gekochtes Ei|Ei gekocht	boiled egg	jajko gotowane|jajko na twardo
+E112100	Eigelb|Eidotter	egg yolk|yolk	żółtko|żółtka
+E113100	Eiweiß|Eiklar	egg white|egg whites	białko jajka|białka|białko
+E401000	Nudeln|Pasta|Spaghetti|Penne|Makkaroni|Fusilli	pasta|spaghetti|penne|macaroni|noodles	makaron|spaghetti|penne|kluski
+E401032	Nudeln gekocht|gekochte Nudeln	cooked pasta|boiled pasta	makaron gotowany
+E432000	Eiernudeln|Bandnudeln|Nudeln	egg noodles|egg pasta|noodles|tagliatelle	makaron jajeczny|makaron
+E438000	frische Nudeln|Frischnudeln	fresh pasta|fresh egg pasta	świeży makaron
+E510000	Vollkornnudeln	wholemeal pasta|whole wheat pasta|wholegrain pasta	makaron pełnoziarnisty|makaron razowy
+E603000	Ravioli	ravioli	ravioli|pierogi z mięsem
+E605000	Schupfnudeln	potato noodles	kopytka
+E606000	Semmelknödel|Knödel	bread dumplings|dumplings	knedle bułczane|knedle
+E609200	Tortellini	tortellini	tortellini|uszka
+F081100	Rhabarber	rhubarb	rabarbar
+F110100	Apfel|Äpfel	apple|apples	jabłko|jabłka
+F110600	Apfelsaft	apple juice	sok jabłkowy
+F130100	Birne	pear	gruszka|gruszki
+F140100	Quitte	quince	pigwa
+F201100	Aprikose|Marille	apricot	morela|morele
+F202100	Nektarine	nectarine	nektarynka
+F203100	Pfirsich	peach	brzoskwinia
+F203902	Pfirsiche aus der Dose|Dosenpfirsiche	tinned peaches|canned peaches	brzoskwinie z puszki
+F211100	Kirsche|Süßkirsche	cherry|cherries|sweet cherry	czereśnia|czereśnie
+F212100	Sauerkirsche|Schattenmorelle|Kirsche	sour cherry|cherry	wiśnia|wiśnie
+F220100	Pflaume	plum	śliwka|śliwki
+F220400	Trockenpflaume|Dörrpflaume|Backpflaume	prune|prunes|dried plum	śliwka suszona|suszone śliwki
+F223100	Zwetschge|Zwetsche|Pflaume	damson|plum	śliwka węgierka|węgierka
+F224100	Mirabelle	mirabelle plum	mirabelka
+F301100	Erdbeere	strawberry|strawberries	truskawka|truskawki
+F302100	Himbeere	raspberry|raspberries	malina|maliny
+F303100	Brombeere	blackberry|blackberries	jeżyna|jeżyny
+F304100	Heidelbeere|Blaubeere	blueberry|blueberries|bilberry	borówka|jagoda|jagody|borówki
+F305100	Stachelbeere	gooseberry|gooseberries	agrest
+F310100	Weintraube|Traube|Trauben	grapes|grape	winogrona|winogrono
+F321100	rote Johannisbeere|Johannisbeere|Ribisel	redcurrant|red currant|currants	czerwona porzeczka|porzeczka|porzeczki
+F323100	schwarze Johannisbeere|Johannisbeere|Cassis	blackcurrant|black currant|currants	czarna porzeczka|porzeczka|porzeczki
+F401100	Preiselbeere	lingonberry|cowberry	borówka brusznica|brusznica
+F405100	Sanddorn	sea buckthorn	rokitnik
+F406100	Holunderbeere|Holunder	elderberry	czarny bez
+F414400	Cranberries|getrocknete Cranberries	dried cranberries|cranberries	żurawina|żurawina suszona
+F501100	Ananas	pineapple	ananas
+F502100	Avocado	avocado	awokado
+F503100	Banane	banana	banan|banany
+F504400	Dattel|getrocknete Datteln	dates|date|dried dates	daktyle|daktyl
+F505100	Feige	fig	figa|figi
+F506100	Granatapfel	pomegranate	granat
+F507100	Kaki|Sharon	persimmon|sharon fruit	kaki|persymona
+F508100	Maracuja|Passionsfrucht	passion fruit	marakuja
+F514100	Kiwi	kiwi|kiwi fruit	kiwi
+F515100	Litschi	lychee|litchi	liczi
+F516100	Mango	mango	mango
+F517100	Papaya	papaya	papaja
+F532100	Netzmelone|Cantaloupemelone|Melone	cantaloupe|melon	melon kantalupa|melon
+F533100	Honigmelone|Melone	honeydew melon|melon	melon
+F535100	Wassermelone|Melone	watermelon|melon	arbuz
+F552100	Physalis	physalis|cape gooseberry	miechunka
+F5A1902	Ananas aus der Dose	tinned pineapple|canned pineapple	ananas z puszki
+F601100	Zitrone	lemon	cytryna|cytryny
+F601600	Zitronensaft	lemon juice	sok z cytryny|sok cytrynowy
+F602100	Limette	lime	limonka
+F602600	Limettensaft	lime juice	sok z limonki
+F603100	Orange|Apfelsine	orange	pomarańcza|pomarańcze
+F603600	Orangensaft	orange juice	sok pomarańczowy
+F604100	Grapefruit	grapefruit	grejpfrut
+F605100	Pomelo|Pampelmuse	pomelo	pomelo
+F606100	Mandarine	mandarin|tangerine|satsuma	mandarynka|mandarynki
+F606902	Mandarinen aus der Dose	tinned mandarins|canned mandarins	mandarynki z puszki
+F607100	Clementine	clementine	klementynka
+F840100	Rosinen|Sultaninen	raisins|sultanas	rodzynki|rodzynka
+F921900	Apfelmus|Apfelkompott	apple sauce|applesauce|apple compote	mus jabłkowy
+F923900	Apfelmark|Apfelmus ohne Zucker|Apfelmus	unsweetened apple sauce|apple puree|apple sauce	mus jabłkowy bez cukru
+F960800	Cashewmus	cashew butter	masło z nerkowców
+G012902	Kapern	capers	kapary
+G061000	Basilikum	basil	bazylia
+G081100	Schnittlauch	chives	szczypiorek
+G090200	Tiefkühlgemüse|TK-Gemüse|Gemüsemischung|Gemüse	frozen mixed vegetables|mixed vegetables|frozen vegetables|vegetables	mieszanka warzywna|warzywa mrożone|warzywa
+G093100	Suppengrün|Suppengemüse	soup vegetables|soup greens	włoszczyzna
+G101100	Chicorée	chicory|endive	cykoria
+G103100	Eisbergsalat|Salat	iceberg lettuce|lettuce	sałata lodowa|sałata
+G104100	Feldsalat|Rapunzel|Ackersalat|Vogerlsalat	lamb’s lettuce|corn salad	roszponka
+G105100	Kopfsalat|Salat|grüner Salat	lettuce|butterhead lettuce|salad	sałata|sałata masłowa
+G106100	Radicchio	radicchio	radicchio|cykoria czerwona
+G107100	Romanasalat|Römersalat|Salat	romaine lettuce|cos lettuce|lettuce	sałata rzymska|sałata
+G130100	Rucola|Rauke	rocket|arugula	rukola
+G211100	Spinat|Blattspinat	spinach	szpinak
+G211200	Tiefkühlspinat|TK-Spinat	frozen spinach	szpinak mrożony
+G220100	Staudensellerie|Stangensellerie|Bleichsellerie|Sellerie	celery|celery sticks	seler naciowy|seler
+G230100	Mangold	chard|Swiss chard	boćwina|botwina
+G250100	Petersilie	parsley	natka pietruszki|pietruszka
+G280100	Kresse	cress	rzeżucha
+G311100	Blumenkohl|Karfiol	cauliflower	kalafior
+G312100	Brokkoli	broccoli	brokuł|brokuły
+G321100	Chinakohl	Chinese cabbage|napa cabbage	kapusta pekińska
+G322100	Grünkohl	kale|curly kale	jarmuż
+G324100	Pak Choi	pak choi|bok choy	pak choi
+G331100	Kohlrabi	kohlrabi	kalarepa
+G332100	Rosenkohl	Brussels sprouts|sprouts	brukselka
+G341100	Rotkohl|Blaukraut	red cabbage	kapusta czerwona|czerwona kapusta
+G342100	Weißkohl|Weißkraut|Kohl|Kraut	white cabbage|cabbage	kapusta biała|kapusta|biała kapusta
+G343100	Wirsing	savoy cabbage|cabbage	kapusta włoska
+G344100	Spitzkohl	pointed cabbage|sweetheart cabbage	kapusta stożkowa
+G345100	Sauerkraut	sauerkraut	kapusta kiszona|kiszona kapusta|kapusta kwaszona
+G410100	Artischocke	artichoke	karczoch
+G430100	Fenchel	fennel	koper włoski|fenkuł
+G450100	Spargel	asparagus	szparagi|szparag
+G470100	Lauch|Porree	leek|leeks	por|pory
+G480100	Zwiebel|Gemüsezwiebel|rote Zwiebel	onion|onions|red onion|brown onion	cebula|cebule|czerwona cebula
+G482100	Frühlingszwiebel|Lauchzwiebel	spring onion|scallion|green onion|salad onion	dymka|cebula dymka|zielona cebulka
+G485100	Schalotte	shallot	szalotka
+G490100	Knoblauch|Knoblauchzehe	garlic|garlic clove	czosnek|ząbek czosnku
+G490500	Knoblauchpulver	garlic powder	czosnek granulowany
+G492100	Bärlauch	wild garlic|ramsons	czosnek niedźwiedzi
+G510100	Aubergine|Melanzani	aubergine|eggplant	bakłażan|oberżyna
+G520100	Gurke|Salatgurke|Schlangengurke	cucumber	ogórek|ogórki|ogórek zielony
+G520802	Gewürzgurke|saure Gurke|Essiggurke	pickled gherkin|gherkin|pickle|pickled cucumber	ogórek konserwowy|korniszon
+G530100	Okra	okra	okra
+G541100	grüne Paprika|Paprika	green pepper|pepper|bell pepper	papryka zielona|papryka
+G542100	gelbe Paprika|Paprika	yellow pepper|pepper|bell pepper	papryka żółta|papryka
+G543100	rote Paprika|Paprika|Paprikaschote	red pepper|pepper|bell pepper|sweet pepper	papryka czerwona|papryka|czerwona papryka
+G554100	Chilischote|Chili|Peperoni	chilli|chili|chili pepper|red chilli	papryczka chili|chili
+G560400	getrocknete Tomaten	sun-dried tomatoes|dried tomatoes	pomidory suszone|suszone pomidory
+G560900	Dosentomaten|Tomaten aus der Dose|gehackte Tomaten	tinned tomatoes|canned tomatoes|chopped tomatoes	pomidory z puszki|pomidory krojone
+G561100	Tomate|Paradeiser|Kirschtomate|Cherrytomate	tomato|tomatoes|cherry tomato	pomidor|pomidory|pomidorki koktajlowe
+G570100	Mais|Zuckermais|Maiskolben	sweetcorn|corn|corn on the cob	kukurydza|kolba kukurydzy
+G570902	Dosenmais|Mais aus der Dose|Mais	tinned sweetcorn|canned corn|sweetcorn|corn	kukurydza z puszki|kukurydza konserwowa
+G581000	Hokkaidokürbis|Hokkaido|Kürbis	Hokkaido pumpkin|red kuri squash|pumpkin	dynia hokkaido|dynia
+G581100	Kürbis	pumpkin|squash	dynia
+G582100	Zucchini	courgette|zucchini	cukinia
+G611100	Steckrübe|Kohlrübe	swede|rutabaga|turnip	brukiew
+G613100	Rote Bete|Rote Beete|Rote Rübe|Rande	beetroot|beet	burak|buraki|burak ćwikłowy
+G614100	weiße Rübe|Rübe	turnip	rzepa
+G620100	Möhre|Karotte|Mohrrübe|gelbe Rübe	carrot|carrots	marchew|marchewka|marchewki
+G630100	Meerrettich|Kren	horseradish	chrzan
+G640100	Pastinake	parsnip	pasternak
+G650100	Schwarzwurzel	black salsify|salsify	skorzonera
+G660100	Knollensellerie|Sellerie	celeriac|celery root	seler korzeniowy|seler
+G670100	Petersilienwurzel|Wurzelpetersilie	parsley root	korzeń pietruszki|pietruszka korzeń|pietruszka
+G680100	Rettich	white radish|daikon|mooli	rzodkiew
+G691100	Radieschen	radish|radishes	rzodkiewka|rzodkiewki
+G710100	grüne Bohnen|Bohnen|Buschbohne|Fisole	green beans|French beans|beans|runner beans	fasolka szparagowa|fasolka|fasola szparagowa
+G730100	dicke Bohnen	broad beans|fava beans|beans	bób
+G750100	Edamame	edamame	edamame
+G760100	Erbsen|grüne Erbsen	peas|green peas|pea	groszek|groszek zielony|zielony groszek
+G760200	Tiefkühlerbsen|TK-Erbsen|Erbsen	frozen peas|peas	groszek mrożony|groszek
+G760902	Erbsen aus der Dose|Erbsen	tinned peas|canned peas|peas	groszek konserwowy|groszek z puszki
+G761100	Zuckerschote|Kaiserschote	mangetout|snow peas|sugar snap peas	groszek cukrowy
+G770400	Kichererbsen trocken|getrocknete Kichererbsen|Kichererbsen	dried chickpeas|chickpeas|garbanzo beans	ciecierzyca|ciecierzyca sucha|cieciorka
+G860192	Röstzwiebeln	fried onions|crispy onions	cebula prażona
+G890702	Salzgurke|saure Gurke	fermented gherkin|dill pickle|pickle	ogórek kiszony|ogórki kiszone|ogórek kwaszony
+G995000	Nori|Algen	nori|seaweed	nori|wodorosty
+H030400	Glasnudeln	glass noodles	makaron sojowy
+H110600	Erdnüsse|Erdnuss	peanuts|peanut	orzeszki ziemne|fistaszki|orzechy ziemne|orzechy
+H110800	Erdnussmus|Erdnussbutter	pure peanut butter|peanut butter	pasta z orzeszków ziemnych|masło orzechowe
+H120100	Walnuss|Walnüsse|Nüsse	walnut|walnuts|nuts	orzech włoski|orzechy włoskie|orzechy
+H130100	Haselnuss|Haselnüsse|Nüsse	hazelnut|hazelnuts|nuts	orzech laskowy|orzechy laskowe|orzechy
+H150100	Kokosnuss	coconut	kokos|orzech kokosowy
+H150400	Kokosraspel|Kokosflocken	desiccated coconut|coconut flakes	wiórki kokosowe
+H154000	Kokosmilch	coconut milk	mleczko kokosowe|mleko kokosowe
+H160100	Pekannuss	pecan|pecan nut	orzech pekan
+H170100	Cashewkerne|Cashews|Cashewnuss	cashews|cashew nuts	orzechy nerkowca|nerkowce|nerkowiec
+H180100	Paranuss	Brazil nut	orzech brazylijski
+H190100	Macadamianuss	macadamia nut	orzech makadamia
+H210100	Mandeln|Mandel	almonds|almond	migdały|migdał
+H210400	gemahlene Mandeln	ground almonds	migdały mielone|mąka migdałowa
+H212800	Mandelmus	almond butter	masło migdałowe
+H230100	Marone|Esskastanie|Kastanie	chestnut|sweet chestnut	kasztan jadalny|kasztany
+H250100	Pistazie	pistachio|pistachios	pistacje|pistacja
+H310100	Kürbiskerne	pumpkin seeds	pestki dyni
+H320100	Pinienkerne	pine nuts	orzeszki piniowe|orzeszki pinii
+H410100	Leinsamen	linseed|flaxseed|flax seeds	siemię lniane|len
+H420100	Sesam	sesame seeds|sesame	sezam
+H430100	Sonnenblumenkerne	sunflower seeds	słonecznik|pestki słonecznika|ziarna słonecznika
+H450100	Mohn	poppy seeds|poppy seed	mak
+H480100	Chiasamen|Chia	chia seeds|chia	nasiona chia|chia
+H510802	grüne Oliven|Oliven	green olives|olives	oliwki zielone|oliwki
+H520800	schwarze Oliven|Oliven	black olives|olives	oliwki czarne|oliwki
+H650100	Mungbohnensprossen|Sprossen|Sojasprossen	bean sprouts|beansprouts	kiełki fasoli mung|kiełki
+H720400	Kichererbsenmehl	chickpea flour|gram flour	mąka z ciecierzycy
+H720902	Kichererbsen|Kichererbsen aus der Dose	chickpeas|tinned chickpeas|canned chickpeas|garbanzo beans	ciecierzyca z puszki|ciecierzyca|cieciorka
+H725100	Linsen|braune Linsen	lentils|brown lentils|green lentils	soczewica|soczewica brązowa
+H730000	rote Linsen|Linsen	red lentils|lentils	soczewica czerwona|soczewica
+H730902	Linsen aus der Dose|Linsen	tinned lentils|canned lentils|lentils	soczewica z puszki
+H739400	weiße Bohnen|Bohnen	white beans|haricot beans|navy beans|cannellini beans|beans	fasola biała|fasola|biała fasola
+H740902	weiße Bohnen aus der Dose	tinned white beans|canned white beans	fasola biała z puszki
+H742100	Kidneybohnen trocken|Kidneybohnen	dried kidney beans|kidney beans	fasola czerwona|fasola kidney|fasola
+H742902	Kidneybohnen|Kidneybohnen aus der Dose|rote Bohnen	kidney beans|tinned kidney beans|canned kidney beans|red beans	fasola czerwona z puszki|czerwona fasola
+H764400	Sojamehl	soya flour|soy flour	mąka sojowa
+H765000	Sojagranulat|Sojaschnetzel	soya mince|textured soy protein	granulat sojowy
+H800000	Mandeldrink|Mandelmilch	almond milk|almond drink	napój migdałowy|mleko migdałowe
+H810000	Studentenfutter	trail mix	mieszanka studencka
+H841100	Sojadrink|Sojamilch	soy milk|soya milk|soya drink	napój sojowy|mleko sojowe
+H844000	Sojajoghurt	soy yogurt|soya yoghurt	jogurt sojowy
+H861000	Tofu	tofu	tofu
+H861100	Seidentofu	silken tofu	tofu jedwabne
+H862200	Miso|Misopaste	miso|miso paste	miso|pasta miso
+H880200	Erdnussbutter|Erdnusscreme	peanut butter	masło orzechowe
+H900900	Baked Beans|Bohnen in Tomatensoße	baked beans|beans in tomato sauce	fasola w sosie pomidorowym|fasolka po bretońsku
+H960000	Hummus	hummus|houmous	hummus
+K110100	Kartoffeln|Kartoffel|Erdäpfel	potatoes|potato	ziemniaki|ziemniak|kartofle
+K120100	Kartoffeln mit Schale|Kartoffeln|Pellkartoffeln roh	potatoes with skin|potatoes	ziemniaki ze skórką|ziemniaki
+K130200	Tiefkühl-Pommes|Pommes|Backofenpommes	frozen chips|frozen fries|oven chips	frytki mrożone|frytki
+K230000	Kartoffelstärke|Kartoffelmehl	potato starch|potato flour	mąka ziemniaczana|skrobia ziemniaczana
+K270000	Gnocchi	gnocchi	gnocchi|kopytka włoskie
+K280100	Kartoffelchips|Chips	crisps|potato chips	chipsy|czipsy|chipsy ziemniaczane
+K282200	Kroketten	potato croquettes|croquettes	krokiety ziemniaczane
+K391200	Rösti	hash browns|rosti	rösti
+K420100	Süßkartoffel|Batate	sweet potato	batat|bataty|słodki ziemniak
+K701100	Champignons|Pilze	mushrooms|button mushrooms|white mushrooms|champignons	pieczarki|pieczarka|grzyby
+K701902	Champignons aus der Dose|Pilze aus der Dose	tinned mushrooms|canned mushrooms	pieczarki z puszki|pieczarki konserwowe
+K713100	Pfifferlinge|Eierschwammerl	chanterelles	kurki|kurka grzyb
+K718100	Steinpilze	porcini mushrooms|ceps	borowik|prawdziwek|borowiki
+K718400	getrocknete Steinpilze	dried porcini|dried mushrooms	grzyby suszone|suszone grzyby
+K724100	Shiitake	shiitake mushrooms	grzyby shiitake|shiitake
+K740100	Austernpilze|Austernseitling	oyster mushrooms	boczniaki|boczniak
+K762400	Hefeflocken	nutritional yeast|yeast flakes	płatki drożdżowe
+M012200	Feta|Schafskäse	feta|feta cheese	feta|ser feta
+M021000	Ziegenmilch	goat’s milk	mleko kozie
+M032100	Mozzarella	mozzarella	mozzarella
+M052000	Hirtenkäse|Salatkäse	white salad cheese|salad cheese	ser sałatkowy
+M111100	Magermilch|entrahmte Milch|Milch	skimmed milk|skim milk|milk	mleko odtłuszczone|mleko chude|mleko
+M111200	fettarme Milch|Milch	semi-skimmed milk|low-fat milk|milk	mleko półtłuste|mleko 1,5 %|mleko
+M111300	Milch|Vollmilch|Frischmilch	milk|whole milk|full-fat milk	mleko|mleko pełne|mleko 3,5 %
+M113300	H-Milch|haltbare Milch	UHT milk|long-life milk	mleko UHT
+M114300	laktosefreie Milch	lactose-free milk	mleko bez laktozy
+M121300	Dickmilch|Sauermilch	soured milk|sour milk	zsiadłe mleko|mleko zsiadłe
+M130300	Kefir	kefir	kefir
+M141200	fettarmer Joghurt|Joghurt	low-fat yogurt|yogurt|yoghurt	jogurt niskotłuszczowy|jogurt
+M141300	Joghurt|Naturjoghurt	yogurt|yoghurt|natural yogurt|plain yogurt	jogurt|jogurt naturalny
+M141500	griechischer Joghurt|Sahnejoghurt	Greek yogurt|Greek yoghurt	jogurt grecki|jogurt
+M150000	Buttermilch	buttermilk	maślanka
+M171500	Kaffeesahne|Kochsahne	single cream|coffee cream|cream	śmietanka do kawy
+M172500	saure Sahne|Sauerrahm	sour cream|soured cream	śmietana kwaśna|śmietana 12 %|śmietana
+M172700	Schmand	schmand|thick sour cream	śmietana 24 %|śmietana gęsta|śmietana 18 %|śmietana
+M173800	Sahne|Schlagsahne|süße Sahne|Obers|Rahm	cream|whipping cream|double cream|heavy cream	śmietanka 30 %|śmietanka|śmietana 30 %|śmietana kremówka|kremówka
+M175800	Sprühsahne	spray cream|squirty cream|whipped cream	bita śmietana w sprayu|bita śmietana
+M176800	Crème fraîche	crème fraîche	crème fraîche|śmietana crème fraîche
+M181400	gezuckerte Kondensmilch	condensed milk|sweetened condensed milk	mleko skondensowane słodzone|mleko skondensowane
+M182400	Kondensmilch|Kaffeemilch	evaporated milk	mleko skondensowane niesłodzone|mleko skondensowane
+M2S8300	Ayran	ayran	ajran
+M302600	Bergkäse	mountain cheese|alpine cheese	ser górski
+M303700	Cheddar	cheddar|cheddar cheese|cheese	cheddar|ser cheddar
+M304600	Emmentaler|Käse	Emmental|Swiss cheese|cheese	ementaler|ser ementaler
+M305700	Greyerzer|Gruyère	Gruyère	gruyère
+M306400	Parmesan|Reibekäse	Parmesan|parmesan cheese	parmezan
+M307700	Raclettekäse|Raclette	raclette cheese|raclette	ser raclette
+M401600	Edamer|Käse	Edam|cheese	ser edamski|edamski|ser żółty
+M402600	Gouda|Käse	Gouda|cheese	gouda|ser gouda|ser żółty|ser|żółty ser
+M403600	Tilsiter	Tilsit	ser tylżycki
+M501600	Butterkäse	butterkäse|mild semi-soft cheese	ser maślany
+M502700	Blauschimmelkäse|Edelpilzkäse	blue cheese	ser pleśniowy|ser z niebieską pleśnią
+M524500	Halloumi|Grillkäse	halloumi	halloumi|ser halloumi
+M5B1600	Gorgonzola	Gorgonzola	gorgonzola
+M601700	Brie	Brie	brie|ser brie
+M602700	Camembert	Camembert	camembert|ser camembert
+M710100	Skyr	skyr	skyr
+M710800	Frischkäse	cream cheese|soft cheese	serek śmietankowy|serek kremowy
+M711300	Hüttenkäse|körniger Frischkäse	cottage cheese	serek wiejski
+M713100	Magerquark|Quark	low-fat quark|quark	twaróg chudy|chudy twaróg|twaróg
+M713300	Quark|Speisequark|Topfen	quark|curd cheese	twaróg półtłusty|twaróg|ser biały|biały ser|twarożek
+M713500	Sahnequark|Quark	full-fat quark|quark	twaróg tłusty|twaróg
+M730100	Harzer Käse|Handkäse|Sauermilchkäse	Harz cheese|sour milk cheese	ser harceński
+M741600	Ricotta	ricotta	ricotta
+M771600	Schmelzkäse	processed cheese|cheese spread	ser topiony|serek topiony
+M7A6800	Mascarpone	mascarpone	mascarpone
+M884000	Magermilchpulver|Milchpulver	milk powder|powdered milk	mleko w proszku
+N019000	Eistee	iced tea|ice tea	herbata mrożona|mrożona herbata
+N110000	Wasser|Leitungswasser|Trinkwasser	water|tap water	woda
+N120000	Mineralwasser|Sprudel	mineral water|sparkling water	woda mineralna|woda gazowana
+N310400	Zitronenlimonade|Limonade|Limo	lemonade|soda	lemoniada|oranżada
+N330000	Cola	cola|coke	cola|kola
+N410100	Kaffee	coffee	kawa
+N411100	Espresso	espresso	espresso
+N414000	Cappuccino	cappuccino	cappuccino
+N610100	grüner Tee	green tea	herbata zielona|zielona herbata
+N630000	schwarzer Tee|Tee	black tea|tea	herbata czarna|herbata|czarna herbata
+N710000	Früchtetee|Tee	fruit tea	herbata owocowa
+N720100	Kräutertee	herbal tea	herbata ziołowa
+N721000	Pfefferminztee	peppermint tea|mint tea	herbata miętowa|mięta
+P151100	Weizenbier|Hefeweizen|Weißbier	wheat beer	piwo pszeniczne
+P163000	Bier|Pils	beer|lager|pilsner	piwo|pilzner
+P163100	alkoholfreies Bier	alcohol-free beer|non-alcoholic beer	piwo bezalkoholowe
+P210000	Weißwein|Wein	white wine|wine	wino białe|wino|białe wino
+P2A3000	Rotwein|Wein	red wine|wine	wino czerwone|wino|czerwone wino
+P2A6000	Sekt	sparkling wine|prosecco	wino musujące
+P431000	Portwein	port|port wine	porto
+P620000	Weinbrand|Cognac	brandy|cognac	brandy|koniak
+P712000	Wodka	vodka	wódka
+P722000	Gin	gin	gin
+P733000	Whisky	whisky|whiskey	whisky
+P741000	Rum	rum	rum
+Q120000	Olivenöl|Öl	olive oil|oil	oliwa z oliwek|oliwa|olej
+Q160000	Leinöl	linseed oil|flaxseed oil	olej lniany
+Q180000	Rapsöl|Öl|Pflanzenöl	rapeseed oil|canola oil|oil|vegetable oil|cooking oil	olej rzepakowy|olej
+Q210000	Erdnussöl	peanut oil|groundnut oil	olej arachidowy
+Q230000	Sesamöl	sesame oil	olej sezamowy
+Q250000	Kürbiskernöl	pumpkin seed oil	olej z pestek dyni
+Q260000	Maiskeimöl	corn oil	olej kukurydziany
+Q310000	Walnussöl	walnut oil	olej z orzechów włoskich
+Q320000	Sonnenblumenöl|Öl	sunflower oil|oil|vegetable oil	olej słonecznikowy|olej
+Q400000	Margarine	margarine	margaryna
+Q550000	Kokosöl	coconut oil	olej kokosowy
+Q611000	Butter	butter	masło
+Q630000	Süßrahmbutter|Butter	sweet cream butter|butter|unsalted butter	masło śmietankowe|masło
+Q656000	Kräuterbutter	herb butter	masło ziołowe
+Q683000	Butterschmalz|Ghee	ghee|clarified butter	masło klarowane|ghee
+Q6A4000	gesalzene Butter	salted butter	masło solone
+Q860000	Schweineschmalz|Schmalz	lard	smalec
+Q901000	Tahin|Sesammus	tahini	tahini|pasta sezamowa
+Q991000	Mayonnaise|Majonäse|Majonaise|Majo|Mayo	mayonnaise|mayo	majonez
+Q999000	Remoulade	remoulade|tartare sauce	sos remulada
+R111000	Salz|Speisesalz	salt|table salt	sól
+R121000	Weinessig|Essig	wine vinegar|vinegar	ocet winny|ocet
+R122000	Essig|Branntweinessig	white vinegar|vinegar|spirit vinegar	ocet spirytusowy|ocet
+R123100	Apfelessig|Essig	cider vinegar|apple cider vinegar|vinegar	ocet jabłkowy|ocet
+R125000	Balsamico|Balsamicoessig|Aceto balsamico	balsamic vinegar	ocet balsamiczny
+R132000	Senf|Mostrich	mustard	musztarda
+R135000	süßer Senf	sweet mustard	musztarda słodka
+R141100	Ketchup|Tomatenketchup	ketchup|tomato ketchup	ketchup|keczup
+R143000	Sojasoße|Sojasauce	soy sauce	sos sojowy
+R146100	Sambal Oelek|Chilipaste	sambal oelek|chilli paste	sambal oelek|pasta chili
+R148200	Grillsoße|Barbecuesoße	barbecue sauce|BBQ sauce	sos barbecue
+R160000	Tomatenmark	tomato purée|tomato paste|tomato concentrate	koncentrat pomidorowy|przecier pomidorowy
+R161200	passierte Tomaten|Passata	passata|sieved tomatoes	passata|przecier z pomidorów
+R211200	Ingwer	ginger	imbir
+R231000	getrocknetes Basilikum	dried basil	bazylia suszona
+R258100	Pfeffer|schwarzer Pfeffer	black pepper|ground pepper|peppercorns|pepper	pieprz|pieprz czarny
+R421100	Backpulver	baking powder	proszek do pieczenia
+R458000	Trockenhefe|Hefe	dried yeast|dry yeast|yeast	drożdże suszone|drożdże instant|drożdże
+R459000	Hefe|frische Hefe|Backhefe	fresh yeast|yeast	drożdże|drożdże świeże
+R468000	Gelatine	gelatine|gelatin	żelatyna
+R481100	Puddingpulver|Pudding	custard powder|blancmange powder	budyń w proszku|budyń
+R552000	Zitronensäure	citric acid	kwasek cytrynowy
+R810000	Brühwürfel|Brühe|Bouillon	stock cube|bouillon|stock	kostka rosołowa|bulion w kostce
+R821000	Gemüsebrühe Pulver|Gemüsebrühe	vegetable stock powder|vegetable stock cube	bulion warzywny w proszku|bulion warzywny
+S111000	Zucker|Kristallzucker	sugar|white sugar|granulated sugar|caster sugar	cukier|cukier biały
+S111100	Puderzucker|Staubzucker	icing sugar|powdered sugar	cukier puder
+S112000	brauner Zucker|Rohrzucker|Zucker	brown sugar|cane sugar|sugar	cukier brązowy|cukier trzcinowy|cukier
+S114000	Vanillezucker	vanilla sugar	cukier waniliowy
+S115100	Traubenzucker|Glukose	glucose|dextrose	glukoza|cukier gronowy
+S120000	Honig	honey	miód
+S132000	Marmelade|Konfitüre	jam|strawberry jam	dżem|konfitura
+S135000	Orangenmarmelade|Marmelade	marmalade|orange marmalade	marmolada
+S145000	Nuss-Nougat-Creme|Schokocreme|Schokoaufstrich	chocolate spread|hazelnut spread	krem czekoladowy|krem orzechowo-czekoladowy
+S151100	Ahornsirup	maple syrup	syrop klonowy
+S152000	Melasse	molasses|treacle	melasa
+S161000	Pflaumenmus	plum butter|plum jam	powidła|powidła śliwkowe
+S163000	Birkenzucker|Xylit	xylitol|birch sugar	ksylitol
+S230000	Sahneeis|Eis|Eiscreme	ice cream	lody śmietankowe|lody
+S241000	Vanilleeis|Eis	vanilla ice cream|ice cream	lody waniliowe|lody
+S361000	Gummibärchen|Fruchtgummi	gummy bears|jelly sweets|sweets	żelki
+S420000	Marzipan	marzipan	marcepan
+S500000	Schokolade	chocolate	czekolada
+S530000	Milchschokolade|Vollmilchschokolade|Schokolade	milk chocolate|chocolate	czekolada mleczna|czekolada
+S560000	Zartbitterschokolade|dunkle Schokolade|Schokolade	dark chocolate|plain chocolate|chocolate	czekolada deserowa|ciemna czekolada
+S570000	Bitterschokolade	bitter chocolate|extra dark chocolate	czekolada gorzka|gorzka czekolada
+S580000	weiße Schokolade	white chocolate	czekolada biała|biała czekolada
+S671000	Kuvertüre	couverture|baking chocolate	kuwertura
+S713000	Kakaopulver|Kakao|Backkakao	cocoa powder|cocoa	kakao
+S740000	Trinkschokolade|Kakaogetränkepulver	hot chocolate powder|drinking chocolate|hot chocolate	czekolada do picia|gorąca czekolada
+S830000	Müsliriegel	muesli bar|cereal bar	batonik musli
+T020100	Tintenfisch|Calamari	squid|calamari	kałamarnica|kalmary
+T102100	Hering	herring	śledź|śledzie
+T103100	Matjes	matjes herring|salted herring	matias|śledź matias
+T104400	Sardellen|Anchovis	anchovies|anchovy	anchois|sardele
+T105100	Sardine	sardine|sardines	sardynka świeża|sardynki
+T105702	Sardinen in Öl|Ölsardinen|Dosensardinen	tinned sardines|sardines in oil	sardynki w oleju|sardynki
+T106600	Sprotten	smoked sprats|sprats	szprotki wędzone|szprotki
+T107100	Makrele	mackerel	makrela
+T107600	geräucherte Makrele|Räuchermakrele	smoked mackerel	makrela wędzona
+T121100	Thunfisch frisch|frischer Thunfisch|Thunfisch	fresh tuna|tuna steak|tuna	tuńczyk świeży|tuńczyk
+T121702	Thunfisch in Öl|Thunfisch	tuna in oil|tuna	tuńczyk w oleju|tuńczyk
+T121902	Thunfisch|Thunfisch im eigenen Saft|Dosenthunfisch	tuna|tinned tuna|canned tuna|tuna in brine	tuńczyk|tuńczyk w sosie własnym|tuńczyk z puszki
+T204100	Kabeljau|Dorsch|Fisch	cod|white fish|fish	dorsz|ryba
+T207100	Seelachs|Köhler|Fisch	saithe|coley|pollock|fish	czarniak|ryba
+T213100	Alaska-Seelachs	Alaska pollock|pollock	mintaj|ryba
+T305100	Scholle	plaice	gładzica|flądra
+T306100	Heilbutt	halibut	halibut
+T410100	Lachs|Lachsfilet|Fisch	salmon|salmon fillet|fish	łosoś|filet z łososia|ryba
+T410600	Räucherlachs|geräucherter Lachs	smoked salmon	łosoś wędzony|wędzony łosoś
+T422100	Forelle	trout	pstrąg
+T501100	Karpfen	carp	karp
+T507100	Pangasius	pangasius|basa	panga
+T603100	Zander	zander|pike-perch	sandacz
+T615100	Rotbarsch	redfish|ocean perch	karmazyn
+T753100	Garnelen|Krabben|Shrimps	prawns|shrimp|shrimps	krewetki|krewetka
+T792100	Miesmuscheln|Muscheln	mussels|mussel	małże|omułki
+T890100	Surimi|Krebsfleischimitat	crab sticks|surimi	paluszki krabowe|surimi
+T930100	Fischstäbchen	fish fingers|fish sticks	paluszki rybne
+U010100	Rinderhackfleisch|Rinderhack|Rindergehacktes|Hackfleisch	minced beef|beef mince|ground beef|mince	mielona wołowina|mięso mielone wołowe|wołowina mielona
+U020100	Schweinehackfleisch|Schweinehack|Mett|Hackfleisch	minced pork|pork mince|ground pork|mince	mielona wieprzowina|mięso mielone wieprzowe|wieprzowina mielona
+U050100	Hackfleisch|gemischtes Hackfleisch|Gehacktes|Faschiertes	mince|mixed mince|ground meat|minced meat	mięso mielone|mielone|mielone wieprzowo-wołowe
+U070100	Tatar	steak tartare|beef tartare	tatar
+U131100	Rindersteak|Steak|Rumpsteak	beef steak|steak|rump steak	stek wołowy|stek
+U151100	Rindergulasch|Gulasch|Gulaschfleisch	diced beef|stewing beef|stewing steak|beef goulash	wołowina gulaszowa|gulasz wołowy|gulasz
+U163100	Rinderroulade|Roulade	beef roulade|beef olive	rolada wołowa|zraz wołowy|zrazy
+U171100	Rinderbraten	roasting beef|beef joint	pieczeń wołowa
+U201000	Rindfleisch|Rind|mageres Rindfleisch	beef|lean beef	wołowina|mięso wołowe
+U211100	Rinderfilet|Filetsteak	beef fillet|fillet steak|tenderloin	polędwica wołowa
+U342100	Kalbsschnitzel	veal escalope|veal schnitzel	sznycel cielęcy|cielęcina
+U522100	Schweinekotelett|Kotelett	pork chop|chop	kotlet schabowy z kością|schab z kością
+U532100	Nackensteak|Schweinenackensteak	pork neck steak|pork shoulder steak	stek z karkówki
+U541100	Schweineschnitzel|Schnitzel	pork escalope|pork schnitzel|pork steak	kotlet schabowy|schab|sznycel wieprzowy
+U554100	Schweinegulasch|Gulasch	diced pork|pork goulash	gulasz wieprzowy|gulasz
+U571100	Schweinebraten	roasting pork|pork joint|pork roast	pieczeń wieprzowa
+U601000	Schweinefleisch|Schwein|mageres Schweinefleisch	pork|lean pork	wieprzowina|mięso wieprzowe
+U611100	Schweinefilet|Schweinelende	pork fillet|pork tenderloin	polędwiczka wieprzowa|polędwica wieprzowa
+U632100	Schweinenacken	pork neck|pork collar	karkówka|karczek
+U642100	Schweinebauch|Bauchfleisch	pork belly|belly pork	boczek surowy|boczek świeży|boczek
+U666100	Schweineschulter	pork shoulder	łopatka wieprzowa|łopatka
+U672100	Eisbein|Schweinshaxe	pork knuckle|ham hock	golonka
+U727100	Lammkotelett	lamb chop	kotlet jagnięcy
+U807000	Lammfleisch|Lamm	lamb	jagnięcina|mięso jagnięce
+U985200	Rinderbrühe|Fleischbrühe|Brühe	beef stock|beef broth|stock	bulion wołowy|bulion
+V132100	Kaninchen	rabbit	królik
+V212100	Hirsch|Hirschfleisch|Wild	venison|deer	jeleń|dziczyzna
+V250100	Wildschwein	wild boar	dzik
+V413000	Hähnchenfleisch|Hühnerfleisch|Huhn	chicken meat|chicken	mięso z kurczaka|kurczak
+V414100	Hähnchen|ganzes Hähnchen|Hühnchen|Huhn|Brathähnchen	chicken|whole chicken	kurczak|kurczak cały|kura
+V416100	Hähnchenbrustfilet mit Haut|Hähnchenbrustfilet	chicken breast with skin|chicken breast fillet	pierś z kurczaka ze skórą|filet z piersi kurczaka
+V417100	Hähnchenflügel|Chicken Wings	chicken wings|chicken wing	skrzydełka z kurczaka|skrzydełka
+V434100	Suppenhuhn	boiling fowl|stewing hen	kura rosołowa
+V464100	Ente	duck	kaczka
+V474100	Gans	goose	gęś
+V481000	Pute|Putenfleisch|Truthahn	turkey|turkey meat	indyk|mięso z indyka
+V485100	Putenkeule	turkey leg	udziec z indyka
+V486100	Putenbrust|Putenschnitzel	turkey breast|turkey escalope	pierś z indyka|filet z indyka
+V4A5100	Hähnchenoberschenkel|Hähnchenschenkel	chicken thigh|chicken thighs	udo z kurczaka|udko z kurczaka|udka
+V4A6100	Hähnchenbrust|Hühnerbrust|Hähnchenbrustfilet|Hähnchen|Hühnchen	chicken breast|chicken breast fillet|chicken	pierś z kurczaka|filet z kurczaka|kurczak
+V4B5100	Hähnchenunterschenkel|Hähnchenkeule|Hähnchenschenkel	chicken drumstick|chicken leg|drumsticks	pałka z kurczaka|podudzie z kurczaka|udko z kurczaka|udka
+V531100	Rinderleber|Leber	beef liver|ox liver|liver	wątróbka wołowa|wątroba
+V533100	Schweineleber|Leber	pork liver|liver	wątróbka wieprzowa|wątroba
+V634100	Hähnchenleber|Hühnerleber|Leber	chicken liver|liver	wątróbka drobiowa|wątróbka|wątróbka z kurczaka
+W140000	Salami|Wurst	salami	salami
+W171200	rohe Krakauer|Knacker	raw Kraków sausage	kiełbasa krakowska sucha
+W193000	Kabanossi|Cabanossi	kabanos|cabanossi	kabanosy|kabanos
+W211100	Bockwurst|Wurst	bockwurst|sausage	kiełbasa parówkowa|serdelki
+W211200	Wiener Würstchen|Würstchen|Wiener|Saiten	Vienna sausages|wieners|sausages|sausage	parówki wiedeńskie|parówki|parówka|kiełbaski
+W213000	Frankfurter Würstchen|Würstchen	frankfurters|hot dog sausage|sausage	frankfurterki|parówki
+W222100	Bratwurst|Wurst|Rostbratwurst	bratwurst|sausage|grilling sausage	kiełbasa biała|biała kiełbasa|kiełbasa grillowa|kiełbasa
+W224000	Weißwurst	white sausage|Munich white sausage	kiełbasa bawarska biała
+W231100	Lyoner|Wurst	Lyoner|bologna	kiełbasa lyońska
+W231200	Mortadella|Wurst	mortadella	mortadela
+W234000	Fleischwurst	pork sausage|bologna sausage	kiełbasa parzona
+W252100	Krakauer|Wurst	Kraków sausage|kielbasa|Polish sausage	kiełbasa krakowska|kiełbasa
+W256100	Leberkäse|Fleischkäse	meatloaf|leberkäse	pieczeń rzymska|leberkäse
+W271000	Bierschinken	ham sausage	szynkowa|kiełbasa szynkowa
+W310000	Leberwurst	liver sausage|liverwurst	pasztetowa|kiełbasa wątrobiana
+W343400	Blutwurst	black pudding|blood sausage	kaszanka|krwawa kiełbasa
+W395000	Leberpastete	liver pâté|pâté	pasztet z wątróbki|pasztet
+W411000	Rückenspeck|Schinkenspeck|Speck	back bacon|bacon	słonina wędzona|słonina
+W411300	Speck|Bauchspeck|Speckwürfel	streaky bacon|smoked bacon|lardons|bacon	boczek wędzony|boczek
+W415000	Frühstücksspeck|Bacon|Speck	bacon|breakfast bacon	bekon|boczek
+W423000	Räucherschinken|Schinken	smoked ham|ham	szynka wędzona|szynka
+W424000	Kochschinken|gekochter Schinken|Schinken	cooked ham|ham|boiled ham	szynka gotowana|szynka
+W441000	Parmaschinken|Serrano	Parma ham|prosciutto	szynka parmeńska
+W442000	Schwarzwälder Schinken|roher Schinken|Schinken	Black Forest ham|ham	szynka szwarcwaldzka
+W443000	Lachsschinken	cured pork loin	polędwica łososiowa
+W510000	Kasseler|Kassler	smoked pork loin|cured pork	schab wędzony
+W520000	Corned Beef	corned beef	wołowina peklowana
+W561000	Putenbrustaufschnitt	sliced turkey breast|turkey ham	szynka z indyka|wędlina z indyka
+X1A2020	Kartoffelsalat	potato salad	sałatka ziemniaczana
+X238310	Krautsalat	cabbage salad	surówka z kapusty|surówka
+X270112	Obstsalat|Fruchtsalat|Obst	fruit salad|fruit	sałatka owocowa|owoce
+X2A1030	Coleslaw	coleslaw	coleslaw|sałatka colesław
+X321163	Tomatensoße|Tomatensauce	tomato sauce	sos pomidorowy
+X326143	Currysoße|Curry	curry sauce|curry	sos curry|curry
+X361163	Vanillesoße	vanilla sauce|custard	sos waniliowy
+X372012	Pesto	pesto|green pesto	pesto
+X389000	Guacamole	guacamole	guacamole
+X411243	Hühnerbrühe|Hühnersuppe	chicken stock|chicken broth	rosół|bulion drobiowy|rosół z kury
+X416243	Gemüsebrühe	vegetable stock|vegetable broth	bulion warzywny|wywar warzywny
+X416713	Gemüsesuppe|Suppe	vegetable soup|soup	zupa warzywna|zupa jarzynowa|zupa
+X444343	Tomatensuppe|Suppe	tomato soup|soup	zupa pomidorowa|zupa
+X449023	Kartoffelsuppe|Suppe	potato soup|soup	zupa ziemniaczana|kartoflanka|zupa
+X462513	Linsensuppe|Suppe	lentil soup|soup	zupa z soczewicy
+X469413	Bigos	bigos|sauerkraut and meat stew	bigos
+X469753	Chili con Carne	chilli con carne	chili con carne
+X4A8020	Erbsensuppe|Suppe	pea soup|soup	zupa grochowa|grochówka|zupa
+X538212	Kohlroulade|Krautwickel	stuffed cabbage roll|cabbage roll	gołąbek|gołąbki
+X610042	Salzkartoffeln|gekochte Kartoffeln	boiled potatoes	ziemniaki gotowane
+X634012	Kartoffelpüree|Kartoffelbrei|Stampfkartoffeln|Püree	mashed potato|mash|mashed potatoes	puree ziemniaczane|purée|tłuczone ziemniaki
+X654042	Pommes frites|Pommes|Fritten	chips|French fries|fries	frytki
+X655022	Kartoffelpuffer|Reibekuchen	potato pancakes|latkes	placki ziemniaczane
+X711512	Spätzle	spaetzle|spätzle	szpecle
+X730033	Lasagne	lasagne|lasagna	lasagne
+X760112	Maultaschen	maultaschen|German ravioli	maultaschen|pierogi szwabskie
+X810033	Milchreis	rice pudding	ryż na mleku
+X850133	Risotto	risotto	risotto
+X890933	Paella	paella	paella
+X912033	Pizza|Pizza Margherita	pizza|margherita pizza	pizza|pizza margherita
+X929212	Pfannkuchen|Eierkuchen|Palatschinken	pancake|pancakes|crepe	naleśnik|naleśniki
+X9A2100	Porridge|Haferbrei	porridge	owsianka na mleku
+X9A3080	Pirogge|Piroggen	pierogi|pasty	pierogi|pieróg z mięsem
+X9A3090	Pirogge mit Sauerkraut	pierogi with sauerkraut	pierogi z kapustą|pieróg z kapustą
+Y036122	Frikadelle|Bulette|Fleischpflanzerl	meatball|meatballs|rissole	kotlet mielony|klopsy|kotlety mielone
+Y038213	Bolognese|Bolognesesoße|Hackfleischsoße	Bolognese sauce|bolognese|ragu	sos boloński|sos bolognese
+Y332132	Schnitzel paniert|paniertes Schnitzel|Wiener Schnitzel	breaded pork schnitzel|schnitzel	kotlet schabowy panierowany|schabowy
+Y384112	Gyros	gyros	gyros
+Y710142	Spiegelei	fried egg	jajko sadzone
+Y720143	Rührei	scrambled eggs|scrambled egg	jajecznica
+Y730163	Omelett	omelette|omelet	omlet
+Y8A4090	Schokoladenpudding|Schokopudding|Pudding	chocolate pudding	budyń czekoladowy|budyń
+Y911060	Hamburger|Burger	hamburger|burger	hamburger
+Y921062	Döner|Döner Kebab	doner kebab|kebab	kebab|döner
+Y943032	Currywurst	currywurst	currywurst
+Y9A1050	Falafel	falafel	falafel

@@ -63,5 +63,22 @@
   "mealBarTraces": "Nur Spuren von Kohlenhydraten, Fett oder Eiweiß",
   "numberInvalid": "Nur Ziffern und ein Komma oder Punkt, zum Beispiel 250 oder 0,5",
   "numberTooLong": "Die Zahl ist zu lang. Bitte tipp eine kürzere ein.",
-  "numberAmbiguous": "Meinst du {whole} oder {decimal}? Bitte tipp es so ein."
+  "numberAmbiguous": "Meinst du {whole} oder {decimal}? Bitte tipp es so ein.",
+  "searchLabel": "Lebensmittel suchen",
+  "searchHint": "Butter, Reis, Hähnchen …",
+  "addFood": "Zutat hinzufügen",
+  "oftenUsed": "Oft genommen",
+  "cookingLater": "Du kannst schon Lebensmittel nachschlagen. Damit kochen kannst du mit einer späteren Version.",
+  "foodPicked": "{food}: {calories}. Damit kochen kannst du mit einer späteren Version.",
+  "perHundredGrams": "{amount} pro 100 g",
+  "caloriesUnknown": "Kalorien unbekannt",
+  "foodsFound": "{count, plural, one{{count} Lebensmittel gefunden} other{{count} Lebensmittel gefunden}}",
+  "firstFoods": "Das sind die ersten {shown} von {total} Lebensmitteln. Tipp mehr ein, dann werden es weniger.",
+  "nothingFound": "Nichts gefunden für „{text}“",
+  "nothingFoundHint": "Schau, ob es richtig geschrieben ist, oder probier ein einfacheres Wort, zum Beispiel „Marmelade“.",
+  "nothingFoundWords": "Probier nur eins der Wörter:",
+  "searchFor": "„{word}“ suchen",
+  "foodsProblemTitle": "Wir können die Lebensmittel nicht laden",
+  "foodsProblemText": "Die Liste der Lebensmittel, die zur App gehört, geht nicht auf. Versuch es nochmal. Wenn das nicht hilft, starte dein Handy neu. Geht es dann immer noch nicht, installier die neueste Version der App über diese.",
+  "foodsProblemKeep": "Lösch die App nicht: Alles, was du darin gespeichert hast, wäre weg."
 }

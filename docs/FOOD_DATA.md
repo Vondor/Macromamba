@@ -188,7 +188,7 @@ Text in UTF-8, one food per line, tabs between the columns, sorted by code. Line
 | `tr` | traces |
 | `>=2.9` | at least; never `>=0`, which is `-` |
 
-Why text and not a database: `lib/data/basic_foods.dart` reads it from the APK straight into memory. Nothing is copied to the phone's storage, so nothing there can be half-written, outdated after an update or different on old versions of SQLite; a change shows in a comparison of two versions; and the search (M2.6) can go through 7,140 names in memory with its own rules for typing errors and letters. Polish names (M3.7) are one more column. The values of a food are read when it is asked for. The file has 1.4 MB, in the APK about 0.45 MB.
+Why text and not a database: `lib/data/basic_foods.dart` reads it from the APK straight into memory. Nothing is copied to the phone's storage, so nothing there can be half-written, outdated after an update or different on old versions of SQLite; a change shows in a comparison of two versions; and the [search](#how-a-food-is-found) can go through 7,140 names in memory with its own rules for typing errors and letters. Polish names (M3.7) are one more column. The values of a food are read when it is asked for. The file has 1.4 MB, in the APK about 0.45 MB.
 
 A recipe keeps a copy of the name and values ([`DATA_FORMAT.md`](DATA_FORMAT.md)), so a new food file changes none.
 
@@ -227,6 +227,42 @@ As the tool prints it. "Unknown" is what the source leaves open plus the zeros o
 | FE | 22 | 22 | 5 | 0 |
 | ZN | 59 | 59 | 0 | 0 |
 | ID | 852 | 852 | 60 | 0 |
+
+## Everyday names
+
+`assets/foods/everyday-names.tsv` holds what people call the most common foods in German, English and Polish, because the names of the source are exact and not what anybody would say. It is written by hand (step M2.6, by Claude, claude-opus-5-6): our own choice of foods and words, open to corrections by people who speak the language.
+
+Text in UTF-8 with tabs, sorted by code. The first line that is no comment holds the name and version of the form and the number of foods, the second the languages. Several names stand in one place with `|` between them. **The first one is shown in the app** and belongs to one food only; the others are only found, and several foods may share them ("Hähnchen" for the whole bird and the breast). `test/data/everyday_names_test.dart` checks all of that.
+
+- Names are written as in the middle of a sentence; the app makes the first letter a capital.
+- A food without a name here is shown with its name in the food file, in Polish until step M3.7 with the original German one. Below an everyday name the name of the food file is always shown, because only that says exactly which food it is.
+- Not in the source at all, so not found: for example cinnamon and thyme.
+
+## How a food is found
+
+`lib/domain/food_search.dart` looks at the everyday names, the name in the app's language and the original German name. Nothing that is typed leaves the phone or is stored.
+
+**The same letters.** Capitals, accents and umlauts don't matter: Käse, KAESE and kase are the same. Each word is also compared without its ending, for plurals and Polish cases.
+
+**What fits.** Every word that is typed has to fit a word of one name of the food, best first:
+
+1. the word itself, then another form of it;
+2. a word that begins like it, better the fewer letters are missing. So "butt" finds Butter before Buttermilk;
+3. in German the end of a word (Milch in Buttermilch);
+4. the letters somewhere inside of a word. This is a guess and comes after all others.
+
+**One typing mistake** in a word of at least four letters (a letter too many, missing, wrong, or two swapped) is forgiven only if nothing better than a guess was found. So an exact hit always comes before a corrected one.
+
+**The order.** Each food gets points for its best name, and points for how plain it is; the fewest come first, and among equals the shorter name.
+
+- First comes a food whose main everyday name is exactly what was typed, then one whose whole name in the food file is, then one with another everyday name.
+- Words at the start of a name count more than those behind a comma, in brackets or after "with".
+- Cooked, frozen, canned, dried and special foods (alcohol-free, vegan) come after plain ones, dishes and cakes after ingredients, and foods on the everyday list before the others.
+- Words that say nothing about the values (fresh, organic, chopped) may be left out if nothing has them.
+
+**Every food can be reached:** a test searches each of the 7,140 by its full name in each language and wants it among the first three.
+
+"Often used" (`lib/domain/often_used.dart`) shows eight foods: the user's own ones, the most used first and among equals the one used last, filled up from a fixed list of our own. Counted are the ingredients of saved recipes and unfinished meals.
 
 ## Units and rounding
 

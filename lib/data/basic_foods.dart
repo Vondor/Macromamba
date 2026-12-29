@@ -3,11 +3,10 @@
 
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
-
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
+import 'asset_text.dart';
 
 /// A food that comes with the app. Nothing can change it.
 final class BasicFood {
@@ -26,6 +25,9 @@ final class BasicFood {
 
   /// The name in a language such as `en`; the original one if there is none.
   String nameIn(String language) => _names[language] ?? originalName;
+
+  /// The same, but null if there is none in that language.
+  String? ownNameIn(String language) => _names[language];
 
   /// The values per 100 g of the edible part. A nutrient that the food file
   /// does not have is unknown.
@@ -155,8 +157,5 @@ Future<BasicFoods> openBasicFoods() {
   return opening;
 }
 
-Future<BasicFoods> _open() async {
-  // Not loadString(), which would keep the whole text in memory.
-  final data = await rootBundle.load('assets/foods/basic-foods.tsv');
-  return BasicFoods.parse(utf8.decode(Uint8List.sublistView(data)));
-}
+Future<BasicFoods> _open() async =>
+    BasicFoods.parse(await assetText('assets/foods/basic-foods.tsv'));

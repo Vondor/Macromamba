@@ -25,6 +25,8 @@ class AppField extends StatelessWidget {
     this.onChanged,
     this.keyboard,
     this.inputFormatters,
+    this.hasFocusAtFirst = false,
+    this.action,
   });
 
   final String label;
@@ -37,6 +39,12 @@ class AppField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final TextInputType? keyboard;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// The keyboard is there as soon as the page is.
+  final bool hasFocusAtFirst;
+
+  /// What the key at the lower right of the keyboard looks like.
+  final TextInputAction? action;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +59,8 @@ class AppField extends StatelessWidget {
       onChanged: onChanged,
       keyboardType: keyboard,
       inputFormatters: inputFormatters,
+      autofocus: hasFocusAtFirst,
+      textInputAction: action,
       style: text.copyWith(color: colors.ink),
       cursorColor: colors.accent,
       contextMenuBuilder: (context, field) => _TextMenu(field),
