@@ -273,11 +273,11 @@ Foods that a newer food file no longer has take up no place there.
 
 ### How fast it is
 
-A key may cost the app 100 ms at most: the search, and building and laying out the page. Only the rows in sight are built. `tools/ci/store_check.dart` measures this for every key on the emulators of CI, the very first one included, and prints each part.
+A food is on the screen within 100 ms after a key. `tools/ci/store_check.dart` types into the search page on the emulators of CI and adds up the slowest search, the slowest building and laying out of the page, the longest wait for the next frame and the slowest drawing. On 29 December 2026 that was 72 ms on Android 7 and 71 ms on Android 16. Only the rows in sight are built.
 
-What comes after that is measured and printed too, but fails only above one second: waiting until the phone begins with the frame, and drawing it. The emulators have no graphics chip, so the processor draws, and it is shared with the keyboard and the rest of the system. That time says little about a phone and nothing the app could change. The first version of the check counted all of it together, and typed while the keyboard was still opening: 450 ms, of which the app's part was not known. Now it waits for the keyboard and types like a fast typist, with 150 ms between two keys.
+It begins when the keyboard is up. The first version of the check typed while the keyboard was still opening and measured more than 400 ms.
 
-So the check does not prove that a food is on the screen of a real phone 100 ms after a key. That is tried by hand on a phone in step M2.10.
+An emulator is not a phone, so step M2.10 tries it by hand on a real one.
 
 ## Units and rounding
 

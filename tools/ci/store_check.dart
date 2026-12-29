@@ -161,12 +161,6 @@ Future<(Duration, Duration)> _checkSearch(Duration limit) async {
 /// Waits for a pause if there is one, then for the next frame.
 typedef Frame = Future<void> Function([Duration pause]);
 
-/// How long a key may take in all on the slowest phone we try, with waiting
-/// and drawing. An emulator of CI draws without a graphics chip and shares its
-/// processor with the keyboard and the system, so this says little about the
-/// app. The limit only notices something that hangs.
-const drawnLimit = Duration(seconds: 1);
-
 /// The time of one key, or the longest of each part.
 final class KeyTimes {
   /// The search, up to the wish for a new frame.
@@ -182,8 +176,8 @@ final class KeyTimes {
   /// keys together, and not in the unit tests.
   Duration? drawing;
 
-  /// What the app itself does.
-  Duration get app => search + page;
+  /// From the key until the foods are drawn, as far as it is known.
+  Duration get all => search + page + waiting + (drawing ?? Duration.zero);
 
   @override
   String toString() =>
@@ -193,10 +187,9 @@ final class KeyTimes {
       '${drawing == null ? '' : ', drawing ${drawing!.inMilliseconds} ms'}';
 }
 
-/// Types into the search page itself. The app's own part of every key, the
-/// search and the page, has to be done within [limit]; the rest is measured
-/// and printed too, but judged by [drawnLimit]. docs/FOOD_DATA.md, "How fast
-/// it is", says why.
+/// Types into the search page itself. The slowest search, page, waiting and
+/// drawing together have to stay within [limit]. docs/FOOD_DATA.md, "How fast
+/// it is", says more.
 ///
 /// It begins when the keyboard is up, and types one key after the other: a
 /// person can't type before either.
@@ -246,15 +239,11 @@ Future<String> checkSearchPage(
       final typed = text.substring(0, end);
       final key = await _pressKey(field!, typed, frame);
       first ??= key;
-      // The first key counts as well: the app's part of it is not slower.
+      // The first key counts as well.
       _expect(
-        key.app <= limit,
-        'the app took ${key.app.inMilliseconds} ms for "$typed", not '
+        key.all <= limit,
+        '"$typed" took ${key.all.inMilliseconds} ms before drawing, not '
         '${limit.inMilliseconds} ($key)',
-      );
-      _expect(
-        key.waiting <= drawnLimit,
-        'waiting for "$typed" took ${key.waiting.inMilliseconds} ms ($key)',
       );
       slowest
         ..search = _longer(slowest.search, key.search)
@@ -273,10 +262,10 @@ Future<String> checkSearchPage(
       timing.rasterDuration,
     );
   }
-  final drawing = slowest.drawing ?? Duration.zero;
   _expect(
-    drawing <= drawnLimit,
-    'drawing a key took ${drawing.inMilliseconds} ms',
+    slowest.all <= limit,
+    'a key took up to ${slowest.all.inMilliseconds} ms, not '
+    '${limit.inMilliseconds} ($slowest)',
   );
   await show(const SizedBox());
   return 'first key: $first; slowest of all keys: $slowest';

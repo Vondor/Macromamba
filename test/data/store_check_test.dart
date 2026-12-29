@@ -62,14 +62,14 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    // What the app itself does is judged.
+    // The whole wait is judged.
     await expectLater(
       checkSearchPage(tester.pumpWidget, frame, limit: Duration.zero),
       throwsA(
         isStateError.having(
           (error) => error.message,
           'message',
-          contains('the app took '),
+          contains(' ms before drawing, not 0 '),
         ),
       ),
     );
