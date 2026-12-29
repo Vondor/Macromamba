@@ -21,6 +21,7 @@ One row per decision. Numbers are handed out by the coordinator and never reused
 | D-012 | Decided | **Full scope ordered:** everything in `SCOPE.md`, including the shared collection. Pictures of every screen, light and dark, are approved before app code is written; a trial of the Google Drive sharing may come first. Decided by Vondor (2026-12-29). | Q-004 |
 | D-013 | Decided | The pictures of all 105 screens, each in light and dark, are approved as the basis for building; details may still change. Decided by Vondor (2026-12-29). | D-012 |
 | D-014 | Decided | **Technology:** Flutter 3.50.4, SQLite through sqflite 2.4.8, material_ui 1.14.0, intl 0.20.3; for tests and code checks sqflite_common_ffi 2.4.8 and flutter_lints 6.0.0; the font Figtree, with OFL-1.1 added to the licence allowlist. Every later package is asked for on its own. Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | Q-003 |
+| D-015 | Decided | **App ID:** `io.github.vondor.macromamba`, permanent after the first release. Decided by Vondor (2026-12-29), proposed by Claude (claude-opus-5-6). | `BUILD_PLAN.md`, M2.1 |
 
 # Open questions
 
