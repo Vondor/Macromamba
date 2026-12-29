@@ -1,0 +1,405 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:macromamba/data/app_database.dart';
+import 'package:macromamba/data/app_store.dart';
+import 'package:macromamba/data/database_file.dart';
+import 'package:macromamba/data/device_id.dart';
+import 'package:macromamba/data/migrations.dart';
+import 'package:macromamba/data/nutrients.dart';
+import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/platform/no_backup_folder.dart';
+import 'package:sqflite/sqflite.dart';
+
+/// An app of its own that tries the store on a real Android, whose SQLite is
+/// not the one of the tests. It prints one line, which tools/store-check.sh
+/// waits for. tools/build-store-check.sh builds it; tools/check-apk.sh refuses
+/// an APK with [marker] in it. It destroys the data it finds.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const SizedBox());
+  debugPrint(
+    await storeCheck().timeout(
+      const Duration(seconds: 50),
+      onTimeout: () => '$marker FAILED: not finished after 50 seconds',
+    ),
+  );
+}
+
+const marker = 'STORE CHECK';
+
+/// The line to print.
+Future<String> storeCheck() async {
+  try {
+    await _check();
+    return '$marker OK';
+  } catch (error) {
+    // All data here are made up, so the cause may be shown.
+    final cause = error is StoreException ? ' (${error.cause})' : '';
+    final reason = '$error$cause'.replaceAll(RegExp(r'\s+'), ' ');
+    return '$marker FAILED: $reason';
+  }
+}
+
+Future<void> _check() async {
+  final path = '${await getDatabasesPath()}/macromamba.db';
+  final idFile = DeviceIdFile(await noBackupFolder());
+  Future<AppDatabase> reopen([
+    List<Migration> more = const [],
+    WhenLost whenLost = WhenLost.report,
+  ]) => AppDatabase.open(
+    factory: databaseFactory,
+    path: path,
+    idFile: idFile,
+    migrations: [...migrations, ...more],
+    whenLost: whenLost,
+  );
+
+  // As the app opens it, on a phone without data.
+  var db = await openAppDatabase();
+  final deviceId = db.deviceId;
+  final written = await _writeAll(db);
+  await _refusesImpossible(db);
+  await _goesOnAfterFailure(db, written);
+  await db.close();
+  await _writeLocal(path, written);
+
+  // openAppDatabase() keeps the store it has, so from here on without it.
+  db = await reopen();
+  _expect(db.deviceId == deviceId, 'the phone got a new id');
+  await _compareAll(db, written);
+  await db.close();
+
+  await _expectProblem(
+    StoreProblem.migrationFailed,
+    () => reopen([
+      (txn) async {
+        await txn.execute('DROP TABLE day_entry');
+        await txn.execute('no SQL');
+      },
+    ]),
+  );
+  db = await reopen();
+  await _compareAll(db, written);
+  await db.close();
+
+  db = await reopen([
+    (txn) async => txn.execute('CREATE TABLE made_up (id TEXT)'),
+  ]);
+  _expect(db.deviceId == deviceId, 'a migration gave the phone a new id');
+  _expect(
+    (await db.select('SELECT id FROM made_up')).isEmpty,
+    'the migration did nothing',
+  );
+  await db.close();
+  final copy = File('$path.v${migrations.length}.copy');
+  _expect(await copy.exists(), 'no copy was made before the migration');
+
+  // The file is now from a newer app, then damaged. Android deletes a damaged
+  // file that is opened for writing.
+  final file = File(path);
+  await _staysAsItIs(file, StoreProblem.newerApp, reopen);
+  final bytes = await copy.readAsBytes();
+  bytes.fillRange(4096, bytes.length, 0x55);
+  await file.writeAsBytes(bytes, flush: true);
+  await _staysAsItIs(file, StoreProblem.damaged, reopen);
+
+  // The ways on. What was there is set aside with a date.
+  for (final (way, foods) in [
+    (WhenLost.putCopyBack, 1),
+    (WhenLost.startEmpty, 0),
+  ]) {
+    await file.writeAsBytes(bytes, flush: true);
+    db = await reopen([], way);
+    final found = await db.select('SELECT id FROM food');
+    _expect(found.length == foods, '${way.name}: ${found.length} foods');
+    await db.close();
+  }
+  final aside = [
+    await for (final entry in file.parent.list())
+      if (entry is File && entry.path.startsWith('$path.')) entry,
+  ];
+  // Android leaves a journal beside a closed database, and what is damaged is
+  // set aside with its journal.
+  final names = [for (final entry in aside) entry.path.substring(path.length)];
+  final count = names.where((name) => !name.endsWith('-journal')).length;
+  _expect(count == 3, '$count files are set aside, not 3: $names');
+  for (final entry in aside) {
+    final age = DateTime.now().difference(await entry.lastModified());
+    _expect(age.abs() < const Duration(minutes: 5), 'a file has a wrong date');
+  }
+}
+
+/// A call that fails inside write() is undone alone. Android 7 and 8 would
+/// undo the whole write if it were done in the usual way.
+Future<void> _goesOnAfterFailure(AppDatabase db, _Written written) async {
+  const day = {'valid_from': '2024-03-01', 'goal': 'none', 'is_own': 0};
+  await db.write((change) async {
+    final id = await change.insert(SyncedTable.target, day);
+    await change.delete(SyncedTable.target, id);
+  });
+  await db.write((change) async {
+    final id = written['device']!['id']! as String;
+    await change.update(SyncedTable.device, id, {'name': 'before'});
+    try {
+      await change.insert(SyncedTable.target, {...day, 'is_own': 2});
+      throw StateError('an impossible target was taken');
+    } on DatabaseException {
+      // As it should be.
+    }
+    await change.update(SyncedTable.device, id, {
+      'name': written['device']!['name'],
+    });
+  });
+  final rows = await db.select(
+    "SELECT * FROM target WHERE id = 'target:2024-03-01' "
+    'AND deleted_at IS NOT NULL',
+  );
+  _expect(rows.length == 1, 'a failed insert lost the row in the bin');
+}
+
+/// The columns with their values, for each table.
+typedef _Written = Map<String, Map<String, Object?>>;
+
+final _nutrients = encodeNutrients({
+  'NACL': const NutrientValue.exact(0),
+  'PROT625': const NutrientValue.exact(0.7),
+  'FE': NutrientValue.unknown,
+  'VITD': NutrientValue.traces,
+  'CHO': const NutrientValue.atLeast(3.2),
+});
+
+/// Writes a row with every column into every table that can be synced. Whole
+/// numbers in decimal columns are handed over as such on purpose, and each of
+/// "unknown", 0 and 0.7 is there.
+Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
+  final written = <String, Map<String, Object?>>{};
+  Future<String> insert(SyncedTable table, Map<String, Object?> values) async {
+    final id = await change.insert(table, values);
+    written[table.sqlName] = {...values, 'id': id, 'deleted_at': null};
+    return id;
+  }
+
+  await insert(SyncedTable.device, {'name': 'Test phone'});
+  await insert(SyncedTable.food, {
+    'name': 'Żółty ser, "mild" 🧀',
+    'barcode': null,
+    'copied_from_source': 'basic',
+    'copied_from_key': 'X000000',
+    'nutrients': _nutrients,
+  });
+  await insert(SyncedTable.product, {
+    'barcode': '2900000000018',
+    'name': 'Example bar',
+    'source': 'example',
+    'fetched_at': 0,
+    'nutrients': _nutrients,
+  });
+  await insert(SyncedTable.unitWeight, {
+    'food_source': 'basic',
+    'food_key': 'X000000',
+    'unit': 'tablespoon',
+    'grams': 12,
+  });
+  final recipe = await insert(SyncedTable.recipe, {
+    'kind': 'saved',
+    'origin_id': null,
+    'name': 'Chili',
+    'portions': 21,
+    'meals_per_day': null,
+    'finished_weight_g': null,
+    'is_shared': 0,
+  });
+  await insert(SyncedTable.recipeIngredient, {
+    'recipe_id': recipe,
+    'position': 0,
+    'food_source': 'basic',
+    'food_key': 'X000000',
+    'food_name': 'Minced beef',
+    'nutrients': _nutrients,
+    'amount': 0,
+    'unit': 'g',
+    'grams': 0.7,
+  });
+  final pot = await insert(SyncedTable.pot, {
+    'recipe_id': recipe,
+    'name': 'Chili',
+    'cooked_on': '2024-02-29',
+    'portions': 21,
+    'meals_per_day': 3,
+    'finished_weight_g': 5200.5,
+    'ingredients': '[]',
+  });
+  final correction = await insert(SyncedTable.potChange, {
+    'pot_id': pot,
+    'kind': 'corrected',
+    'portions': -1,
+    'day': '2024-02-29',
+    'time': '23:59',
+    'counted': 0,
+    'counted_at': 1709247540000,
+  });
+  await insert(SyncedTable.dayEntry, {
+    'day': '2024-02-29',
+    'time': '00:00',
+    'kind': 'pot',
+    'source_key': pot,
+    'pot_change_id': correction,
+    'name': 'Chili',
+    'amount': 0.7,
+    'unit': 'portion',
+    'grams': null,
+    'nutrients': _nutrients,
+    'whole_portions': 21,
+    'whole_grams': null,
+  });
+  await insert(SyncedTable.target, {
+    'valid_from': '2024-02-29',
+    'goal': 'weight',
+    'is_own': 1,
+    'kcal_min': 0,
+    'kcal_max': 1900,
+    'protein_min_g': 0.7,
+    'protein_max_g': null,
+    'meal_kcal': null,
+    'meal_protein_g': null,
+  });
+  await insert(SyncedTable.bodyData, {
+    'age': 34,
+    'sex': null,
+    'height_cm': 168,
+    'weight_kg': 70.7,
+    'wanted_weight_kg': null,
+    'slim_weight_kg': null,
+    'activity': null,
+    'training': null,
+  });
+  return written;
+});
+
+/// The tables that nothing in the app writes yet, and one more setting.
+Future<void> _writeLocal(String path, _Written written) async {
+  final rows = {
+    'setting': {'name': 'view', 'value': 'simple', 'set_at': 0},
+    'sync_state': {
+      'device_id': 'a' * 32,
+      'area': 'food',
+      'change_no': 0,
+      'last_success_at': null,
+      'last_error': null,
+    },
+    'erased': {
+      'id': 'b' * 32,
+      'changed_by': 'a' * 32,
+      'change_no': 1,
+      'changed_at': 0,
+      'deleted_at': 0,
+      'table_name': 'food',
+    },
+  };
+  final db = await openDatabase(path, singleInstance: false);
+  for (final MapEntry(key: table, value: row) in rows.entries) {
+    await db.insert(table, row);
+  }
+  await db.close();
+  written.addAll(rows);
+}
+
+/// Written by the store itself, and compared only for being there.
+const _own = {...syncColumns, ...editColumns};
+
+/// Tables with a row that the store writes when it is opened.
+const _writtenAtOpening = {'own_device', 'clock'};
+
+Future<void> _compareAll(AppDatabase db, _Written written) async {
+  final tables = await db.select(
+    "SELECT name FROM sqlite_master WHERE type = 'table' "
+    "AND name NOT IN ('android_metadata', 'sqlite_sequence')",
+  );
+  for (final table in tables.map((row) => row['name']! as String)) {
+    final expected = written[table];
+    if (expected == null) {
+      _expect(_writtenAtOpening.contains(table), 'no row for $table');
+      _expect(
+        (await db.select('SELECT * FROM $table')).length == 1,
+        '$table has not one row',
+      );
+      continue;
+    }
+    final key = expected.containsKey('id') ? 'id' : expected.keys.first;
+    final rows = await db.select('SELECT * FROM $table WHERE $key = ?', [
+      expected[key],
+    ]);
+    _expect(rows.length == 1, '${rows.length} rows in $table');
+    for (final MapEntry(key: column, :value) in rows.single.entries) {
+      if (!expected.containsKey(column)) {
+        _expect(_own.contains(column), '$table.$column was not written');
+        _expect(value != null, '$table.$column is empty');
+        continue;
+      }
+      final wanted = expected[column];
+      final stored = decimalColumns.contains(column) && wanted is num
+          ? wanted.toDouble()
+          : wanted;
+      _expect(
+        value == stored && (value is double) == (stored is double),
+        '$table.$column is $value, not $stored',
+      );
+    }
+  }
+}
+
+/// Old versions of SQLite check a value before they convert it.
+Future<void> _refusesImpossible(AppDatabase db) async {
+  final target = {'goal': 'none', 'is_own': 0};
+  for (final (table, values) in [
+    (SyncedTable.recipe, {'kind': 'saved', 'portions': 0}),
+    (SyncedTable.recipe, {'kind': 'other', 'portions': 1}),
+    (SyncedTable.bodyData, {'age': 151}),
+    (SyncedTable.target, {...target, 'valid_from': '2026-02-30'}),
+    (SyncedTable.target, {...target, 'valid_from': '2026-2-1'}),
+  ]) {
+    await _expectProblem(
+      StoreProblem.other,
+      () => db.write((change) => change.insert(table, values)),
+      what: '${table.sqlName} $values',
+    );
+  }
+}
+
+Future<void> _staysAsItIs(
+  File file,
+  StoreProblem problem,
+  Future<Object?> Function() open,
+) async {
+  final before = await file.readAsBytes();
+  await _expectProblem(problem, open);
+  final after = await file.readAsBytes();
+  _expect(
+    String.fromCharCodes(before) == String.fromCharCodes(after),
+    'a file refused as ${problem.name} was changed',
+  );
+}
+
+Future<void> _expectProblem(
+  StoreProblem problem,
+  Future<Object?> Function() action, {
+  String what = 'opening',
+}) async {
+  try {
+    await action();
+  } on StoreException catch (error) {
+    if (error.problem == problem) return;
+    rethrow;
+  }
+  throw StateError('$what: ${problem.name} was expected, but it worked');
+}
+
+void _expect(bool isTrue, String otherwise) {
+  if (!isTrue) throw StateError(otherwise);
+}

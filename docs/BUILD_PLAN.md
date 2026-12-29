@@ -128,7 +128,7 @@ The waves follow the dependencies. The maintainer still gets the milestones in o
 | Shared file | Who may change it |
 |---|---|
 | `pubspec.yaml`, lock file | only a step with gate D, never two open at once |
-| Tables and migrations | M2.3 creates the tables of all milestones up to M7. A step that must change one has gate M and is alone with it |
+| Tables and migrations | M2.3 creates the tables of all milestones up to M6; what a collection shared with other people needs comes with M7.1 and its own consent. A step that must change one has gate M and is alone with it |
 | Language files | M2.4 makes one block per area and language; a step writes only in its own block |
 | Theme, shared parts | M2.4. Others add a part in a new file and say so |
 | Android manifest, permission list | M2.1, M4.1, M4.2, M4.5, M6.4, one after the other |
@@ -188,28 +188,28 @@ Whole kcal and grams are shown. Per 100 g every gram value has one decimal, and 
 
 ## 7. Data model
 
-One SQLite database for what the user makes; the basic foods in a separate read-only file. `docs/DATA_FORMAT.md` gets the exact names in M2.3.
+One SQLite database for what the user makes; the basic foods in a separate read-only file. [`DATA_FORMAT.md`](DATA_FORMAT.md) has the exact names and wins over this table.
 
 | Table | Holds |
 |---|---|
-| Food (own, copied, product) | name, kind, source, barcode, what it was copied from, own spoon and piece weights. Products lie in their own table |
-| Food value | food, nutrient, amount per 100 g, or "no value" |
+| Food (own, copied, product) | name, kind, source, barcode, what it was copied from, **its values** per nutrient and 100 g, or "no value". Products lie in their own table |
+| Own weights | spoon, piece and cup weights for any food, also a basic one |
 | Recipe | name, portions, finished weight if known, in the shared collection or not |
 | Recipe ingredient | recipe, food and **copy of its name and values**, amount as entered, grams, order |
 | Pot | recipe, **copy of everything**, portions, cooked on |
-| Pot change | pot, eaten, given away, thrown away or corrected, amount, when |
+| Pot change | pot, eaten, given away, thrown away or corrected, amount, when; for a correction also the number counted and when |
 | Day entry | local day, time, kind, amount, **copy of name and values**, pot change if any |
 | Target | valid from, goal, per day and per meal, range, own number or suggested |
 | Body data | age, sex, height, weight, wanted weight, slim weight, activity, training. **Never pregnancy** |
 | Setting | view, language, look, consents with date |
-| Device | id, name, last contact |
+| Device | id, name; the last contact is in the sync state |
 | Sync state | what was read from whom, last success or reason of failure |
 
-**In every table that can be synced:** a random id, the changing device, a change counter per device, the change time and a deletion mark. Counters decide who knew what; the time only decides between two changes made without knowing of each other. Settings such as view and look stay on the device.
+**In every table that can be synced:** a random id (for products, own weights and targets one made of what the row is about), the changing device, a change counter per device, the change time and a deletion mark. Counters decide who knew what; the time only decides between two changes made without knowing of each other. Settings such as view and look stay on the device.
 
-**Copies.** An ingredient keeps the values it was entered with. When an own food is changed, recipes take over the new values and the app says so; days and pots never change.
+**Copies.** An ingredient keeps the values it was entered with. When an own food is changed, recipes take over the new values and the app says so; days and pots never change. Taking them over is no edit of the recipe, so it causes no conflict between devices on its own.
 
-**Bin.** Deleted things vanish from lists at once, are erased after 28 days, and leave only id, time and mark behind.
+**Bin.** Deleted things vanish from lists at once, are erased after 28 days, and leave only id, time and mark behind. The id of a product, own weight or target says which one it was ([`DATA_FORMAT.md`](DATA_FORMAT.md)).
 
 **Never in the database:** passwords, sign-in keys, pregnancy, other people's addresses.
 
@@ -1035,6 +1035,8 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 **Screens:** - · **Needs:** M6.1, M4.8 · **Tier:** strong, health data · **Gate:** S
 
 **Build:** Separate files for recipes and foods, for the day with pots, and for body data and targets; optional password; versions of the format.
+
+**Note from M2.3:** the entry that is left of an erased product, own weight or target still names its barcode, food or day, because its id is made of it ([`DATA_FORMAT.md`](DATA_FORMAT.md), "What stays after erasing"). Such entries go only into the file of their own area, never into a common one, and the text the user agrees to says that they stay.
 
 **Accepted when:**
 

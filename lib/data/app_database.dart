@@ -1,0 +1,356 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:sqflite/sqlite_api.dart';
+
+import 'database_file.dart';
+import 'device_id.dart';
+import 'exclusively.dart';
+import 'migrations.dart' as app;
+import 'store_exception.dart';
+import 'stored_values.dart';
+import 'tables.dart';
+
+/// The store of everything the user makes (docs/DATA_FORMAT.md). The basic
+/// foods are not in it.
+class AppDatabase {
+  AppDatabase._(this._db, this.deviceId, this._now);
+
+  final Database _db;
+
+  /// This phone's id, written into every row it changes.
+  final String deviceId;
+
+  final DateTime Function() _now;
+
+  /// Throws a [StoreException]; the data are then as they were.
+  static Future<AppDatabase> open({
+    required DatabaseFactory factory,
+    required String path,
+    required DeviceIdFile idFile,
+    List<app.Migration> migrations = app.migrations,
+    CopyFile copyFile = copyToDisk,
+    DateTime Function() now = DateTime.now,
+    WhenLost whenLost = WhenLost.report,
+  }) async {
+    final db = await openDatabaseFile(
+      factory: factory,
+      path: path,
+      now: now(),
+      migrations: migrations,
+      copyFile: copyFile,
+      hadData: await idFile.exists(),
+      whenLost: whenLost,
+    );
+    try {
+      // One transaction, so that two openers agree on one id.
+      return await exclusively(db, (txn) async {
+        final id = await idFile.read();
+        if (id != null && await _isInUse(txn, id)) {
+          return AppDatabase._(db, id, now);
+        }
+
+        // A new phone, or data that arrived without the id. An id the database
+        // does not know, or has retired, is not used either: its change
+        // numbers would start again, and other devices would take the new
+        // changes for old ones.
+        final opened = AppDatabase._(db, newId(), now);
+        await txn.update('own_device', {'is_retired': 1});
+        await txn.insert('own_device', {
+          'device_id': opened.deviceId,
+          'last_change_no': 0,
+          'is_retired': 0,
+        });
+        await opened
+            ._change(txn)
+            ._insert(SyncedTable.device, opened.deviceId, {});
+        await idFile.write(opened.deviceId);
+        return opened;
+      });
+    } catch (error) {
+      await db.close();
+      throw asStoreException(error);
+    }
+  }
+
+  static Future<bool> _isInUse(Transaction txn, String id) async =>
+      (await txn.query(
+        'own_device',
+        where: 'device_id = ? AND is_retired = 0',
+        whereArgs: [id],
+      )).isNotEmpty;
+
+  Change _change(Transaction txn) =>
+      Change._(txn, deviceId, _now().millisecondsSinceEpoch);
+
+  /// Everything [action] does happens, or nothing. Inside [action] use only
+  /// the [Change]: a call on this object would wait for ever.
+  Future<T> write<T>(Future<T> Function(Change change) action) async {
+    try {
+      return await exclusively(_db, (txn) async {
+        final change = _change(txn);
+        final result = await action(change);
+        if (change._transactionLost case final error?) throw error;
+        return result;
+      });
+    } on DatabaseException catch (error) {
+      throw asStoreException(error);
+    }
+  }
+
+  /// Reads only, and takes nothing but a SELECT. Rows with `deleted_at` are in
+  /// the bin.
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?>? arguments,
+  ]) async {
+    final query = _onlySelect(sql);
+    try {
+      return await whenFree(() => _db.rawQuery(query, arguments));
+    } on DatabaseException catch (error) {
+      throw asStoreException(error);
+    }
+  }
+
+  Future<String?> readSetting(SettingKey key) async {
+    final rows = await select('SELECT value FROM setting WHERE name = ?', [
+      key.name,
+    ]);
+    return rows.firstOrNull?['value'] as String?;
+  }
+
+  Future<void> writeSetting(SettingKey key, String value) => write(
+    (change) => change._txn.insert('setting', {
+      'name': key.name,
+      'value': value,
+      'set_at': change._at,
+    }, conflictAlgorithm: ConflictAlgorithm.replace),
+  );
+
+  Future<void> close() => _db.close();
+}
+
+/// SQLite runs one statement at a time, and one that starts with SELECT cannot
+/// write. One that starts with WITH can.
+String _onlySelect(String sql) =>
+    RegExp(r'^\s*SELECT\b', caseSensitive: false).hasMatch(sql)
+    ? sql
+    : throw ArgumentError('not a SELECT', 'sql');
+
+/// The one way to change rows that can be synced: it writes [syncColumns].
+/// All rows of one [AppDatabase.write] get the same change number.
+class Change {
+  Change._(this._txn, this._deviceId, this._at);
+
+  final Transaction _txn;
+  final String _deviceId;
+  final int _at;
+  Future<int>? _changeNo;
+
+  /// Ends when the last call has, whether it worked or not.
+  Future<void> _last = Future.value();
+
+  /// Set if SQLite has given up the whole transaction. What followed would be
+  /// written on its own.
+  Object? _transactionLost;
+
+  /// Everything one call does happens, or nothing, also if whoever called
+  /// catches the error and goes on. One call at a time, because savepoints
+  /// cannot overlap.
+  Future<T> _asOne<T>(Future<T> Function() action) {
+    final result = _last.then((_) async {
+      if (_transactionLost case final error?) throw error;
+      // Before the savepoint: going back to it must not give the number back,
+      // for other rows have it too.
+      await (_changeNo ??= _nextChangeNo());
+      await _txn.execute('SAVEPOINT change');
+      try {
+        final done = await action();
+        await _txn.execute('RELEASE change');
+        return done;
+      } catch (error) {
+        try {
+          // Android 7 and 8 take a statement that starts with ROLLBACK for the
+          // end of the whole transaction, hence the semicolon.
+          await _txn.execute(';ROLLBACK TO change');
+          await _txn.execute('RELEASE change');
+        } catch (_) {
+          _transactionLost = error;
+        }
+        rethrow;
+      }
+    });
+    _last = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?>? arguments,
+  ]) => _txn.rawQuery(_onlySelect(sql), arguments);
+
+  /// Returns the new row's id. If the table makes its ids of what the row is
+  /// about, a row in the bin with the same id comes back with only the new
+  /// [values], and one in use is an error: change it with [update].
+  Future<String> insert(SyncedTable table, Map<String, Object?> values) =>
+      _asOne(() => _insertNew(table, values));
+
+  Future<String> _insertNew(
+    SyncedTable table,
+    Map<String, Object?> values,
+  ) async {
+    if (table.keyColumns.isEmpty) {
+      final id = newId();
+      await _insert(table, id, values);
+      return id;
+    }
+    final id = table.naturalId(storedValues(values));
+    await _txn.delete(
+      table.sqlName,
+      where: 'id = ? AND deleted_at IS NOT NULL',
+      whereArgs: [id],
+    );
+    await _txn.delete('erased', where: 'id = ?', whereArgs: [id]);
+    await _insert(table, id, values);
+    return id;
+  }
+
+  Future<void> update(
+    SyncedTable table,
+    String id,
+    Map<String, Object?> values,
+  ) => _asOne(() async {
+    for (final column in table.keyColumns) {
+      if (values.containsKey(column)) {
+        throw ArgumentError(
+          'makes the id; delete the row, add another',
+          column,
+        );
+      }
+    }
+    // Both, if a part moves to another whole.
+    await _touchWhole(table, id);
+    await _update(table, id, values);
+    if (values.containsKey(table.parentColumn)) await _touchWhole(table, id);
+  });
+
+  /// Copies the new name and values of a changed food into an ingredient. That
+  /// changes the recipe, but is no edit of it (docs/DATA_FORMAT.md, "Changed
+  /// and edited").
+  Future<void> copyFoodInto(
+    String ingredientId, {
+    required String foodName,
+    required String nutrients,
+  }) => _asOne(() async {
+    await _update(SyncedTable.recipeIngredient, ingredientId, {
+      'food_name': foodName,
+      'nutrients': nutrients,
+    });
+    await _touchWhole(
+      SyncedTable.recipeIngredient,
+      ingredientId,
+      isEdit: false,
+    );
+  });
+
+  /// Puts the row into the bin. The parts of a deleted row are not marked:
+  /// they come back with it.
+  Future<void> delete(SyncedTable table, String id) => _asOne(() async {
+    await _touchWhole(table, id);
+    await _update(table, id, {}, deletedAt: (_at,));
+  });
+
+  /// Brings the row back from the bin.
+  Future<void> restore(SyncedTable table, String id) => _asOne(() async {
+    await _touchWhole(table, id);
+    await _update(table, id, {}, deletedAt: (null,));
+  });
+
+  Future<void> _insert(
+    SyncedTable table,
+    String id,
+    Map<String, Object?> values,
+  ) async {
+    await _txn.insert(table.sqlName, {
+      ...storedValues(values),
+      'id': id,
+      ...await _stamp(table),
+    });
+    await _touchWhole(table, id);
+  }
+
+  Future<void> _update(
+    SyncedTable table,
+    String id,
+    Map<String, Object?> values, {
+    (int?,)? deletedAt,
+    bool isEdit = true,
+  }) async {
+    final count = await _txn.update(
+      table.sqlName,
+      {
+        ...storedValues(values),
+        if (deletedAt case (final moment,)) 'deleted_at': moment,
+        ...await _stamp(table, isEdit: isEdit),
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (count != 1) throw StateError('no such row in ${table.sqlName}');
+  }
+
+  /// Marks the row that this one is a part of as changed.
+  Future<void> _touchWhole(
+    SyncedTable table,
+    String id, {
+    bool isEdit = true,
+  }) async {
+    final whole = table.partOf;
+    if (whole == null) return;
+    final rows = await _txn.query(
+      table.sqlName,
+      columns: [table.parentColumn!],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (rows.isEmpty) throw StateError('no such row in ${table.sqlName}');
+    await _update(
+      whole,
+      rows.single.values.single! as String,
+      {},
+      isEdit: isEdit,
+    );
+  }
+
+  Future<Map<String, Object?>> _stamp(
+    SyncedTable table, {
+    bool isEdit = true,
+  }) async {
+    final changeNo = await (_changeNo ??= _nextChangeNo());
+    return {
+      'changed_by': _deviceId,
+      'change_no': changeNo,
+      'changed_at': _at,
+      if (table == SyncedTable.recipe && isEdit) ...{
+        'edited_by': _deviceId,
+        'edited_no': changeNo,
+        'edited_at': _at,
+      },
+    };
+  }
+
+  Future<int> _nextChangeNo() async {
+    await _txn.rawUpdate(
+      'UPDATE own_device SET last_change_no = last_change_no + 1 '
+      'WHERE device_id = ?',
+      [_deviceId],
+    );
+    final rows = await _txn.query(
+      'own_device',
+      columns: ['last_change_no'],
+      where: 'device_id = ?',
+      whereArgs: [_deviceId],
+    );
+    return rows.single.values.single! as int;
+  }
+}

@@ -25,4 +25,7 @@ code=$((major * 100000000 + day * 100 + count))
 echo "version $name, version code $code"
 
 flutter pub get --enforce-lockfile
-flutter build apk --release --no-pub --build-name="$name" --build-number="$code" "$@"
+# The last --target counts, so no argument can put another entry point, such as
+# tools/ci/store_check.dart, into this APK.
+flutter build apk --release --no-pub --build-name="$name" --build-number="$code" "$@" \
+    --target lib/main.dart

@@ -6,6 +6,7 @@
 # packages:
 #   - the permissions in it are exactly those in tools/permissions.txt
 #   - Android's cloud backup is off
+#   - it is the app itself, not the one of tools/build-store-check.sh
 # Usage: tools/check-apk.sh [APK]   (needs ANDROID_HOME with build-tools)
 set -eu
 cd "$(dirname "$0")/.."
@@ -17,6 +18,16 @@ aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+# The app's own code, compiled; each processor has its copy. The app's name has
+# to be found in it, or this would look in the wrong place.
+unzip -p "$apk" 'lib/*/libapp.so' >"$tmp/code" || { echo "no app code in $apk" >&2; exit 1; }
+if grep -aq 'STORE CHECK' "$tmp/code"; then
+    echo "this is the store check for CI, not the app: run tools/build-apk.sh" >&2
+    exit 1
+fi
+grep -aq 'Macromamba' "$tmp/code" || { echo "unexpected app code in $apk" >&2; exit 1; }
+echo "the app itself"
 
 # `dump permissions` prints "package: <id>" and one line per permission the
 # APK declares or asks for. A line without a name in it counts as unexpected.
