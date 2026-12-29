@@ -24,6 +24,8 @@ git ls-files -z '*.sh' | xargs -0 shellcheck
 sh tools/build-apk.sh         # release APK: build/app/outputs/flutter-apk/
 sh tools/check-apk.sh         # its permissions and backup setting
 sh tools/smoke-test.sh        # start and close it on a connected phone or emulator
+sh tools/build-store-check.sh # a second app that tries the database, for an emulator
+sh tools/store-check.sh       # run it there; it deletes the app's data
 ```
 
 ## Contributing

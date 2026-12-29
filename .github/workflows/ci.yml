@@ -99,6 +99,8 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-flutter
+      # Before the app itself, so that the APK left in Flutter's folder is the app.
+      - run: sh tools/build-store-check.sh --target-platform android-x64
       # The same release build, for the emulator's processor only. Built here
       # and not uploaded: CI publishes no APK.
       - run: sh tools/build-apk.sh --target-platform android-x64
@@ -107,6 +109,10 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           sh tools/smoke-test.sh
+      - name: Write and read the data on this Android
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          sh tools/store-check.sh
       - uses: actions/upload-artifact@v6
         if: always()
         with:
