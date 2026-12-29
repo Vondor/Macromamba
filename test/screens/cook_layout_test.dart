@@ -108,6 +108,12 @@ void main() {
           await check('06e-meal-weighed');
           await app.tapText(texts.finishedWeight);
           await check('06f-finished-lighter');
+          await app.type('5');
+          await check('06g-finished-impossible');
+          await app.tap(button());
+          expect(find.text(texts.weightImpossible), findsOneWidget);
+          await check('06h-meal-impossible');
+          await app.tapText(texts.finishedWeight);
           await app.systemBack();
 
           await app.tapText(texts.addFood);

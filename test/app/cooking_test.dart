@@ -253,6 +253,85 @@ void main() {
     await expectAsStored(cooking, 'after all');
   });
 
+  group('a weight counts again', () {
+    late Cooking cooking;
+    setUp(() async {
+      cooking = await begin(_SlowStore(db, Random(1)));
+      await cooking.start(_new('rice'));
+      await cooking.add(_new('oil', grams: 20));
+      await cooking.setFinishedGrams(300);
+    });
+
+    Future<void> expectWeight(double? grams, {double? outdated}) async {
+      expect(cooking.meal!.finishedGrams, grams);
+      expect(cooking.outdatedGrams, outdated);
+      await expectAsStored(cooking, 'the weight');
+    }
+
+    test('if the same is in the pot as at the weighing', () async {
+      final [rice, oil] = cooking.meal!.ingredients;
+      await cooking.setGrams(rice, 150);
+      await expectWeight(null, outdated: 300);
+      await cooking.takeOut(oil);
+      await cooking.setGrams(rice, 100);
+      await expectWeight(null, outdated: 300);
+      await cooking.putBack(oil);
+      await expectWeight(300);
+
+      // Searched for and put in once more, it is the same food.
+      await cooking.takeOut(rice);
+      await cooking.add(_new('rice', grams: 100.5));
+      await expectWeight(null, outdated: 300);
+      await cooking.setGrams(cooking.meal!.ingredients.last, 100);
+      await expectWeight(300);
+    });
+
+    test('of the last weighing only', () async {
+      final [rice, _] = cooking.meal!.ingredients;
+      await cooking.setGrams(rice, 150);
+      await cooking.setFinishedGrams(300);
+      await cooking.setGrams(rice, 100);
+      await expectWeight(null, outdated: 300);
+      await cooking.setGrams(rice, 150);
+      await expectWeight(300);
+      await cooking.setFinishedGrams(null);
+      await cooking.setGrams(rice, 100);
+      await cooking.setGrams(rice, 150);
+      await expectWeight(null);
+    });
+
+    test('and is not offered for what goes into an emptied pot', () async {
+      final [rice, oil] = cooking.meal!.ingredients;
+      await cooking.takeOut(rice);
+      await cooking.takeOut(oil);
+      await expectWeight(null);
+      await cooking.add(_new('onion'));
+      await expectWeight(null);
+      await cooking.takeOut(cooking.meal!.ingredients.single);
+      // Emptied by mistake.
+      await cooking.putBack(oil);
+      await expectWeight(null);
+      await cooking.putBack(rice);
+      await expectWeight(300);
+      // From here on as with any other.
+      await cooking.takeOut(rice);
+      await expectWeight(null, outdated: 300);
+    });
+
+    test(
+      'and an emptied pot does not hide the offer of the meal before',
+      () async {
+        await cooking.start(_new('beef'));
+        await cooking.setFinishedGrams(80);
+        await cooking.takeOut(cooking.meal!.ingredients.single);
+        await cooking.goToEarlier();
+        await expectWeight(300);
+        await cooking.add(_new('salt'));
+        await expectWeight(null, outdated: 300);
+      },
+    );
+  });
+
   test('portions typed but not stored yet stay with their meal', () async {
     final store = _SlowStore(db, Random(1));
     final cooking = await begin(store);

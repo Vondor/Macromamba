@@ -23,6 +23,9 @@ typedef NewIngredient = ({
   double grams,
 });
 
+/// What a finished meal weighed, with [pot] in it ([OpenMeal.pot]).
+typedef Weighing = ({double grams, String pot});
+
 /// An ingredient as it is stored, with its own copy of the food's name and
 /// values.
 final class OpenIngredient {
@@ -84,6 +87,15 @@ final class OpenMeal {
   /// What all ingredients weigh together.
   double get ingredientGrams => sumOfGrams(ingredients.map((it) => it.grams));
 
+  /// Whether the finished meal can weigh [grams].
+  bool canWeigh(double grams) => _pot.canWeigh(grams);
+
+  /// Each food and its amount, whatever the order. The same for two meals only
+  /// if the same is in both.
+  late final String pot = ([
+    for (final it in ingredients) '${it.foodSource} ${it.foodKey} ${it.grams}',
+  ]..sort()).join('\n');
+
   OpenMeal withPortions(int portions) => OpenMeal(
     id: id,
     portions: portions,
@@ -95,6 +107,9 @@ final class OpenMeal {
 /// Reads and writes the unfinished meal. Each change is on the disk before it
 /// is reported as done, and returns the meal as it is stored then: either all
 /// of it happened or nothing. All throw a StoreException.
+///
+/// A change of the ingredients takes the finished weight away, unless they are
+/// again those of the `weighing` it is given.
 final class OpenMealStore {
   const OpenMealStore(this._store);
 
@@ -136,21 +151,27 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
       });
 
   /// Puts [ingredient] into the meal [id], behind all others.
-  Future<OpenMeal> add(String id, NewIngredient ingredient, {int? portions}) =>
-      _change(id, portions, (change) async {
-        await _insert(change, id, ingredient);
-        await _forgetWeight(change, id);
-      });
+  Future<OpenMeal> add(
+    String id,
+    NewIngredient ingredient, {
+    int? portions,
+    Weighing? weighing,
+  }) => _change(id, portions, (change) async {
+    await _insert(change, id, ingredient);
+    await _checkWeight(change, id, weighing);
+  });
 
   Future<OpenMeal> setGrams(
     String id,
     String ingredientId,
     double grams, {
     int? portions,
+    Weighing? weighing,
   }) => _changeIngredient(
     id,
     ingredientId,
     portions,
+    weighing,
     (change) => change.update(
       SyncedTable.recipeIngredient,
       ingredientId,
@@ -159,21 +180,31 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
   );
 
   /// The ingredient goes to the bin; [putBack] brings it to its old place.
-  Future<OpenMeal> takeOut(String id, String ingredientId, {int? portions}) =>
-      _changeIngredient(
-        id,
-        ingredientId,
-        portions,
-        (change) => change.delete(SyncedTable.recipeIngredient, ingredientId),
-      );
+  Future<OpenMeal> takeOut(
+    String id,
+    String ingredientId, {
+    int? portions,
+    Weighing? weighing,
+  }) => _changeIngredient(
+    id,
+    ingredientId,
+    portions,
+    weighing,
+    (change) => change.delete(SyncedTable.recipeIngredient, ingredientId),
+  );
 
-  Future<OpenMeal> putBack(String id, String ingredientId, {int? portions}) =>
-      _changeIngredient(
-        id,
-        ingredientId,
-        portions,
-        (change) => change.restore(SyncedTable.recipeIngredient, ingredientId),
-      );
+  Future<OpenMeal> putBack(
+    String id,
+    String ingredientId, {
+    int? portions,
+    Weighing? weighing,
+  }) => _changeIngredient(
+    id,
+    ingredientId,
+    portions,
+    weighing,
+    (change) => change.restore(SyncedTable.recipeIngredient, ingredientId),
+  );
 
   Future<OpenMeal> setPortions(String id, int portions) =>
       _change(id, portions, (_) async {});
@@ -212,10 +243,19 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
     return _read(change.select, id);
   });
 
-  /// The pot was weighed with other ingredients in it. With the old weight, all
-  /// values per 100 g would be wrong without a word.
-  static Future<void> _forgetWeight(Change change, String id) =>
-      change.update(SyncedTable.recipe, id, {'finished_weight_g': null});
+  /// If the pot was weighed with other ingredients in it, all values per 100 g
+  /// would be wrong without a word.
+  static Future<void> _checkWeight(
+    Change change,
+    String id,
+    Weighing? weighing,
+  ) async {
+    final meal = await _read(change.select, id);
+    final isSame = meal.pot == weighing?.pot;
+    await change.update(SyncedTable.recipe, id, {
+      'finished_weight_g': isSame ? weighing!.grams : null,
+    });
+  }
 
   /// Fails if the ingredient belongs to another meal: that one may be in the
   /// bin by now, and nobody would see the change.
@@ -223,6 +263,7 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
     String id,
     String ingredientId,
     int? portions,
+    Weighing? weighing,
     Future<void> Function(Change change) action,
   ) => _change(id, portions, (change) async {
     final found = await change.select(
@@ -231,7 +272,7 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
     );
     if (found.isEmpty) throw const StoreException(StoreProblem.other);
     await action(change);
-    await _forgetWeight(change, id);
+    await _checkWeight(change, id, weighing);
   });
 
   static Future<void> _putAway(Change change, int? portions) async {

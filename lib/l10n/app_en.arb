@@ -271,6 +271,10 @@
   "@caloriesUnknown": {
     "description": "Instead of perHundredGrams"
   },
+  "caloriesUnknownInside": "calories unknown",
+  "@caloriesUnknownInside": {
+    "description": "The same as caloriesUnknown, but in the middle of a line, behind a weight, as in \"400 g, calories unknown\""
+  },
   "foodsFound": "{count, plural, one{{count} food found} other{{count} foods found}}",
   "@foodsFound": {
     "description": "What the screen reader says while typing in the search field",
@@ -543,6 +547,10 @@
   "@whyTraces": {
     "description": "Below the list of nutrients, if the word traces is in it"
   },
+  "whyNoAlcohol": "Alcohol is listed from 1 g per portion. Tiny amounts occur naturally in fruit, bread and dairy products.",
+  "@whyNoAlcohol": {
+    "description": "Below the list of nutrients, if there is less than 1 g of alcohol, which is why it is not in the list"
+  },
   "weighFinished": "Weigh the finished meal",
   "@weighFinished": {
     "description": "Button, opens finishedMeal"
@@ -610,6 +618,10 @@
   "@potSameWeight": {
     "description": "Instead of potHeavier and potLighter"
   },
+  "weightImpossible": "That can’t be right: the food weighs more than that even without any water. Check the weight.",
+  "@weightImpossible": {
+    "description": "Instead of potLighter, and on the page of the meal below the weight, if the finished meal is lighter than its fat, carbohydrates and protein"
+  },
   "done": "Done",
   "@done": {
     "description": "Button"
@@ -665,7 +677,7 @@
   "@valuesAreFor": {
     "description": "Above ediblePart"
   },
-  "ediblePart": "100 g of the edible part, without peel, bones or stones",
+  "ediblePart": "100 g of what you eat, without waste such as peel or bones",
   "licence": "Licence",
   "@licence": {
     "description": "Above the name of the licence and its link"

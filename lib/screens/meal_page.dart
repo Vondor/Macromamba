@@ -155,16 +155,17 @@ class _MealPageState extends State<MealPage> with Saving {
             kind: ButtonKind.link,
             onTap: () => _open(NutrientsPage(cooking: _cooking)),
           ),
-          if (meal.finishedGrams case final grams?)
+          if (meal.finishedGrams case final grams?) ...[
             AppRow(
               texts.finishedWeight,
               text:
                   '${texts.enteredGrams(grams)}, '
-                  '${texts.caloriesPer100Grams(meal.per100GramsIf(grams))}',
+                  '${texts.caloriesPer100Grams(meal.per100GramsIf(grams), isInside: true)}',
               isLast: true,
               onTap: _weigh,
-            )
-          else if (_cooking.outdatedGrams case final grams?)
+            ),
+            if (!meal.canWeigh(grams)) const ImpossibleWeight(),
+          ] else if (_cooking.outdatedGrams case final grams?)
             ..._outdated(texts, grams),
         ],
         Column(

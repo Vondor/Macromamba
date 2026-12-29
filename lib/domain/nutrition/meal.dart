@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'amount.dart';
+import 'nutrient.dart';
 import 'nutrients.dart';
 
 /// An amount of a food in a pot.
@@ -46,4 +48,24 @@ final class Meal {
   /// simply calculated.
   Nutrients plate({required double grams, required double? finishedGrams}) =>
       total.scaled(grams, finishedGrams ?? 0);
+
+  /// Whether the pot can weigh [finishedGrams]. Not if 100 g of it had more
+  /// than 900 kcal, which is pure fat, or more than 100 g of fat, carbohydrates
+  /// and protein, which stay when all water is gone. What is not known can only
+  /// make it more, so the known parts are enough to say no.
+  bool canWeigh(double finishedGrams) {
+    final of = per100GramsFinished(finishedGrams);
+    double known(Nutrient nutrient) => switch (of[nutrient]) {
+      KnownAmount(:final value) || AtLeastAmount(:final value) => value,
+      TracesAmount() || UnknownAmount() => 0,
+    };
+    final solids =
+        known(Nutrient.fat) +
+        known(Nutrient.carbohydrates) +
+        known(Nutrient.protein);
+    // Pure oil and sugar are exactly at the limits, and binary numbers can
+    // put them a hair above.
+    const noise = 1 + 1e-9;
+    return known(Nutrient.calories) <= 900 * noise && solids <= 100 * noise;
+  }
 }

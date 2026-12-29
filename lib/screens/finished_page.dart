@@ -39,6 +39,22 @@ class FinishedPage extends StatefulWidget {
   State<FinishedPage> createState() => _FinishedPageState();
 }
 
+/// The food weighs more than that even without any water. It can be saved
+/// nevertheless, and the page of the meal says so too.
+class ImpossibleWeight extends StatelessWidget {
+  const ImpossibleWeight({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: AppNote(
+      AppTexts.of(context).weightImpossible,
+      icon: AppIcons.warning,
+      isWarning: true,
+    ),
+  );
+}
+
 class _FinishedPageState extends State<FinishedPage> with Saving {
   /// An example, as in the approved picture.
   static const _plateGrams = 400.0;
@@ -132,9 +148,12 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
             onDone: _done,
           ),
           if (grams != null) ..._result(texts, meal, grams),
-          AppNote(
-            grams == null ? texts.whyWeigh : _explanation(texts, meal, grams),
-          ),
+          if (grams != null && !meal.canWeigh(grams))
+            const ImpossibleWeight()
+          else
+            AppNote(
+              grams == null ? texts.whyWeigh : _explanation(texts, meal, grams),
+            ),
           if (_stored != null)
             AppButton(
               texts.removeWeight,
