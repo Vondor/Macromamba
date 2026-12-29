@@ -27,6 +27,8 @@ class AppField extends StatelessWidget {
     this.inputFormatters,
     this.hasFocusAtFirst = false,
     this.action,
+    this.focus,
+    this.onDone,
   });
 
   final String label;
@@ -45,6 +47,10 @@ class AppField extends StatelessWidget {
 
   /// What the key at the lower right of the keyboard looks like.
   final TextInputAction? action;
+  final FocusNode? focus;
+
+  /// What that key does.
+  final VoidCallback? onDone;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +62,9 @@ class AppField extends StatelessWidget {
     );
     final field = TextField(
       controller: controller,
+      focusNode: focus,
       onChanged: onChanged,
+      onSubmitted: onDone == null ? null : (_) => onDone!(),
       keyboardType: keyboard,
       inputFormatters: inputFormatters,
       autofocus: hasFocusAtFirst,
@@ -118,6 +126,10 @@ class NumberField extends StatefulWidget {
     super.key,
     this.initialValue,
     this.hint,
+    this.unit,
+    this.focus,
+    this.hasFocusAtFirst = false,
+    this.onDone,
     required this.onChanged,
   });
 
@@ -126,6 +138,12 @@ class NumberField extends StatefulWidget {
   /// What the field shows at first. A later change of it has no effect.
   final double? initialValue;
   final String? hint;
+
+  /// May be typed behind the number, such as "g".
+  final String? unit;
+  final FocusNode? focus;
+  final bool hasFocusAtFirst;
+  final VoidCallback? onDone;
   final ValueChanged<TypedNumber> onChanged;
 
   @override
@@ -134,6 +152,9 @@ class NumberField extends StatefulWidget {
 
 class _NumberFieldState extends State<NumberField> {
   TextEditingController? _controller;
+
+  TypedNumber get _typed =>
+      TypedNumber.read(_controller!.text, unit: widget.unit);
 
   @override
   void didChangeDependencies() {
@@ -157,11 +178,17 @@ class _NumberFieldState extends State<NumberField> {
       widget.label,
       controller: _controller!,
       hint: widget.hint,
+      focus: widget.focus,
+      hasFocusAtFirst: widget.hasFocusAtFirst,
+      onDone: widget.onDone,
+      action: widget.onDone == null ? null : TextInputAction.done,
+      // Far more than makes sense, but a pasted page is no number.
+      inputFormatters: [LengthLimitingTextInputFormatter(40)],
       keyboard: const TextInputType.numberWithOptions(decimal: true),
-      error: texts.numberProblem(TypedNumber.read(_controller!.text)),
-      onChanged: (text) {
+      error: texts.numberProblem(_typed),
+      onChanged: (_) {
         setState(() {});
-        widget.onChanged(TypedNumber.read(text));
+        widget.onChanged(_typed);
       },
     );
   }

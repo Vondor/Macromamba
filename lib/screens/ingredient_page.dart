@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
 import '../app/theme.dart';
+import '../data/basic_foods.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/meal.dart';
@@ -21,6 +22,7 @@ import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/grams_input.dart';
 import '../widgets/navigation.dart';
+import 'food_info_page.dart';
 import 'foods_gate.dart';
 import 'saving.dart';
 
@@ -111,6 +113,16 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
         builder: (context, foods) => AppPage(
           title: ingredientName(foods, widget.ingredient),
           onBack: _back,
+          action: switch (_basicFood(foods, widget.ingredient)) {
+            final food? => foodInfoAction(
+              context,
+              name: foods.nameOf(food),
+              food: food,
+              per100Grams: widget.ingredient.ingredient.per100Grams,
+              isSaving: () => isSaving,
+            ),
+            null => null,
+          },
           foot: [
             if (saveProblem case final problem?) NotSavedNote(problem),
             AppButton(
@@ -163,8 +175,10 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
 /// What to call [ingredient] in the app's language: a basic food as in the
 /// search, anything else by the name it was put in with.
 String ingredientName(FoodCatalogue foods, OpenIngredient ingredient) {
-  final food = ingredient.foodSource == 'basic'
-      ? foods.foods[ingredient.foodKey]
-      : null;
+  final food = _basicFood(foods, ingredient);
   return food == null ? ingredient.foodName : foods.nameOf(food);
 }
+
+/// The food in the app's list that [ingredient] was made of, if it is there.
+BasicFood? _basicFood(FoodCatalogue foods, OpenIngredient ingredient) =>
+    ingredient.foodSource == 'basic' ? foods.foods[ingredient.foodKey] : null;

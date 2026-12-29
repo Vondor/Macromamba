@@ -25,4 +25,14 @@ void main() {
       expect(lessGrams(grams), grams);
     }
   });
+
+  test('weights are added and compared without noise', () {
+    expect(0.1 + 0.2, isNot(0.3));
+    expect(sumOfGrams([0.1, 0.2]), 0.3);
+    expect(sumOfGrams([500, 255, 400, 160, 20, 250]), 1585);
+    expect(sumOfGrams([]), 0);
+    expect(gainedGrams(finished: 1900, ingredients: 1585), 315);
+    expect(gainedGrams(finished: 1300.1, ingredients: 1585), -284.9);
+    expect(gainedGrams(finished: 0.3, ingredients: 0.1 + 0.2), 0);
+  });
 }

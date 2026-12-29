@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import '../domain/grams.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrients.dart';
 import 'app_database.dart';
@@ -52,10 +53,15 @@ final class OpenMeal {
     required this.id,
     required this.portions,
     required this.ingredients,
+    this.finishedGrams,
   });
 
   final String id;
   final int portions;
+
+  /// What the whole pot weighed after cooking, or null if nobody weighed it
+  /// since the last change of its ingredients.
+  final double? finishedGrams;
 
   /// In the order in which they were put in.
   final List<OpenIngredient> ingredients;
@@ -66,8 +72,24 @@ final class OpenMeal {
   Nutrients get total => _pot.total;
   Nutrients get portion => _pot.portion(portions);
 
-  OpenMeal withPortions(int portions) =>
-      OpenMeal(id: id, portions: portions, ingredients: ingredients);
+  /// 100 g of the finished meal if the pot weighs [finishedGrams]; unknown
+  /// without a weight.
+  Nutrients per100GramsIf(double? finishedGrams) =>
+      _pot.per100GramsFinished(finishedGrams);
+
+  /// [grams] of the finished meal if the pot weighs [finishedGrams].
+  Nutrients plateIf(double finishedGrams, {required double grams}) =>
+      _pot.plate(grams: grams, finishedGrams: finishedGrams);
+
+  /// What all ingredients weigh together.
+  double get ingredientGrams => sumOfGrams(ingredients.map((it) => it.grams));
+
+  OpenMeal withPortions(int portions) => OpenMeal(
+    id: id,
+    portions: portions,
+    ingredients: ingredients,
+    finishedGrams: finishedGrams,
+  );
 }
 
 /// Reads and writes the unfinished meal. Each change is on the disk before it
@@ -115,7 +137,10 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
 
   /// Puts [ingredient] into the meal [id], behind all others.
   Future<OpenMeal> add(String id, NewIngredient ingredient, {int? portions}) =>
-      _change(id, portions, (change) => _insert(change, id, ingredient));
+      _change(id, portions, (change) async {
+        await _insert(change, id, ingredient);
+        await _forgetWeight(change, id);
+      });
 
   Future<OpenMeal> setGrams(
     String id,
@@ -153,6 +178,18 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
   Future<OpenMeal> setPortions(String id, int portions) =>
       _change(id, portions, (_) async {});
 
+  /// What the whole pot weighs after cooking; null takes the weight away.
+  Future<OpenMeal> setFinishedGrams(
+    String id,
+    double? grams, {
+    int? portions,
+  }) => _change(
+    id,
+    portions,
+    (change) =>
+        change.update(SyncedTable.recipe, id, {'finished_weight_g': grams}),
+  );
+
   /// Brings the meal [id] back from the bin; the open one goes there, with
   /// [openPortions] if they are given.
   Future<OpenMeal> bringBack(String id, {int? openPortions}) =>
@@ -175,6 +212,11 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
     return _read(change.select, id);
   });
 
+  /// The pot was weighed with other ingredients in it. With the old weight, all
+  /// values per 100 g would be wrong without a word.
+  static Future<void> _forgetWeight(Change change, String id) =>
+      change.update(SyncedTable.recipe, id, {'finished_weight_g': null});
+
   /// Fails if the ingredient belongs to another meal: that one may be in the
   /// bin by now, and nobody would see the change.
   Future<OpenMeal> _changeIngredient(
@@ -189,6 +231,7 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
     );
     if (found.isEmpty) throw const StoreException(StoreProblem.other);
     await action(change);
+    await _forgetWeight(change, id);
   });
 
   static Future<void> _putAway(Change change, int? portions) async {
@@ -235,9 +278,10 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
     select,
     String id,
   ) async {
-    final recipe = await select('SELECT portions FROM recipe WHERE id = ?', [
-      id,
-    ]);
+    final recipe = await select(
+      'SELECT portions, finished_weight_g FROM recipe WHERE id = ?',
+      [id],
+    );
     final rows = await select(
       '''
 SELECT id, position, food_source, food_key, food_name, nutrients, grams
@@ -251,6 +295,7 @@ SELECT id, position, food_source, food_key, food_name, nutrients, grams
         leastPortions,
         mostPortions,
       ),
+      finishedGrams: (recipe.single['finished_weight_g'] as num?)?.toDouble(),
       ingredients: [
         for (final row in rows)
           OpenIngredient(

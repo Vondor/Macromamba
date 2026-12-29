@@ -229,6 +229,7 @@ void main() {
         'Protein',
         '2 g',
         'How many portions?',
+        'See all values',
         'In the pot',
         '48 kcal',
         'Onion',

@@ -4,10 +4,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/settings.dart';
+import '../app/theme.dart';
 import '../l10n/generated/app_texts.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
+import '../widgets/foods_credit.dart';
 import 'settings_page.dart';
 
 /// Everything that is not cooking, recipes or the day. A row is added by the
@@ -26,13 +28,15 @@ class MorePage extends StatelessWidget {
         AppRow(
           texts.settingsTitle,
           icon: AppIcons.gear,
-          isLast: true,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => SettingsPage(settings: settings),
             ),
           ),
         ),
+        // Moves to a page of its own in step M8.1.
+        AppHeading(texts.whereFrom, style: AppTextStyle.sectionTitle),
+        const FoodsCredit(),
       ],
     );
   }

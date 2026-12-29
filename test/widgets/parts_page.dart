@@ -63,6 +63,7 @@ class _PartsPageState extends State<PartsPage> {
           AppButton('Speichern', onTap: nothing),
         ),
         AppButton('Nicht speichern', kind: ButtonKind.quiet, onTap: nothing),
+        AppButton('Mehr dazu', kind: ButtonKind.link, onTap: nothing),
       ],
       children: [
         const AppHeading('Wie viel kommt in den Topf?'),

@@ -482,5 +482,212 @@
   "notSavedFull": "Your phone is full, so we couldn’t save that. Free up some space, then try again.",
   "@notSavedFull": {
     "description": "Like notSaved"
+  },
+  "seeAllValues": "See all values",
+  "@seeAllValues": {
+    "description": "Button on the page of the meal, opens inOnePortion"
+  },
+  "inOnePortion": "What’s in one portion",
+  "@inOnePortion": {
+    "description": "Title of the page with all nutrients"
+  },
+  "calories": "Calories",
+  "@calories": {
+    "description": "In the list of nutrients"
+  },
+  "ofWhichSugar": "of which sugar",
+  "@ofWhichSugar": {
+    "description": "Below carbs"
+  },
+  "ofWhichSaturated": "of which saturated",
+  "@ofWhichSaturated": {
+    "description": "Below fat"
+  },
+  "fibre": "Fibre",
+  "salt": "Salt",
+  "alcohol": "Alcohol",
+  "vitamins": "Vitamins",
+  "@vitamins": {
+    "description": "Heading"
+  },
+  "minerals": "Minerals",
+  "@minerals": {
+    "description": "Heading"
+  },
+  "vitamin": "Vitamin {name}",
+  "@vitamin": {
+    "description": "{name} is like \"B12\"",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "niacin": "Niacin (B3)",
+  "pantothenicAcid": "Pantothenic acid (B5)",
+  "biotin": "Biotin (B7)",
+  "folate": "Folate (B9)",
+  "potassium": "Potassium",
+  "calcium": "Calcium",
+  "magnesium": "Magnesium",
+  "phosphorus": "Phosphorus",
+  "iron": "Iron",
+  "zinc": "Zinc",
+  "iodine": "Iodine",
+  "whyUnknownTitle": "Why “unknown” and “at least”?",
+  "@whyUnknownTitle": {
+    "description": "Below the list of nutrients, if one of the words is in it. The words are those of unknown and atLeast."
+  },
+  "whyUnknownText": "Some foods have no value for some of these. We tell you, instead of counting them as zero.",
+  "whyTraces": "“Traces” means: there is some in it, but too little to measure.",
+  "@whyTraces": {
+    "description": "Below the list of nutrients, if the word traces is in it"
+  },
+  "weighFinished": "Weigh the finished meal",
+  "@weighFinished": {
+    "description": "Button, opens finishedMeal"
+  },
+  "finishedMeal": "Finished meal",
+  "@finishedMeal": {
+    "description": "Title of the page for the weight after cooking"
+  },
+  "finishedMealHint": "Weigh the whole pot after cooking, without the pot itself.",
+  "weightInGrams": "Weight in g",
+  "@weightInGrams": {
+    "description": "Above a field"
+  },
+  "hundredGramsOfIt": "100 g of it have",
+  "@hundredGramsOfIt": {
+    "description": "Above the calories of 100 g of the finished meal"
+  },
+  "plateQuestion": "Put {grams} on your plate?",
+  "@plateQuestion": {
+    "description": "An example. {grams} is like \"400 g\"",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "plateAnswer": "That’s {calories}",
+  "@plateAnswer": {
+    "description": "{calories} is like \"529 kcal\" or \"at least 529 kcal\"",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "whyWeigh": "Water goes in or boils away, the calories stay the same. That’s why the finished weight counts.",
+  "@whyWeigh": {
+    "description": "As long as no weight is typed in"
+  },
+  "potHeavier": "The ingredients weigh {ingredients}, the finished meal {difference} more. That’s usually water you added. The calories stay the same, but are spread over more weight.",
+  "@potHeavier": {
+    "description": "Both are like \"315 g\"",
+    "placeholders": {
+      "ingredients": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "potLighter": "The ingredients weigh {ingredients}, the finished meal {difference} less. That’s usually water that boiled away. The calories stay the same, but are packed into less weight.",
+  "@potLighter": {
+    "description": "Both are like \"315 g\"",
+    "placeholders": {
+      "ingredients": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "potSameWeight": "The finished meal weighs as much as the ingredients.",
+  "@potSameWeight": {
+    "description": "Instead of potHeavier and potLighter"
+  },
+  "done": "Done",
+  "@done": {
+    "description": "Button"
+  },
+  "removeWeight": "Remove the weight",
+  "@removeWeight": {
+    "description": "Button"
+  },
+  "finishedWeight": "Finished weight",
+  "@finishedWeight": {
+    "description": "On the page of the meal, with the weight and the calories per 100 g below it"
+  },
+  "weightOutdated": "You changed the pot after weighing it, so the {weight} no longer count.",
+  "@weightOutdated": {
+    "description": "On the page of the meal, above weighAgain and stillWeighs. {weight} is like \"1,900 g\"",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "weighAgain": "Weigh again",
+  "@weighAgain": {
+    "description": "Button"
+  },
+  "stillWeighs": "Still {weight}",
+  "@stillWeighs": {
+    "description": "Button: the old weight is right nevertheless",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "whereFrom": "Where the values come from",
+  "@whereFrom": {
+    "description": "Spoken name of the i at the top, title of the page it opens, and heading on the page More"
+  },
+  "hundredGramsHave": "100 g have",
+  "@hundredGramsHave": {
+    "description": "Above the calories of a food"
+  },
+  "valuesFrom": "Values from",
+  "@valuesFrom": {
+    "description": "Above valuesFromText"
+  },
+  "valuesFromText": "German food database (BLS), version 4.0, Max Rubner-Institut",
+  "nameInDatabase": "Name in the database",
+  "@nameInDatabase": {
+    "description": "Above the original German name of a food"
+  },
+  "valuesAreFor": "The values are for",
+  "@valuesAreFor": {
+    "description": "Above ediblePart"
+  },
+  "ediblePart": "100 g of the edible part, without peel, bones or stones",
+  "licence": "Licence",
+  "@licence": {
+    "description": "Above the name of the licence and its link"
+  },
+  "whatWeChanged": "What we changed",
+  "@whatWeChanged": {
+    "description": "Above whatWeChangedText"
+  },
+  "whatWeChangedText": "We took {taken} of the {all} nutrients, without the notes on where each value comes from. We marked values that are unknown, traces or only a lower limit, also where the database has a 0. Vitamin B6 is in mg instead of µg. We took stray spaces out of names and sorted the list. All other numbers are the database’s own. The everyday names of foods are ours.",
+  "@whatWeChangedText": {
+    "description": "What the licence of the food values asks us to say; as in docs/THIRD_PARTY.md. {taken} is 29, {all} is 138",
+    "placeholders": {
+      "taken": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "citation": "Source",
+  "@citation": {
+    "description": "Above how the publisher wants to be named, always in German"
   }
 }

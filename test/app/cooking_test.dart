@@ -71,6 +71,7 @@ List<String>? _shown(OpenMeal? meal) => meal == null
     : [
         meal.id,
         '${meal.portions} portions',
+        '${meal.finishedGrams} finished',
         for (final it in meal.ingredients)
           '${it.id} ${it.foodName} ${it.grams}',
       ];
@@ -129,7 +130,7 @@ void main() {
         for (var i = 0; i < 40; i++) {
           final inPot = cooking.meal?.ingredients ?? const <OpenIngredient>[];
           final out = cooking.takenOut;
-          final (name, change) = switch (random.nextInt(12)) {
+          final (name, change) = switch (random.nextInt(14)) {
             0 => ('start', () => cooking.start(_new('new$i'))),
             1 => ('earlier', cooking.goToEarlier),
             2 || 3 || 4 => (
@@ -154,6 +155,8 @@ void main() {
               'back',
               () => cooking.putBack(out[random.nextInt(out.length)]),
             ),
+            12 => ('weight', () => cooking.setFinishedGrams(i + 100.0)),
+            13 => ('no weight', () => cooking.setFinishedGrams(null)),
             _ => ('portions', () => cooking.setPortions(random.nextInt(9) + 1)),
           };
           log.add(name);
@@ -221,6 +224,32 @@ void main() {
     ]);
     expect(cooking.takenOut, isEmpty);
     expect(cooking.earlier!.ingredients.single.foodName, 'rice');
+    await expectAsStored(cooking, 'after all');
+  });
+
+  test('a weight that no longer counts is remembered for its own meal, until '
+      'there is a new one', () async {
+    final cooking = await begin(_SlowStore(db, Random(1)));
+    await cooking.start(_new('rice'));
+    await cooking.setFinishedGrams(300);
+    expect(cooking.meal!.finishedGrams, 300);
+    expect(cooking.outdatedGrams, isNull);
+    // Two changes at once: the second begins without a weight.
+    await Future.wait([cooking.add(_new('oil')), cooking.add(_new('salt'))]);
+    expect(cooking.meal!.finishedGrams, isNull);
+    expect(cooking.outdatedGrams, 300);
+    await cooking.setPortions(3);
+    expect(cooking.outdatedGrams, 300);
+    await cooking.setFinishedGrams(310);
+    expect(cooking.outdatedGrams, isNull);
+    await cooking.setFinishedGrams(null);
+    expect(cooking.outdatedGrams, isNull);
+
+    await cooking.setFinishedGrams(320);
+    await cooking.add(_new('onion'));
+    expect(cooking.outdatedGrams, 320);
+    await cooking.start(_new('beef'));
+    expect(cooking.outdatedGrams, isNull);
     await expectAsStored(cooking, 'after all');
   });
 

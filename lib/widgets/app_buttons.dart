@@ -91,6 +91,9 @@ enum ButtonKind {
 
   /// The quiet way out.
   quiet,
+
+  /// Leads to more about what stands above it.
+  link,
 }
 
 /// A button over the whole width. There is no greyed-out one: a button that
@@ -120,11 +123,12 @@ class AppButton extends StatelessWidget {
       ButtonKind.primary => (colors.button, colors.onButton, null),
       ButtonKind.secondary => (colors.background, colors.ink, colors.line),
       ButtonKind.quiet => (null, colors.muted, null),
+      ButtonKind.link => (null, colors.accent, null),
     };
     final color = isWarning && kind != ButtonKind.primary
         ? colors.warning
         : foreground;
-    final isQuiet = kind == ButtonKind.quiet;
+    final isQuiet = kind == ButtonKind.quiet || kind == ButtonKind.link;
     return Tappable(
       onTap: onTap,
       color: background,
