@@ -7,6 +7,7 @@
 #   - the permissions in it are exactly those in tools/permissions.txt
 #   - Android's cloud backup is off
 #   - it is the app itself, not the one of tools/build-store-check.sh
+#   - the app can show its version: the number Android has is in its code too
 #   - Flutter's icon font is not in it (docs/THIRD_PARTY.md)
 #   - the basic foods and their everyday names are in it, unchanged
 # Usage: tools/check-apk.sh [APK]   (needs ANDROID_HOME with build-tools)
@@ -30,6 +31,14 @@ if grep -aq 'STORE CHECK' "$tmp/code"; then
 fi
 grep -aq 'Macromamba' "$tmp/code" || { echo "unexpected app code in $apk" >&2; exit 1; }
 echo "the app itself"
+
+# Without its number the page More says "unknown".
+"$aapt2" dump badging "$apk" >"$tmp/badging"
+version=$(sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p" "$tmp/badging")
+[ -n "$version" ] || { echo "no version name in $apk" >&2; exit 1; }
+grep -aqF "$version" "$tmp/code" ||
+    { echo "the app does not know its version $version: run tools/build-apk.sh" >&2; exit 1; }
+echo "version $version, also in the app"
 
 # The app's own font has to be in the list, or this would look in the wrong place.
 unzip -l "$apk" >"$tmp/files"

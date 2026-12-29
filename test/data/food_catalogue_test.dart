@@ -163,7 +163,7 @@ void main() {
       ('pl', 'dżem truskawkowy', 'Dżem'),
       ('en', 'chic', 'Chicken'),
       ('de', 'hafer', 'Haferflocken'),
-      ('en', 'paprika', 'Green pepper'),
+      ('en', 'paprika', 'Red pepper'),
       ('de', 'butterr', 'Butter'),
       ('en', 'tuna', 'Tuna in brine'),
       ('de', 'Hühnersuppe', 'Hühnersuppe'),
@@ -174,11 +174,83 @@ void main() {
     }
   });
 
+  test('an amount in words is no part of the food', () {
+    for (final (language, text, name) in [
+      ('en', 'some butter', 'Butter'),
+      ('en', 'Some eggs', 'Egg'),
+      ('en', 'a bit of butter', 'Butter'),
+      ('en', 'a little olive oil', 'Olive oil'),
+      ('en', 'a pinch of salt', 'Salt'),
+      ('de', 'etwas Butter', 'Butter'),
+      ('de', 'ein bisschen Mehl', 'Mehl'),
+      ('de', 'ein wenig Milch', 'Milch'),
+      ('de', 'eine Prise Salz', 'Salz'),
+      ('pl', 'trochę masła', 'Masło'),
+      ('pl', 'troche masla', 'Masło'),
+      ('pl', 'odrobina soli', 'Sól'),
+      ('pl', 'kilka jajek', 'Jajko'),
+      // Of another language than the app's.
+      ('en', 'etwas butter', 'Butter'),
+    ]) {
+      expect(find(language, text).first, name, reason: text);
+      expect(catalogues[language]!.find(text).isGuess, isFalse, reason: text);
+    }
+    // Without a food it is searched as it is, and it is no amount inside of a
+    // word or behind the food.
+    final foods = catalogues['en']!;
+    List<String> codes(String text) => [
+      for (final food in foods.find(text).foods) food.code,
+    ];
+    expect(codes('some 2'), isNot(codes('2')));
+    expect(codes('somebutter'), isNot(codes('butter')));
+  });
+
+  test('tinned pulses come before dried ones, unless dried is typed', () {
+    for (final (language, words, tinned, dried) in [
+      ('de', ['Kidneybohnen', 'kidneyb'], 'H742902', 'H742100'),
+      ('de', ['weiße Bohnen'], 'H740902', 'H739400'),
+      ('de', ['Kichererbsen', 'kichere'], 'H720902', 'G770400'),
+      ('de', ['Linsen'], 'H730902', 'H725100'),
+      ('en', ['kidney beans'], 'H742902', 'H742100'),
+      ('en', ['white beans', 'cannellini beans'], 'H740902', 'H739400'),
+      ('en', ['chickpeas', 'chickp'], 'H720902', 'G770400'),
+      ('en', ['lentils'], 'H730902', 'H725100'),
+      ('pl', ['fasola czerwona', 'czerwona fasola'], 'H742902', 'H742100'),
+      ('pl', ['fasola biała', 'fasola'], 'H740902', 'H739400'),
+      ('pl', ['ciecierzyca', 'cieciorka'], 'H720902', 'G770400'),
+      ('pl', ['soczewica'], 'H730902', 'H725100'),
+    ]) {
+      final foods = catalogues[language]!;
+      for (final word in words) {
+        final codes = [for (final food in foods.find(word).foods) food.code];
+        expect(codes, containsAllInOrder([tinned, dried]), reason: word);
+        // While the word is still being typed, the flour may come first.
+        if (words.first == word) expect(codes.first, tinned, reason: word);
+      }
+      for (final said in switch (language) {
+        'de' => ['getrocknete %', '% getrocknet', 'trockene %', '% trocken'],
+        'en' => ['dried %', '% dried', 'dry %', '%, dry'],
+        _ => ['sucha %', '% sucha', 'suszona %'],
+      }) {
+        final text = said.replaceFirst('%', words.first);
+        expect(foods.find(text).foods.first.code, dried, reason: text);
+      }
+    }
+  });
+
   test('a spice that the food file does not have finds nothing', () {
     for (final (language, texts) in [
-      ('de', ['Oregano', 'Majoran', 'Kreuzkümmel']),
-      ('en', ['oregano', 'marjoram', 'cumin']),
-      ('pl', ['oregano', 'majeranek', 'cynamon', 'kminek', 'kmin rzymski']),
+      ('de', ['Oregano', 'Majoran', 'Kreuzkümmel', 'Paprikapulver']),
+      ('en', ['oregano', 'marjoram', 'cumin', 'smoked paprika']),
+      (
+        'pl',
+        [
+          'oregano', 'majeranek', 'cynamon', 'kminek', 'kmin rzymski', //
+          'papryka w proszku',
+        ],
+      ),
+      // Neither do these foods, whatever is near them.
+      ('en', ['black beans', 'turkey mince', 'whey protein']),
     ]) {
       for (final text in texts) {
         expect(find(language, text), isEmpty, reason: text);

@@ -17,6 +17,7 @@ import 'package:macromamba/screens/ingredient_page.dart';
 import 'package:macromamba/screens/meal_page.dart';
 import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/widgets/app_buttons.dart';
+import 'package:macromamba/widgets/app_icon.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_text.dart';
 import 'package:macromamba/widgets/meal_bar.dart';
@@ -196,6 +197,14 @@ void main() {
       await app.restart(openFoods: (_) => foods);
       await app.tapLabel('Go on with your meal\n1 food, 54 kcal so far');
       expect(row, findsOneWidget);
+      // The script doesn't scroll, so a part of the row has to be in sight
+      // there. The emulator's screen, a Pixel 2, without Android's own bars.
+      setScreen(tester, size: const Size(411, 659));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(row).top + 10,
+        lessThan(tester.getRect(find.byType(AppButton).last).top),
+      );
       expect(
         find.bySemanticsLabel('One portion (the whole pot) has 54 kcal'),
         findsOneWidget,
@@ -216,7 +225,16 @@ void main() {
       await app.tapLabel('Portions: more');
       final portion = find.bySemanticsLabel('One of 2 portions has 27 kcal');
       expect(portion, findsOneWidget);
+      // The script looks for names that begin with its text, so only one part
+      // of each page may.
+      final weigh = find.bySemanticsLabel(RegExp('^Weigh the finished meal'));
+      expect(weigh, findsNothing);
+      expect(
+        find.bySemanticsLabel('Finished weight\nWeigh the finished meal'),
+        findsOneWidget,
+      );
       await app.tapLabel('See all values');
+      expect(weigh, findsOneWidget);
       await app.tapLabel('Weigh the finished meal');
       expect(find.bySemanticsLabel('Type in the grams'), findsOneWidget);
       await app.type('150');
@@ -246,8 +264,6 @@ void main() {
         'Butter, rice, chicken …',
         'Pick what goes into the pot. The app adds it up.',
         'Cook',
-        'Recipes',
-        'My day',
         'More',
       ]);
       await app.cook({'Onion': 160});
@@ -264,6 +280,8 @@ void main() {
         '2 g',
         'How many portions?',
         'See all values',
+        'Finished weight',
+        'Weigh the finished meal',
         'In the pot',
         '48 kcal',
         'Onion',
@@ -358,7 +376,7 @@ void main() {
       ('250 g', '250 g', '75 kcal'),
       ('250g', '250 g', '75 kcal'),
       ('162,5\u00a0g ', '162.5 g', '49 kcal'),
-      ('0,5', '0.5 g', 'less than 1 kcal'), // 0.15
+      ('0,5', '0.5 g', 'less than 1\u00a0kcal'), // 0.15
       ('250000', '250,000 g', '75,000 kcal'),
     ]) {
       testWidgets('“$typed” goes into the pot, without a comment', (
@@ -559,12 +577,18 @@ void main() {
       await app.tapText('Go on with your meal');
       await app.tapText('Add a food');
       await app.pick('Onion', 160);
-      expect(find.text('at least 48 kcal'), findsNWidgets(2)); // and the pot
-      expect(find.text('at least 8 g'), findsOneWidget);
-      expect(find.text('at least 1 g'), findsOneWidget); // 1.92
+      expect(
+        find.text('at least 48\u00a0kcal'),
+        findsNWidgets(2),
+      ); // and the pot
+      expect(find.text('at least 8\u00a0g'), findsOneWidget);
+      expect(find.text('at least 1\u00a0g'), findsOneWidget); // 1.92
       expect(find.text('5 g'), findsOneWidget); // 5 + 0.32
       await app.systemBack();
-      expect(find.text('2 foods, at least 48 kcal so far'), findsOneWidget);
+      expect(
+        find.text('2 foods, at least 48\u00a0kcal so far'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('traces are traces', (tester) async {
@@ -1204,6 +1228,51 @@ void main() {
     await app.tapText('Minced beef');
     await app.tapText('Take it out');
     expect(find.text('1,452 kcal'), findsOneWidget);
+  });
+
+  testWidgets('an ingredient has the arrow of what can be opened', (
+    tester,
+  ) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook({'Onion': 160, 'Oil': 20});
+    Finder arrowOf(String food) => find.descendant(
+      of: find.ancestor(of: find.text(food), matching: find.byType(AppRow)),
+      matching: find.byWidgetPredicate(
+        (it) => it is AppIcon && it.icon == AppIcons.next,
+      ),
+    );
+    for (final (size, text) in [(pictureScreen, 1.0), (smallScreen, 2.0)]) {
+      setScreen(tester, size: size, text: text);
+      await tester.pumpAndSettle();
+      for (final food in ['Onion', 'Oil']) {
+        await tester.ensureVisible(find.text(food));
+        expect(arrowOf(food), findsOneWidget);
+        // Behind the calories, which stay in sight.
+        final row = find.ancestor(
+          of: find.text(food),
+          matching: find.byType(AppRow),
+        );
+        final calories = find.descendant(
+          of: row,
+          matching: find.textContaining('kcal'),
+        );
+        expect(
+          tester.getRect(arrowOf(food)).left,
+          greaterThan(tester.getRect(calories).right),
+        );
+        expect(
+          tester.getRect(arrowOf(food)).right,
+          lessThanOrEqualTo(size.width),
+        );
+      }
+      expectNothingCutOff(tester);
+    }
+    // Putting back opens nothing.
+    await app.tapText('Oil');
+    await app.tapText('Take it out');
+    expect(arrowOf('Oil: taken out'), findsNothing);
+    expect(arrowOf('Onion'), findsOneWidget);
   });
 
   testWidgets('the amount is said to be for the whole pot', (tester) async {

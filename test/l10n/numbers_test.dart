@@ -98,16 +98,42 @@ void main() {
         const ShownNumber(5, decimals: 0, atLeast: true),
         NutrientUnit.milligram,
       ),
-      'mindestens 5 mg',
+      'mindestens 5\u00a0mg',
     );
+  });
+
+  test('no line breaks between a number and its unit behind other words', () {
+    for (final language in ['de', 'en', 'pl']) {
+      final texts = lookupAppTexts(Locale(language));
+      for (final amount in const [
+        ShownNumber(0, decimals: 0, roundedToZero: true),
+        ShownNumber(5, decimals: 0, atLeast: true),
+      ]) {
+        for (final unit in NutrientUnit.values) {
+          final sign = switch (unit) {
+            NutrientUnit.kilocalorie => 'kcal',
+            NutrientUnit.gram => 'g',
+            NutrientUnit.milligram => 'mg',
+            NutrientUnit.microgram => 'µg',
+          };
+          expect(
+            texts.shownAmount(amount, unit),
+            matches('^\\D+ [15]\u00a0$sign\$'),
+          );
+        }
+      }
+    }
   });
 
   test('a rounded 0 is told apart from a true 0', () {
     String shown(double value, ShownFor what, [Nutrient of = Nutrient.fat]) =>
         en.shownAmount(roundForDisplay(Amount.known(value), of, what), of.unit);
     expect(shown(0, ShownFor.serving), '0 g');
-    expect(shown(0.3, ShownFor.serving), 'less than 1 g');
-    expect(shown(0.03, ShownFor.per100Grams), 'less than 0.1 g');
-    expect(shown(0.003, ShownFor.serving, Nutrient.iron), 'less than 0.01 mg');
+    expect(shown(0.3, ShownFor.serving), 'less than 1\u00a0g');
+    expect(shown(0.03, ShownFor.per100Grams), 'less than 0.1\u00a0g');
+    expect(
+      shown(0.003, ShownFor.serving, Nutrient.iron),
+      'less than 0.01\u00a0mg',
+    );
   });
 }

@@ -200,8 +200,8 @@ class _PartsPageState extends State<PartsPage> {
         AppTabs(
           tabs: [
             (AppIcons.pot, texts.tabCook),
-            (AppIcons.book, texts.tabRecipes),
-            (AppIcons.day, texts.tabDay),
+            const (AppIcons.book, 'Rezepte'),
+            const (AppIcons.day, 'Mein Tag'),
             (AppIcons.menu, texts.tabMore),
           ],
           selected: _tab,

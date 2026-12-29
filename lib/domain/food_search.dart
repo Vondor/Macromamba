@@ -673,11 +673,13 @@ final class _Mistakes {
   }
 }
 
-/// [text] without amounts such as "200 g", "0,5 l", "2 tbsp" or "1/2 cup of".
+/// [text] without amounts such as "200 g", "0,5 l", "2 tbsp", "1/2 cup of" or
+/// "some".
 /// A number without a unit stays, because it may say which food it is: flour
 /// type 405, milk with 3.5 % fat.
 String _withoutAmount(String text) => text
     .replaceAll(_amount, ' ')
+    .replaceFirst(_some, '')
     .replaceFirst(_count, '')
     // The type of flour in "405er Mehl".
     .replaceAllMapped(_type, (match) => match[1]!);
@@ -690,6 +692,19 @@ final _amount = RegExp(
   'tbsp|tsp|tablespoons?|teaspoons?|cups?|pinch(?:es)?|pieces?|'
   'łyżk[aię]|łyżek|łyżecz(?:k[aię]|ek)|szklank[aię]|szklanek|szczypt[aęy]|'
   r'sztuk[aię]?|szt)(?![\p{L}\d])\.?(?:\s+of(?!\p{L}))?',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// An amount in words before the food, in any of the languages: a recipe need not
+/// be in that of the app. Alone it stays, so that something is searched. "Some"
+/// would otherwise be taken for "sole" with a typing mistake.
+final _some = RegExp(
+  r'^\s*(?:some|a (?:little )?bit(?: of)?|a little(?: of)?|a few|a pinch of|'
+  'a handful of|'
+  'etwas|ein bisschen|ein wenig|ein paar|eine prise|eine handvoll|'
+  'trochę|troche|odrobin[aęe]|kilka|szczypt[aęe]|garść|garsc)'
+  r'\s+(?=.*\p{L})',
   caseSensitive: false,
   unicode: true,
 );

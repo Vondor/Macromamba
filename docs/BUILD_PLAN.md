@@ -479,7 +479,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Screens:** More, Settings, Language · **Needs:** M2.1 · **Tier:** standard · **Gate:** -
 
-**Build:** Theme with the light and dark colours; shared parts (heading, list row, box, buttons, chips, switch, stepper, field, coloured meal bar); four tabs; German, English and Polish; the pages More, Settings and Language. Rows appear only when their function works.
+**Build:** Theme with the light and dark colours; shared parts (heading, list row, box, buttons, chips, switch, stepper, field, coloured meal bar); tabs; German, English and Polish; the pages More, Settings and Language. Rows appear only when their function works.
 
 **Accepted when:**
 
@@ -653,7 +653,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Screens:** SaveRecipe, Recipes, Recipe, RecipeMenu · **Needs:** M2.9 · **Tier:** standard · **Gate:** -
 
-**Build:** Save, list, search, open, change, rename, copy. The menu shows only what works.
+**Build:** Save, list, search, open, change, rename, copy. The menu shows only what works. The tab Recipes comes into the bar between Cook and More (`lib/app/home_page.dart`); the first test version had it with nothing behind it, and tester round 1 took it out.
 
 **Accepted when:**
 
@@ -895,7 +895,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Screens:** Day, DayEmpty · **Needs:** M5.1 · **Tier:** strong, the record of what was eaten · **Gate:** M
 
-**Build:** Day entries that keep copies of name, amounts and values; the page with "in the fridge".
+**Build:** Day entries that keep copies of name, amounts and values; the page with "in the fridge". The tab My day comes into the bar in front of More, for the same reason as Recipes in M3.3.
 
 **Accepted when:**
 

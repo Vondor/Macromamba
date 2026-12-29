@@ -9,15 +9,27 @@ import '../l10n/generated/app_texts.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
+import '../widgets/app_text.dart';
 import '../widgets/foods_credit.dart';
 import 'settings_page.dart';
+
+/// The number of this build, put in by tools/build-apk.sh. Empty in a build made
+/// without it; tools/check-apk.sh refuses such an APK.
+const _builtVersion = String.fromEnvironment('MACROMAMBA_VERSION');
 
 /// Everything that is not cooking, recipes or the day. A row is added by the
 /// step that builds what it leads to.
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, required this.settings});
+  const MorePage({
+    super.key,
+    required this.settings,
+    this.version = _builtVersion,
+  });
 
   final AppSettings settings;
+
+  /// Such as "0.261229.4".
+  final String version;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +49,11 @@ class MorePage extends StatelessWidget {
         // Moves to a page of its own in step M8.1.
         AppHeading(texts.whereFrom, style: AppTextStyle.sectionTitle),
         const FoodsCredit(),
+        AppText(
+          texts.appVersion(version.isEmpty ? texts.unknown : version),
+          AppTextStyle.note,
+          color: context.colors.muted,
+        ),
       ],
     );
   }

@@ -41,8 +41,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.8 Cook a meal ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-unfinished-meal)). Status: done. PR: #8
 
-- M2.9 Everything in it, finished weight, source of the values ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-finished-weight)). Status: in review. PR: #9
+- M2.9 Everything in it, finished weight, source of the values ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-finished-weight)). Status: done. PR: #9, #11
 
-- M2.10 First test version on a phone ([`TEST_BUILD.md`](TEST_BUILD.md)). Status: in review; tester round 1 and the maintainer's own try follow. PR: #10
+- M2.10 First test version on a phone ([`TEST_BUILD.md`](TEST_BUILD.md)). Status: the build is done (PR: #10); tester round 1 and its fixes with PR: #12; the maintainer's own try is still open.
 
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

@@ -137,6 +137,7 @@ const _same = {
   'kilocalories': {'en', 'de', 'pl'},
   // German has a space before the sign.
   'percent': {'en', 'pl'},
+  'appVersion': {'en', 'de'},
   'vitamin': {'en', 'de'},
   'niacin': {'en', 'de'},
   'biotin': {'en', 'de'},

@@ -9,13 +9,11 @@ import '../l10n/generated/app_texts.dart';
 import '../screens/cook_page.dart';
 import '../screens/more_page.dart';
 import '../widgets/app_icon.dart';
-import '../widgets/app_page.dart';
 import '../widgets/app_tabs.dart';
-import '../widgets/app_text.dart';
 import 'settings.dart';
-import 'theme.dart';
 
-/// The four tabs. A page opened from one of them covers the tabs.
+/// The tabs. Steps M3.3 and M5.2 of docs/BUILD_PLAN.md add Recipes and My day
+/// between the two; until then nothing leads to a page that is not there. A page opened from one of them covers the tabs.
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
@@ -49,42 +47,15 @@ class _HomePageState extends State<HomePage> {
           index: _selected,
           children: [
             CookPage(store: widget.store, openFoods: widget.openFoods),
-            // Steps M3.3 and M5.2 of docs/BUILD_PLAN.md.
-            _LaterPage(texts.tabRecipes),
-            _LaterPage(texts.tabDay),
             MorePage(settings: widget.settings),
           ],
         ),
         bottomNavigationBar: AppTabs(
-          tabs: [
-            (AppIcons.pot, texts.tabCook),
-            (AppIcons.book, texts.tabRecipes),
-            (AppIcons.day, texts.tabDay),
-            (AppIcons.menu, texts.tabMore),
-          ],
+          tabs: [(AppIcons.pot, texts.tabCook), (AppIcons.menu, texts.tabMore)],
           selected: _selected,
           onSelected: (index) => setState(() => _selected = index),
         ),
       ),
     );
   }
-}
-
-/// The page of a tab until its step is built.
-class _LaterPage extends StatelessWidget {
-  const _LaterPage(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => AppPage(
-    title: title,
-    children: [
-      AppText(
-        AppTexts.of(context).comesLater,
-        AppTextStyle.body,
-        color: context.colors.muted,
-      ),
-    ],
-  );
 }

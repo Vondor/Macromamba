@@ -470,6 +470,59 @@ void main() {
       });
     }
 
+    testWidgets('is asked for on the page of the meal, one tap away', (
+      tester,
+    ) async {
+      final app = await withChili(tester);
+      await app.tapText('Weigh the finished meal');
+      expect(find.byType(FinishedPage), findsOneWidget);
+      await app.systemBack();
+      expect(find.byType(MealPage), findsOneWidget);
+      await app.tapText('Weigh the finished meal');
+      await app.type('1900');
+      await app.tapText('Done');
+      expect(find.text('1,900 g, 132 kcal per 100 g'), findsOneWidget);
+      expect(find.text('Weigh the finished meal'), findsNothing);
+      // An empty pot has nothing to weigh.
+      await app.systemBack();
+      await app.cook({'Onion': 160});
+      await app.tapText('Onion');
+      await app.tapText('Take it out');
+      expect(find.text('Weigh the finished meal'), findsNothing);
+    });
+
+    for (final (size, text) in [
+      (const Size(360, 640), 1.0),
+      (const Size(320, 640), 1.0),
+      (const Size(320, 640), 2.0),
+    ]) {
+      testWidgets('that is impossible: the warning stands in sight above the '
+          'keyboard and no wrong number, $size, text $text', (tester) async {
+        final app = CookingTester(tester);
+        await app.start();
+        await app.cook({'Oil': 169});
+        await app.tapText('Weigh the finished meal');
+        const keyboard = 260.0;
+        setScreen(tester, size: size, text: text);
+        tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
+        await tester.pumpAndSettle();
+        await app.type('1');
+        await app.type('10');
+        final warning = tester.getRect(find.byType(ImpossibleWeight));
+        final field = tester.getRect(find.byType(TextField));
+        expect(warning.top, greaterThan(field.bottom));
+        expect(warning.top - field.bottom, lessThan(40));
+        final visible = size.height - keyboard - warning.top;
+        // In the largest text all of it is higher than the room there is.
+        expect(visible, greaterThan(text == 1 ? warning.height : 150));
+        expect(field.top, greaterThanOrEqualTo(0));
+        expect(find.textContaining('kcal'), findsNothing);
+        await app.type('170');
+        expect(find.byType(ImpossibleWeight), findsNothing);
+        expect(find.text('100 g of it have'), findsOneWidget);
+      });
+    }
+
     for (final typed in ['190', '1,9', '495']) {
       testWidgets('that is impossible gets a hint, but is taken: $typed', (
         tester,
@@ -569,7 +622,7 @@ void main() {
       expect(find.text(row), findsOneWidget);
       await app.systemBack();
       await app.cook({'Onion': 160});
-      expect(find.text('Finished weight'), findsNothing);
+      expect(find.text('Weigh the finished meal'), findsOneWidget);
       expect(find.textContaining('after weighing'), findsNothing);
       await weigh(app, '120');
       // 48 / 1.2
@@ -599,14 +652,14 @@ void main() {
       await app.tapText('Finished weight');
       await app.tapText('Remove the weight');
       expect(find.byType(MealPage), findsOneWidget);
-      expect(find.text('Finished weight'), findsNothing);
+      expect(find.text('Weigh the finished meal'), findsOneWidget);
       expect(find.textContaining('per 100 g'), findsNothing);
       // It was the user's wish, so there is nothing to ask.
       expect(find.textContaining('after weighing'), findsNothing);
       expect(await storedWeights(app), [null]);
       await app.restart();
       await app.tapText('Go on with your meal');
-      expect(find.text('Finished weight'), findsNothing);
+      expect(find.text('Weigh the finished meal'), findsOneWidget);
     });
 
     testWidgets('no longer counts after any change of the pot, and the page '
@@ -651,7 +704,7 @@ void main() {
       // Neither does a restart bring it back.
       await app.restart();
       await app.tapText('Go on with your meal');
-      expect(find.text('Finished weight'), findsNothing);
+      expect(find.text('Weigh the finished meal'), findsOneWidget);
     });
 
     testWidgets('counts again by itself once the pot is as it was', (
@@ -785,7 +838,7 @@ void main() {
       expect(find.byType(NutrientsPage), findsOneWidget);
       expect(await storedWeights(app), [null]);
       await app.systemBack();
-      expect(find.text('Finished weight'), findsNothing);
+      expect(find.text('Weigh the finished meal'), findsOneWidget);
     });
 
     testWidgets('gives no number where a value is missing', (tester) async {
@@ -795,11 +848,14 @@ void main() {
       await openWeight(app);
       await app.type('400');
       // 48 kcal in 400 g; fat 5.32 g.
-      expect(find.text('at least 12 kcal'), findsOneWidget);
+      expect(find.text('at least 12\u00a0kcal'), findsOneWidget);
       expect(macros(tester), ['at least 2.0 g', '1.3 g', 'at least 0.4 g']);
-      expect(find.text('That’s at least 48 kcal'), findsOneWidget);
+      expect(find.text('That’s at least 48\u00a0kcal'), findsOneWidget);
       await app.tapText('Done');
-      expect(find.text('400 g, at least 12 kcal per 100 g'), findsOneWidget);
+      expect(
+        find.text('400 g, at least 12\u00a0kcal per 100 g'),
+        findsOneWidget,
+      );
       await app.tapText('Onion');
       await app.tapText('Take it out');
       await app.tapText('Still 400 g');
@@ -1015,6 +1071,32 @@ void main() {
       await app.tapText('Onion');
       expect(find.byType(IngredientPage), findsOneWidget);
       expect(find.bySemanticsLabel('Where the values come from'), findsNothing);
+    });
+
+    testWidgets('the version stands at the bottom of More, also spoken', (
+      tester,
+    ) async {
+      final settings = AppSettings();
+      addTearDown(settings.dispose);
+      for (final (language, version, says) in [
+        ('de', '0.261229.4', 'Version: 0.261229.4'),
+        ('en', '0.261229.4', 'Version: 0.261229.4'),
+        ('pl', '0.261229.4', 'Wersja: 0.261229.4'),
+        // Never an empty place; tools/check-apk.sh refuses such an app.
+        ('en', '', 'Version: unknown'),
+      ]) {
+        setScreen(tester, size: const Size(320, 4000), text: 2);
+        await tester.pumpWidget(
+          inApp(
+            MorePage(key: UniqueKey(), settings: settings, version: version),
+            language: language,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(shownTexts(tester).last, says);
+        expect(spoken(tester).last, says);
+        expectNothingCutOff(tester);
+      }
     });
 
     testWidgets('stands on the tab More, in each language', (tester) async {

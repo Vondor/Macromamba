@@ -139,7 +139,7 @@ class AppTabs extends StatelessWidget {
   /// Free room beside a name.
   static const _gap = 4.0;
 
-  /// "My day" is short enough for that.
+  /// Two short words, such as "My day".
   static String _onOneLine(String name) => name.replaceAll(' ', '\u00a0');
 
   Color _color(AppColors colors, int index) =>

@@ -166,7 +166,14 @@ class _MealPageState extends State<MealPage> with Saving {
             ),
             if (!meal.canWeigh(grams)) const ImpossibleWeight(),
           ] else if (_cooking.outdatedGrams case final grams?)
-            ..._outdated(texts, grams),
+            ..._outdated(texts, grams)
+          else
+            AppRow(
+              texts.finishedWeight,
+              text: texts.weighFinished,
+              isLast: true,
+              onTap: _weigh,
+            ),
         ],
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -230,6 +237,7 @@ class _MealPageState extends State<MealPage> with Saving {
             key: ValueKey(it.id),
             ingredientName(foods, it),
             isLast: index == all.length - 1,
+            hasArrow: true,
             trailing: _AmountAndCalories(
               grams: texts.enteredGrams(it.grams),
               calories: texts.shownServing(

@@ -2,15 +2,7 @@
   "@@locale": "en",
   "tabCook": "Cook",
   "@tabCook": {
-    "description": "Tab. Short, four of them stand side by side."
-  },
-  "tabRecipes": "Recipes",
-  "@tabRecipes": {
-    "description": "Tab"
-  },
-  "tabDay": "My day",
-  "@tabDay": {
-    "description": "Tab"
+    "description": "Tab. Short, up to four of them stand side by side."
   },
   "tabMore": "More",
   "@tabMore": {
@@ -19,10 +11,6 @@
   "cookTitle": "What are you cooking?",
   "@cookTitle": {
     "description": "Title of the first page. tools/smoke-test.sh waits for the English text."
-  },
-  "comesLater": "This comes with a later version.",
-  "@comesLater": {
-    "description": "On a tab whose page is not built yet"
   },
   "back": "Back",
   "@back": {
@@ -553,7 +541,7 @@
   },
   "weighFinished": "Weigh the finished meal",
   "@weighFinished": {
-    "description": "Button, opens finishedMeal"
+    "description": "Button, opens finishedMeal. On the page of the meal it stands below finishedWeight, as long as there is none."
   },
   "finishedMeal": "Finished meal",
   "@finishedMeal": {
@@ -620,7 +608,7 @@
   },
   "weightImpossible": "That can’t be right: the food weighs more than that even without any water. Check the weight.",
   "@weightImpossible": {
-    "description": "Instead of potLighter, and on the page of the meal below the weight, if the finished meal is lighter than its fat, carbohydrates and protein"
+    "description": "Directly below the field and instead of the numbers, and on the page of the meal below the weight, if the finished meal is lighter than its fat, carbohydrates and protein"
   },
   "done": "Done",
   "@done": {
@@ -632,7 +620,7 @@
   },
   "finishedWeight": "Finished weight",
   "@finishedWeight": {
-    "description": "On the page of the meal, with the weight and the calories per 100 g below it"
+    "description": "On the page of the meal, with the weight and the calories per 100 g below it, or weighFinished"
   },
   "weightOutdated": "You changed the pot after weighing it, so the {weight} no longer count.",
   "@weightOutdated": {
@@ -701,5 +689,14 @@
   "citation": "Source",
   "@citation": {
     "description": "Above how the publisher wants to be named, always in German"
+  },
+  "appVersion": "Version: {number}",
+  "@appVersion": {
+    "description": "At the bottom of the page More. {number} is like \"0.261229.4\", or the word unknown",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
   }
 }

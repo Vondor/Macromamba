@@ -17,6 +17,7 @@ class AppRow extends StatelessWidget {
     this.value,
     this.icon,
     this.trailing,
+    this.hasArrow,
     this.onTap,
     this.isLast = false,
   });
@@ -32,6 +33,10 @@ class AppRow extends StatelessWidget {
 
   /// Stands at the right end instead of the arrow, for example an [AppTag].
   final Widget? trailing;
+
+  /// Whether it has the arrow. If null, it has one if it leads somewhere and
+  /// has no [trailing].
+  final bool? hasArrow;
   final VoidCallback? onTap;
 
   /// The last row has no line below it.
@@ -44,15 +49,6 @@ class AppRow extends StatelessWidget {
     final valueText = value == null
         ? null
         : AppText(value!, AppTextStyle.label, color: colors.muted);
-    final end =
-        trailing ??
-        (onTap == null
-            ? null
-            : AppIcon(
-                AppIcons.next,
-                size: AppSizes.chevron,
-                color: colors.muted,
-              ));
     final row = _RowFrame(
       isLast: isLast,
       child: Row(
@@ -89,9 +85,13 @@ class AppRow extends StatelessWidget {
               ),
             ),
           ],
-          if (end != null && !(isLarge && trailing != null)) ...[
+          if (!isLarge && trailing != null) ...[
             const SizedBox(width: AppSizes.gap),
-            end,
+            trailing!,
+          ],
+          if (hasArrow ?? (onTap != null && trailing == null)) ...[
+            const SizedBox(width: AppSizes.gap),
+            AppIcon(AppIcons.next, size: AppSizes.chevron, color: colors.muted),
           ],
         ],
       ),
