@@ -21,7 +21,11 @@ sealed class EnergyShares {
     if (total == 0) return const NothingToShare();
     // Amounts near the largest number there is.
     if (!total.isFinite) return const SharesUnknown();
-    return KnownShares._(c * 4 / total, f * 9 / total, p * 4 / total);
+    return KnownShares._(c * 4 / total, f * 9 / total, p * 4 / total, (
+      carbs: carbs is TracesAmount,
+      fat: fat is TracesAmount,
+      protein: protein is TracesAmount,
+    ));
   }
 
   /// A share is only right if the whole is known, so "at least" is not enough.
@@ -34,11 +38,14 @@ sealed class EnergyShares {
 
 /// Each from 0 to 1; together 1.
 final class KnownShares extends EnergyShares {
-  const KnownShares._(this.carbs, this.fat, this.protein);
+  const KnownShares._(this.carbs, this.fat, this.protein, this.traces);
 
   final double carbs;
   final double fat;
   final double protein;
+
+  /// Of which there are only traces: its share is 0, but it is in there.
+  final ({bool carbs, bool fat, bool protein}) traces;
 }
 
 /// There is no carbohydrate, fat or protein in it, for example in water.

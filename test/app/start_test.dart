@@ -41,14 +41,52 @@ void main() {
   const damaged = StoreException(StoreProblem.damaged);
   const lost = StoreException(StoreProblem.lost);
 
-  for (final (problem, title) in [
-    (StoreProblem.newerApp, 'Your data needs a newer Macromamba'),
-    (StoreProblem.diskFull, 'Your phone is full'),
-    (StoreProblem.damaged, 'We can’t read your data'),
-    (StoreProblem.lost, 'Your data is gone'),
-    (StoreProblem.copyFailed, 'We couldn’t get your data ready'),
-    (StoreProblem.migrationFailed, 'We couldn’t update your data'),
-    (StoreProblem.other, 'We can’t open your data'),
+  const unchanged = 'Nothing on your phone was changed.';
+
+  for (final (problem, title, explanation, isUnchanged) in [
+    (
+      StoreProblem.newerApp,
+      'Your data needs a newer Macromamba',
+      'Update the app, then open it again',
+      true,
+    ),
+    (
+      StoreProblem.diskFull,
+      'Your phone is full',
+      'Delete something you don’t need',
+      true,
+    ),
+    (
+      StoreProblem.damaged,
+      'We can’t read your data',
+      'everything you saved in the app is damaged',
+      true,
+    ),
+    // Nobody knows what happened to the file.
+    (
+      StoreProblem.lost,
+      'Your data is gone',
+      'the file isn’t there any more',
+      false,
+    ),
+    (
+      StoreProblem.copyFailed,
+      'We couldn’t get your data ready',
+      'first makes a copy of your data. That didn’t work',
+      true,
+    ),
+    (
+      StoreProblem.migrationFailed,
+      'We couldn’t update your data',
+      'stores data in another way, and switching didn’t work',
+      true,
+    ),
+    (
+      StoreProblem.other,
+      'We can’t open your data',
+      'restart your phone, then open the app again',
+      false,
+    ),
   ]) {
     testWidgets('${problem.name} is explained, and trying again works', (
       tester,
@@ -58,12 +96,66 @@ void main() {
         FakeStore(),
       ]);
       expect(find.text(title), findsOneWidget);
-      expect(find.text('Nothing on your phone was changed.'), findsOneWidget);
+      expect(find.textContaining(explanation), findsOneWidget);
+      expect(find.text(unchanged), isUnchanged ? findsOneWidget : findsNothing);
 
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('What are you cooking?'), findsOneWidget);
       expect(wishes, [WhenLost.report, WhenLost.report]);
+    });
+  }
+
+  const full = StoreException(StoreProblem.diskFull);
+  for (final button in ['Get the copy back', 'Start without data']) {
+    testWidgets('after "$button" it no longer says that nothing was changed', (
+      tester,
+    ) async {
+      await start(tester, [damaged, full, full]);
+      expect(find.text(unchanged), findsOneWidget);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      if (button == 'Start without data') {
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Your phone is full'), findsOneWidget);
+      expect(find.text(unchanged), findsNothing);
+      // Trying again does not make it true.
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text(unchanged), findsNothing);
+    });
+  }
+
+  testWidgets('a store that opens, but cannot be read, may have changed', (
+    tester,
+  ) async {
+    await start(tester, [FakeStore()..readProblem = StoreProblem.damaged]);
+    expect(find.text('We can’t read your data'), findsOneWidget);
+    expect(find.text(unchanged), findsNothing);
+  });
+
+  for (final next in [StoreProblem.diskFull, StoreProblem.damaged]) {
+    testWidgets('starting without data fails at once: ${next.name} shows', (
+      tester,
+    ) async {
+      // The answer is there before the next frame.
+      final wishes = await start(tester, [lost, StoreException(next)]);
+      await tester.tap(find.text('Start without data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start without data'));
+      await tester.pumpAndSettle();
+      expect(wishes, [WhenLost.report, WhenLost.startEmpty]);
+      expect(find.text('Start without your data?'), findsNothing);
+      expect(
+        find.text(
+          next == StoreProblem.diskFull
+              ? 'Your phone is full'
+              : 'We can’t read your data',
+        ),
+        findsOneWidget,
+      );
     });
   }
 
@@ -126,9 +218,9 @@ void main() {
         openStore: ({WhenLost whenLost = WhenLost.report}) => opening.future,
       ),
     );
-    await tester.pump();
-    expect(find.text('One moment …'), findsNothing);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.byType(RichText), findsNothing);
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('One moment …'), findsOneWidget);
     opening.complete(FakeStore());
     await tester.pumpAndSettle();
@@ -139,6 +231,17 @@ void main() {
     for (final text in [1.0, 2.0]) {
       testWidgets('all problems, text ${(text * 100).round()} %, $language, '
           '320 x 640', (tester) async {
+        // Touch areas on a very high screen, where no button is half scrolled
+        // out of view.
+        Future<void> check() async {
+          expectNothingCutOff(tester);
+          setScreen(tester, size: const Size(320, 3000), text: text);
+          await tester.pumpAndSettle();
+          expectTouchAreasAndNames(tester);
+          setScreen(tester, size: smallScreen, text: text);
+          await tester.pumpAndSettle();
+        }
+
         setScreen(tester, size: smallScreen, text: text);
         for (final problem in StoreProblem.values) {
           for (final hasNoCopy in [false, true]) {
@@ -154,8 +257,7 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            expectNothingCutOff(tester);
-            expectTouchAreasAndNames(tester);
+            await check();
           }
         }
         // The question, from the last page about lost data.
@@ -173,8 +275,7 @@ void main() {
         await tester.ensureVisible(button);
         await tester.tap(button);
         await tester.pumpAndSettle();
-        expectNothingCutOff(tester);
-        expectTouchAreasAndNames(tester);
+        await check();
       });
     }
   }

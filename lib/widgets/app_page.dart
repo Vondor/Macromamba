@@ -177,18 +177,30 @@ class AppHeading extends StatelessWidget {
       Semantics(container: true, header: true, child: AppText(text, style));
 }
 
-/// A short message at the bottom of the screen that goes away by itself.
-void showNotice(BuildContext context, String text) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 8),
-        content: AppText(
-          text,
+/// A short message at the bottom of the screen that goes away by itself. It
+/// stands on whatever page is open, so take [messenger] before waiting for
+/// something: the page may be gone afterwards.
+///
+/// [text] is asked again when language or look change, so that the message
+/// always fits the page.
+void showNotice(
+  ScaffoldMessengerState messenger,
+  String Function(AppTexts texts) text,
+) {
+  hideNotice(messenger);
+  messenger.showSnackBar(
+    SnackBar(
+      duration: const Duration(seconds: 8),
+      content: Builder(
+        builder: (context) => AppText(
+          text(AppTexts.of(context)),
           AppTextStyle.note,
           color: context.colors.background,
         ),
       ),
-    );
+    ),
+  );
 }
+
+/// Takes away what [showNotice] shows, because it no longer holds.
+void hideNotice(ScaffoldMessengerState messenger) => messenger.clearSnackBars();

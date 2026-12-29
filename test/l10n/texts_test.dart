@@ -28,13 +28,21 @@ void main() {
     expect(problems(files), isEmpty);
   });
 
+  test('the list of texts that stay the same names no others', () {
+    for (final name in _sameInAll) {
+      final texts = {for (final file in files.values) file[name]};
+      expect(texts.length, lessThan(files.length), reason: name);
+      expect(texts, isNot(contains(null)), reason: name);
+    }
+  });
+
   group('the check finds', () {
     const english = <String, Object?>{
-      'a': 'A',
+      'a': 'An apple',
       'b': '{count, plural, one{{count} piece} other{{count} pieces}}',
     };
     const polish = <String, Object?>{
-      'a': 'A',
+      'a': 'Jabłko',
       'b':
           '{count, plural, one{{count} sztuka} few{{count} sztuki} '
           'many{{count} sztuk} other{{count} sztuki}}',
@@ -61,6 +69,15 @@ void main() {
         ['pl: a is empty'],
       );
     });
+    test('a text left in English', () {
+      expect(
+        problems({
+          'en': english,
+          'pl': {...polish, 'a': 'An apple'},
+        }),
+        ['pl: a is still English'],
+      );
+    });
     test('a text that English lacks', () {
       expect(
         problems({
@@ -71,16 +88,20 @@ void main() {
       );
     });
     test('a missing plural form', () {
-      expect(problems({'en': english, 'pl': english}), [
-        'pl: b has no few',
-        'pl: b has no many',
-      ]);
+      final wrong = '${english['b']}'.replaceAll('piece', 'sztuka');
+      expect(
+        problems({
+          'en': english,
+          'pl': {...polish, 'b': wrong},
+        }),
+        ['pl: b has no few', 'pl: b has no many'],
+      );
     });
     test('another placeholder', () {
       expect(
         problems({
           'en': {'a': '{x} g'},
-          'pl': {'a': '{y} g'},
+          'pl': {'a': '{y} gram'},
         }),
         ['pl: a has other placeholders than en'],
       );
@@ -93,6 +114,18 @@ const _forms = {
   'en': ['one', 'other'],
   'de': ['one', 'other'],
   'pl': ['one', 'few', 'many', 'other'],
+};
+
+/// Texts that are rightly the same as in English, in German or Polish or both.
+const _sameInAll = {
+  'languageGerman',
+  'languageEnglish',
+  'languagePolish',
+  'grams',
+  'milligrams',
+  'micrograms',
+  'kilocalories',
+  'percent',
 };
 
 List<String> problems(Map<String, Map<String, Object?>> files) {
@@ -110,9 +143,14 @@ List<String> problems(Map<String, Map<String, Object?>> files) {
             if (text.contains(', plural,'))
               for (final form in _forms[language]!)
                 if (!text.contains('$form{')) '$language: $name has no $form',
-            if (files['en']![name] case final String english)
+            if (files['en']![name] case final String english) ...[
+              if (language != 'en' &&
+                  text.trim() == english.trim() &&
+                  !_sameInAll.contains(name))
+                '$language: $name is still English',
               if (!setEquals(_placeholders(text), _placeholders(english)))
                 '$language: $name has other placeholders than en',
+            ],
           ]
         else
           '$language: $name is missing',

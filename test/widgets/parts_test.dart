@@ -7,6 +7,7 @@ import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/energy_shares.dart';
 import 'package:macromamba/domain/typed_number.dart';
+import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/widgets/app_box.dart';
 import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_field.dart';
@@ -14,6 +15,7 @@ import 'package:macromamba/widgets/app_icon.dart';
 import 'package:macromamba/widgets/app_page.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_stepper.dart';
+import 'package:macromamba/widgets/app_tabs.dart';
 import 'package:macromamba/widgets/meal_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,6 +97,34 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('0 %')), findsNothing);
     });
 
+    for (final (language, trace, zero) in [
+      ('de', 'weniger als 1 % der Kalorien aus K', '0 % aus Eiweiß'),
+      ('en', 'less than 1% of the calories from c', '0% from protein'),
+      ('pl', 'mniej niż 1% kalorii z węglowodanów', '0% z białka'),
+    ]) {
+      testWidgets('a little is not 0 % in the meal bar, $language', (
+        tester,
+      ) async {
+        for (final little in [Amount.known(0.3), const Amount.traces()]) {
+          await tester.pumpWidget(
+            inApp(
+              MealBar(
+                EnergyShares.of(
+                  carbs: little,
+                  fat: Amount.known(100),
+                  protein: Amount.known(0),
+                ),
+              ),
+              language: language,
+            ),
+          );
+          expect(find.bySemanticsLabel(RegExp('^$trace')), findsOneWidget);
+          // What is not in there at all stays 0.
+          expect(find.bySemanticsLabel(RegExp(' $zero\$')), findsOneWidget);
+        }
+      });
+    }
+
     testWidgets('a name and its amount are one', (tester) async {
       await pump(
         tester,
@@ -167,6 +197,59 @@ void main() {
       expect(taps, ['less', 'more']);
     });
 
+    testWidgets('a change of a stepper and an error are read out', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        Column(
+          children: [
+            AppStepper('Topf', value: '5', onLess: () {}, onMore: () {}),
+            AppStepper.small(
+              'Teller',
+              value: '2',
+              onLess: () {},
+              onMore: () {},
+            ),
+            AppField(
+              'Name',
+              controller: TextEditingController(),
+              error: 'Da fehlt etwas.',
+            ),
+          ],
+        ),
+      );
+      for (final label in ['Topf: 5', 'Teller: 2', 'Da fehlt etwas.']) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          isSemantics(label: label, isLiveRegion: true),
+        );
+      }
+    });
+
+    testWidgets('a chip says whether it is selected', (tester) async {
+      await pump(
+        tester,
+        Column(
+          children: [
+            AppChip('Etwas', isSelected: true, onTap: () {}),
+            AppChip('Gramm', onTap: () {}),
+          ],
+        ),
+      );
+      for (final (name, isSelected) in [('Etwas', true), ('Gramm', false)]) {
+        expect(
+          tester.getSemantics(find.text(name)),
+          isSemantics(
+            label: name,
+            isButton: true,
+            hasSelectedState: true,
+            isSelected: isSelected,
+          ),
+        );
+      }
+    });
+
     testWidgets('a field has its label as name', (tester) async {
       await pump(
         tester,
@@ -221,12 +304,265 @@ void main() {
       );
     });
 
+    for (final (language, message) in [
+      ('de', 'Die Zahl ist zu lang.'),
+      ('en', 'That number is too long.'),
+      ('pl', 'Ta liczba jest za długa.'),
+    ]) {
+      testWidgets('a number that is too long, $language', (tester) async {
+        setScreen(tester, size: smallScreen, text: 2);
+        await type(tester, language, '9' * 16);
+        expect(typed, isA<NumberTooLong>());
+        expect(find.textContaining(message), findsOneWidget);
+        expect(find.byType(AppNote), findsOneWidget);
+        expectNothingCutOff(tester);
+      });
+    }
+
     testWidgets('letters are explained', (tester) async {
       await type(tester, 'pl', '1/2');
       expect(typed, isA<NotANumber>());
       expect(find.textContaining('Tylko cyfry'), findsOneWidget);
     });
   });
+
+  group('the meal bar draws', () {
+    // 1 g of fat has 9 kcal, the others 4.
+    EnergyShares shares(double carbs, double fat, double protein) =>
+        EnergyShares.of(
+          carbs: Amount.known(carbs / 4),
+          fat: Amount.known(fat / 9),
+          protein: Amount.known(protein / 4),
+        );
+
+    for (final colors in [AppColors.light, AppColors.dark]) {
+      for (final onHero in [false, true]) {
+        final where = '${colors.brightness.name}${onHero ? ', hero' : ''}';
+        final surface = onHero ? colors.hero : colors.background;
+        final (carbs, fat, protein) = onHero
+            ? (colors.heroCarbs, colors.heroFat, colors.heroProtein)
+            : (colors.carbs, colors.fat, colors.protein);
+
+        /// How many pixels of each colour every picture inside [part] has.
+        Future<List<Map<Color, int>>> draw(WidgetTester tester, Widget part) {
+          setScreen(tester, size: pictureScreen);
+          return tester
+              .pumpWidget(inApp(Center(child: part), colors: colors))
+              .then((_) => pixels(tester, find.byWidget(part)));
+        }
+
+        testWidgets('each its own share, from tail to head, $where', (
+          tester,
+        ) async {
+          for (final (a, b, c) in [(80.0, 15.0, 5.0), (5.0, 15.0, 80.0)]) {
+            final bar = MealBar(shares(a, b, c), onHero: onHero);
+            final [seen] = await draw(tester, bar);
+            // The head has the last colour whatever its share, so only the
+            // large differences count.
+            final (most, least) = a > c ? (carbs, protein) : (protein, carbs);
+            expect(seen[most], greaterThan(seen[least]! * 2));
+            expect(seen[most], greaterThan(seen[fat]! * 2));
+          }
+        });
+
+        testWidgets('dots for fat, stripes for protein, $where', (
+          tester,
+        ) async {
+          int marks(Map<Color, int> seen) => seen[surface] ?? 0;
+          final snakes = <int>[];
+          for (final only in [
+            shares(1, 0, 0),
+            shares(0, 1, 0),
+            shares(0, 0, 1),
+          ]) {
+            final bar = MealBar(only, onHero: onHero);
+            snakes.add(marks((await draw(tester, bar)).single));
+          }
+          // The plain one has only its eye.
+          expect(snakes[0], inInclusiveRange(1, 40));
+          expect(snakes[1], greaterThan(snakes[0] + 100));
+          expect(snakes[2], greaterThan(snakes[1] + 100));
+
+          final dots = await draw(
+            tester,
+            MacroNumbers(
+              carbs: '64 g',
+              fat: '24 g',
+              protein: '36 g',
+              onHero: onHero,
+            ),
+          );
+          expect(dots, hasLength(3));
+          expect(dots[0].keys, contains(carbs));
+          expect(dots[1].keys, contains(fat));
+          expect(dots[2].keys, contains(protein));
+          expect(marks(dots[0]), 0);
+          expect(marks(dots[1]), greaterThan(5));
+          expect(marks(dots[2]), greaterThan(marks(dots[1])));
+        });
+      }
+    }
+  });
+
+  testWidgets('a switch shows what it is and reports what it becomes', (
+    tester,
+  ) async {
+    for (final isOn in [false, true]) {
+      final reported = <bool>[];
+      await tester.pumpWidget(
+        inApp(
+          AppPage(
+            children: [
+              SwitchBox('Mein Tag', isOn: isOn, onChanged: reported.add),
+            ],
+          ),
+        ),
+      );
+      Finder drawn(bool Function(Decoration) matches) => find.descendant(
+        of: find.byType(SwitchBox),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is DecoratedBox && matches(widget.decoration),
+        ),
+      );
+      final track = drawn(
+        (it) => it is ShapeDecoration && it.shape is StadiumBorder,
+      );
+      final knob = drawn(
+        (it) => it is BoxDecoration && it.shape == BoxShape.circle,
+      );
+      expect(
+        tester.getCenter(knob).dx - tester.getCenter(track).dx,
+        isOn ? greaterThan(5) : lessThan(-5),
+      );
+      expect(
+        (tester.widget<DecoratedBox>(track).decoration as ShapeDecoration)
+            .color,
+        isOn ? AppColors.light.button : AppColors.light.switchOff,
+      );
+      await tester.tap(find.byType(SwitchBox));
+      expect(reported, [!isOn]);
+    }
+  });
+
+  for (final text in [1.0, 2.0]) {
+    for (final isSmall in [false, true]) {
+      testWidgets('${isSmall ? 'small' : 'large'} stepper, text '
+          '${(text * 100).round()} %: minus is less and stands first', (
+        tester,
+      ) async {
+        setScreen(tester, size: smallScreen, text: text);
+        final taps = <String>[];
+        void less() => taps.add('less');
+        void more() => taps.add('more');
+        await tester.pumpWidget(
+          inApp(
+            AppPage(
+              children: [
+                if (isSmall)
+                  AppStepper.small(
+                    'Pot',
+                    value: '5',
+                    onLess: less,
+                    onMore: more,
+                  )
+                else
+                  AppStepper('Pot', value: '5', onLess: less, onMore: more),
+              ],
+            ),
+          ),
+        );
+        Finder icon(AppIcons icon) => find.byWidgetPredicate(
+          (widget) => widget is AppIcon && widget.icon == icon,
+        );
+        final (minus, plus) = (icon(AppIcons.minus), icon(AppIcons.plus));
+        expect(tester.getCenter(minus).dx, lessThan(tester.getCenter(plus).dx));
+        await tester.tap(minus);
+        await tester.tap(plus);
+        await tester.tap(find.bySemanticsLabel('Pot: less'));
+        await tester.tap(find.bySemanticsLabel('Pot: more'));
+        expect(taps, ['less', 'more', 'less', 'more']);
+      });
+    }
+  }
+
+  testWidgets(
+    'with large text what stood side by side is one below the other',
+    (tester) async {
+      for (final (text, isLarge) in [(1.0, false), (1.3, false), (1.4, true)]) {
+        setScreen(tester, size: pictureScreen, text: text);
+        await tester.pumpWidget(
+          inApp(
+            AppPage(
+              foot: [
+                ButtonPair(
+                  AppButton('One', onTap: () {}),
+                  AppButton('Two', onTap: () {}),
+                ),
+              ],
+              children: const [AppRow('Oil', value: '2 spoons')],
+            ),
+          ),
+        );
+        void expectBelow(String first, String second) {
+          final one = tester.getRect(find.text(first));
+          final other = tester.getRect(find.text(second));
+          expect(
+            isLarge ? other.top >= one.bottom : other.left >= one.right,
+            isTrue,
+            reason: '$first, $second at $text',
+          );
+        }
+
+        expectBelow('One', 'Two');
+        expectBelow('Oil', '2 spoons');
+      }
+    },
+  );
+
+  for (final width in [220.0, 280.0, 320.0, 390.0]) {
+    for (final language in ['de', 'en', 'pl']) {
+      testWidgets('names of the tabs never smaller than normal, $language, '
+          '${width.round()} wide', (tester) async {
+        final texts = lookupAppTexts(Locale(language));
+        for (final text in [1.0, 1.3, 2.0]) {
+          setScreen(tester, size: Size(width, 640), text: text);
+          for (var selected = 0; selected < 4; selected++) {
+            await tester.pumpWidget(
+              inApp(
+                Scaffold(
+                  bottomNavigationBar: AppTabs(
+                    tabs: [
+                      (AppIcons.pot, texts.tabCook),
+                      (AppIcons.book, texts.tabRecipes),
+                      (AppIcons.day, texts.tabDay),
+                      (AppIcons.menu, texts.tabMore),
+                    ],
+                    selected: selected,
+                    onSelected: (_) {},
+                  ),
+                ),
+                language: language,
+              ),
+            );
+            expectNothingCutOff(tester);
+            expectTouchAreasAndNames(tester);
+            final sizes = {
+              for (final name in tester.widgetList<RichText>(
+                find.byType(RichText),
+              ))
+                name.textScaler.scale(name.text.style!.fontSize!),
+            };
+            expect(sizes, hasLength(1), reason: 'text $text');
+            expect(
+              sizes.single,
+              greaterThanOrEqualTo(14),
+              reason: 'text $text',
+            );
+          }
+        }
+      });
+    }
+  }
 
   testWidgets('the menu for copy and paste needs no icon', (tester) async {
     setScreen(tester, size: smallScreen, text: 2);

@@ -119,16 +119,16 @@ class _ChoicePage<T> extends StatelessWidget {
   );
 
   Future<void> _choose(BuildContext context, T choice) async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await onChosen(choice);
+      if (messenger.mounted) hideNotice(messenger);
     } on StoreException catch (error) {
-      // The page has the new language and look only in the next frame.
-      await WidgetsBinding.instance.endOfFrame;
-      if (!context.mounted) return;
-      final texts = AppTexts.of(context);
+      // If the user has chosen something else by now, that one counts.
+      if (!messenger.mounted || choice != selected()) return;
       showNotice(
-        context,
-        error.problem == StoreProblem.diskFull
+        messenger,
+        (texts) => error.problem == StoreProblem.diskFull
             ? texts.settingNotSavedFull
             : texts.settingNotSaved,
       );

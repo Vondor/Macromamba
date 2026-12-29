@@ -49,7 +49,10 @@ void main() {
       await tester.pumpAndSettle();
       pairs.addAll(colorPairs(tester));
       await collect(const AppPage(children: []));
-      showNotice(tester.element(find.byType(SafeArea).first), 'A notice');
+      showNotice(
+        tester.state(find.byType(ScaffoldMessenger)),
+        (_) => 'A notice',
+      );
       await tester.pumpAndSettle();
       pairs.addAll(colorPairs(tester));
 

@@ -27,6 +27,10 @@ enum _Macro {
 
 /// The app's own mark: a snake that shows how the calories split between
 /// carbohydrates, fat and protein, from tail to head.
+///
+/// It is the same grey snake if a share is unknown and if there is nothing to
+/// share. So **a page that shows it for [SharesUnknown] must have the word
+/// "unknown" beside it**, as [MacroNumbers] with `AppTexts.shownAmount` does.
 class MealBar extends StatelessWidget {
   const MealBar(this.shares, {super.key, this.onHero = false});
 
@@ -45,11 +49,12 @@ class MealBar extends StatelessWidget {
       image: true,
       container: true,
       label: switch (shares) {
-        KnownShares(:final carbs, :final fat, :final protein) => texts.mealBar(
-          (carbs * 100).round(),
-          (fat * 100).round(),
-          (protein * 100).round(),
-        ),
+        KnownShares(:final carbs, :final fat, :final protein, :final traces) =>
+          texts.mealBar(
+            _spoken(texts, carbs, isTraces: traces.carbs),
+            _spoken(texts, fat, isTraces: traces.fat),
+            _spoken(texts, protein, isTraces: traces.protein),
+          ),
         NothingToShare() => texts.mealBarNothing,
         SharesUnknown() => texts.mealBarUnknown,
       },
@@ -73,6 +78,18 @@ class MealBar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Never 0 % for something that is in there.
+  static String _spoken(
+    AppTexts texts,
+    double share, {
+    required bool isTraces,
+  }) {
+    final percent = (share * 100).round();
+    return percent == 0 && (share > 0 || isTraces)
+        ? texts.lessThan(texts.percent('1'))
+        : texts.percent('$percent');
   }
 }
 

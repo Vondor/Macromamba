@@ -148,6 +148,7 @@ class _NumberFieldState extends State<NumberField> {
       error: switch (TypedNumber.read(_controller!.text)) {
         NothingTyped() || NumberTyped() => null,
         NotANumber() => texts.numberInvalid,
+        NumberTooLong() => texts.numberTooLong,
         AmbiguousNumber(:final ifThousands, :final ifDecimal) =>
           texts.numberAmbiguous(
             texts.fieldNumber(ifThousands),

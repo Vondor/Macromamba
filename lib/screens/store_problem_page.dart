@@ -19,6 +19,7 @@ class StoreProblemPage extends StatefulWidget {
     super.key,
     required this.problem,
     this.hasNoCopy = false,
+    this.mayHaveChanged = false,
     required this.onOpen,
   });
 
@@ -26,6 +27,10 @@ class StoreProblemPage extends StatefulWidget {
 
   /// The user wanted the copy back, but there is no good one.
   final bool hasNoCopy;
+
+  /// Since the start of the app something was tried that changes files. The
+  /// page then does not say that nothing was changed.
+  final bool mayHaveChanged;
   final ValueChanged<WhenLost> onOpen;
 
   @override
@@ -71,6 +76,17 @@ class _StoreProblemPageState extends State<StoreProblemPage> {
     final isMissing =
         widget.problem == StoreProblem.damaged ||
         widget.problem == StoreProblem.lost;
+    // Only what StoreProblem promises. If the file is gone, nobody knows why.
+    final isUnchanged =
+        !widget.mayHaveChanged &&
+        switch (widget.problem) {
+          StoreProblem.newerApp ||
+          StoreProblem.diskFull ||
+          StoreProblem.damaged ||
+          StoreProblem.copyFailed ||
+          StoreProblem.migrationFailed => true,
+          StoreProblem.lost || StoreProblem.other => false,
+        };
     final tryAgain = texts.tryAgain;
     void open() => widget.onOpen(WhenLost.report);
     return AppPage(
@@ -105,11 +121,12 @@ class _StoreProblemPageState extends State<StoreProblemPage> {
             widget.hasNoCopy ? texts.problemNoCopy : texts.problemCopyHint,
             AppTextStyle.lead,
           ),
-        AppText(
-          texts.nothingChanged,
-          AppTextStyle.body,
-          color: context.colors.muted,
-        ),
+        if (isUnchanged)
+          AppText(
+            texts.nothingChanged,
+            AppTextStyle.body,
+            color: context.colors.muted,
+          ),
       ],
     );
   }

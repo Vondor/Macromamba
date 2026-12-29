@@ -1,11 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/screens/settings_page.dart';
+import 'package:macromamba/widgets/app_icon.dart';
+import 'package:macromamba/widgets/app_page.dart';
+import 'package:macromamba/widgets/app_rows.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
@@ -112,6 +118,153 @@ void main() {
     expect(find.text('Sprache'), findsOneWidget);
     expect(find.textContaining('Dein Handy ist voll'), findsOneWidget);
   });
+
+  testWidgets('the message goes away after a choice that is saved', (
+    tester,
+  ) async {
+    final store = FakeStore()..problem = StoreProblem.other;
+    await start(tester, store);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    await tap(tester, 'Look');
+    await tap(tester, 'Dark');
+    expect(find.textContaining('We couldn’t save that'), findsOneWidget);
+    store.problem = null;
+    await tap(tester, 'Light');
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('the message follows the look and the language', (tester) async {
+    setPhoneLanguages(tester, [const Locale('en')]);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final store = FakeStore()..problem = StoreProblem.other;
+    await start(tester, store);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    await tap(tester, 'Look');
+    await tap(tester, 'Same as the phone');
+
+    void isReadable(String text) {
+      final pair = colorPairs(tester).entries
+          .singleWhere((pair) => pair.value.startsWith(text))
+          .key;
+      expect(contrast(pair.front, pair.back), greaterThanOrEqualTo(4.5));
+    }
+
+    isReadable('We couldn’t save that');
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(look(tester), Brightness.dark);
+    isReadable('We couldn’t save that');
+    setPhoneLanguages(tester, [const Locale('de')]);
+    await tester.pumpAndSettle();
+    isReadable('Das konnten wir nicht speichern');
+  });
+
+  for (final pagesBack in [1, 2]) {
+    testWidgets('the message comes $pagesBack pages further back too', (
+      tester,
+    ) async {
+      final store = FakeStore()
+        ..problem = StoreProblem.other
+        ..slowly = Completer();
+      await start(tester, store);
+      await tap(tester, 'More');
+      await tap(tester, 'Settings');
+      await tap(tester, 'Look');
+      await tap(tester, 'Dark');
+      for (var i = 0; i < pagesBack; i++) {
+        await tester.tap(find.bySemanticsLabel('Back'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(LookPage), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      store.slowly!.complete();
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('We couldn’t save that').hitTestable(),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('a choice that no longer counts is not complained about', (
+    tester,
+  ) async {
+    final store = FakeStore()
+      ..problem = StoreProblem.other
+      ..slowly = Completer();
+    await start(tester, store);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    await tap(tester, 'Look');
+    await tap(tester, 'Dark');
+    final first = store.slowly!;
+    store.slowly = null;
+    await tap(tester, 'Light');
+    expect(find.byType(SnackBar), findsOneWidget);
+    store.problem = null;
+    await tap(tester, 'Light');
+    store.problem = StoreProblem.other;
+    first.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('one check mark, beside the choice that counts', (tester) async {
+    setPhoneLanguages(tester, [const Locale('en')]);
+    await start(tester, FakeStore());
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    Finder check() => find.byWidgetPredicate(
+      (widget) => widget is AppIcon && widget.icon == AppIcons.check,
+    );
+    void expectCheckedIs(String choice) {
+      expect(check(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ChoiceRow, choice),
+          matching: check(),
+        ),
+        findsOneWidget,
+      );
+    }
+
+    await tap(tester, 'Language');
+    expectCheckedIs('Same as the phone');
+    await tap(tester, 'English');
+    expectCheckedIs('English');
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Look');
+    expectCheckedIs('Same as the phone');
+    await tap(tester, 'Dark');
+    expectCheckedIs('Dark');
+  });
+
+  for (final language in ['de', 'en', 'pl']) {
+    testWidgets('the message at text 200 %, $language, 320 x 640', (
+      tester,
+    ) async {
+      setScreen(tester, size: smallScreen, text: 2);
+      setPhoneLanguages(tester, [Locale(language)]);
+      for (final problem in [StoreProblem.other, StoreProblem.diskFull]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          inApp(const AppPage(children: []), language: language),
+        );
+        showNotice(
+          tester.state(find.byType(ScaffoldMessenger)),
+          (texts) => problem == StoreProblem.diskFull
+              ? texts.settingNotSavedFull
+              : texts.settingNotSaved,
+        );
+        await tester.pumpAndSettle();
+        expectNothingCutOff(tester);
+      }
+    });
+  }
 
   for (final language in ['de', 'en', 'pl']) {
     for (final text in [1.0, 2.0]) {

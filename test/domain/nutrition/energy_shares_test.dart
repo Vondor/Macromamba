@@ -28,6 +28,8 @@ void main() {
       Amount.known(0),
     ) as KnownShares;
     expect((shares.carbs, shares.fat, shares.protein), (0, 1, 0));
+    // But whoever shows it can tell them from a true 0.
+    expect(shares.traces, (carbs: true, fat: false, protein: false));
   });
 
   test('water has nothing to share', () {

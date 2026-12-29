@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PictureRecorder;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -64,11 +66,21 @@ class FakeStore implements AppDatabase {
   /// If set, nothing can be written.
   StoreProblem? problem;
 
+  /// If set, nothing can be read.
+  StoreProblem? readProblem;
+
+  /// If set, writing takes until this is completed.
+  Completer<void>? slowly;
+
   @override
-  Future<String?> readSetting(SettingKey key) async => settings[key];
+  Future<String?> readSetting(SettingKey key) async {
+    if (readProblem case final problem?) throw StoreException(problem);
+    return settings[key];
+  }
 
   @override
   Future<void> writeSetting(SettingKey key, String value) async {
+    await slowly?.future;
     if (problem case final problem?) throw StoreException(problem);
     settings[key] = value;
   }
@@ -202,4 +214,34 @@ double contrast(Color a, Color b) {
   final one = a.computeLuminance() + 0.05;
   final other = b.computeLuminance() + 0.05;
   return one > other ? one / other : other / one;
+}
+
+/// How many pixels of each colour every `CustomPaint` with a painter inside
+/// [part] draws, apart from the half transparent ones at the edges.
+Future<List<Map<Color, int>>> pixels(WidgetTester tester, Finder part) async {
+  final counts = <Map<Color, int>>[];
+  final paints = find.descendant(of: part, matching: find.byType(CustomPaint));
+  for (final paint in tester.widgetList<CustomPaint>(paints)) {
+    final recorder = PictureRecorder();
+    paint.painter!.paint(Canvas(recorder), paint.size);
+    final image = recorder.endRecording().toImageSync(
+      paint.size.width.ceil(),
+      paint.size.height.ceil(),
+    );
+    final bytes = (await tester.runAsync(image.toByteData))!;
+    image.dispose();
+    final count = <Color, int>{};
+    for (var i = 0; i < bytes.lengthInBytes; i += 4) {
+      if (bytes.getUint8(i + 3) != 255) continue;
+      final color = Color.fromARGB(
+        255,
+        bytes.getUint8(i),
+        bytes.getUint8(i + 1),
+        bytes.getUint8(i + 2),
+      );
+      count.update(color, (count) => count + 1, ifAbsent: () => 1);
+    }
+    counts.add(count);
+  }
+  return counts;
 }

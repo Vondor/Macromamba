@@ -24,7 +24,7 @@ sealed class TypedNumber {
     if (whole.isEmpty && decimals.isEmpty) return const NotANumber();
     final value = double.parse('0$whole.${decimals}0');
     // Beyond this a double no longer holds every whole number.
-    if (value >= 1e15) return const NotANumber();
+    if (value >= 1e15) return const NumberTooLong();
     if (_couldBeThousands.hasMatch(typed)) {
       return AmbiguousNumber._(double.parse('$whole$decimals'), value);
     }
@@ -53,6 +53,11 @@ final class AmbiguousNumber extends TypedNumber {
 
   final double ifThousands;
   final double ifDecimal;
+}
+
+/// Digits only, but more than anything can weigh.
+final class NumberTooLong extends TypedNumber {
+  const NumberTooLong();
 }
 
 final class NotANumber extends TypedNumber {

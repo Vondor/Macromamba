@@ -37,7 +37,7 @@ Calculations and rules go into `lib/domain/`, and whatever needs Android itself 
 - A new text goes into all three `lib/l10n/app_*.arb`; `flutter pub get` turns them into code. English also holds the notes for translators. `test/l10n/texts_test.dart` fails if a language lacks a text, a plural form or a placeholder: Flutter alone would quietly show English.
 - **Language "same as the phone":** the first of the phone's languages that the app has, otherwise English.
 - **Shown numbers** have the format of the app's language. Amounts of nutrients are written only by `shownAmount`, which has words for unknown, at least, traces and an amount that would round to 0.
-- **Typed numbers:** comma and point are both the decimal mark, in every language. There is no mark for thousands. **"1.000" or "1,000" is not taken at all:** it can mean 1000 or 1, so the field asks which. That holds whenever exactly three digits follow the mark and one to three, not beginning with 0, stand before it; 0.125 and 1.50 are clear. More than one mark is no number. Chosen by Claude (claude-opus-5-6) in step M2.4, open to change.
+- **Typed numbers:** comma and point are both the decimal mark, in every language. There is no mark for thousands. **"1.000" or "1,000" is not taken at all:** it can mean 1000 or 1, so the field asks which. That holds whenever exactly three digits follow the mark and one to three, not beginning with 0, stand before it; 0.125 and 1.50 are clear. More than one mark is no number. A number with more than 15 digits before the mark is too long, and the field says so. Chosen by Claude (claude-opus-5-6) in step M2.4, open to change.
 
 ## Android build
 

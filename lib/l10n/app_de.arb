@@ -49,6 +49,7 @@
   "milligrams": "{number} mg",
   "micrograms": "{number} µg",
   "kilocalories": "{number} kcal",
+  "percent": "{number} %",
   "atLeast": "mindestens {amount}",
   "lessThan": "weniger als {amount}",
   "traces": "Spuren",
@@ -56,9 +57,10 @@
   "carbs": "Kohlenhydrate",
   "fat": "Fett",
   "protein": "Eiweiß",
-  "mealBar": "{carbs} % der Kalorien aus Kohlenhydraten, {fat} % aus Fett, {protein} % aus Eiweiß",
+  "mealBar": "{carbs} der Kalorien aus Kohlenhydraten, {fat} aus Fett, {protein} aus Eiweiß",
   "mealBarUnknown": "Die Anteile von Kohlenhydraten, Fett und Eiweiß sind unbekannt, weil ein Wert fehlt",
   "mealBarNothing": "Keine Kohlenhydrate, kein Fett, kein Eiweiß",
   "numberInvalid": "Nur Ziffern und ein Komma oder Punkt, zum Beispiel 250 oder 0,5",
+  "numberTooLong": "Die Zahl ist zu lang. Bitte tipp eine kürzere ein.",
   "numberAmbiguous": "Meinst du {whole} oder {decimal}? Bitte tipp es so ein."
 }

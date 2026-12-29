@@ -151,6 +151,15 @@
       }
     }
   },
+  "percent": "{number}%",
+  "@percent": {
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "description": "A number as text, already in the format of the language"
+      }
+    }
+  },
   "atLeast": "at least {amount}",
   "@atLeast": {
     "description": "A sum in which a value is missing",
@@ -182,18 +191,18 @@
   "carbs": "Carbs",
   "fat": "Fat",
   "protein": "Protein",
-  "mealBar": "{carbs}% of the calories from carbs, {fat}% from fat, {protein}% from protein",
+  "mealBar": "{carbs} of the calories from carbs, {fat} from fat, {protein} from protein",
   "@mealBar": {
-    "description": "What the screen reader says for the coloured snake",
+    "description": "What the screen reader says for the coloured snake. Each share is like \"35%\" or \"less than 1%\".",
     "placeholders": {
       "carbs": {
-        "type": "int"
+        "type": "String"
       },
       "fat": {
-        "type": "int"
+        "type": "String"
       },
       "protein": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -207,6 +216,10 @@
   },
   "numberInvalid": "Only digits and one comma or point, like 250 or 0.5",
   "@numberInvalid": {
+    "description": "Below a number field"
+  },
+  "numberTooLong": "That number is too long. Please type a shorter one.",
+  "@numberTooLong": {
     "description": "Below a number field"
   },
   "numberAmbiguous": "Do you mean {whole} or {decimal}? Please type it like that.",

@@ -49,6 +49,7 @@
   "milligrams": "{number} mg",
   "micrograms": "{number} µg",
   "kilocalories": "{number} kcal",
+  "percent": "{number}%",
   "atLeast": "co najmniej {amount}",
   "lessThan": "mniej niż {amount}",
   "traces": "śladowe ilości",
@@ -56,9 +57,10 @@
   "carbs": "Węglowodany",
   "fat": "Tłuszcz",
   "protein": "Białko",
-  "mealBar": "{carbs}% kalorii z węglowodanów, {fat}% z tłuszczu, {protein}% z białka",
+  "mealBar": "{carbs} kalorii z węglowodanów, {fat} z tłuszczu, {protein} z białka",
   "mealBarUnknown": "Udział węglowodanów, tłuszczu i białka jest nieznany, bo brakuje danych",
   "mealBarNothing": "Bez węglowodanów, tłuszczu i białka",
   "numberInvalid": "Tylko cyfry i jeden przecinek lub kropka, na przykład 250 albo 0,5",
+  "numberTooLong": "Ta liczba jest za długa. Wpisz krótszą.",
   "numberAmbiguous": "Chodzi o {whole} czy {decimal}? Wpisz to w ten sposób."
 }

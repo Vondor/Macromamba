@@ -45,12 +45,21 @@ void main() {
 
   for (final text in [
     '-1', '+1', ',', '.', 'a', '1a', '1/2', '1e3', '1.000,5', '1.000.000', //
-    '1 000', '1\u00a0000', '1..5', 'NaN', 'Infinity', '٣', '9' * 400,
+    '1 000', '1\u00a0000', '1..5', 'NaN', 'Infinity', '٣', '1000000000000000a',
   ]) {
-    test('"${text.length > 20 ? 'very long' : text}" is no number', () {
+    test('"$text" is no number', () {
       expect(TypedNumber.read(text), isA<NotANumber>());
     });
   }
+
+  for (final text in ['1${'0' * 15}', '${'9' * 15}9,5', '9' * 400]) {
+    test('${text.length} characters are too long', () {
+      expect(TypedNumber.read(text), isA<NumberTooLong>());
+    });
+  }
+  test('the longest number that is taken', () {
+    expect(TypedNumber.read('9' * 15), isA<NumberTyped>());
+  });
 
   test('empty is empty, not 0', () {
     expect(TypedNumber.read(''), isA<NothingTyped>());
