@@ -1,0 +1,76 @@
+# What Macromamba does
+
+An Android app that tells you what is in a meal you cook, per portion, without you having to type in the nutrition values yourself. It needs no login, and calculating works without internet.
+
+This is a draft until the maintainer approves it (ROADMAP M1.1). Points with a Q number are open (`DECISIONS.md`).
+
+## Who it is for
+
+- **Home cooks** who want a quick answer and will not read instructions.
+- **People who train,** weigh everything, cook for the week and want exact numbers.
+
+The app starts in the simple view. One switch in the settings turns on the gym view.
+
+| | Simple view | Gym view |
+|---|---|---|
+| Shown first | Calories per portion | Protein and calories per portion |
+| Amounts | Pieces, spoons, cups or grams | Grams |
+| Portions | One meal | Several portion counts side by side |
+| Target per meal | Off | Optional, for example 50 g protein |
+
+## Three ways to use it
+
+1. **Prepping for days.** Cook once, split the pot into portions and see what one portion has. The app remembers how many portions are left.
+2. **Tracking the day.** Log each meal as you eat it: a saved recipe, a packaged product or a single food. The app adds up the day.
+3. **Prepping, plus something extra.** Tap "ate one portion" for the prepped meal, then add the snack or the restaurant meal on top. The day's total includes both.
+
+All three share the same recipes and foods. Someone who only wants to calculate a meal never has to log anything.
+
+## Meals and ingredients
+
+- Pick ingredients, enter amounts, say how many portions. The app shows the values for the whole meal and per portion.
+- About 7,000 basic foods come with the app and work offline. Packaged products are found by barcode, with a quick check before saving. Anything missing can be added once by hand (sources: [`THIRD_PARTY.md`](THIRD_PARTY.md)).
+- Vague amounts work: "some butter" becomes a suggested amount that can be changed (Q-006).
+- Calories, fat, carbohydrates and protein are always there. Sugar, salt, fibre and others open with a tap, where the food has those values.
+- The same pot can be compared in several portion counts, for example 7 and 21.
+- Any number of recipes can be saved, reused and changed.
+
+## Daily target
+
+The target is optional. The app asks for a goal and suggests calories and protein per day. Anyone can type in their own numbers instead.
+
+| Goal | The app asks | Calories | Protein |
+|---|---|---|---|
+| Reach a weight | What weight do you want to have? | What a person of that weight uses in a day | Shown, no target |
+| Build muscle | What do you weigh, and how much do you train? | What the person uses today, plus about 360 to 480 kcal | 1.6 to 2.2 g per kg of slim weight |
+| Lose fat, keep muscle | What weight do you want to have, and how much do you train? | What a person of the wanted weight uses in a day | About 2.2 g per kg of slim weight |
+
+- **Slim weight** is today's weight for someone who is slim, and otherwise the weight they would have when slim. The app suggests the top of the normal range (BMI 25), and people can change it, because muscular people weigh more without being fat.
+- Each person has their own goal, also when two people share recipes.
+- The app calls the target an estimate and does not offer it to children or pregnant women.
+- Where the numbers come from: [`RESEARCH.md`](RESEARCH.md).
+
+## Sharing
+
+Three ways, all without a server run by the project (D-006):
+
+- the user's own devices, through their Google Drive or Nextcloud
+- one collection shared with someone else, through a shared folder there (Q-007)
+- a single recipe, sent through any messenger
+
+Google Drive and Nextcloud stay in the settings, for those who want them.
+
+## How it behaves
+
+- The first result takes less than a minute, without account, setup or explanation.
+- Extreme amounts are simply calculated, without a warning or a lecture.
+- Every food shows where its values come from. A missing value is shown as unknown, never as zero.
+
+## Where people get it
+
+Assumed until the maintainer confirms it (Q-004): from the Play Store for everyone, in German and English, free and without ads.
+
+## What it does not do
+
+- No account and no tracking.
+- No medical or dietary advice.

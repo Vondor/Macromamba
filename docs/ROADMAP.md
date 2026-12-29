@@ -1,0 +1,26 @@
+# Roadmap
+
+| Milestone | Goal | Stage | Status |
+|---|---|---|---|
+| M0 | Project setup: rules, docs, CI, repository settings | Alpha | in progress |
+| M1 | Scope approved, open questions answered, estimate and offer | Alpha | in progress |
+
+## M0: project setup
+
+- M0.1 Rules and docs filled from the template (`AGENTS.md`, `docs/`). Status: in review. PR: #1
+
+- M0.2 CI runs the product's formatter, linter and tests. Status: waits for Q-003. PR: -
+
+- M0.3 Repository settings, labels and the `Protect main` ruleset applied (maintainer). Status: open. PR: -
+
+## M1: what we build
+
+- M1.1 Product description ([`SCOPE.md`](SCOPE.md)) approved by the maintainer. Status: open. PR: -
+
+- M1.2 Licence settled (Q-001, Q-002) and trademark registers searched (Q-005). Status: open. PR: -
+
+- M1.3 Technology, building order and an estimate that a separate planning agent has checked. Status: open. PR: -
+
+The steps for building the app are written after the maintainer has ordered it.
+
+<!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

@@ -1,0 +1,35 @@
+# Decisions
+
+One row per decision. Numbers are handed out by the coordinator and never reused. Rephrase the maintainer's words, never quote him; attribute by question number, and say who decided (**Vondor**, or the AI by tool and model, e.g. "decided by Claude (model-name 1.2)").
+
+**Reserved rows.** Every handed-out number exists here as a `Reserved` row (written by the first pull request of a Sprint or phase, plus a spare block for fix agents). A pull request replaces its own row and never appends at the end, so parallel pull requests do not conflict.
+
+| ID | Status | Decision | Source |
+|---|---|---|---|
+| D-000 | Decided | The project is called **Macromamba** (macros plus mamba); decided by Vondor (2026-12-29). The trademark registers are searched before the release (Q-005). | |
+| D-001 | Open | Code licence: Q-001. Until it is decided there is no code. Documentation CC-BY-SA-4.0, small configuration files CC0-1.0 (`REUSE.toml`), as in every project of the team. | |
+| D-002 | Decided | Every commit is signed off under the DCO. Agents of the maintainer's team sign off every commit in his own git identity as committer, a standing permission for all his projects (2026-12-18, as in KassenSturz); never in their own or anyone else's name; decided by Vondor (team standard). | AGENTS.md §7.10 |
+| D-003 | Decided | Pull requests that touch no human gate are merged by the maintainer's own agent team itself once CI is green, under its rules in Agent-Teams (default for every project, 2026-12-18); every other human gate stays with the maintainer; decided by Vondor (team standard, as KassenSturz D-154). | AGENTS.md §3.2 |
+| D-004 | Decided | Build numbers are `MAJOR.YYMMDD.N`, computed from git by `tools/build-version.sh`; no step pull request edits a version file; decided by Vondor (team standard). | AGENTS.md §7.11 |
+| D-005 | Decided | **What the app is:** a calculator for home-cooked meals that serves two groups in one app, people who want a quick simple answer and people who train and want exact numbers. Three uses: cooking ahead for days, tracking a day, and cooking ahead plus something extra. Many saved recipes, more nutrients than the basic four; decided by Vondor (2026-12-29). | [`SCOPE.md`](SCOPE.md) |
+| D-006 | Decided | **Sharing without a server of ours:** own devices, one collection shared with someone else, and single recipes, through the users' own Google Drive or Nextcloud; decided by Vondor (2026-12-29). | [`SCOPE.md`](SCOPE.md) |
+| D-007 | Decided | **Users do not type in every ingredient:** the app brings food data with it; decided by Vondor (2026-12-29). Which sources: proposed by Claude (claude-opus-5-6) in `THIRD_PARTY.md`. | [`THIRD_PARTY.md`](THIRD_PARTY.md) |
+| D-008 | Decided | **Optional daily target with three goals:** reach a weight (calculated for the wanted weight, not today's), build muscle, lose fat and keep muscle; decided by Vondor (2026-12-29). | [`RESEARCH.md`](RESEARCH.md) |
+| D-009 | Decided | **Protein counts per kg of slim weight,** not of today's weight for someone who carries more fat. The question was raised by Vondor, the rule proposed by Claude (claude-opus-5-6) from the sources in `RESEARCH.md` (2026-12-29); open to correction until the scope is approved. | [`RESEARCH.md`](RESEARCH.md) |
+| D-010 | Reserved | spare number | |
+| D-011 | Reserved | spare number | |
+| D-012 | Reserved | spare number | |
+
+# Open questions
+
+| ID | Asked by | Question | Options (R = recommended) | Answer |
+|---|---|---|---|---|
+| Q-001 | Claude | Which licence does the app get? | GPL-3.0-or-later, another open source licence, or not open source | |
+| Q-002 | Claude | Should a later Apple version stay possible? With the GPL this needs an added permission, which is easy only while there is a single author | R: keep it possible | |
+| Q-003 | Claude | Language, UI toolkit, storage and build tool | after the scope is approved | |
+| Q-004 | Claude | Play Store for everyone, German and English, free and without ads? | R: yes; assumed in `SCOPE.md` | |
+| Q-005 | Claude | What do the trademark registers (DPMA, EUIPO, WIPO) show for the name? | R: search all three before the offer | |
+| Q-006 | Claude | Where do the weights for one piece, spoon or cup come from? | R: an own list for the most common foods | |
+| Q-007 | Claude | What does a shared collection contain? | R: recipes and foods only, never the diary, body data or targets | |
+| Q-008 | Claude | Which formula estimates the energy use of people who train a lot? | see `RESEARCH.md` | |
+| Q-009 | Reserved | spare number | | |
