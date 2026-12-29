@@ -23,9 +23,11 @@ const starterFoods = [
 
 /// The foods to offer before anything is typed: the user's own ones, the most
 /// used first and among equals the one used last; behind them as many of the
-/// [starters] as there is room for.
+/// [starters] as there is room for. [exists] says whether there still is such
+/// a food; one that is gone takes up no place.
 List<String> oftenUsed(
   Iterable<FoodUse> uses, {
+  bool Function(String code)? exists,
   List<String> starters = starterFoods,
 }) {
   final own = [...uses]
@@ -38,5 +40,5 @@ List<String> oftenUsed(
   return {
     for (final use in own) use.code,
     ...starters,
-  }.take(oftenUsedCount).toList();
+  }.where(exists ?? (_) => true).take(oftenUsedCount).toList();
 }

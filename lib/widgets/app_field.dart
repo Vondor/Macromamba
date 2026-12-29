@@ -69,6 +69,9 @@ class AppField extends StatelessWidget {
         hintText: hint,
         hintStyle: text.copyWith(color: colors.muted),
         hintMaxLines: 3,
+        // A long hint in large text takes several lines. Once it is gone, the
+        // field is as high as the typed word, level with the icon.
+        maintainHintSize: false,
         contentPadding: const EdgeInsets.all(14),
         constraints: const BoxConstraints(minHeight: AppSizes.field),
         prefixIcon: icon == null

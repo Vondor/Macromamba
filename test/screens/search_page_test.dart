@@ -15,6 +15,7 @@ import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/screens/cook_page.dart';
 import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/widgets/app_buttons.dart';
+import 'package:macromamba/widgets/app_icon.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -121,6 +122,105 @@ void main() {
     expect(picked?.code, 'Q120000');
   });
 
+  testWidgets('each row returns its own food', (tester) async {
+    setScreen(tester, size: pictureScreen);
+    final foods = ready('en');
+    final expected = foods.find('butter').foods;
+    BasicFood? picked;
+    await tester.pumpWidget(
+      inApp(
+        Builder(
+          builder: (context) => AppButton(
+            'open',
+            onTap: () async => picked = await Navigator.of(context).push(
+              MaterialPageRoute<BasicFood>(
+                builder: (_) =>
+                    SearchPage(openFoods: ready, oftenUsed: starterFoods),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final i in [2, 1]) {
+      await tap(tester, find.text('open'));
+      await type(tester, 'butter');
+      await tap(tester, find.byType(AppRow).at(i));
+      expect(picked?.code, expected[i].code);
+    }
+    // Also one that has to be scrolled to.
+    await tap(tester, find.text('open'));
+    await type(tester, 'butter');
+    final last = find.widgetWithText(AppRow, foods.nameOf(expected[14]));
+    await tester.scrollUntilVisible(
+      last,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(last.first);
+    await tester.pumpAndSettle();
+    await tap(tester, last.first);
+    expect(picked?.code, expected[14].code);
+  });
+
+  testWidgets('no more than 200 letters can be typed', (tester) async {
+    await start(tester);
+    await openSearch(tester);
+    await type(tester, 'a' * 300);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, 'a' * 200);
+    expect(find.byType(AppRow), findsNothing);
+    expect(find.textContaining('Nothing found'), findsOneWidget);
+  });
+
+  testWidgets('the notice of the last food goes with the next search', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.widgetWithText(AppChip, 'Onion'));
+    expect(find.byType(SnackBar), findsOneWidget);
+    await openSearch(tester);
+    expect(find.byType(SnackBar), findsNothing);
+    // Another food takes the place of the last one.
+    await tap(tester, find.widgetWithText(AppChip, 'Butter'));
+    expect(find.textContaining('Butter: '), findsOneWidget);
+    await tap(tester, find.widgetWithText(AppChip, 'Rice'));
+    expect(find.textContaining('Butter: '), findsNothing);
+    expect(find.textContaining('Rice: '), findsOneWidget);
+  });
+
+  for (final text in [1.0, 2.0]) {
+    testWidgets('the typed word is level with the icon, text '
+        '${(text * 100).round()} %', (tester) async {
+      setScreen(tester, size: smallScreen, text: text);
+      await tester.pumpWidget(
+        inApp(SearchPage(openFoods: ready, oftenUsed: starterFoods)),
+      );
+      await tester.pumpAndSettle();
+      await type(tester, 'butter');
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.byType(EditableText)).dy,
+        closeTo(
+          tester
+              .getCenter(
+                find.descendant(
+                  of: find.byType(TextField),
+                  matching: find.byType(AppIcon),
+                ),
+              )
+              .dy,
+          2,
+        ),
+      );
+    });
+  }
+
   testWidgets('back leads to the first page, with nothing picked', (
     tester,
   ) async {
@@ -174,6 +274,33 @@ void main() {
     expect(chips(tester).take(3), ['Onion', 'Olive oil', 'Butter']);
   });
 
+  testWidgets('foods that are gone take up no place in "often used"', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      store: FakeStore()
+        ..rows = [
+          for (var i = 0; i < 9; i++)
+            {'food_key': 'gone$i', 'times': 9, 'last_used': i},
+          {'food_key': 'Q120000', 'times': 1, 'last_used': 1},
+        ],
+    );
+    expect(chips(tester), hasLength(8));
+    expect(chips(tester).first, 'Olive oil');
+    await openSearch(tester);
+    expect(chips(tester), hasLength(8));
+  });
+
+  testWidgets('no heading with nothing below it', (tester) async {
+    await tester.pumpWidget(
+      inApp(SearchPage(openFoods: ready, oftenUsed: const ['gone'])),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Often used'), findsNothing);
+  });
+
   testWidgets('a store that can’t be read leaves the fixed list', (
     tester,
   ) async {
@@ -193,6 +320,11 @@ void main() {
     await start(tester);
     await openSearch(tester);
     await type(tester, 'cheese');
+    // Rows are built only when they come into sight.
+    expect(rows(tester).length, lessThan(20));
+    expect(find.textContaining('These are the first'), findsNothing);
+    setScreen(tester, size: const Size(390, 4000));
+    await tester.pumpAndSettle();
     expect(rows(tester), hasLength(20));
     expect(find.textContaining('These are the first 20 of '), findsOneWidget);
     await type(tester, 'pistachio');
@@ -287,6 +419,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(chips(tester).first, 'Onion');
     await tester.pumpWidget(page('pl'));
+    await tester.pumpAndSettle();
+    expect(chips(tester).first, 'Cebula');
+  });
+
+  testWidgets('another language changes what is found', (tester) async {
+    Widget page(String language) => inApp(
+      SearchPage(openFoods: ready, oftenUsed: starterFoods),
+      language: language,
+    );
+    await tester.pumpWidget(page('en'));
+    await tester.pumpAndSettle();
+    await type(tester, 'mak');
+    expect(rows(tester), isNot(contains('Mąka')));
+    await tester.pumpWidget(page('pl'));
+    await tester.pumpAndSettle();
+    expect(rows(tester).take(2), ['Mak', 'Mąka']);
+    expect(find.text('mak'), findsOneWidget);
+  });
+
+  testWidgets('a late answer for the old language is not shown', (
+    tester,
+  ) async {
+    final openings = {
+      for (final language in ['en', 'pl']) language: Completer<FoodCatalogue>(),
+    };
+    Widget page(String language) => inApp(
+      CookPage(
+        store: FakeStore(),
+        openFoods: (language) => openings[language]!.future,
+      ),
+      language: language,
+    );
+    await tester.pumpWidget(page('en'));
+    await tester.pump();
+    await tester.pumpWidget(page('pl'));
+    await tester.pump();
+    openings['pl']!.complete(ready('pl'));
+    await tester.pumpAndSettle();
+    expect(chips(tester).first, 'Cebula');
+    openings['en']!.complete(ready('en'));
     await tester.pumpAndSettle();
     expect(chips(tester).first, 'Cebula');
   });

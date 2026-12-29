@@ -1,0 +1,100 @@
+butter	normal	Q620000,Q630000,Q611000,Q6A4000	
+eggs	normal	E111100	
+flour	normal	C214100,C214200	
+milk	normal	M111300,M113300,M111200,M113200	
+sugar	normal	S111000	
+salt	normal	R111000,R114000,R112000,R111100,R113000,R113100	
+onions	normal	G480100,G480200	
+minced meat	normal	U040100,U050100,U047200,U010100,U020100,U050200,U010200,U020200	
+mince	normal	U040100,U050100,U047200,U010100,U070100,U020100,U050200,U010200,U070200,U020200	in Britain mostly beef
+rice	normal	C352000,C359000,C351000	
+cream	normal	M173800,M173900,M171500	coffee cream (10 %) stands for single cream
+oats	normal	C133000	
+tomato paste	normal	R160000	
+tomato puree	normal	R160000,R161200	British: the paste; the list uses the name for passata
+potatoes	normal	K110100,K120100,K120200	
+pasta	normal	E401000,E432000	
+spaghetti	normal	E401000,E432000	the list has no pasta shapes, only plain pasta with or without egg
+cheese	normal	M402600,M402400,M402500,M401400,M401500,M401600,M401700,M400300,M400400,M400500,M400600,M400700,M400800,M403400,M403500,M403600,M403700,M403800,M501600,M501700,M501800,M304600,M300400,M300600,M300700,M302600,M302700,M303600,M303700	any plain sliced or hard cheese
+cheddar	normal	M303600,M303700	
+tomatoes	normal	G561100	
+garlic	normal	G490100,G490200	
+olive oil	normal	Q120000	
+sunflower oil	normal	Q320000	
+black pepper	normal	R258100	
+carrots	normal	G620100,G620200	
+courgette	normal	G582100	
+zucchini	normal	G582100	American; list says courgette in English, Zucchini in German
+bell pepper	normal	G543100,G542100,G541100	
+red pepper	normal	G543100	
+cucumber	normal	G520100	
+leek	normal	G470100,G470200	
+celery	normal	G220100	
+chicken breast	normal	V416100,V4A6100,V416200	
+chicken thighs	normal	V4A5100	
+chicken	normal	V413000,V414100,V413200,V416100,V4A6100,V414200,V416200	
+ground beef	normal	U010100,U070100,U010200,U070200	American name of beef mince
+bacon	normal	W411300,W415000,W410400,W411000	
+ham	normal	W424000,W423000,U681700,U682700,W442000,W441000	
+egg yolk	normal	E112100	
+egg whites	normal	E113100	
+yogurt	normal	M141300,M141200,M141100,M148300,M148200,M148100	
+greek yogurt	normal	M141500,M148500	no Greek yogurt in the list; 10 % fat yogurt is the same kind
+sour cream	normal	M172500,M172700,M172900	
+creme fraiche	normal	M172900,M176800	usual typing without accents
+cream cheese	normal	M710700,M710800,M820500,M820600,M820100,M820200	
+cottage cheese	normal	M711100,M711300	
+mozzarella	normal	M032100,M0A1000	
+parmesan	normal	M306400	
+feta	normal	M012200,M052000	
+ricotta	normal	M741600	
+margarine	normal	Q400000,Q4C4000,Q4A4000,Q4A1000,Q481000,Q440000	
+heavy cream	normal	M173800,M173900	American name of whipping cream
+plain flour	normal	C214100,C214200	British name of ordinary wheat flour
+whole wheat flour	normal	C211000	
+cornstarch	normal	C446000	
+cornflour	normal	C446000	British: maize starch, not maize flour
+baking powder	normal	R421100	
+yeast	normal	R459000,R458000	
+icing sugar	normal	S111100	
+powdered sugar	normal	S111100	
+brown sugar	normal	S112000	
+honey	normal	S120000,S121000,S122000	
+cocoa powder	normal	S713000,S711000	
+dark chocolate	normal	S570000,S560000	
+breadcrumbs	normal	B821000	
+bread	normal	B311000,B251000,B271000,B710500,B231000,B221000,B101000,B111000,B121000,B314000,B314100,B254000,B111200,B314200	
+vegetable stock	normal	R821000	
+stock cube	normal	R810000,R811000,R821000,R822000	
+mustard	normal	R132000,R133000,R134000,R135000	
+mayonnaise	normal	Q991000,Q993000	
+vinegar	normal	R121000,R122000,R123100,R124000	
+soy sauce	normal	R143000	list writes soya
+chopped tomatoes	normal	G560900,G568900,G561100	usually the tin
+tinned tomatoes	normal	G560900,G568900	
+mushrooms	normal	K701100,K750100,K701200,K750200	
+spinach	normal	G211100,G211200	
+cauliflower	normal	G311100,G311200	
+cabbage	normal	G342100,G344100	
+sweet potato	normal	K420100	
+eggplant	normal	G510100	American name of aubergine
+peas	normal	G760100,G760902,G760200	
+sweetcorn	normal	G570100,G570902,G570200	
+kidney beans	normal	H742100,H742902	
+green beans	normal	G710100,G710200	
+red lentils	normal	H730000	
+chickpeas	normal	G770400,H720902	
+apples	normal	F110100,F120100	
+bananas	normal	F503100	
+lemon juice	normal	F601600	
+walnuts	normal	H120100	
+peanut butter	normal	H880200,H110800	
+brocolli	typo	G312100,G312200	cc and l swapped (broccoli)
+tomatos	typo	G561100	e missing
+potatos	typo	K110100,K120100,K120200	e missing
+parsely	typo	G250100,G250200	letters swapped (parsley)
+rasberries	typo	F302100	p missing
+avacado	typo	F502100	a for o
+buter	typo	Q620000,Q630000,Q611000,Q6A4000	one t missing
+almods	typo	H210100,H210200	n missing
+salmom	typo	T410100,T417100,T410200,T417200	m for n

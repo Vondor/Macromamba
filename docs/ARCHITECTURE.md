@@ -28,7 +28,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
-`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most from a key to the drawn foods) and tries the store.
+`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)) and tries the store.
 
 Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
 

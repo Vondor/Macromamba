@@ -84,6 +84,7 @@ class _SearchState extends State<_Search> {
     return AppPage(
       title: texts.addFood,
       onBack: () => Navigator.of(context).pop(),
+      list: _results(texts),
       children: [
         AppField(
           texts.searchLabel,
@@ -103,46 +104,46 @@ class _SearchState extends State<_Search> {
             text: _controller.text.trim(),
             foods: widget.foods,
             onSearch: _searchFor,
-          )
-        else
-          _results(texts),
+          ),
       ],
     );
   }
 
+  /// Only the rows in sight are built, so a key costs no more than one screen.
   Widget _results(AppTexts texts) {
     final (:foods, :total, isGuess: _) = _found;
-    return Semantics(
+    if (foods.isEmpty) return const SliverToBoxAdapter();
+    final hasMore = total > foods.length;
+    return SliverSemantics(
       container: true,
       explicitChildNodes: true,
       liveRegion: true,
       label: texts.foodsFound(total),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, food) in foods.indexed)
-            AppRow(
-              widget.foods.nameOf(food),
-              text: [
-                ?widget.foods.exactNameOf(food),
-                texts.caloriesPer100Grams(food.per100Grams),
-              ].join('\n'),
-              isLast: i == foods.length - 1,
-              onTap: () => _pick(food),
-            ),
-          if (total > foods.length)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSizes.gap),
-              child: AppText(
-                texts.firstFoods(foods.length, total),
-                AppTextStyle.note,
-                color: context.colors.muted,
-              ),
-            ),
-        ],
+      sliver: SliverList.builder(
+        itemCount: foods.length + (hasMore ? 1 : 0),
+        itemBuilder: (context, i) => i == foods.length
+            ? Padding(
+                padding: const EdgeInsets.only(top: AppSizes.gap),
+                child: AppText(
+                  texts.firstFoods(foods.length, total),
+                  AppTextStyle.note,
+                  color: context.colors.muted,
+                ),
+              )
+            : _row(texts, foods[i], isLast: i == foods.length - 1),
       ),
     );
   }
+
+  Widget _row(AppTexts texts, BasicFood food, {required bool isLast}) => AppRow(
+    widget.foods.nameOf(food),
+    text: [
+      ?widget.foods.exactNameOf(food),
+      texts.caloriesPer100Grams(food.per100Grams),
+    ].join('\n'),
+    isLast: isLast,
+    onTap: () => _pick(food),
+  );
 }
 
 /// The page NotFound of the pictures. It offers only what works already;
@@ -210,31 +211,35 @@ class OftenUsed extends StatelessWidget {
   final ValueChanged<BasicFood> onPick;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: AppSizes.gap,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(top: AppSizes.smallGap),
-        child: AppHeading(
-          AppTexts.of(context).oftenUsed,
-          style: AppTextStyle.sectionTitle,
+  Widget build(BuildContext context) {
+    // A food can be missing in a newer food file.
+    final found = [for (final code in codes) ?foods.foods[code]];
+    // No heading with nothing below it.
+    if (found.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSizes.gap,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSizes.smallGap),
+          child: AppHeading(
+            AppTexts.of(context).oftenUsed,
+            style: AppTextStyle.sectionTitle,
+          ),
         ),
-      ),
-      Wrap(
-        spacing: AppSizes.smallGap,
-        runSpacing: AppSizes.gap,
-        children: [
-          for (final code in codes)
-            // A food can be missing in a newer food file.
-            if (foods.foods[code] case final food?)
+        Wrap(
+          spacing: AppSizes.smallGap,
+          runSpacing: AppSizes.gap,
+          children: [
+            for (final food in found)
               AppChip(
                 foods.nameOf(food),
                 isSelected: null,
                 onTap: () => onPick(food),
               ),
-        ],
-      ),
-    ],
-  );
+          ],
+        ),
+      ],
+    );
+  }
 }

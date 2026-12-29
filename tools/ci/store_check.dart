@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/app_database.dart';
@@ -42,14 +43,17 @@ Future<void> main() async {
 
 const marker = 'STORE CHECK';
 
-/// The next thing drawn on the phone.
-Future<void> _frame() => WidgetsBinding.instance.endOfFrame;
+/// The next frame. The app's part of it is done then, the drawing may not be.
+Future<void> _frame([Duration pause = Duration.zero]) async {
+  if (pause > Duration.zero) await Future<void>.delayed(pause);
+  return WidgetsBinding.instance.endOfFrame;
+}
 
 /// The line to print. With [show] and [frame] the search page is typed into as
 /// well; without them only the search itself is measured.
 Future<String> storeCheck({
   FutureOr<void> Function(Widget page)? show,
-  Future<void> Function()? frame,
+  Frame? frame,
   Duration limit = answerLimit,
 }) async {
   try {
@@ -62,7 +66,7 @@ Future<String> storeCheck({
     return '$marker OK, foods ready after ${foodsReady.inMilliseconds} ms, '
         'search ready after ${searchReady.inMilliseconds} ms more, '
         'slowest search ${search.inMilliseconds} ms'
-        '${page == null ? '' : ', slowest key ${page.inMilliseconds} ms'}';
+        '${page == null ? '' : ', $page'}';
   } catch (error) {
     // All data here are made up, so the cause may be shown.
     final cause = error is StoreException ? ' (${error.cause})' : '';
@@ -154,15 +158,56 @@ Future<(Duration, Duration)> _checkSearch(Duration limit) async {
   return (ready!, slowest);
 }
 
-/// Types into the search page itself and returns the longest time from a key
-/// until the foods are drawn. The very first key is not counted, because
-/// letters are drawn for the first time then.
-Future<Duration> checkSearchPage(
+/// Waits for a pause if there is one, then for the next frame.
+typedef Frame = Future<void> Function([Duration pause]);
+
+/// How long a key may take in all on the slowest phone we try, with waiting
+/// and drawing. An emulator of CI draws without a graphics chip and shares its
+/// processor with the keyboard and the system, so this says little about the
+/// app. The limit only notices something that hangs.
+const drawnLimit = Duration(seconds: 1);
+
+/// The time of one key, or the longest of each part.
+final class KeyTimes {
+  /// The search, up to the wish for a new frame.
+  Duration search = Duration.zero;
+
+  /// Building and laying out the page and handing it over to be drawn.
+  Duration page = Duration.zero;
+
+  /// Until the phone began with the frame. Nothing of the app runs then.
+  Duration waiting = Duration.zero;
+
+  /// What the drawing thread did, or null if it is not known: only for all
+  /// keys together, and not in the unit tests.
+  Duration? drawing;
+
+  /// What the app itself does.
+  Duration get app => search + page;
+
+  @override
+  String toString() =>
+      'search ${search.inMilliseconds} ms, '
+      'build and layout ${page.inMilliseconds} ms, '
+      'waiting ${waiting.inMilliseconds} ms'
+      '${drawing == null ? '' : ', drawing ${drawing!.inMilliseconds} ms'}';
+}
+
+/// Types into the search page itself. The app's own part of every key, the
+/// search and the page, has to be done within [limit]; the rest is measured
+/// and printed too, but judged by [drawnLimit]. docs/FOOD_DATA.md, "How fast
+/// it is", says why.
+///
+/// It begins when the keyboard is up, and types one key after the other: a
+/// person can't type before either.
+Future<String> checkSearchPage(
   FutureOr<void> Function(Widget page) show,
-  Future<void> Function() frame, {
+  Frame frame, {
   Duration limit = answerLimit,
 }) async {
   final foods = await openFoodCatalogue('en');
+  final drawn = <FrameTiming>[];
+  SchedulerBinding.instance.addTimingsCallback(drawn.addAll);
   await show(
     MaterialApp(
       theme: appTheme(AppColors.light),
@@ -189,32 +234,79 @@ Future<Duration> checkSearchPage(
     WidgetsBinding.instance.rootElement!.visitChildren(find);
   }
   _expect(field != null, 'the search page has no field');
+  await frame(const Duration(seconds: 2));
+  // The engine reports what it has drawn up to a second later.
+  await frame(const Duration(milliseconds: 1200));
+  drawn.clear();
 
-  var slowest = Duration.zero;
+  KeyTimes? first;
+  final slowest = KeyTimes();
   for (final text in ['butter', 'chiken brest']) {
     for (var end = 1; end <= text.length; end++) {
       final typed = text.substring(0, end);
-      final watch = Stopwatch()..start();
-      field!.userUpdateTextEditingValue(
-        TextEditingValue(
-          text: typed,
-          selection: TextSelection.collapsed(offset: end),
-        ),
-        SelectionChangedCause.keyboard,
+      final key = await _pressKey(field!, typed, frame);
+      first ??= key;
+      // The first key counts as well: the app's part of it is not slower.
+      _expect(
+        key.app <= limit,
+        'the app took ${key.app.inMilliseconds} ms for "$typed", not '
+        '${limit.inMilliseconds} ($key)',
       );
-      await frame();
-      if (text == 'butter' && end == 1) continue;
-      slowest = _slower(
-        slowest,
-        watch.elapsed,
-        limit,
-        'the page after "$typed"',
+      _expect(
+        key.waiting <= drawnLimit,
+        'waiting for "$typed" took ${key.waiting.inMilliseconds} ms ($key)',
       );
+      slowest
+        ..search = _longer(slowest.search, key.search)
+        ..page = _longer(slowest.page, key.page)
+        ..waiting = _longer(slowest.waiting, key.waiting);
+      // As long as a fast typist takes, so that the drawing of this key is not
+      // counted for the next one.
+      await frame(const Duration(milliseconds: 150));
     }
   }
+  await frame(const Duration(milliseconds: 1200));
+  SchedulerBinding.instance.removeTimingsCallback(drawn.addAll);
+  for (final timing in drawn) {
+    slowest.drawing = _longer(
+      slowest.drawing ?? Duration.zero,
+      timing.rasterDuration,
+    );
+  }
+  final drawing = slowest.drawing ?? Duration.zero;
+  _expect(
+    drawing <= drawnLimit,
+    'drawing a key took ${drawing.inMilliseconds} ms',
+  );
   await show(const SizedBox());
-  return slowest;
+  return 'first key: $first; slowest of all keys: $slowest';
 }
+
+Future<KeyTimes> _pressKey(
+  EditableTextState field,
+  String typed,
+  Frame frame,
+) async {
+  final times = KeyTimes();
+  final watch = Stopwatch()..start();
+  field.userUpdateTextEditingValue(
+    TextEditingValue(
+      text: typed,
+      selection: TextSelection.collapsed(offset: typed.length),
+    ),
+    SelectionChangedCause.keyboard,
+  );
+  times.search = watch.elapsed;
+  Duration? begin;
+  SchedulerBinding.instance
+    ..scheduleFrameCallback((_) => begin = watch.elapsed)
+    ..addPostFrameCallback((_) => times.page = watch.elapsed - begin!);
+  await frame();
+  times.waiting = begin! - times.search;
+  return times;
+}
+
+Duration _longer(Duration a, Duration b) => a > b ? a : b;
 
 Duration _slower(Duration slowest, Duration time, Duration limit, String what) {
   _expect(

@@ -44,8 +44,35 @@ void main() {
   testWidgets('the check types into the search page', (tester) async {
     // Opened outside of the test's own time, so it is there at once.
     await tester.runAsync(() async => openFoodCatalogue('en'));
-    await checkSearchPage(tester.pumpWidget, tester.pump, limit: _patient);
+    Future<void> frame([Duration pause = Duration.zero]) => tester.pump(pause);
+    final times = await checkSearchPage(
+      tester.pumpWidget,
+      frame,
+      limit: _patient,
+    );
+    // Every part is told, so that a slow one can be seen in the log of CI.
+    expect(
+      times,
+      matches(
+        RegExp(
+          r'^first key: (search \d+ ms, build and layout \d+ ms, waiting \d+ '
+          r'ms); slowest of all keys: search [1-9]\d* ms, '
+          r'build and layout [1-9]\d* ms, waiting \d+ ms$',
+        ),
+      ),
+    );
     expect(tester.takeException(), isNull);
+    // What the app itself does is judged.
+    await expectLater(
+      checkSearchPage(tester.pumpWidget, frame, limit: Duration.zero),
+      throwsA(
+        isStateError.having(
+          (error) => error.message,
+          'message',
+          contains('the app took '),
+        ),
+      ),
+    );
   });
 }
 

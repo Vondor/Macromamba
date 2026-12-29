@@ -236,33 +236,48 @@ Text in UTF-8 with tabs, sorted by code. The first line that is no comment holds
 
 - Names are written as in the middle of a sentence; the app makes the first letter a capital.
 - A food without a name here is shown with its name in the food file, in Polish until step M3.7 with the original German one. Below an everyday name the name of the food file is always shown, because only that says exactly which food it is.
-- Not in the source at all, so not found: for example cinnamon and thyme.
+- **No name is better than a wrong one.** A name must not promise something with clearly different calories: raw or cooked, dried or fresh, powder or ready, breaded, sweetened, another fat level, with or without skin. If there are both, the first name says which one it is ("dried chickpeas", "hot chocolate powder"). So "pierogi", "kaszanka", "double cream" and "squid" find nothing: the source has only something else that sounds like it. `test/data/names_and_calories_test.dart` compares about 70 names with the calories such a food has.
+- The source calls pure back fat (W411000, W412000) "Pork bacon (loin)" in English. These two are found by that name only if all of it is typed.
+- Not in the source at all: many spices, such as oregano, marjoram and cumin. They find nothing. "Cinnamon" finds only pastries and the like that have it in their name.
 
 ## How a food is found
 
 `lib/domain/food_search.dart` looks at the everyday names, the name in the app's language and the original German name. Nothing that is typed leaves the phone or is stored.
 
+**Amounts** beside the food are left out: "500 g flour", "2 tbsp oil", "3 eggs". A number without a unit may say which food it is ("flour 405", "milk 3.5"), so it is left out only if no food has it.
+
 **The same letters.** Capitals, accents and umlauts don't matter: Käse, KAESE and kase are the same. Each word is also compared without its ending, for plurals and Polish cases.
 
-**What fits.** Every word that is typed has to fit a word of one name of the food, best first:
+**What fits.** Every word that is typed has to fit a word of one name of the food, or of all its everyday names together ("gouda cheese"). Best first:
 
 1. the word itself, then another form of it;
 2. a word that begins like it, better the fewer letters are missing. So "butt" finds Butter before Buttermilk;
 3. in German the end of a word (Milch in Buttermilch);
 4. the letters somewhere inside of a word. This is a guess and comes after all others.
 
-**One typing mistake** in a word of at least four letters (a letter too many, missing, wrong, or two swapped) is forgiven only if nothing better than a guess was found. So an exact hit always comes before a corrected one.
+**One typing mistake** in a word of at least four letters (a letter too many, missing, wrong, or two swapped) is forgiven only if nothing better than a guess was found. So an exact hit always comes before a corrected one. A corrected word counts as the start of a longer one from six letters on; otherwise "cumin" would be curing salt.
 
 **The order.** Each food gets points for its best name, and points for how plain it is; the fewest come first, and among equals the shorter name.
 
 - First comes a food whose main everyday name is exactly what was typed, then one whose whole name in the food file is, then one with another everyday name.
 - Words at the start of a name count more than those behind a comma, in brackets or after "with".
 - Cooked, frozen, canned, dried and special foods (alcohol-free, vegan) come after plain ones, dishes and cakes after ingredients, and foods on the everyday list before the others.
-- Words that say nothing about the values (fresh, organic, chopped) may be left out if nothing has them.
+- A few foods that nearly everybody means (`_staples` in `lib/data/food_catalogue.dart`) come before others that fit as well: "chic" is chicken before chicory.
+- Words that say nothing about the values (fresh, organic, chopped, grated) may be left out. A food that has them in its everyday name still comes first.
 
 **Every food can be reached:** a test searches each of the 7,140 by its full name in each language and wants it among the first three.
 
 "Often used" (`lib/domain/often_used.dart`) shows eight foods: the user's own ones, the most used first and among equals the one used last, filled up from a fixed list of our own. Counted are the ingredients of saved recipes and unfinished meals.
+
+Foods that a newer food file no longer has take up no place there.
+
+### How fast it is
+
+A key may cost the app 100 ms at most: the search, and building and laying out the page. Only the rows in sight are built. `tools/ci/store_check.dart` measures this for every key on the emulators of CI, the very first one included, and prints each part.
+
+What comes after that is measured and printed too, but fails only above one second: waiting until the phone begins with the frame, and drawing it. The emulators have no graphics chip, so the processor draws, and it is shared with the keyboard and the rest of the system. That time says little about a phone and nothing the app could change. The first version of the check counted all of it together, and typed while the keyboard was still opening: 450 ms, of which the app's part was not known. Now it waits for the keyboard and types like a fast typist, with 150 ms between two keys.
+
+So the check does not prove that a food is on the screen of a real phone 100 ms after a key. That is tried by hand on a phone in step M2.10.
 
 ## Units and rounding
 

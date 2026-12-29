@@ -114,7 +114,7 @@ void main() {
         'cebuli': 'Cebula',
         'maslo': 'Masło',
         'twaróg': 'Twaróg półtłusty',
-        'śmietana': 'Śmietana 24 %',
+        'śmietana': 'Śmietana gęsta',
         'ziemniak': 'Ziemniaki',
         'mąka': 'Mąka',
         'kurczak': 'Kurczak',
@@ -138,6 +138,52 @@ void main() {
     expect(find('en', 'peas').first, 'Peas');
     expect(find('en', 'pear').first, 'Pear');
     expect(find('pl', 'mak').first, 'Mak');
+  });
+
+  test('what is typed first in a recipe or while typing', () {
+    for (final (language, text, name) in [
+      ('en', 'butter 100g', 'Butter'),
+      ('de', '500g mehl', 'Mehl'),
+      ('en', 'chicken breast 200g', 'Chicken breast'),
+      ('pl', '500g mąki', 'Mąka'),
+      ('de', 'mehl 405', 'Mehl'),
+      ('de', 'mehl type 550', 'Weizenmehl Type 550'),
+      ('de', 'milch 3,5', 'Milch'),
+      ('de', 'milch 1,5', 'Fettarme Milch'),
+      ('de', '3 eier', 'Ei'),
+      ('pl', 'mąki', 'Mąka'),
+      ('pl', 'mak', 'Mak'),
+      ('pl', 'cukru', 'Cukier'),
+      ('de', 'geriebener käse', 'Gouda'),
+      ('en', 'grated cheese', 'Parmesan'),
+      ('de', 'gouda käse', 'Gouda'),
+      ('de', 'gehackter Knoblauch', 'Knoblauch'),
+      ('de', 'gehackte Tomaten', 'Dosentomaten'),
+      ('pl', 'makaron spaghetti', 'Makaron'),
+      ('pl', 'dżem truskawkowy', 'Dżem'),
+      ('en', 'chic', 'Chicken'),
+      ('de', 'hafer', 'Haferflocken'),
+      ('en', 'paprika', 'Green pepper'),
+      ('de', 'butterr', 'Butter'),
+      ('en', 'tuna', 'Tuna in brine'),
+      ('de', 'Hühnersuppe', 'Hühnersuppe'),
+      ('de', 'Wiener Schnitzel', 'Wiener Schnitzel'),
+      ('pl', 'mąka tortowa', 'Mąka'),
+    ]) {
+      expect(find(language, text).first, name, reason: text);
+    }
+  });
+
+  test('a spice that the food file does not have finds nothing', () {
+    for (final (language, texts) in [
+      ('de', ['Oregano', 'Majoran', 'Kreuzkümmel']),
+      ('en', ['oregano', 'marjoram', 'cumin']),
+      ('pl', ['oregano', 'majeranek', 'cynamon', 'kminek', 'kmin rzymski']),
+    ]) {
+      for (final text in texts) {
+        expect(find(language, text), isEmpty, reason: text);
+      }
+    }
   });
 
   test('only as many as wanted, and how many there are', () {

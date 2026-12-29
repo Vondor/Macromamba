@@ -39,4 +39,19 @@ void main() {
       for (var i = 11; i > 3; i--) 'own$i',
     ]);
   });
+
+  test('foods that are gone take up no place', () {
+    final uses = [
+      for (var i = 0; i < 12; i++) (code: 'gone$i', times: 9, lastUsed: i),
+      (code: 'own', times: 1, lastUsed: 0),
+    ];
+    expect(
+      oftenUsed(
+        uses,
+        starters: starters,
+        exists: (code) => !code.startsWith('gone') && code != 'a',
+      ),
+      ['own', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+    );
+  });
 }

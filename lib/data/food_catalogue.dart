@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import '../domain/food_search.dart';
+import '../domain/often_used.dart';
 import 'asset_text.dart';
 import 'basic_foods.dart';
 import 'everyday_names.dart';
@@ -87,7 +88,25 @@ Future<FoodCatalogue> _open(String language) async {
         originalName: food.originalName,
         name: food.ownNameIn(language),
         everydayNames: names.of(food.code, language),
+        isStaple: _staples.contains(food.code),
+        hasMisleadingName:
+            language == 'en' && _misleadingInEnglish.contains(food.code),
       ),
   ], language: language);
   return FoodCatalogue._(language, foods, names, search);
 }
+
+/// What most people mean if the few letters typed so far fit several foods:
+/// "chic" is chicken rather than chicory. Our own choice.
+const _staples = {
+  ...starterFoods,
+  // Flour, sugar, salt, oats, milk, cream, chicken, carrot, tomato, garlic,
+  // tuna, which most buy in a tin.
+  'C214100', 'S111000', 'R111000', 'C133000', 'M111300', 'M173800', //
+  'V414100', 'V4A6100', 'G620100', 'G561100', 'G490100',
+  'T121902',
+};
+
+/// The food file calls pure back fat "Pork bacon (loin)", which is not what
+/// anybody means by bacon: it has more than twice the calories.
+const _misleadingInEnglish = {'W411000', 'W412000'};

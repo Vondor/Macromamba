@@ -33,7 +33,7 @@ class CookPage extends StatefulWidget {
 }
 
 class _CookPageState extends State<CookPage> {
-  var _oftenUsed = oftenUsed(const []);
+  var _uses = const <FoodUse>[];
 
   @override
   void initState() {
@@ -44,19 +44,24 @@ class _CookPageState extends State<CookPage> {
   Future<void> _readUses() async {
     try {
       final uses = await readFoodUses(widget.store);
-      if (mounted) setState(() => _oftenUsed = oftenUsed(uses));
+      if (mounted) setState(() => _uses = uses);
     } catch (_) {
       // The list from before is good enough to go on with.
     }
   }
+
+  List<String> _oftenUsed(FoodCatalogue foods) =>
+      oftenUsed(_uses, exists: (code) => foods.foods[code] != null);
 
   Future<void> _search(FoodCatalogue foods) async {
     final messenger = ScaffoldMessenger.of(context);
     hideNotice(messenger);
     final food = await Navigator.of(context).push(
       MaterialPageRoute<BasicFood>(
-        builder: (_) =>
-            SearchPage(openFoods: widget.openFoods, oftenUsed: _oftenUsed),
+        builder: (_) => SearchPage(
+          openFoods: widget.openFoods,
+          oftenUsed: _oftenUsed(foods),
+        ),
       ),
     );
     if (food != null && mounted) _picked(messenger, foods, food);
@@ -87,7 +92,7 @@ class _CookPageState extends State<CookPage> {
           _SearchButton(onTap: () => unawaited(_search(foods))),
           OftenUsed(
             foods: foods,
-            codes: _oftenUsed,
+            codes: _oftenUsed(foods),
             onPick: (food) =>
                 _picked(ScaffoldMessenger.of(context), foods, food),
           ),

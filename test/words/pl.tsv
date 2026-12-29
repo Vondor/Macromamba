@@ -1,0 +1,100 @@
+masło	normal	Q620000,Q630000,Q611000,Q6A4000	
+jajka	normal	E111100	
+mleko	normal	M111300,M113300,M111200,M113200	
+mąka	normal	C214100,C214200	
+mąka pszenna	normal	C214100,C214200	
+cukier	normal	S111000	
+sól	normal	R111000,R114000,R112000,R111100,R113000,R113100	
+cebula	normal	G480100,G480200	
+mięso mielone	normal	U040100,U050100,U047200,U010100,U020100,U050200,U010200,U020200	
+mielone	normal	U040100,U050100,U047200,U010100,U020100,U050200,U010200,U020200	short for minced meat
+ryż	normal	C352000,C359000,C351000	
+śmietana	normal	M172500,M172700,M172900,M176800,M173800,M173900	usually sour cream; 30 % cream is sold under the same word
+śmietanka	normal	M173800,M173900,M171500	
+płatki owsiane	normal	C133000	
+koncentrat pomidorowy	normal	R160000	
+twaróg	normal	M713100,M713200,M713300,M713500,M713700,M712200,M712300,M712500	
+ziemniaki	normal	K110100,K120100,K120200	
+makaron	normal	E401000,E432000	
+ser żółty	normal	M402600,M402400,M402500,M401400,M401500,M401600,M401700,M400300,M400400,M400500,M400600,M400700,M400800,M403400,M403500,M403600,M403700,M403800,M501600,M501700,M501800,M304600	yellow cheese: any plain sliced cheese
+pomidory	normal	G561100	
+czosnek	normal	G490100,G490200	
+oliwa z oliwek	normal	Q120000	
+olej rzepakowy	normal	Q180000	
+olej słonecznikowy	normal	Q320000	
+olej	normal	Q180000,Q320000	cooking oil
+pieprz	normal	R258100	
+marchewka	normal	G620100,G620200	
+marchew	normal	G620100,G620200	
+papryka	normal	G543100,G542100,G541100	the vegetable; the spice is not in the list
+ogórek	normal	G520100	
+ogórki kiszone	normal	G890702	
+ogórki konserwowe	normal	G520802,G890902	
+por	normal	G470100,G470200	
+seler	normal	G660100	in Poland the root
+pietruszka	normal	G670100,G250100,G250200	root or leaves
+natka pietruszki	normal	G250100,G250200	
+kurczak	normal	V413000,V414100,V413200,V416100,V4A6100,V414200,V416200	
+udka z kurczaka	normal	V4A5100,V4B5100	
+boczek	normal	W411300,W415000,W410400,W411000,U642100,U57A100,U57B100,U583100,U603100,U604000,U642200,U583200	smoked or raw
+szynka	normal	W424000,W423000,U681700,U682700,W442000,W441000	
+kiełbasa	normal	W252100,W171200,W181000,W222600,W222100	nearest cooking sausages in the list
+schab	normal	U624100,U622100,U578100,U522100,U622200,U522200	
+karkówka	normal	U632100,U532100,U577100,U632200,U532200	
+żółtko	normal	E112100	
+białko jajka	normal	E113100	
+jogurt naturalny	normal	M141300,M141200,M141100,M148300,M148200,M148100	
+kefir	normal	M130300,M130200,M130100	
+maślanka	normal	M150000	
+serek wiejski	normal	M711100,M711300	
+mozzarella	normal	M032100,M0A1000	
+parmezan	normal	M306400	
+feta	normal	M012200,M052000	
+margaryna	normal	Q400000,Q4C4000,Q4A4000,Q4A1000,Q481000,Q440000	
+smalec	normal	Q860000	
+mąka żytnia	normal	C223100,C223200,C223300,C223400,C223600,C221000	
+mąka ziemniaczana	normal	K230000	potato starch
+proszek do pieczenia	normal	R421100	
+drożdże	normal	R459000,R458000	
+cukier puder	normal	S111100	
+cukier wanilinowy	normal	S114000,R452000	
+miód	normal	S120000,S121000,S122000	
+dżem	normal	S132000,S131100	
+kakao	normal	S713000,S711000	baking cocoa, not a drink
+gorzka czekolada	normal	S570000,S560000	
+bułka tarta	normal	B821000	
+chleb	normal	B311000,B251000,B271000,B710500,B231000,B221000,B101000,B111000,B121000	
+kasza gryczana	normal	C327000,C322000	
+kasza jaglana	normal	C332000	
+kasza manna	normal	C218000,C219300	
+kasza jęczmienna	normal	C148000,C147000	
+bulion warzywny	normal	R821000	
+kostka rosołowa	normal	R810000,R811000,R821000,R822000	
+musztarda	normal	R132000,R133000,R134000,R135000	
+majonez	normal	Q991000,Q993000	
+ocet	normal	R121000,R122000,R123100,R124000	
+sos sojowy	normal	R143000	
+przecier pomidorowy	normal	R161200,R160000	
+pomidory w puszce	normal	G560900,G568900	
+pieczarki	normal	K701100,K701200	
+szpinak	normal	G211100,G211200	
+kalafior	normal	G311100,G311200	
+kapusta	normal	G342100,G344100	
+kapusta kiszona	normal	G345100,G345902,G346100	
+buraki	normal	G613100	
+dynia	normal	G581100,G581000	
+groszek	normal	G760100,G760902,G760200	
+kukurydza	normal	G570100,G570902,G570200	
+fasola	normal	H739400,H740902,H742100,H742902	
+soczewica	normal	H725100,H730000,H730902	
+jabłka	normal	F110100,F120100	
+cytryna	normal	F601100	
+smietana	typo	M172500,M172700,M172900,M176800,M173800,M173900	without accent (śmietana)
+piers z kurczaka	typo	V416100,V4A6100,V416200	without accent (pierś)
+maka tortowa	typo	C214100,C214200	without accent (mąka); fine wheat flour
+losos	typo	T410100,T417100,T410200,T417200	without accents (łosoś)
+sledzie	typo	T102400,T103100,T811100,T102100	without accent (śledzie)
+orzechy wloskie	typo	H120100	without accent (włoskie)
+sliwki	typo	F220100,F223100	without accent (śliwki)
+brokuly	typo	G312100,G312200	without accent (brokuły)
+cukina	typo	G582100	i missing (cukinia)

@@ -11,6 +11,8 @@ final class SearchableFood {
     required this.originalName,
     this.name,
     this.everydayNames = const [],
+    this.isStaple = false,
+    this.hasMisleadingName = false,
   });
 
   final String code;
@@ -25,6 +27,12 @@ final class SearchableFood {
   /// What people call the food in the language of the search. The first one is
   /// what it is called most.
   final List<String> everydayNames;
+
+  /// Nearly everybody means this one if a few letters fit several foods.
+  final bool isStaple;
+
+  /// [name] promises another food, so it counts only if all of it is typed.
+  final bool hasMisleadingName;
 }
 
 /// What was found, the best first. [isGuess]: no name has the words as they
@@ -73,8 +81,14 @@ final class FoodSearch {
     for (final (i, name) in food.everydayNames.indexed) {
       builder.add(index, name, null, _everyday, math.min(i, 9));
     }
+    if (food.everydayNames.length > 1) {
+      builder.add(index, food.everydayNames.join(' '), null, _together, 0);
+    }
     final name = food.name;
-    if (name != null) builder.add(index, name, null, _ownLanguage, 0);
+    if (name != null) {
+      final kind = food.hasMisleadingName ? _misleading : _ownLanguage;
+      builder.add(index, name, null, kind, 0);
+    }
     if (name != food.originalName) {
       builder.add(
         index,
@@ -102,6 +116,11 @@ final class FoodSearch {
   static const _ownLanguage = 1;
   static const _original = 2;
 
+  /// All everyday names of a food at once: "gouda cheese" is the Gouda that
+  /// people also call cheese.
+  static const _together = 3;
+  static const _misleading = 4;
+
   final _codes = <String>[];
   final _foodCosts = <int>[];
   final _lengths = <int>[];
@@ -119,7 +138,9 @@ final class FoodSearch {
 
   /// The best [limit] foods for [text], and how many there are in all.
   FoundFoods find(String text, {int limit = 20}) {
-    final typed = _wordsIn(text);
+    var typed = _wordsIn(_withoutAmount(text));
+    // Nothing but an amount.
+    if (typed.isEmpty) typed = _wordsIn(text);
     if (typed.isEmpty) return (codes: const [], total: 0, isGuess: true);
     final ways = [
       (words: typed, more: 0),
@@ -134,6 +155,17 @@ final class FoodSearch {
           more: 0,
         ),
     ];
+    // One letter too many, as in "butterr".
+    final last = typed.last;
+    if (last.length > 4 && last.endsWith(last[last.length - 1] * 2)) {
+      ways.add((
+        words: [
+          ...typed.take(typed.length - 1),
+          last.substring(0, last.length - 1),
+        ],
+        more: 20,
+      ));
+    }
     // "Fresh basil" is basil, unless there is a food that is called so.
     final plain = [
       for (final word in typed)
@@ -142,14 +174,29 @@ final class FoodSearch {
     if (plain.isNotEmpty && plain.length < typed.length) {
       ways.add((words: plain, more: 700));
     }
-    final needed = {for (final way in ways) ...way.words};
+    // "3 eggs" are eggs, but only if no food has the number in its name, as
+    // "Flour, type 550" has.
+    final wordsOnly = [
+      for (final word in plain)
+        if (!_isNumber.hasMatch(word)) word,
+    ];
+    final withoutNumbers = [
+      if (wordsOnly.isNotEmpty && wordsOnly.length < plain.length)
+        (words: wordsOnly, more: 0),
+    ];
+    final needed = {
+      for (final way in ways.followedBy(withoutNumbers)) ...way.words,
+    };
     _remembered.removeWhere((key, _) => !needed.contains(key.$1));
     final best = _Best(limit, _codes.length, _lengths);
     _search(ways, best, withMistakes: false);
+    if (!best.hasGood) _search(withoutNumbers, best, withMistakes: false);
     // A corrected word never comes before what was typed, and would only be in
     // the way of it.
     final isGuess = !best.hasGood;
-    if (isGuess) _search(ways, best, withMistakes: true);
+    if (isGuess) {
+      _search([...ways, ...withoutNumbers], best, withMistakes: true);
+    }
     return (
       codes: [for (final i in best.foods) _codes[i]],
       total: best.total,
@@ -163,6 +210,7 @@ final class FoodSearch {
     required bool withMistakes,
   }) {
     final scores = Int32List(_codes.length)..fillRange(0, _codes.length, _none);
+    final isChance = Uint8List(_codes.length);
     for (final (:words, :more) in ways) {
       final costs = [
         for (final word in words)
@@ -173,8 +221,12 @@ final class FoodSearch {
       ];
       if (costs.any((cost) => cost == null)) continue;
       for (final name in _names) {
-        final cost = more + _nameCost(name, costs.cast<Uint8List>());
-        if (cost < scores[name.food]) scores[name.food] = cost;
+        final own = _nameCost(name, costs.cast<Uint8List>());
+        if (own == _none || own + more >= scores[name.food]) continue;
+        scores[name.food] = own + more;
+        // The typed letters somewhere inside of a word. A little less, because
+        // a good name takes something off.
+        isChance[name.food] = own >= _inside - 40 ? 1 : 0;
       }
     }
     for (var food = 0; food < scores.length; food++) {
@@ -182,20 +234,24 @@ final class FoodSearch {
       best.add(
         food,
         scores[food] + _foodCosts[food],
-        // The typed letters somewhere inside of a word are chance as well.
-        isDoubtful: withMistakes || scores[food] >= _inside,
+        isDoubtful: withMistakes || isChance[food] == 1,
       );
     }
   }
 
   static const _none = 0x3fffff;
 
+  static final _isNumber = RegExp(r'^\d+$');
+
   /// Says nothing about what is in a food. As _wordsIn() writes them.
-  static const _saysNothing = {
+  static final _saysNothing = {
     'frisch', 'frische', 'frischer', 'frisches', 'bio', //
-    'gehackt', 'gehackte', 'gewurfelt', 'gewurfelte',
-    'fresh', 'organic', 'chopped', 'diced', 'sliced', 'large',
-    'swiezy', 'swieza', 'swieze', 'swiezych', 'siekany', 'siekana',
+    for (final done in ['gehackt', 'gewurfelt', 'gerieben', 'geschnitten'])
+      for (final ending in ['', 'e', 'er', 'es', 'en']) '$done$ending',
+    'fresh', 'organic', 'chopped', 'diced', 'sliced', 'grated', 'large',
+    'swiezy', 'swieza', 'swieze', 'swiezych', 'swiezego', 'swiezej', //
+    'siekany', 'siekana', 'siekane', 'tarty', 'tarta', 'tarte', 'starty',
+    'starta', 'starte',
   };
 
   // How well a typed word fits a word of a name. 255 is: not at all.
@@ -203,7 +259,7 @@ final class FoodSearch {
   static const _otherForm = 1;
   static const _start = 6;
   static const _end = 14;
-  static const _inside = 100;
+  static const _inside = 200;
   static const _corrected = 4;
   static const _correctedStart = 12;
   static const _notAtAll = 255;
@@ -216,12 +272,18 @@ final class FoodSearch {
       for (final language in ['de', 'en', 'pl'])
         language: _stem(typed, language),
     };
-    final mistakes = withMistakes && typed.length >= 4
-        ? _Mistakes(_squeezed(typed))
+    final squeezed = _squeezed(typed);
+    // "aaaa" is not a word with a mistake.
+    final mistakes =
+        withMistakes &&
+            typed.length >= 4 &&
+            squeezed.length >= 3 &&
+            !_isNumber.hasMatch(typed[0])
+        ? _Mistakes(squeezed)
         : null;
     final stemMistakes = {
       for (final MapEntry(key: language, value: stem) in stems.entries)
-        if (stem.length >= 4 && stem != typed)
+        if (stem.length >= 5 && stem != typed)
           language: _Mistakes(_squeezed(stem)),
     };
     var fits = false;
@@ -296,6 +358,9 @@ final class FoodSearch {
     final isWhole = sameWords == name.head && costs.length == name.head;
     final left = 3 * math.max<int>(0, name.head - costs.length);
     switch (name.kind) {
+      case _together:
+        // One word alone has its own name.
+        return costs.length == 1 ? _none : sum + 16;
       case _everyday:
         // What a food is called most counts more than any name in the file.
         if (isWhole) {
@@ -310,6 +375,7 @@ final class FoodSearch {
                 : -8);
       default:
         // Whoever types a whole name gets that very food.
+        if (name.kind == _misleading && !isLiteral) return _none;
         if (isLiteral) return -1000 + (name.kind == _original ? 1 : 0);
         return sum +
             (isWhole ? -20 : 0) +
@@ -334,6 +400,7 @@ final class FoodSearch {
     add(_special, 8);
     // What was done to it matters less if people have a word for the result.
     if (food.everydayNames.isNotEmpty) cost = cost ~/ 2 - 16;
+    if (food.isStaple) cost -= 8;
     return cost +
         switch (food.code[0]) {
           // Dishes.
@@ -444,7 +511,9 @@ final class _Builder {
   void add(int food, String name, String? other, int kind, int rank) {
     final language = other ?? this.language;
     final all = _wordsIn(name);
-    final cut = kind == FoodSearch._everyday ? -1 : name.indexOf(_moreAboutIt);
+    final cut = kind == FoodSearch._everyday || kind == FoodSearch._together
+        ? -1
+        : name.indexOf(_moreAboutIt);
     var head = cut <= 0 ? all.length : _wordsIn(name.substring(0, cut)).length;
     while (head > 1 && _raw.contains(all[head - 1])) {
       head--;
@@ -452,7 +521,7 @@ final class _Builder {
     _add(food, all, head, language, kind, rank);
     // The food file writes "Hafer Flocken" and "Rind Hackfleisch", people
     // write "Haferflocken" and "Rinderhackfleisch".
-    if (language == 'de' && head > 1) {
+    if (language == 'de' && head > 1 && kind != FoodSearch._together) {
       for (final first in {all[0], ?_inCompounds[all[0]]}) {
         _add(
           food,
@@ -575,8 +644,8 @@ final class _Mistakes {
       return _Similar.whole;
     }
     // The start of a longer word, unless so little is typed that it would be
-    // the start of anything.
-    if (length >= 5 &&
+    // the start of anything: "cumin" is not "curing salt".
+    if (length >= 6 &&
         (_rest(word, i + 1, i) > 0 ||
             _rest(word, i, i + 1) > 0 ||
             _rest(word, i + 1, i + 1) > 0 ||
@@ -603,6 +672,34 @@ final class _Mistakes {
     return w;
   }
 }
+
+/// [text] without amounts such as "200 g", "0,5 l", "2 tbsp" or "1/2 cup of".
+/// A number without a unit stays, because it may say which food it is: flour
+/// type 405, milk with 3.5 % fat.
+String _withoutAmount(String text) => text
+    .replaceAll(_amount, ' ')
+    .replaceFirst(_count, '')
+    // The type of flour in "405er Mehl".
+    .replaceAllMapped(_type, (match) => match[1]!);
+
+final _amount = RegExp(
+  r'(?<![\p{L}\d.,/])[\d½¼¾][\d.,/½¼¾]*\s*(?:'
+  'g|gr|kg|dag|mg|gramm?|grams|gramy|gramów|kilo|ml|cl|dl|l|liter|litre|litr|'
+  'oz|lbs?|pounds?|ounces?|'
+  'el|tl|esslöffel|teelöffel|tassen?|prisen?|stück|stk|'
+  'tbsp|tsp|tablespoons?|teaspoons?|cups?|pinch(?:es)?|pieces?|'
+  'łyżk[aię]|łyżek|łyżecz(?:k[aię]|ek)|szklank[aię]|szklanek|szczypt[aęy]|'
+  r'sztuk[aię]?|szt)(?![\p{L}\d])\.?(?:\s+of(?!\p{L}))?',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// The "3" of "3 eggs". Flour types and fat levels don't look like that.
+final _count = RegExp(
+  r'^\s*(?:\d{1,2}|\d?[½¼¾]|\d+/\d+)\s+(?=\p{L})',
+  unicode: true,
+);
+final _type = RegExp(r'(?<!\d)(\d{3,4})er(?!\p{L})', unicode: true);
 
 /// The words of [text] in small letters without accents. An umlaut is the same
 /// as its vowel, with or without an "e": "Käse", "kaese" and "kase".
@@ -693,7 +790,11 @@ String _stem(String word, String language) {
         return without(3);
       }
       if (length > 4 && word.endsWith('ow')) return without(2);
+      // The "e" that goes: "ogórek, ogórka", "cukier, cukru", "ocet, octu".
       if (length > 4 && word.endsWith('ek')) return '${without(2)}k';
+      if (length > 5 && word.endsWith('ier')) return '${without(3)}r';
+      if (length > 5 && word.endsWith('ew')) return '${without(2)}w';
+      if (word == 'ocet') return 'oct';
       if ('aeiouy'.contains(word[length - 1])) return without(1);
   }
   return word;
