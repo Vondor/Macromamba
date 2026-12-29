@@ -8,6 +8,7 @@ import '../domain/often_used.dart';
 import 'asset_text.dart';
 import 'basic_foods.dart';
 import 'everyday_names.dart';
+import 'polish_names.dart';
 
 /// Foods that fit what was typed, the best first. [total] also counts those
 /// that are not in [foods]. [isGuess] as in [FoundFoods].
@@ -15,51 +16,80 @@ typedef FoundBasicFoods = ({List<BasicFood> foods, int total, bool isGuess});
 
 /// The foods of the app as people of one language know and find them.
 final class FoodCatalogue {
-  FoodCatalogue._(this.language, this.foods, this._everydayNames, this._search);
+  FoodCatalogue._(
+    this.language,
+    this.foods,
+    this._everydayNames,
+    this._translations,
+    this._search,
+  );
 
-  /// [foods] and their [everydayNames] in [language]. Only the app's own foods
-  /// have [_staples].
+  /// [foods] and their [everydayNames] in [language]. [polishNames] are used
+  /// only if that is Polish. Only the app's own foods have [_staples].
   static Future<FoodCatalogue> of(
     String language,
     BasicFoods foods,
-    EverydayNames everydayNames,
-  ) async {
+    EverydayNames everydayNames, {
+    PolishNames? polishNames,
+  }) async {
+    final translations = language == 'pl' ? polishNames : null;
     final search = await FoodSearch.inPieces([
       for (final food in foods.all)
         SearchableFood(
           code: food.code,
           originalName: food.originalName,
-          name: food.ownNameIn(language),
+          name: food.ownNameIn(language) ?? translations?.of(food.code),
           everydayNames: everydayNames.of(food.code, language),
           isStaple: _staples.contains(food.code),
           hasMisleadingName:
               language == 'en' && _misleadingInEnglish.contains(food.code),
         ),
     ], language: language);
-    return FoodCatalogue._(language, foods, everydayNames, search);
+    return FoodCatalogue._(
+      language,
+      foods,
+      everydayNames,
+      translations,
+      search,
+    );
   }
 
   /// Such as `pl`.
   final String language;
   final BasicFoods foods;
   final EverydayNames _everydayNames;
+  final PolishNames? _translations;
   final FoodSearch _search;
 
   /// What to call [food]: its everyday name, otherwise the name in the food
-  /// file. If that has none in this language, it is the original one.
+  /// file or its translation. Without any of these it is the original one.
   String nameOf(BasicFood food) {
     final names = _everydayNames.of(food.code, language);
-    if (names.isEmpty) return food.nameIn(language);
+    if (names.isEmpty) return _fullNameOf(food);
     final name = names.first;
     return name[0].toUpperCase() + name.substring(1);
   }
 
-  /// What the food file calls [food], or null if that is [nameOf] already. It
-  /// belongs wherever a food is chosen, because it says exactly which one it is.
+  /// What the food file or its translation calls [food], or null if that is
+  /// [nameOf] already. It belongs wherever a food is chosen, because it says
+  /// exactly which one it is.
   String? exactNameOf(BasicFood food) {
-    final name = food.nameIn(language);
+    final name = _fullNameOf(food);
     return name.toLowerCase() == nameOf(food).toLowerCase() ? null : name;
   }
+
+  /// The name of [food] in this language that software translated, or null if
+  /// it was not translated. Wherever it is shown to choose a food, the original
+  /// name stands below it, because a translation can be wrong.
+  /// A word that is the same in both languages is no translation.
+  String? translationOf(BasicFood food) {
+    if (food.ownNameIn(language) != null) return null;
+    final name = _translations?.of(food.code);
+    return name?.toLowerCase() == food.originalName.toLowerCase() ? null : name;
+  }
+
+  String _fullNameOf(BasicFood food) =>
+      translationOf(food) ?? food.nameIn(language);
 
   /// Foods whose names fit [text]. How they are found and in which order they
   /// stand is described in docs/FOOD_DATA.md.
@@ -103,7 +133,14 @@ Future<FoodCatalogue> _open(String language) async {
   final names = EverydayNames.parse(
     await assetText('assets/foods/everyday-names.tsv'),
   );
-  return FoodCatalogue.of(language, foods, names);
+  return FoodCatalogue.of(
+    language,
+    foods,
+    names,
+    polishNames: language == 'pl'
+        ? PolishNames.parse(await assetText('assets/foods/polish-names.tsv'))
+        : null,
+  );
 }
 
 /// What most people mean if the few letters typed so far fit several foods:

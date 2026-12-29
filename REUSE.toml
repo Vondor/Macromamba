@@ -37,6 +37,15 @@ precedence = "override"
 SPDX-FileCopyrightText = "2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)"
 SPDX-License-Identifier = "OFL-1.1"
 
+# Our Polish translation of the food names of the Max Rubner-Institut: a change
+# to its data, under the same licence. The file says so too
+# (docs/THIRD_PARTY.md).
+[[annotations]]
+path = "assets/foods/polish-names.tsv"
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025 Max Rubner-Institut", "2026 Macromamba contributors"]
+SPDX-License-Identifier = "CC-BY-4.0"
+
 # The app's texts are source code; JSON has no comments for a header.
 [[annotations]]
 path = "lib/l10n/*.arb"

@@ -45,4 +45,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M2.10 First test version on a phone ([`TEST_BUILD.md`](TEST_BUILD.md)). Status: the build is done (PR: #10); tester round 1 and its fixes with PR: #12; the maintainer's own try is still open.
 
+## M3: save recipes, simple and exact
+
+- M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: built; the back-translation of 200 names by a second agent is open. PR: open
+
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

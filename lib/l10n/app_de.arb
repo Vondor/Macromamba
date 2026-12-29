@@ -156,11 +156,14 @@
   "valuesFrom": "Werte aus",
   "valuesFromText": "Bundeslebensmittelschlüssel (BLS), Version 4.0, Max Rubner-Institut",
   "nameInDatabase": "Name in der Datenbank",
+  "translatedName": "Name in deiner Sprache",
+  "translatedBySoftware": "Von Software übersetzt",
+  "translatedFrom": "Von Software übersetzt aus „{name}“",
   "valuesAreFor": "Die Werte gelten für",
   "ediblePart": "100 g von dem, was du isst, ohne Abfall wie Schale oder Knochen",
   "licence": "Lizenz",
   "whatWeChanged": "Was wir geändert haben",
-  "whatWeChangedText": "Wir haben {taken} der {all} Nährstoffe übernommen, ohne die Angaben, woher jeder Wert stammt. Werte, die unbekannt, Spuren oder nur eine Untergrenze sind, haben wir gekennzeichnet, auch wo in der Datenbank eine 0 steht. Vitamin B6 steht in mg statt µg. Überflüssige Leerzeichen in Namen sind weg, und die Liste ist sortiert. Alle anderen Zahlen sind die der Datenbank. Die Alltagsnamen der Lebensmittel sind von uns.",
+  "whatWeChangedText": "Wir haben {taken} der {all} Nährstoffe übernommen, ohne die Angaben, woher jeder Wert stammt. Werte, die unbekannt, Spuren oder nur eine Untergrenze sind, haben wir gekennzeichnet, auch wo in der Datenbank eine 0 steht. Vitamin B6 steht in mg statt µg. Überflüssige Leerzeichen in Namen sind weg, und die Liste ist sortiert. Alle anderen Zahlen sind die der Datenbank. Die Alltagsnamen der Lebensmittel sind von uns. Die polnischen Namen hat unsere Software übersetzt; die Datenbank hat keine.",
   "citation": "Quelle",
   "appVersion": "Version: {number}"
 }

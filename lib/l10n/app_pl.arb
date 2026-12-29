@@ -156,11 +156,14 @@
   "valuesFrom": "Źródło wartości",
   "valuesFromText": "Niemiecka baza produktów (BLS), wersja 4.0, Max Rubner-Institut",
   "nameInDatabase": "Nazwa w bazie",
+  "translatedName": "Nazwa po polsku",
+  "translatedBySoftware": "Tłumaczenie automatyczne",
+  "translatedFrom": "Tłumaczenie automatyczne z „{name}”",
   "valuesAreFor": "Wartości dotyczą",
   "ediblePart": "100 g tego, co jesz, bez odpadów takich jak skórka czy kości",
   "licence": "Licencja",
   "whatWeChanged": "Co zmieniliśmy",
-  "whatWeChangedText": "Wzięliśmy {taken} z {all} składników odżywczych, bez informacji o pochodzeniu każdej wartości. Oznaczyliśmy wartości nieznane, śladowe i te, które są tylko dolną granicą, także tam, gdzie w bazie jest 0. Witamina B6 jest w mg zamiast w µg. Usunęliśmy zbędne spacje z nazw i posortowaliśmy listę. Wszystkie inne liczby pochodzą z bazy. Potoczne nazwy produktów są nasze.",
+  "whatWeChangedText": "Wzięliśmy {taken} z {all} składników odżywczych, bez informacji o pochodzeniu każdej wartości. Oznaczyliśmy wartości nieznane, śladowe i te, które są tylko dolną granicą, także tam, gdzie w bazie jest 0. Witamina B6 jest w mg zamiast w µg. Usunęliśmy zbędne spacje z nazw i posortowaliśmy listę. Wszystkie inne liczby pochodzą z bazy. Potoczne nazwy produktów są nasze. Polskie nazwy przetłumaczył nasz program, bo w bazie ich nie ma.",
   "citation": "Źródło",
   "appVersion": "Wersja: {number}"
 }

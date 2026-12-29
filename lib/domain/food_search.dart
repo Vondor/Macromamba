@@ -564,8 +564,10 @@ final class _Builder {
     }
   }
 
-  static final _moreAboutIt = RegExp(r'[,(]| (mit|in|aus|with|from) ');
-  static const _raw = {'roh', 'raw'};
+  static final _moreAboutIt = RegExp(
+    r'[,(]| (mit|in|aus|with|from|z|ze|w|we|na|bez) ',
+  );
+  static const _raw = {'roh', 'raw', 'surowy', 'surowa', 'surowe'};
   static const _inCompounds = {
     'rind': 'rinder',
     'schwein': 'schweine',

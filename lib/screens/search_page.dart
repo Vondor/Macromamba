@@ -15,6 +15,7 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
+import '../widgets/food_names.dart';
 import '../widgets/navigation.dart';
 import 'foods_gate.dart';
 
@@ -161,7 +162,7 @@ class _SearchState extends State<_Search> {
   Widget _row(AppTexts texts, BasicFood food, {required bool isLast}) => AppRow(
     widget.foods.nameOf(food),
     text: [
-      ?widget.foods.exactNameOf(food),
+      ?exactNames(texts, widget.foods, food),
       texts.caloriesPer100Grams(food.per100Grams),
     ].join('\n'),
     isLast: isLast,
@@ -256,7 +257,12 @@ class OftenUsed extends StatelessWidget {
           children: [
             for (final food in found)
               AppChip(
-                foods.nameOf(food),
+                [
+                  foods.nameOf(food),
+                  // An everyday name is no translation.
+                  if (foods.nameOf(food) == foods.translationOf(food))
+                    '(${food.originalName})',
+                ].join('\n'),
                 isSelected: null,
                 onTap: () => onPick(food),
               ),

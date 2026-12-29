@@ -274,8 +274,7 @@ void main() {
       (
         'pl',
         [
-          'oregano', 'majeranek', 'cynamon', 'kminek', 'kmin rzymski', //
-          'papryka w proszku',
+          'oregano', 'majeranek', 'kmin rzymski', 'papryka w proszku', //
         ],
       ),
       // Neither do these foods, whatever is near them.
@@ -283,6 +282,25 @@ void main() {
     ]) {
       for (final text in texts) {
         expect(find(language, text), isEmpty, reason: text);
+      }
+    }
+  });
+
+  test('cinnamon and caraway find only what has them in its name', () {
+    for (final (language, text, sign) in [
+      ('de', 'Zimt', 'zimt'),
+      ('en', 'cinnamon', 'cinnamon'),
+      ('pl', 'cynamon', 'cynamon'),
+      ('de', 'Kümmel', 'kümmel'),
+      ('en', 'caraway', 'caraway'),
+      ('pl', 'kminek', 'kmin'),
+    ]) {
+      final foods = catalogues[language]!;
+      final found = foods.find(text, limit: 50).foods;
+      expect(found, isNotEmpty, reason: text);
+      for (final food in found) {
+        final names = '${foods.nameOf(food)} ${foods.exactNameOf(food)}';
+        expect(names.toLowerCase(), contains(sign), reason: food.code);
       }
     }
   });
@@ -313,12 +331,41 @@ void main() {
     expect(catalogues['en']!.nameOf(onion), 'Onion');
     expect(catalogues['en']!.exactNameOf(onion), onion.nameIn('en'));
     expect(catalogues['pl']!.nameOf(onion), 'Cebula');
-    // The food file has no Polish names, so it is the original one.
-    expect(catalogues['pl']!.exactNameOf(onion), onion.originalName);
-    final rare = catalogues['pl']!.foods.all.firstWhere(
-      (food) => catalogues['pl']!.nameOf(food) == food.originalName,
+    expect(catalogues['pl']!.exactNameOf(onion), 'Cebula surowa');
+    // Without an everyday name it is called by its exact one.
+    final braised = onion.code.replaceRange(4, null, '142');
+    for (final foods in catalogues.values) {
+      final food = foods.foods[braised]!;
+      expect(foods.exactNameOf(food), isNull, reason: foods.language);
+    }
+    expect(
+      catalogues['pl']!.nameOf(catalogues['pl']!.foods[braised]!),
+      'Cebula duszona bez tłuszczu',
     );
-    expect(catalogues['pl']!.exactNameOf(rare), isNull);
+  });
+
+  test('only Polish names are translations, unless the word is the same', () {
+    final polish = catalogues['pl']!;
+    final onion = polish.foods['G480100']!;
+    expect(polish.translationOf(onion), 'Cebula surowa');
+    expect(catalogues['de']!.translationOf(onion), isNull);
+    expect(catalogues['en']!.translationOf(onion), isNull);
+    final untranslated = [
+      for (final food in polish.foods.all)
+        if (polish.translationOf(food) == null) food.originalName,
+    ];
+    expect(untranslated, hasLength(10));
+    expect(untranslated, contains('Tofu'));
+  });
+
+  test('a food is found by its Polish and its original name', () {
+    for (final text in ['wołowina na gulasz surowa', 'Hammelgulasch']) {
+      expect(catalogues['pl']!.find(text).foods, isNotEmpty, reason: text);
+    }
+    expect(find('pl', 'gulasz barani').first, 'Gulasz barani');
+    expect(find('pl', 'Hammelgulasch').first, 'Gulasz barani');
+    // In another language the Polish names are not searched.
+    expect(catalogues['en']!.find('gulasz barani').total, 0);
   });
 
   test('the catalogue is kept until another language is wanted', () async {

@@ -20,12 +20,16 @@ class FoodInfoPage extends StatelessWidget {
   const FoodInfoPage({
     super.key,
     required this.name,
+    required this.translation,
     required this.food,
     required this.per100Grams,
   });
 
   /// What the app calls it.
   final String name;
+
+  /// The full name if software translated it, otherwise null.
+  final String? translation;
 
   final BasicFood food;
 
@@ -46,6 +50,11 @@ class FoodInfoPage extends StatelessWidget {
           children: [
             AppRow(texts.valuesAreFor, text: texts.ediblePart),
             AppRow(texts.valuesFrom, text: texts.valuesFromText),
+            if (translation case final name?)
+              AppRow(
+                texts.translatedName,
+                text: '$name\n${texts.translatedBySoftware}',
+              ),
             AppRow(texts.nameInDatabase, text: food.originalName),
             const FoodsCredit(),
           ],
@@ -59,6 +68,7 @@ class FoodInfoPage extends StatelessWidget {
 IconAction foodInfoAction(
   BuildContext context, {
   required String name,
+  required String? translation,
   required BasicFood food,
   required Nutrients per100Grams,
   required bool Function() isSaving,
@@ -70,7 +80,12 @@ IconAction foodInfoAction(
     if (isSaving()) return;
     openPage(
       context,
-      FoodInfoPage(name: name, food: food, per100Grams: per100Grams),
+      FoodInfoPage(
+        name: name,
+        translation: translation,
+        food: food,
+        per100Grams: per100Grams,
+      ),
     );
   },
 );
