@@ -26,7 +26,35 @@ PARTS = {
     **{c: "g" for c in "MNSAC GLUS FRUS GALS DISAC SUCS MALS LACS".split()},
     **{f"F{n}:0": "g" for n in (4, 6, 8, 10, 12, 14, 15, 16, 17, 18, 20, 22, 24)},
 }
-CODES = {**UNITS, **PARTS}
+# As in the source, which has vitamin B6 in ug.
+CODES = {**UNITS, **PARTS, "VITB6": "ug"}
+
+# What tools/make_foods.py printed when it made the shipped food file. Change it
+# only together with the file, after a run of the tool.
+SHIPPED = ROOT / "assets/foods/basic-foods.tsv"
+SHIPPED_SHA256 = "0cca34fbef7611b5df13ecf7cb85c5dc0badf57e3338b7a3d3f517d59578ced2"
+
+# Written out from docs/FOOD_DATA.md, not taken from the tool. Each unknown part
+# makes a total of 0 unknown.
+ZEROS = {
+    "NACL": "NA",
+    "SUGAR": "MNSAC GLUS FRUS GALS DISAC SUCS MALS LACS",
+    "CHO": "MNSAC GLUS FRUS GALS DISAC SUCS MALS LACS STARCH",
+    "FASAT": "F4_0 F6_0 F8_0 F10_0 F12_0 F14_0 F15_0 F16_0 F17_0 F18_0 F20_0 F22_0 F24_0",
+    "VITA": "RETOL CARTB CAROTPAXB",
+    "VITD": "CHOCAL ERGCAL",
+    "VITK": "VITK1 VITK2",
+    "FOL": "FOLFD FOLAC",
+    "NIAEQ": "NIA TRP",
+}
+# Each of these makes a total above 0 "at least".
+AT_LEAST = {
+    "ENERCC": "FAT STARCH GLUS FRUS SUCS",
+    "CHO": "STARCH GLUS FRUS SUCS",
+    "SUGAR": "GLUS FRUS SUCS",
+    "FASAT": "F16_0 F18_0",
+    "NIAEQ": "NIA TRP",
+}
 
 
 def letters(number):
@@ -107,6 +135,7 @@ class MakeFoods(unittest.TestCase):
             line.split("\t") for line in self.output.read_text("utf-8").splitlines()
             if line[0] != "#"
         ]
+        self.assertEqual(lines[0][:3], ["macromamba-foods", "1", str(len(lines) - 2)])
         titles = [title.split("[")[0] for title in lines[1]]
         return {line[0]: dict(zip(titles, line, strict=True)) for line in lines[2:]}
 
@@ -126,19 +155,31 @@ class MakeFoods(unittest.TestCase):
         }
         self.assertEqual({key: found[key] for key in expected}, expected)
 
-    def test_a_zero_that_hides_a_gap(self):
-        for total, part in [
-            ("NACL", "NA"), ("SUGAR", "MNSAC"), ("SUGAR", "GALS"), ("FASAT", "F4_0"),
-            ("VITA", "CAROTPAXB"), ("VITD", "ERGCAL"), ("VITK", "VITK1"),
-            ("FOL", "FOLFD"), ("NIAEQ", "TRP"),
+    def test_vitamin_b6_in_milligrams(self):
+        for source, ours in [
+            (81.150000000000006, "0.08115"), (110, "0.11"), (1000, "1"), (12340, "12.34"),
+            (0.5, "0.0005"), (0, "0"), ("-", "-"), ("<LOD", "tr"),
         ]:
-            with self.subTest(total=total, part=part):
-                self.assertEqual(self.one(**{total: 0, part: "-"})[total], "-")
-                self.assertEqual(self.one(**{total: 0, part: None})[total], "-")
-                self.assertEqual(self.one(**{total: 0, part: "<LOD"})[total], "tr")
-                # Known, or not a 0.
-                self.assertEqual(self.one(**{total: 0, part: 0})[total], "0")
-                self.assertEqual(self.one(**{total: 2, part: "-"})[total], "2")
+            with self.subTest(source):
+                self.assertEqual(self.one(VITB6=source)["VITB6"], ours)
+        self.assertIn("\tVITB6[mg]\t", self.output.read_text("utf-8"))
+
+    def test_a_zero_that_hides_something(self):
+        # All in one source, because each run of the tool takes a moment.
+        rows, expected = [], {}
+        for total, parts in ZEROS.items():
+            for part in parts.split():
+                for value, shown in [
+                    ("-", "-"), (None, "-"), ("<LOD", "tr"), (0.4, "tr"), (0, "0"),
+                ]:
+                    code = f"X{len(rows):06}"
+                    values = {name: 0 for name in parts.split()}
+                    rows.append(food(code, **{**values, total: 0, part: value}))
+                    expected[code] = (total, part, value, shown)
+        found = self.foods(*rows)
+        for code, (total, part, value, shown) in expected.items():
+            with self.subTest(total=total, part=part, value=value):
+                self.assertEqual(found[code][total], shown)
         # Unknown wins over traces.
         found = self.one(VITD=0, CHOCAL="TR", ERGCAL="-")
         self.assertEqual(found["VITD"], "-")
@@ -147,12 +188,28 @@ class MakeFoods(unittest.TestCase):
         self.assertEqual(self.foods(row)["X000001"]["VITD"], "0")
 
     def test_at_least(self):
-        found = self.one(STARCH="-", CHO=0, ENERCC=25)
-        self.assertEqual((found["CHO"], found["ENERCC"]), (">=0", ">=25"))
-        found = self.one(FAT="-", CHO=3, ENERCC=25)
-        self.assertEqual((found["CHO"], found["ENERCC"]), ("3", ">=25"))
-        found = self.one(STARCH="<LOD", CHO=0, ENERCC=25)
-        self.assertEqual((found["CHO"], found["ENERCC"]), ("tr", "25"))
+        every_part = {part for parts in ZEROS.values() for part in parts.split()}
+        rows, expected = [], {}
+        for total in {**ZEROS, **AT_LEAST}:
+            for part in sorted(every_part | {"FAT"}):
+                gap = part in AT_LEAST.get(total, "").split()
+                for value, shown in [
+                    ("-", ">=2.5" if gap else "2.5"), ("<LOD", "2.5"), (0, "2.5"),
+                ]:
+                    code = f"X{len(rows):06}"
+                    rows.append(food(code, **{total: 2.5, part: value}))
+                    expected[code] = (total, part, value, shown)
+        found = self.foods(*rows)
+        for code, (total, part, value, shown) in expected.items():
+            with self.subTest(total=total, part=part, value=value):
+                self.assertEqual(found[code][total], shown)
+        # "At least 0" would say nothing. Calories have no traces.
+        self.assertEqual(self.one(ENERCC=0, STARCH="-")["ENERCC"], "-")
+        self.assertEqual(self.one(ENERCC=0, FAT="TR", STARCH=0.1)["ENERCC"], "0")
+
+    def test_the_shipped_file_is_as_the_tool_made_it(self):
+        found = hashlib.sha256(SHIPPED.read_bytes()).hexdigest()
+        self.assertEqual(found, SHIPPED_SHA256)
 
     def test_names_and_order(self):
         found = self.foods(

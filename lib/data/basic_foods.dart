@@ -59,7 +59,8 @@ final class BasicFoods {
   BasicFoods._(this.source, this.nutrients, this._byCode);
 
   /// Reads the text of a food file. Throws a [FormatException] if it is not
-  /// one, or has a nutrient or a unit that is not in [Nutrient.all].
+  /// one, has a nutrient or a unit that is not in [Nutrient.all], or has more
+  /// or fewer foods than it says at its start.
   factory BasicFoods.parse(String text) {
     final lines = const LineSplitter()
         .convert(text)
@@ -70,7 +71,7 @@ final class BasicFoods {
         : throw const FormatException('the food file is cut off');
 
     final first = next();
-    if (first case ['macromamba-foods', '1', final source]) {
+    if (first case ['macromamba-foods', '1', final count, final source]) {
       final head = next();
       final names = <String>[];
       final nutrients = <Nutrient>[];
@@ -103,6 +104,9 @@ final class BasicFoods {
           row.sublist(names.length + 1),
           nutrients,
         );
+      }
+      if ('${foods.length}' != count) {
+        throw FormatException('${foods.length} foods in the food file', count);
       }
       return BasicFoods._(source, List.unmodifiable(nutrients), foods);
     }

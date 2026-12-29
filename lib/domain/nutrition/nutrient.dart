@@ -70,8 +70,8 @@ final class Nutrient {
   static const niacin = Nutrient._milligram('NIAEQ');
   static const pantothenicAcid = Nutrient._milligram('PANTAC');
 
-  /// In micrograms in the food file; labels usually have milligrams.
-  static const vitaminB6 = Nutrient._microgram('VITB6');
+  /// In milligrams, as on labels in the EU; the source has micrograms.
+  static const vitaminB6 = Nutrient._milligram('VITB6');
   static const biotin = Nutrient._microgram('BIOT');
 
   /// Folate equivalents: added folic acid counts 1.7 times.

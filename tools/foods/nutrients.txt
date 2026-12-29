@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The columns of the source that go into the app's food file, in this order:
-# code and unit. Units are checked against the source by tools/make_foods.py
-# and against lib/domain/nutrition/nutrient.dart by the app; "ug" is µg.
+# code and unit. Units are checked against the source by tools/make_foods.py,
+# which converts vitamin B6 from ug to mg, and against
+# lib/domain/nutrition/nutrient.dart by the app; "ug" is µg.
 # To ship fewer, take a line out and run the tool again.
 ENERCC kcal
 PROT625 g
@@ -22,7 +23,7 @@ THIA mg
 RIBF mg
 NIAEQ mg
 PANTAC mg
-VITB6 ug
+VITB6 mg
 BIOT ug
 FOL ug
 VITB12 ug

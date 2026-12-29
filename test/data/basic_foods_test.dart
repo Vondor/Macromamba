@@ -16,21 +16,21 @@ import 'store_helper.dart';
 const unknown = Amount.unknown();
 const traces = Amount.traces();
 
-/// Counted in the original file with another program (openpyxl) than the one
-/// that made the food file: how often there is no value, how often a 0 hides
-/// an unknown part, and how often traces are marked or hidden by a 0. See
+/// Counted in the original file with another program than the one that made the
+/// food file: how often there is no value, how often a 0 hides an unknown part,
+/// and how often traces are marked or hidden by a 0. See
 /// docs/FOOD_DATA.md, "Totals that hide a gap".
 const counts = {
-  'ENERCC': (0, 0, 0),
+  'ENERCC': (0, 4, 0),
   'PROT625': (0, 0, 23),
   'FAT': (3, 0, 25),
-  'CHO': (0, 0, 47),
+  'CHO': (0, 56, 43),
   'SUGAR': (0, 69, 50),
   'FASAT': (23, 47, 6),
   'FIBT': (14, 0, 39),
   'NACL': (0, 26, 7),
   'ALC': (65, 0, 111),
-  'VITA': (6, 545, 30),
+  'VITA': (6, 545, 126),
   'VITD': (136, 213, 72),
   'VITE': (152, 0, 30),
   'VITK': (373, 227, 53),
@@ -52,12 +52,24 @@ const counts = {
   'ID': (852, 0, 60),
 };
 
+/// Counted in the same way: how often a total above 0 lacks a part that is too
+/// much to pass over.
+const atLeast = {
+  'ENERCC': 184,
+  'CHO': 143,
+  'SUGAR': 42,
+  'FASAT': 22,
+  'NIAEQ': 72,
+};
+
 /// A made-up food file.
 String madeUp(
   List<String> rows, {
+  int? count,
   String head = 'code\tname:de\tname:en\tENERCC[kcal]\tFE[mg]',
 }) =>
-    '# made up\nmacromamba-foods\t1\tExample source\n$head\n${rows.join('\n')}';
+    '# made up\nmacromamba-foods\t1\t${count ?? rows.length}\tExample source\n'
+    '$head\n${rows.join('\n')}';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -162,9 +174,12 @@ void main() {
           final expected = switch (values[i]) {
             '-' || '' => unknown,
             'TR' || '<LOD' || '<LOQ' || '<LOD or <LOQ' => traces,
-            // The 15 digits that a spreadsheet shows.
+            // The 15 digits that a spreadsheet shows; vitamin B6 from µg to mg.
             final number => Amount.known(
-              double.parse(double.parse(number).toStringAsPrecision(15)),
+              double.parse(
+                double.parse(number).toStringAsPrecision(15) +
+                    (nutrient == Nutrient.vitaminB6 ? 'e-3' : ''),
+              ),
             ),
           };
           if (found == expected) continue;
@@ -192,26 +207,72 @@ void main() {
             amounts.whereType<TracesAmount>().length,
             amounts.whereType<AtLeastAmount>().length,
           ),
-          (
-            inSource + hiddenByZero,
-            inTraces,
-            // Starch is unknown in 142 foods.
-            const {'ENERCC', 'CHO'}.contains(nutrient.code) ? 142 : 0,
-          ),
+          (inSource + hiddenByZero, inTraces, atLeast[nutrient.code] ?? 0),
           reason: nutrient.code,
         );
       }
     });
 
-    test('mark what a 0 in the original hides', () {
+    test('are read as they stand in the file, every value of every food', () {
+      final lines = File('assets/foods/basic-foods.tsv')
+          .readAsLinesSync()
+          .where((line) => !line.startsWith('#'))
+          .map((line) => line.split('\t'))
+          .toList();
+      expect(lines[0][2], '${foods.all.length}');
+      expect(lines.length - 2, foods.all.length);
+      var read = 0;
+      for (final [code, _, _, ...values] in lines.skip(2)) {
+        final amounts = foods[code]!.per100Grams;
+        for (final (i, nutrient) in Nutrient.all.indexed) {
+          final text = values[i];
+          final expected = switch (text) {
+            '-' => unknown,
+            'tr' => traces,
+            _ when text.startsWith('>=') => Amount.atLeast(
+              double.parse(text.substring(2)),
+            ),
+            _ => Amount.known(double.parse(text)),
+          };
+          if (amounts[nutrient] != expected) {
+            fail('$code $nutrient: ${amounts[nutrient]}, not $text');
+          }
+          // "At least 0" says nothing; the tool writes unknown instead.
+          expect(expected, isNot(Amount.atLeast(0)));
+          read++;
+        }
+      }
+      expect(read, 7140 * 29);
+    });
+
+    test('mark what a gap in the original hides', () {
       Amount of(String code, Nutrient nutrient) =>
           foods[code]!.per100Grams[nutrient];
       // Topinambur: sodium and starch unknown.
       expect(of('K430100', Nutrient.salt), unknown);
       expect(of('K430100', Nutrient.carbohydrates), isA<AtLeastAmount>());
       // Rocket: starch unknown, 0 carbohydrates in the original.
-      expect(of('G130100', Nutrient.carbohydrates), Amount.atLeast(0));
-      expect(of('G130100', Nutrient.calories), isA<AtLeastAmount>());
+      expect(of('G130100', Nutrient.carbohydrates), unknown);
+      expect(of('G130100', Nutrient.calories), Amount.atLeast(21));
+      // Vodka: all sugars unknown. Chestnut: glucose and fructose unknown.
+      expect(of('P712000', Nutrient.carbohydrates), unknown);
+      expect(of('P712000', Nutrient.calories), Amount.atLeast(225));
+      expect(of('H230100', Nutrient.sugar), Amount.atLeast(13.9));
+      expect(of('H230100', Nutrient.carbohydrates), Amount.atLeast(41.2));
+      expect(of('H230100', Nutrient.calories), Amount.atLeast(210));
+      // Appenzeller: tryptophan unknown. Pumpkin seed: niacin itself unknown.
+      expect(of('M301300', Nutrient.niacin), Amount.atLeast(0.1));
+      expect(of('H310100', Nutrient.niacin), Amount.atLeast(8.167));
+      // Soya flour: stearic acid unknown.
+      expect(of('H764400', Nutrient.saturatedFat), Amount.atLeast(2.53));
+      // Feta: only galactose unknown. Maize starch too, with a number.
+      expect(of('M012200', Nutrient.sugar), unknown);
+      expect(of('M012200', Nutrient.carbohydrates), unknown);
+      expect(of('M012200', Nutrient.calories), Amount.known(284));
+      expect(of('C446000', Nutrient.sugar), unknown);
+      expect(of('C446000', Nutrient.carbohydrates), Amount.known(85.9));
+      // Coated peanuts: a little carotene, 0 vitamin A in the original.
+      expect(of('H810100', Nutrient.vitaminA), traces);
       // Cod: vitamin D3 unknown. Broad beans: vitamin K1 unknown.
       expect(of('T204172', Nutrient.vitaminD), unknown);
       expect(of('H750100', Nutrient.vitaminK), unknown);
@@ -250,7 +311,11 @@ void main() {
       for (final text in [
         '',
         '# only a comment',
-        'macromamba-foods\t2\tExample source\ncode\tname:de',
+        'macromamba-foods\t2\t0\tExample source\ncode\tname:de',
+        // Without the number of foods, or with another one.
+        'macromamba-foods\t1\tExample source\ncode\tname:de',
+        madeUp([good], count: 2),
+        madeUp([good], count: 0),
         madeUp([good, good]),
         madeUp(['$good\t1']),
         madeUp(['X000001\tButter\tButter\t741']),

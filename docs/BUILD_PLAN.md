@@ -524,6 +524,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 - [ ] A result appears within 100 ms after a key on the slowest supported emulator.
 - [ ] "Often used" starts with a fixed list and then follows the user's own foods. The search text is never sent anywhere.
 - [ ] NotFound offers only what already works; scanning and typing in appear with M4.
+- [ ] If the basic foods cannot be loaded, a page says so and what to do next, and offers to try again. It is not the page for a food that was not found.
 
 #### M2.7 The calculation, without screens
 
@@ -586,6 +587,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 - [ ] A newer test build installed over an older one keeps all data; shown on an emulator with a filled database.
 - [ ] The key is not in the repository and cannot be read by pull requests from others.
+- [ ] Before an APK goes to anybody else, the app itself shows the credit to the Max Rubner-Institut with the licence and what we changed ([`THIRD_PARTY.md`](THIRD_PARTY.md)).
 - [ ] A tester cooks three meals from an empty app in all three languages, light and dark, largest text, and once only with the screen reader.
 - [ ] From this build on, every change of the data format is a migration with a copy and a test, although the stage is Alpha.
 

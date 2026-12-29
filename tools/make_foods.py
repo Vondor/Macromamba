@@ -9,11 +9,13 @@ special values are read and what the food file looks like.
 
 Usage: python3 -I tools/make_foods.py BLS_4_0_Daten_2025_DE.xlsx [OUTPUT]
 Afterwards prints, for docs/FOOD_DATA.md, how many foods have which kind of
-value. Stops without writing anything if the source is not as expected.
+value, and the SHA-256 that test/make_foods_test.py expects. Stops without
+writing anything if the source is not as expected.
 """
 
 import argparse
 import collections
+import decimal
 import hashlib
 import math
 import os
@@ -38,7 +40,8 @@ HEAD = f"""\
 {SPDX}FileCopyrightText: 2025 Max Rubner-Institut
 {SPDX}FileCopyrightText: 2026 Macromamba contributors
 {SPDX}License-Identifier: CC-BY-4.0
-# Changed by us: columns left out, unknown values and traces marked.
+# Changed by us: columns left out; unknown values, traces and lower limits
+# marked; vitamin B6 from ug to mg.
 # Made by tools/make_foods.py; never edit it by hand. Per 100 g of the edible
 # part; "-" is unknown, "tr" traces, ">=" at least. See docs/FOOD_DATA.md.
 """
@@ -49,9 +52,10 @@ CALCULATED = "Formelberechnung"
 
 SUGARS = ["MNSAC", "GLUS", "FRUS", "GALS", "DISAC", "SUCS", "MALS", "LACS"]
 # Totals that the source works out from these parts, counting an unknown part
-# and traces as 0.
+# and traces as 0. A total of 0 says nothing if one of them is unknown.
 PARTS = {
     "NACL": ["NA"],
+    "CHO": [*SUGARS, "STARCH"],
     "SUGAR": SUGARS,
     "FASAT": [f"F{n}:0" for n in (4, 6, 8, 10, 12, 14, 15, 16, 17, 18, 20, 22, 24)],
     "VITA": ["RETOL", "CARTB", "CAROTPAXB"],
@@ -60,9 +64,19 @@ PARTS = {
     "FOL": ["FOLFD", "FOLAC"],
     "NIAEQ": ["NIA", "TRP"],
 }
-# An unknown one of these makes the total "at least".
-GAPS = {"CHO": ["STARCH"], "ENERCC": ["STARCH", "FAT"]}
-CARBOHYDRATES = ["SUGAR", *SUGARS, "STARCH", "OLSAC", "POLYL"]
+# An unknown one of these is too much to pass over: a total above 0 is then "at
+# least", a total of 0 unknown.
+MAIN_SUGARS = ["GLUS", "FRUS", "SUCS"]
+GAPS = {
+    "ENERCC": ["FAT", "STARCH", *MAIN_SUGARS],
+    "CHO": ["STARCH", *MAIN_SUGARS],
+    "SUGAR": MAIN_SUGARS,
+    "FASAT": ["F16:0", "F18:0"],
+    "NIAEQ": ["NIA", "TRP"],
+}
+# Units that labels in the EU have and the source has not: the source's unit,
+# ours, and by how many places the decimal point moves.
+CONVERTED = {"VITB6": ("ug", "mg", -3)}
 
 UNKNOWN = "-"
 IN_TRACES = "tr"
@@ -163,22 +177,27 @@ def written(value):
     return re.sub(r"\.?0+$", "", text) if "." in text else text
 
 
+def converted(text, places):
+    """A written value with its decimal point moved, so nothing is rounded."""
+    if text in (UNKNOWN, IN_TRACES):
+        return text
+    moved = f"{decimal.Decimal(text).scaleb(places):f}"
+    return re.sub(r"\.?0+$", "", moved) if "." in moved else moved
+
+
 def app_value(code, values, is_calculated):
     """The value of one nutrient by the rules of docs/FOOD_DATA.md."""
     value = values[code]
-    if value == 0 and is_calculated and code in PARTS:
-        parts = [values[part] for part in PARTS[code]]
-        if UNKNOWN in parts:
-            return UNKNOWN
-        if IN_TRACES in parts:
-            return IN_TRACES
-    if code in GAPS and value not in (UNKNOWN, IN_TRACES):
-        if any(values[part] == UNKNOWN for part in GAPS[code]):
-            return ">=" + written(value)
-    if code == "CHO" and value == 0:
-        if any(values[part] == IN_TRACES for part in CARBOHYDRATES):
-            return IN_TRACES
-    return value
+    if value in (UNKNOWN, IN_TRACES) or not is_calculated:
+        return value
+    parts = [values[part] for part in PARTS.get(code, [])]
+    has_gap = UNKNOWN in [values[part] for part in GAPS.get(code, [])]
+    if value > 0:
+        return ">=" + written(value) if has_gap else value
+    if has_gap or UNKNOWN in parts:
+        return UNKNOWN
+    # Also if a part is a number above 0 that the source rounded away.
+    return IN_TRACES if any(part != 0 for part in parts) else value
 
 
 def convert(path, nutrients, left_out):
@@ -188,10 +207,14 @@ def convert(path, nutrients, left_out):
     for code, unit in nutrients.items():
         if code not in columns:
             raise Problem(f"the source has no nutrient {code}")
-        if columns[code][0] != unit:
-            raise Problem(f"{code} is in {columns[code][0]}, not in {unit}")
+        source_unit, our_unit, _ = CONVERTED.get(code, (unit, unit, 0))
+        if (columns[code][0], unit) != (source_unit, our_unit):
+            raise Problem(
+                f"{code} is in {columns[code][0]} and wanted in {unit},"
+                f" not in {source_unit} and {our_unit}"
+            )
     needed = set(nutrients)
-    for lists in (PARTS, GAPS, {"CHO": CARBOHYDRATES}):
+    for lists in (PARTS, GAPS):
         for code, parts in lists.items():
             needed.update(parts if code in nutrients else [])
 
@@ -222,6 +245,8 @@ def convert(path, nutrients, left_out):
         for nutrient in nutrients:
             is_calculated = row.get(columns[nutrient][2]) == CALCULATED
             text = written(app_value(nutrient, values, is_calculated))
+            if nutrient in CONVERTED:
+                text = converted(text, CONVERTED[nutrient][2])
             fields.append(text)
             kind = {UNKNOWN: "unknown", IN_TRACES: "traces"}.get(text)
             counts[nutrient][kind or ("least" if text[0] == ">" else "number")] += 1
@@ -233,7 +258,7 @@ def convert(path, nutrients, left_out):
 
     head = ["code"] + [f"name:{language}" for language in NAMES]
     head += [f"{code}[{unit}]" for code, unit in nutrients.items()]
-    lines = [["macromamba-foods", "1", CREDIT], head]
+    lines = [["macromamba-foods", "1", str(len(foods)), CREDIT], head]
     lines += [foods[code] for code in sorted(foods)]
     return HEAD + "".join("\t".join(line) + "\n" for line in lines), counts
 
@@ -266,6 +291,7 @@ def main():
 
     foods = sum(1 for line in text.splitlines() if line[0] != "#") - 2
     print(f"{foods} foods written, {len(left_out)} left out")
+    print(f"SHA-256 {hashlib.sha256(text.encode()).hexdigest()}")
     for code, reason in left_out.items():
         print(f"left out: {code} {reason}")
     kinds = ["unknown in the source", "unknown", "traces", "least"]

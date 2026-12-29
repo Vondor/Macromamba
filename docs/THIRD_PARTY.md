@@ -39,14 +39,14 @@ Each licence was read in step M2.1 (2026-12-29) in the package's own licence fil
 
 | Name | What for | Licence | What it asks of us | Status |
 |---|---|---|---|---|
-| [Bundeslebensmittelschlüssel (BLS) 4.0](https://blsdb.de/download), Max Rubner-Institut | 7,140 basic foods and dishes, shipped with the app | CC BY 4.0 | Credit the Max Rubner-Institut, name the licence and say that we changed the data. How: below | in `assets/foods/`; use and list of nutrients wait for the answer to Q-009 |
+| [Bundeslebensmittelschlüssel (BLS) 4.0](https://blsdb.de/download), Max Rubner-Institut | 7,140 basic foods and dishes, shipped with the app | CC BY 4.0 | Credit the Max Rubner-Institut, name the licence and say that we changed the data. How: below | in `assets/foods/`; foods and nutrients agreed (D-017) |
 | [Open Food Facts](https://world.openfoodfacts.org/terms-of-use) | Packaged products by barcode | ODbL (database), DbCL (contents), CC BY-SA 3.0 (pictures) | Credit with a link; derived databases under the same licence. Kept apart from the other data | proposed, not included; needs a legal check |
 
-**Credit for the basic foods** (`assets/foods/basic-foods.tsv` and the sample in `test/data/basic_foods_sample.tsv`), which the app shows too (steps M2.9 and M8.1):
+**Credit for the basic foods** (`assets/foods/basic-foods.tsv` and the sample in `test/data/basic_foods_sample.tsv`), which the app shows too (steps M2.9 and M8.1), at the latest before an APK goes to anybody else (M2.10):
 
 > Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. DOI: 10.25826/Data20251217-134202-0
 
-Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), text in `LICENSES/CC-BY-4.0.txt`. **What we changed:** 29 of 138 nutrients taken, without origin, references and notes; unknown values, traces and values that are only a lower limit marked, also where the source has a 0; stray spaces taken out of names; sorted by code. The numbers are the source's own. The rules: [`FOOD_DATA.md`](FOOD_DATA.md). CC-BY-4.0 is a licence for this data only and is not on the allowlist for packages above.
+Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), text in `LICENSES/CC-BY-4.0.txt`. **What we changed:** 29 of 138 nutrients taken, without origin, references and notes; unknown values, traces and values that are only a lower limit marked, also where the source has a 0; vitamin B6 converted from µg to mg; stray spaces taken out of names; sorted by code. All other numbers are the source's own. The rules: [`FOOD_DATA.md`](FOOD_DATA.md). CC-BY-4.0 is a licence for this data only and is not on the allowlist for packages above.
 
 BLS has no weights for pieces, spoons or cups, so the project needs its own list for them (Q-006).
 
