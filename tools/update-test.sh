@@ -41,16 +41,6 @@ read_meal() {
     grep -oE ' (text|content-desc)="[^"]+"' "$screen" >"$1" || fail "an empty page"
 }
 
-# On Android 7 the emulator once never answered an update that adb streams to it.
-# Then what Android did is printed, and the file is copied there first, which is
-# the older way. The data of the app is the same in both.
-install_over() {
-    timeout 120 adb install -r "$1" && return
-    echo "::warning::adb gave no answer or refused the update; trying without streaming"
-    adb logcat -d -t 400 | grep -iE 'package|install|dex2oat|Finsky|ANR|fatal' | tail -n 60 || true
-    timeout 180 adb install -r --no-streaming "$1" || fail "the update could not be installed"
-}
-
 if adb shell pm list packages "$app" | tr -d '\r' | grep -qx "package:$app"; then
     adb uninstall "$app"
 fi
@@ -75,7 +65,7 @@ before=$code
 adb shell am force-stop "$app"
 echo "a weighed meal is in version code $before"
 
-install_over "$newer"
+sh tools/install-apk.sh "$newer" || fail "the update could not be installed"
 version_code
 [ "$code" -gt "$before" ] || fail "version code $code is not above $before"
 read_meal "$pages/after"
