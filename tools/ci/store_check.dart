@@ -363,6 +363,7 @@ Future<void> _refusesImpossible(AppDatabase db) async {
     await _expectProblem(
       StoreProblem.other,
       () => db.write((change) => change.insert(table, values)),
+      what: '${table.sqlName} $values',
     );
   }
 }
@@ -383,15 +384,16 @@ Future<void> _staysAsItIs(
 
 Future<void> _expectProblem(
   StoreProblem problem,
-  Future<Object?> Function() action,
-) async {
+  Future<Object?> Function() action, {
+  String what = 'opening',
+}) async {
   try {
     await action();
   } on StoreException catch (error) {
     if (error.problem == problem) return;
     rethrow;
   }
-  throw StateError('${problem.name} was expected, but it worked');
+  throw StateError('$what: ${problem.name} was expected, but it worked');
 }
 
 void _expect(bool isTrue, String otherwise) {

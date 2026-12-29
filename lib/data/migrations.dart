@@ -44,11 +44,12 @@ String _word(String column, List<String> words) =>
     "$column TEXT NOT NULL CHECK ($column IN ('${words.join("', '")}'))";
 
 /// A day that exists: date() turns February 30 into another day and nonsense
-/// into nothing.
+/// into nothing. The SQLite of a phone may give February 30 back as it is
+/// unless there is something to add, hence the 0 days.
 String _day(String column) =>
     '$column TEXT NOT NULL '
     "CHECK ($column GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' "
-    'AND $column IS date($column))';
+    "AND $column IS date($column, '+0 days'))";
 
 /// Digits only, and never 12 of them: stored_values.dart puts a 0 before those.
 const _barcode =
