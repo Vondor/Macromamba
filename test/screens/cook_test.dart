@@ -209,6 +209,15 @@ void main() {
         find.bySemanticsLabel('One portion (the whole pot) has 54 kcal'),
         findsOneWidget,
       );
+      // The scripts take the first part whose name begins with their text.
+      await app.systemBack();
+      for (final name in ['Onion', 'Go on with your meal']) {
+        await tester.pumpAndSettle();
+        expect(
+          find.bySemanticsLabel(RegExp('^$name')),
+          name == 'Onion' ? findsNothing : findsOneWidget,
+        );
+      }
     });
 
     testWidgets('the texts that tools/update-test.sh waits for', (
@@ -264,6 +273,7 @@ void main() {
         'Butter, rice, chicken …',
         'Pick what goes into the pot. The app adds it up.',
         'Cook',
+        'Recipes',
         'More',
       ]);
       await app.cook({'Onion': 160});
@@ -288,6 +298,7 @@ void main() {
         '160 g',
         '48 kcal',
         'Add a food',
+        'Save',
       ]);
       await app.tapText('Onion');
       expect(shownTexts(tester), [

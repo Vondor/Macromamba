@@ -698,5 +698,224 @@
         "type": "String"
       }
     }
+  },
+  "tabRecipes": "Recipes",
+  "@tabRecipes": {
+    "description": "Tab and title of its page"
+  },
+  "newRecipe": "New recipe",
+  "@newRecipe": {
+    "description": "Spoken name of the plus at the top, and a button if there are no recipes"
+  },
+  "searchRecipes": "Search my recipes",
+  "@searchRecipes": {
+    "description": "In the empty search field, and its spoken name"
+  },
+  "recipesFound": "{count, plural, one{{count} recipe found} other{{count} recipes found}}",
+  "@recipesFound": {
+    "description": "What the screen reader says while typing in the search field",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noRecipes": "No recipes yet",
+  "@noRecipes": {
+    "description": "On the page of the recipes"
+  },
+  "noRecipesText": "Put together a meal and tap “Save”. Then you’ll find it here.",
+  "@noRecipesText": {
+    "description": "Below noRecipes. The word in quotes is that of save"
+  },
+  "caloriesPerPortion": "{amount} per portion",
+  "@caloriesPerPortion": {
+    "description": "In the list of recipes. {amount} is like \"628 kcal\" or \"at least 628 kcal\"",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "changesNotSaved": "Changes not saved yet",
+  "@changesNotSaved": {
+    "description": "In the list of recipes: somebody began to change this one"
+  },
+  "changesNotSavedText": "You began to change this recipe. Here you see it without your changes, until you save them.",
+  "@changesNotSavedText": {
+    "description": "On the page of the recipe, above goOnChanging"
+  },
+  "goOnChanging": "Go on changing it",
+  "@goOnChanging": {
+    "description": "Button, instead of change"
+  },
+  "change": "Change",
+  "@change": {
+    "description": "Button on the page of a recipe"
+  },
+  "recipesUnread": "We can’t read that right now. Try again. If that doesn’t help, close the app and open it again.",
+  "@recipesUnread": {
+    "description": "On the pages of the recipes, above tryAgain"
+  },
+  "saveRecipe": "Save recipe",
+  "@saveRecipe": {
+    "description": "Title of the page that asks for the name"
+  },
+  "recipeName": "What do you call it?",
+  "@recipeName": {
+    "description": "Above the field for the name of a recipe"
+  },
+  "suggestedName": "{count, plural, one{{food} and {count} more} other{{food} and {count} more}}",
+  "@suggestedName": {
+    "description": "The name of a recipe that got none. {food} is the first in the pot, {count} how many others there are. With a single food it is just the name of that",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withoutName": "Without a name, it will be called “{name}”.",
+  "@withoutName": {
+    "description": "Below the empty field for the name. {name} is like suggestedName",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeRemembers": "{count, plural, one{The app remembers the ingredients, the amounts and that it’s one portion.} other{The app remembers the ingredients, the amounts and the {count} portions.}}",
+  "@recipeRemembers": {
+    "description": "Below the field for the name",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "recipeRemembersWeight": "It also remembers the finished weight, {weight}.",
+  "@recipeRemembersWeight": {
+    "description": "Behind recipeRemembers, if the meal was weighed. {weight} is like \"1,900 g\"",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "dontSave": "Don’t save",
+  "@dontSave": {
+    "description": "Button. The meal stays open on the first page"
+  },
+  "moreForRecipe": "More for this recipe",
+  "@moreForRecipe": {
+    "description": "Spoken name of the three dots at the top"
+  },
+  "rename": "Rename",
+  "@rename": {
+    "description": "Opens the page with the same title"
+  },
+  "newName": "New name",
+  "@newName": {
+    "description": "Above a field"
+  },
+  "makeCopy": "Make a copy",
+  "@makeCopy": {
+    "description": "In the menu of a recipe"
+  },
+  "makeCopyText": "Change the copy, keep the original",
+  "@makeCopyText": {
+    "description": "Below makeCopy"
+  },
+  "nameOfCopy": "{name} (copy)",
+  "@nameOfCopy": {
+    "description": "The name of a copied recipe",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keepChanges": "Keep your changes?",
+  "@keepChanges": {
+    "description": "Asked when somebody leaves a changed recipe. Below it stands what was changed"
+  },
+  "addedFoods": "Added: {foods}",
+  "@addedFoods": {
+    "description": "Below keepChanges. {foods} is one or several names of foods",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "takenOutFoods": "Taken out: {foods}",
+  "@takenOutFoods": {
+    "description": "Below keepChanges",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "otherAmounts": "Another amount: {foods}",
+  "@otherAmounts": {
+    "description": "Below keepChanges",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "otherPortions": "Portions: {now} instead of {before}",
+  "@otherPortions": {
+    "description": "Below keepChanges",
+    "placeholders": {
+      "now": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "before": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "otherWeight": "Finished weight: {weight}",
+  "@otherWeight": {
+    "description": "Below keepChanges. {weight} is like \"1,900 g\"",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "noWeightAnyMore": "The finished weight no longer counts",
+  "@noWeightAnyMore": {
+    "description": "Below keepChanges"
+  },
+  "recipeNeedsFood": "A recipe needs at least one food",
+  "@recipeNeedsFood": {
+    "description": "Instead of keepChanges, if everything was taken out"
+  },
+  "recipeNeedsFoodText": "You took everything out, so there’s nothing to save.",
+  "@recipeNeedsFoodText": {
+    "description": "Below recipeNeedsFood"
+  },
+  "keepThem": "Keep them",
+  "@keepThem": {
+    "description": "Button: keeps the changes"
+  },
+  "forgetThem": "Forget them",
+  "@forgetThem": {
+    "description": "Button: the recipe stays as it was"
+  },
+  "goOnCooking": "Go on cooking",
+  "@goOnCooking": {
+    "description": "Button: back to the page of the meal"
   }
 }
