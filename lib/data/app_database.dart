@@ -23,7 +23,8 @@ class AppDatabase {
 
   final DateTime Function() _now;
 
-  /// Throws a [StoreException]; the data are then as they were.
+  /// Throws a [StoreException]; nothing the user made is then lost, but the
+  /// file may have been created or updated already.
   static Future<AppDatabase> open({
     required DatabaseFactory factory,
     required String path,

@@ -10,7 +10,8 @@ enum StoreProblem {
   /// The file was written by a newer version of the app. It was not touched.
   newerApp,
 
-  /// No space left on the phone. Nothing was changed.
+  /// No space left on the phone. When opening, the file may already have been
+  /// created or updated; nothing the user made is lost.
   diskFull,
 
   /// The file is not a readable database. It was not touched; WhenLost in
