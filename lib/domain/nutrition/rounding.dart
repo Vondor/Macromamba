@@ -53,12 +53,8 @@ final class ShownNumber extends ShownAmount {
 ///
 /// Open points there, and the reading used here:
 ///
-/// - Section 6 gives one decimal per 100 g only below 10 g, but the acceptance
-///   points of M2.7 show 13.4 g per 100 g. The acceptance points win: per
-///   100 g there is always one decimal, except for calories. Salt in a serving
-///   follows section 6, with one decimal below 10 g.
-/// - Milligrams and micrograms are not named, only the example "at least 5 mg"
-///   in a portion. They are rounded like grams.
+/// - Milligrams and micrograms get their rule with the nutrient list (Q-009).
+///   Until then they are rounded like grams.
 /// - An "at least" that would round down to 0 is shown as unknown. "At least
 ///   0" says nothing, and looks like a 0 where a value is missing.
 ShownAmount roundForDisplay(

@@ -184,7 +184,7 @@ Made-up, rounded food values per 100 g, used only in tests and pictures:
 | Skyr 200 g with banana 120 g | 237.6 | 23.32 | 0.64 | 32 | 28.4 | 2.4 | 0.2 |
 | Day: skyr, prep 1 of 14, chili 1 of 4 | 1,389.8 | 103.86 | 31.2 | 165.56 | 37.27 | 13.55 | 1.33 |
 
-Whole kcal and grams are shown, one decimal below 10 g only per 100 g and for salt. Tests compare the unrounded values. The same rounding is used on every page, so a list always adds up as well as whole numbers can.
+Whole kcal and grams are shown. Per 100 g every gram value has one decimal, and so has salt below 10 g everywhere. Milligrams and micrograms get their rounding with the nutrient list (Q-009). Tests compare the unrounded values. The same rounding is used on every page, so a list always adds up as well as whole numbers can.
 
 ## 7. Data model
 
