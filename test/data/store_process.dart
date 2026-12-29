@@ -1,0 +1,93 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:macromamba/data/migrations.dart';
+import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'store_helper.dart';
+
+/// Recipes written in one go, enough to outgrow SQLite's memory, so that the
+/// file itself is half changed.
+const recipesInOneWrite = 2000;
+
+/// A second process for the tests that kill it or fill its disk.
+Future<void> main(List<String> arguments) async {
+  final [task, path] = arguments;
+  final folder = Directory(path);
+  switch (task) {
+    case 'write':
+      final db = await openStore(folder);
+      await db.write<void>((change) async {
+        for (var i = 0; i < recipesInOneWrite; i++) {
+          await change.insert(SyncedTable.recipe, _bigRecipe(i));
+        }
+        await _waitToBeKilled();
+      });
+    case 'migrate':
+      await openStore(
+        folder,
+        migrations: [
+          ...migrations,
+          (Transaction txn) async {
+            await madeUpVersion2(txn);
+            await _waitToBeKilled();
+          },
+        ],
+      );
+    case 'migrate-full':
+      await _reportProblem(
+        () => openStore(folder, migrations: [...migrations, madeUpVersion2]),
+      );
+    case 'migrate-full-midway':
+      await _reportProblem(
+        () => openStore(
+          folder,
+          migrations: [
+            ...migrations,
+            (Transaction txn) async {
+              await madeUpVersion2(txn);
+              await txn.execute(
+                'CREATE TABLE big AS SELECT randomblob(50000000)',
+              );
+            },
+          ],
+        ),
+      );
+    case 'write-full':
+      final db = await openStore(folder);
+      await _reportProblem(
+        () => db.write<void>((change) async {
+          for (var i = 0; i < recipesInOneWrite; i++) {
+            await change.insert(SyncedTable.recipe, _bigRecipe(i));
+          }
+        }),
+      );
+      await db.close();
+  }
+  exit(0);
+}
+
+Map<String, Object?> _bigRecipe(int i) => {
+  'kind': 'saved',
+  'name': 'Soup $i ${'x' * 4000}',
+  'portions': 4.0,
+};
+
+Future<void> _waitToBeKilled() async {
+  stdout.writeln('midway $pid');
+  await stdout.flush();
+  await Future<void>.delayed(const Duration(minutes: 5));
+}
+
+Future<void> _reportProblem(Future<Object?> Function() action) async {
+  try {
+    await action();
+    stdout.writeln('no problem');
+  } on StoreException catch (error) {
+    stdout.writeln('problem: ${error.problem.name}');
+  }
+}

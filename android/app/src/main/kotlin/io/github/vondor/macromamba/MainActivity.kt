@@ -4,5 +4,19 @@
 package io.github.vondor.macromamba
 
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        // The other side is lib/platform/no_backup_folder.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.github.vondor.macromamba/files")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "noBackupFolder" -> result.success(noBackupFilesDir.path)
+                    else -> result.notImplemented()
+                }
+            }
+    }
+}

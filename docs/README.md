@@ -15,6 +15,7 @@ Start here instead of reading the big files in full. Each file below has one lin
 | [`BUILD_PLAN.md`](BUILD_PLAN.md) | Every build step with its tests, order, screens and expected packages. |
 | [`FOOD_DATA.md`](FOOD_DATA.md) | What is in the food file, how missing values are read, check values. |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | The parts, how they depend on each other, where data lives. |
+| [`DATA_FORMAT.md`](DATA_FORMAT.md) | What the app stores, every table and column, and how migrations work. |
 | [`GLOSSARY.md`](GLOSSARY.md) | The plain words users see, and the internal terms behind them. |
 | [`THIRD_PARTY.md`](THIRD_PARTY.md) | Every dependency with its licence, and the licence allowlist. |
 | [`THREAT_MODEL.md`](THREAT_MODEL.md) | What we protect, from whom, and what stops each threat. |

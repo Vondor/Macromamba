@@ -188,12 +188,12 @@ Whole kcal and grams are shown. Per 100 g every gram value has one decimal, and 
 
 ## 7. Data model
 
-One SQLite database for what the user makes; the basic foods in a separate read-only file. `docs/DATA_FORMAT.md` gets the exact names in M2.3.
+One SQLite database for what the user makes; the basic foods in a separate read-only file. [`DATA_FORMAT.md`](DATA_FORMAT.md) has the exact names and wins over this table.
 
 | Table | Holds |
 |---|---|
-| Food (own, copied, product) | name, kind, source, barcode, what it was copied from, own spoon and piece weights. Products lie in their own table |
-| Food value | food, nutrient, amount per 100 g, or "no value" |
+| Food (own, copied, product) | name, kind, source, barcode, what it was copied from, **its values** per nutrient and 100 g, or "no value". Products lie in their own table |
+| Own weights | spoon, piece and cup weights for any food, also a basic one |
 | Recipe | name, portions, finished weight if known, in the shared collection or not |
 | Recipe ingredient | recipe, food and **copy of its name and values**, amount as entered, grams, order |
 | Pot | recipe, **copy of everything**, portions, cooked on |
@@ -202,7 +202,7 @@ One SQLite database for what the user makes; the basic foods in a separate read-
 | Target | valid from, goal, per day and per meal, range, own number or suggested |
 | Body data | age, sex, height, weight, wanted weight, slim weight, activity, training. **Never pregnancy** |
 | Setting | view, language, look, consents with date |
-| Device | id, name, last contact |
+| Device | id, name; the last contact is in the sync state |
 | Sync state | what was read from whom, last success or reason of failure |
 
 **In every table that can be synced:** a random id, the changing device, a change counter per device, the change time and a deletion mark. Counters decide who knew what; the time only decides between two changes made without knowing of each other. Settings such as view and look stay on the device.
