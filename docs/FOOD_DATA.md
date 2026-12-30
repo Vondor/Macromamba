@@ -18,14 +18,14 @@ Steps M2.2 and M2.5 of [`BUILD_PLAN.md`](BUILD_PLAN.md). The file was downloaded
 | `BLS_4_0_Components_DE_EN.xlsx` | codes, names, units and formulas of the nutrients | `359aefcd2086f45e62ff3dbd0c8536306e594a5806ac325d8bf86f484561bdf4` |
 | `BLS_4_0_Dokumentation_DE.pdf` | the manual, in German | `6d83913f9b705399f86795a9c3afcb2d0454d1129bfb24ce53da911c5a6a24b6` |
 
-**Licence: CC BY 4.0.** It is stated on the download page, which also asks to name the Max Rubner-Institut as publisher. The manual (section 9.3) names app development as an allowed use, but not the licence. The app therefore shows the citation, the licence with a link, and that we changed the data (we leave out columns, mark unknown values, traces and lower limits, and give vitamin B6 in mg):
+**Licence: CC BY 4.0.** It is stated on the download page, which also asks to name the Max Rubner-Institut as publisher. The manual (section 9.3) names app development as an allowed use, but not the licence. The app therefore shows the citation, the licence with a link, and that we changed the data (we leave out columns, mark unknown values, traces and lower limits, give vitamin B6 in mg, and add Polish names that software translated):
 
 > Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. DOI: 10.25826/Data20251217-134202-0
 
 ## Rows, columns and names
 
 - **7,140 foods**, one per row, and 418 columns: code, German name, English name, then three columns for each of 138 nutrients (value, origin, reference), and a note that only 4 foods have.
-- **Every food has a German and an English name.** 34 are the same in both languages, such as Tofu. There is no Polish (step M3.7).
+- **Every food has a German and an English name.** 34 are the same in both languages, such as Tofu. There is no Polish; [ours](#polish-names) is a translation.
 - The German names are all different. One English name appears twice (Beetroot stewed: G613152 and X5A9040).
 - Names are up to 132 characters long, and three have stray spaces.
 - **Codes** are unique and have 7 characters, but 772 of them hold a second letter, such as `V4A6100`. Treat a code as text.
@@ -188,7 +188,7 @@ Text in UTF-8, one food per line, tabs between the columns, sorted by code. Line
 | `tr` | traces |
 | `>=2.9` | at least; never `>=0`, which is `-` |
 
-Why text and not a database: `lib/data/basic_foods.dart` reads it from the APK straight into memory. Nothing is copied to the phone's storage, so nothing there can be half-written, outdated after an update or different on old versions of SQLite; a change shows in a comparison of two versions; and the [search](#how-a-food-is-found) can go through 7,140 names in memory with its own rules for typing errors and letters. Polish names (M3.7) are one more column. The values of a food are read when it is asked for. The file has 1.4 MB, in the APK about 0.45 MB.
+Why text and not a database: `lib/data/basic_foods.dart` reads it from the APK straight into memory. Nothing is copied to the phone's storage, so nothing there can be half-written, outdated after an update or different on old versions of SQLite; a change shows in a comparison of two versions; and the [search](#how-a-food-is-found) can go through 7,140 names in memory with its own rules for typing errors and letters. The Polish names are in a [file of their own](#polish-names), because this one is generated and they are corrected by hand. The values of a food are read when it is asked for. The file has 1.4 MB, in the APK about 0.45 MB.
 
 A recipe keeps a copy of the name and values ([`DATA_FORMAT.md`](DATA_FORMAT.md)), so a new food file changes none.
 
@@ -235,15 +235,28 @@ As the tool prints it. "Unknown" is what the source leaves open plus the zeros o
 Text in UTF-8 with tabs, sorted by code. The first line that is no comment holds the name and version of the form and the number of foods, the second the languages. Several names stand in one place with `|` between them. **The first one is shown in the app** and belongs to one food only; the others are only found, and several foods may share them ("Hähnchen" for the whole bird and the breast). `test/data/everyday_names_test.dart` checks all of that.
 
 - Names are written as in the middle of a sentence; the app makes the first letter a capital.
-- A food without a name here is shown with its name in the food file, in Polish until step M3.7 with the original German one. Below an everyday name the name of the food file is always shown, because only that says exactly which food it is.
+- A food without a name here is shown with its name in the food file, in Polish with its [translation](#polish-names). Below an everyday name the name of the food file is always shown, because only that says exactly which food it is; in Polish the translation and below it the original.
 - **No name is better than a wrong one.** A name must not promise something with clearly different calories: raw or cooked, dried or fresh, powder or ready, breaded, sweetened, another fat level, with or without skin. If there are both, the first name says which one it is ("dried chickpeas", "hot chocolate powder"). So "pierogi", "kaszanka", "double cream" and "squid" find nothing: the source has only something else that sounds like it. `test/data/names_and_calories_test.dart` compares about 100 names with the calories such a food has.
 - The source calls pure back fat (W411000, W412000) "Pork bacon (loin)" in English. These two are found by that name only if all of it is typed.
 - Not in the source at all: many spices, such as oregano, marjoram and cumin. They find nothing, and neither do ground paprika, protein powder, black beans and turkey mince. "Cinnamon" and "caraway" find only pastries, bread and sausages that have it in their name; they are not hidden, because people look for those too. In English "paprika" is therefore the vegetable.
 - **Beans, chickpeas and lentils:** the plain word belongs to the tinned ones as their second name and to the dried ones further behind, so the tinned come first. Dried ones have about 2.5 times the calories, and few people cook with their dry weight. Whoever types "dried" or "dry" gets the dried ones first.
 
+## Polish names
+
+`assets/foods/polish-names.tsv` has a Polish name for each of the 7,140 foods (step M3.7). **Software translated them** (Claude, claude-opus-5-6) from the German name, with the English one as a check. The recurring parts of the names (raw, drained, fat in dry matter, sauces) came from a word list with the right Polish endings; everything else was translated name by name. Every name was read once. No translation service was used.
+
+Text in UTF-8 with tabs, sorted by code. The first line that is no comment holds the name and version of the form and the number of foods, the second the titles `code` and `pl`. **The file is corrected by hand;** nothing generates it. `lib/data/polish_names.dart` reads it, and only if the app is in Polish. It has 0.36 MB, in the APK about 0.08 MB.
+
+- **In the app:** an everyday name goes first, then the Polish name. Wherever a food is chosen, the original name stands below, because a wrong name leads to a wrong food: in the search results alone in quotation marks, on the page for the amount as "Tłumaczenie automatyczne z „...”" (translated by software from). The page about a food shows both. German and English are as in the source. Eleven words are the same in Polish, such as tofu, and have no such line.
+- **The food comes first** in a name, then what was done to it: "Pierś z kurczaka, bez skóry, surowa". "Raw" stands with the part that is raw. Everything that changes the calories is kept: raw, cooked, dried, drained, fat content, skin, breadcrumbs, sugar.
+- **German specialities** keep their name with a short explanation: "Leberkäse (pieczeń z farszu)". Where Polish words say it all, no German word stands in brackets.
+- **False friends:** German "Kompott" is cooked fruit, "duszone (deser)", and not the Polish drink; a German "Pirogge" is baked and not called "pieróg"; "Most" has alcohol here.
+- **Checked by CI** (`test/data/polish_names_test.dart`): every food has a name and every name its food; none is a copy of the original except the eleven words listed there; no two have the same words, in whatever order, and no two are shown under one name; what the German name says about raw, cooked, dried, drained, fat, skin, sugar and so on is in the Polish one, with the same numbers. If a name fails, the list in the failure names it. The test can't tell whether a word is the right one.
+- **For a proofreader:** [`POLISH_NAMES.md`](POLISH_NAMES.md) lists the names that are least sure, with the reason.
+
 ## How a food is found
 
-`lib/domain/food_search.dart` looks at the everyday names, the name in the app's language and the original German name. Nothing that is typed leaves the phone or is stored.
+`lib/domain/food_search.dart` looks at the everyday names, the name in the app's language (in Polish the translated one) and the original German name. Nothing that is typed leaves the phone or is stored.
 
 **Amounts** beside the food are left out: "500 g flour", "2 tbsp oil", "3 eggs". A number without a unit may say which food it is ("flour 405", "milk 3.5"), so it is left out only if no food has it.
 

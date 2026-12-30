@@ -14,6 +14,7 @@ Start here instead of reading the big files in full. Each file below has one lin
 | [`ROADMAP.md`](ROADMAP.md) | Milestones and their steps with status and pull request. |
 | [`BUILD_PLAN.md`](BUILD_PLAN.md) | Every build step with its tests, order, screens and expected packages. |
 | [`FOOD_DATA.md`](FOOD_DATA.md) | What is in the source of the basic foods, how missing values are read, check values, the app's food file, everyday names, how the search orders foods, rounding. |
+| [`POLISH_NAMES.md`](POLISH_NAMES.md) | For the Polish proofreader (M8.3): the food names the translation is least sure of. |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | The parts, how they depend on each other, where data lives. |
 | [`DATA_FORMAT.md`](DATA_FORMAT.md) | What the app stores, every table and column, and how migrations work. |
 | [`TEST_BUILD.md`](TEST_BUILD.md) | How to make a test version, get it onto a phone and update it; the test key. |

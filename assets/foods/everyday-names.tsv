@@ -4,7 +4,7 @@
 # names that a food goes by in German, English and Polish, separated by "|".
 # The first one is shown, so no two foods have the same first name. In the
 # order of the codes of basic-foods.tsv. See docs/FOOD_DATA.md.
-macromamba-everyday-names	1	589
+macromamba-everyday-names	1	590
 code	de	en	pl
 B101000	Vollkornbrot	wholemeal bread|whole grain bread|wholewheat bread|brown bread	chleb pełnoziarnisty|chleb razowy|razowiec
 B221000	Roggenbrot	rye bread	chleb żytni
@@ -69,6 +69,7 @@ D079000	Pizzateig	pizza dough	ciasto na pizzę
 D131200	Apfelkuchen	apple cake|apple pie	szarlotka|jabłecznik
 D422600	Rührkuchen|Kuchen	pound cake|cake|Madeira cake	babka|ciasto
 D433300	Schokoladenkuchen|Schokokuchen	chocolate cake	ciasto czekoladowe
+D463500	Mohnstollen|Mohnstriezel	poppy seed roll|poppy seed cake	makowiec|strucla z makiem
 D480200	Käsekuchen	cheesecake	sernik
 D621000	Waffeln	waffles|waffle	gofry|gofr
 D630400	Butterkekse|Kekse	butter biscuits|biscuits|cookies	herbatniki|ciastka

@@ -117,6 +117,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
             final food? => foodInfoAction(
               context,
               name: foods.nameOf(food),
+              translation: foods.translationOf(food),
               food: food,
               per100Grams: widget.ingredient.ingredient.per100Grams,
               isSaving: () => isSaving,

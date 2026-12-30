@@ -669,6 +669,32 @@
   "@nameInDatabase": {
     "description": "Above the original German name of a food"
   },
+  "translatedName": "Name in your language",
+  "@translatedName": {
+    "description": "Above the name of a food that software translated, on the page about it. Shown only in Polish, which the database does not have"
+  },
+  "translatedBySoftware": "Translated by software",
+  "@translatedBySoftware": {
+    "description": "Below the name of a food that software translated"
+  },
+  "translatedFrom": "Translated by software from “{name}”",
+  "@translatedFrom": {
+    "description": "Below a translated name on the page for the amount. {name} is the original German name. Shown only in Polish",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "originalName": "“{name}”",
+  "@originalName": {
+    "description": "Below a translated name in the search results. {name} is the original German name. Shown only in Polish",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "valuesAreFor": "The values are for",
   "@valuesAreFor": {
     "description": "Above ediblePart"
@@ -682,7 +708,7 @@
   "@whatWeChanged": {
     "description": "Above whatWeChangedText"
   },
-  "whatWeChangedText": "We took {taken} of the {all} nutrients, without the notes on where each value comes from. We marked values that are unknown, traces or only a lower limit, also where the database has a 0. Vitamin B6 is in mg instead of µg. We took stray spaces out of names and sorted the list. All other numbers are the database’s own. The everyday names of foods are ours.",
+  "whatWeChangedText": "We took {taken} of the {all} nutrients, without the notes on where each value comes from. We marked values that are unknown, traces or only a lower limit, also where the database has a 0. Vitamin B6 is in mg instead of µg. We took stray spaces out of names and sorted the list. All other numbers are the database’s own. The everyday names of foods are ours. The Polish names were translated by our software; the database has none.",
   "@whatWeChangedText": {
     "description": "What the licence of the food values asks us to say; as in docs/THIRD_PARTY.md. {taken} is 29, {all} is 138",
     "placeholders": {

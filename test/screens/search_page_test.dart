@@ -473,9 +473,7 @@ void main() {
     expect(chips(tester).first, 'Cebula');
   });
 
-  testWidgets('a food without a Polish name shows the original one', (
-    tester,
-  ) async {
+  testWidgets('a Polish name stands above the original one', (tester) async {
     setScreen(tester, size: pictureScreen);
     await tester.pumpWidget(
       inApp(
@@ -484,11 +482,29 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await type(tester, 'Romanesco');
-    expect(rows(tester).first, startsWith('Romanesco'));
+    // Found by either name.
+    for (final typed in ['Gulasz barani', 'Hammelgulasch']) {
+      await type(tester, typed);
+      expect(rows(tester).first, 'Gulasz barani');
+      expect(
+        tester.widget<AppRow>(find.byType(AppRow).first).text,
+        startsWith('„Hammelgulasch”\n'),
+      );
+    }
+    // The everyday name goes first, and what it is exactly below it.
     await type(tester, 'cebula');
     expect(rows(tester).first, 'Cebula');
-    expect(find.textContaining('Speisezwiebel roh'), findsWidgets);
+    expect(
+      tester.widget<AppRow>(find.byType(AppRow).first).text,
+      startsWith('Cebula surowa\n„Speisezwiebel roh”\n'),
+    );
+    // Nothing was translated where the word is the same.
+    await type(tester, 'tofu');
+    expect(rows(tester).first, 'Tofu');
+    expect(
+      tester.widget<AppRow>(find.byType(AppRow).first).text,
+      isNot(contains('„')),
+    );
   });
 
   testWidgets('the keyboard keeps the field and what is in it', (tester) async {

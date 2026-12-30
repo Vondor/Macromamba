@@ -47,6 +47,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 ## M3: kitchen amounts, many recipes, portions, simple and gym view
 
-- M3.3 Save recipes, change and copy them ([`ARCHITECTURE.md`](ARCHITECTURE.md#saved-recipes)). Status: built. PR: open
+- M3.3 Save recipes, change and copy them ([`ARCHITECTURE.md`](ARCHITECTURE.md#saved-recipes)). Status: done; tested by a separate agent. PR: #16
+
+- M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: done; a second agent translated 200 names back, 1 was another food (limit: fewer than 4). A native speaker has not read them yet. PR: #17
 
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

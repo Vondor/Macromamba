@@ -22,6 +22,8 @@ void main() {
       final text = path.contains('basic-foods')
           ? 'macromamba-foods\t1\t1\tExample source\n'
                 'code\tname:de\nX000001\tButter\n'
+          : path.contains('polish-names')
+          ? 'macromamba-polish-names\t1\t1\ncode\tpl\nX000001\tMasło\n'
           : hasNames
           ? 'macromamba-everyday-names\t1\t1\n'
                 'code\tde\ten\tpl\nX000001\tButter\tbutter\tmasło\n'

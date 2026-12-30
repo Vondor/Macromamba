@@ -1044,6 +1044,7 @@ void main() {
               FoodInfoPage(
                 key: UniqueKey(),
                 name: foods.nameOf(all[i]),
+                translation: foods.translationOf(all[i]),
                 food: all[i],
                 per100Grams: all[i].per100Grams,
               ),
@@ -1056,6 +1057,12 @@ void main() {
           };
           expect(rows[texts.valuesFrom], contains('Max Rubner-Institut'));
           expect(rows[texts.nameInDatabase], all[i].originalName);
+          expect(
+            rows[texts.translatedName],
+            language == 'pl'
+                ? '${foods.translationOf(all[i])}\nTłumaczenie automatyczne'
+                : isNull,
+          );
           expect(rows[texts.licence], license);
           expect(rows[texts.citation], foods.foods.source);
           expect(tester.takeException(), isNull);
