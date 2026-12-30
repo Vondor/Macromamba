@@ -303,7 +303,7 @@ An emulator is not a phone, so step M2.10 tries it by hand on a real one.
 
 ## Kitchen weights
 
-`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 546 foods weighs, and how much "some" of it is (step M3.1, D-033): 997 weights, of which 537 are worked out from the source and 460 are our own, and 546 amounts for "some", all our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-some)). Beside each one the app says whether it comes from the USDA or is our own estimate, and that a spoon is level and a cup holds 250 ml.
+`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 563 foods weighs, and how much "some" of it is (step M3.1, D-033): 1,033 weights, of which 581 are worked out from the source and 452 are our own, and 563 amounts for "some", all our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-some)). Beside each one the app says whether it comes from the USDA or is our own estimate, and that a spoon is level and a cup holds 250 ml.
 
 ### The source
 
@@ -329,13 +329,13 @@ After the comments: a line with the name of the format, its version, the number 
 | `holds` | how many pieces are in that portion, or how many ml for spoons and cups |
 | `note` | `confirmed: ...` if the weight is outside the usual range |
 
-The columns of the source are `-` for our own values. So everybody can see which food a weight comes from. Sometimes it is only a similar one, such as wheat flour for spelt flour.
+The columns of the source are `-` for our own values. So everybody can see which food a weight comes from. Sometimes it is only a similar one, such as wheat flour for spelt flour. All liquid oils take the spoons of olive oil, so that they do not differ by rounding alone.
 
 ### Definitions
 
 - **Grams are of the edible part**, like the values of the food: an egg without its shell, a banana without its peel, a cherry without its stone. Tinned food that is drained in the food file is weighed drained.
 - **Spoons are level:** a teaspoon is 5 ml, a tablespoon 15 ml. **A cup is 250 ml.** The source's cup has 236.6 ml, its tablespoon 14.8 ml and its teaspoon 4.93 ml, so its weights are converted: `portion_g` / `holds` x 5, 15 or 250. Where it has only a cup, the spoon is worked out from that.
-- **Rounding:** below 2 g to 0.1 g, below 10 g to 0.5 g, below 100 g to 1 g, from there on to 5 g. The weights are not more exact than that.
+- **Rounding:** below 2 g to 0.1 g, below 10 g to 0.5 g, below 100 g to 1 g, from there on to 5 g. The weights are not more exact than that. One exception: a tablespoon of liquid oil is rounded to 0.5 g, because nothing has more calories per gram. It comes to 13.7 g, so it is 13.5 g and not 14 g.
 - **Units:** `piece`, `slice`, `clove`, `teaspoon`, `tablespoon`, `cup`, `handful`, `can`, `pack`, and `some`. A food has only those that somebody would use for it. Where sizes differ, one usual size is given.
 - **"Some"** is what somebody means who puts "some" of it into a dish for about two people without measuring: 20 g of butter, two carrots, a pinch of pepper. For a main ingredient it is two servings, such as 200 g of dry pasta. For finished food such as cake it is one serving.
 
@@ -345,14 +345,17 @@ Written by Claude (claude-opus-5-6), without a source, from what is usual in Ger
 
 - where the source has no such portion, such as a handful, quark or a pretzel;
 - where American sizes do not fit, such as cucumbers (400 g here, 300 g there), onions, bread slices, sausages, tins and packs;
-- where the source's value is hard to believe: a cup of lamb's lettuce would weigh nearly twice as much as one of spinach;
-- **for all oils and solid fats: 10 g for a tablespoon and 3.5 g for a teaspoon**, as in the approved plan. A full level tablespoon of oil weighs 13.6 g in the source and one of butter 14.2 g. Whoever fills the spoon to the brim gets about 32 kcal more than the app says.
+- where the source's value is hard to believe: a cup of lamb's lettuce would weigh nearly twice as much as one of spinach.
+
+**Spoons of fat are never our own guess**, because a mistake there costs the most calories. A tablespoon is 13.5 g of oil, 14 g of butter, margarine or coconut fat, and 13 g of lard or ghee; a teaspoon is 4.5 g, of butter and margarine 5 g. The first version of the list had 10 g and 3.5 g for all of them, as the plan did; the app would have counted about 30 kcal too little per tablespoon (D-033).
+
+`B782100` is called flatbread and also pita in the search. Its piece of 80 g is a pita; a large flatbread weighs several times as much.
 
 American eggs fit: a large one has 50 g without its shell, a European one of size M weighs 53 to 63 g with it.
 
 ### Checks
 
-`test/data/kitchen_weights_test.dart` runs with the other tests: every food exists, no unit twice, only known units, every origin named, the grams follow from the portion, and the examples of the plan. **A weight outside the usual range of its unit fails** unless its note confirms it. `grep confirmed: assets/foods/kitchen-weights.tsv` lists those, now 31, such as a whole cabbage or a cup of popcorn.
+`test/data/kitchen_weights_test.dart` runs with the other tests: every food exists, no unit twice, only known units, every origin named, the grams follow from the portion and are a plain number above 0, and the examples of the plan. **These fail** unless a note confirms them: a weight outside the usual range of its unit, a tablespoon that is not 2.5 to 3.5 teaspoons, a cup that is not 14 to 19.5 tablespoons, and a spoon or cup with more than 1.45 g per ml. `grep confirmed: assets/foods/kitchen-weights.tsv` lists those, now 35, such as a whole cabbage or a cup of popcorn.
 
 | Unit | Usual range in g | Unit | Usual range in g |
 |---|---|---|---|

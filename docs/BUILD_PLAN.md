@@ -627,7 +627,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 - [ ] At least 300 foods have at least one kitchen unit and a "some" amount; every entry points to a food that exists.
 - [ ] Every weight names its origin. A script lists all that fall outside a plausible range per unit (teaspoon 1 to 12 g, tablespoon 3 to 30 g, cup 15 to 350 g); each is confirmed or corrected.
 - [ ] Units fit the food: no spoon of eggs, no slice of oil. A second agent checks all 300, not a sample.
-- [ ] Example entries: 1 tablespoon of oil 10 g, 1 onion 80 g, "some" butter 20 g.
+- [ ] Example entries: 1 tablespoon of oil 13.5 g (first 10 g, D-033), 1 onion 80 g, "some" butter 20 g.
 
 **The maintainer:** Looks through the list of 300 and corrects what does not fit a real kitchen.
 
@@ -641,7 +641,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Accepted when:**
 
-- [ ] 2 tablespoons of oil give 20 g and 177 kcal; 2 onions give 160 g and 48 kcal; "some" butter gives 20 g and 148 kcal.
+- [ ] 2 tablespoons of rapeseed oil give 27 g and 243 kcal (900 kcal per 100 g in the food file; 239 kcal with the example value of section 6); 2 onions give 160 g and 48 kcal; "some" butter gives 20 g and 148 kcal.
 - [ ] The user's own weight (1 tablespoon = 12 g) is used from then on; meals saved earlier keep their grams.
 - [ ] The meal shows what was entered ("2 tablespoons") and stores the grams beside it. Correcting our list later changes no saved recipe.
 - [ ] A food without kitchen weights offers grams at once, without empty buttons.
