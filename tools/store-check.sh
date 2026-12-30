@@ -10,7 +10,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 apk=${1:-build/store-check.apk}
-app=io.github.vondor.macromamba
+app=de.serpentsoftware.macromamba
 [ -f "$apk" ] || { echo "no APK at $apk: run tools/build-store-check.sh first" >&2; exit 1; }
 if [ -n "${ANDROID_HOME:-}" ]; then
     PATH=$PATH:$ANDROID_HOME/platform-tools
@@ -45,7 +45,7 @@ sh tools/install-apk.sh "$apk"
 adb logcat -c
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
-adb shell am start -n "$app/.MainActivity"
+adb shell am start -n "$app/io.github.vondor.macromamba.MainActivity"
 
 # Flutter prints as "I flutter : ..." or, in the short form, "I/flutter (123): ...".
 line='flutter *(\([ 0-9]+\))?: STORE CHECK (OK|FAILED)'
