@@ -457,5 +457,5 @@
   "changesGoAlong": "Niezapisane zmiany trafią tam razem z nim i razem z nim wrócą.",
   "recipeDeleted": "Usunięto. Przepis jest w koszu, w zakładce Więcej.",
   "privacyBin": "To, co usuwasz",
-  "privacyBinText": "Zostaje w koszu przez 4 tygodnie i można to przywrócić. Potem aplikacja usuwa to na zawsze przy otwarciu. Możesz też samodzielnie opróżnić kosz."
+  "privacyBinText": "Zostaje w koszu przez 4 tygodnie i można to przywrócić, albo dłużej, jeśli rzadko otwierasz aplikację. Potem aplikacja usuwa to na zawsze przy otwarciu. Możesz też samodzielnie opróżnić kosz. Przepisy z własnym produktem zachowują jego nazwę i wartości."
 }

@@ -122,6 +122,7 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **A recipe takes changes that nobody has kept yet along** into the bin and back. The question before says so. Changes forgotten earlier stay forgotten.
 - **An unfinished meal changes places with the open one,** and its row says that before. There is never more than one open meal.
 - **The question before emptying says how many things go.** "Keep everything" stands where "Empty the bin now" was, so a second quick tap does no harm.
+- **For half a second** after something was brought back, and after the question whether to delete a recipe or food has opened, the page ignores a tap that would bring back or delete (`Saving.beginHasty`): something else stands under the finger then.
 - **After a recipe was deleted** a notice says where it is. It has no "Undo": the way back is the bin.
 
 ## The file to take along

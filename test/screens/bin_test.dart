@@ -48,8 +48,8 @@ void main() {
     expect(find.text('Delete this recipe?'), findsOneWidget);
     expect(
       find.text(
-        'You can bring it back for 4 weeks. It’s in the bin, under '
-        'More.',
+        'You can bring it back for 4 weeks. You’ll find it in the bin, '
+        'under More.',
       ),
       findsOneWidget,
     );
@@ -163,6 +163,55 @@ void main() {
           'Your open meal then comes in here.',
     ]);
     expect(await app.stored(), ['Minced beef 500']);
+  });
+
+  testWidgets('a quick second tap on “Bring back” brings nothing else '
+      'back', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook(const {'Rice, dry': 250});
+    await app.systemBack();
+    await app.tapLabel('Search for a food');
+    await app.pick('Minced beef', 500);
+    await app.systemBack();
+    await openBin(app);
+    final place = tester.getCenter(find.text('Bring back'));
+    await tester.tapAt(place);
+    await app.finish();
+    // The meal that was open stands there now.
+    expect(tester.getRect(find.byType(AppRow).first).contains(place), isTrue);
+    expect(rows(tester).first, startsWith('Unfinished meal: Minced beef'));
+    await tester.tapAt(place);
+    await app.finish();
+    expect(await app.stored(), ['Rice, dry 250']);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tapAt(place);
+    await app.finish();
+    expect(await app.stored(), ['Minced beef 500']);
+  });
+
+  testWidgets('a quick second tap on “Delete” does not answer the '
+      'question', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook(const {'Rice, dry': 250});
+    await app.tapText('Save');
+    await app.type('Rice');
+    await app.tapText('Save');
+    await app.tapLabel('More for this recipe');
+    await app.tapText('Delete');
+    expect(find.byType(DeleteRecipePage), findsOneWidget);
+    // Wherever the first one was.
+    final delete = tester.getCenter(find.text('Delete'));
+    await app.tapText('Keep it');
+    await tester.tap(find.text('Delete'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tapAt(delete);
+    await app.finish();
+    expect(find.byType(DeleteRecipePage), findsOneWidget);
+    await app.tapText('Delete');
+    expect(find.text('No recipes yet'), findsOneWidget);
   });
 
   testWidgets('emptying asks first and says how many go; two quick taps do '

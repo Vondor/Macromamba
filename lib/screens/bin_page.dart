@@ -95,7 +95,7 @@ class _BinPageState extends State<BinPage> with Saving {
   int get _left => _things!.where((it) => !_back.contains(it.id)).length;
 
   Future<void> _bringBack(BinThing thing) async {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     _tried = thing.id;
     await save(() async {
       await _bin.bringBack(thing);
@@ -118,6 +118,8 @@ class _BinPageState extends State<BinPage> with Saving {
         // It is brought back. The rest shows when the page is opened again.
       }
     });
+    // Another row may stand there now, such as the meal that was open.
+    if (mounted) beginHasty();
   }
 
   void _empty() {

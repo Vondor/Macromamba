@@ -325,7 +325,7 @@
   "delete": "Löschen",
   "deleteFood": "Dieses Lebensmittel löschen?",
   "staysThere": "Dort bleibt es, mit Namen und Werten.",
-  "notFoundAnyMore": "In der Suche findest du es nicht mehr. Du kannst es 4 Wochen lang zurückholen: Es liegt im Papierkorb, unter Mehr.",
+  "notFoundAnyMore": "In der Suche findest du es nicht mehr. Du kannst es 4 Wochen lang zurückholen: Du findest es dann im Papierkorb, unter Mehr.",
   "keepIt": "Behalten",
   "foodDeleted": "{food}: gelöscht",
   "undo": "Zurückholen",
@@ -453,9 +453,9 @@
   "binIsEmptyText": "Wenn du ein Rezept oder ein eigenes Lebensmittel löschst, bleibt es 4 Wochen hier. So lange kannst du es zurückholen.",
   "canGetItBack": "Du kannst es 4 Wochen lang zurückholen.",
   "deleteRecipe": "Dieses Rezept löschen?",
-  "inBinForWeeks": "Du kannst es 4 Wochen lang zurückholen. Es liegt im Papierkorb, unter Mehr.",
+  "inBinForWeeks": "Du kannst es 4 Wochen lang zurückholen. Du findest es dann im Papierkorb, unter Mehr.",
   "changesGoAlong": "Die Änderungen, die du noch nicht gespeichert hast, gehen mit und kommen mit zurück.",
   "recipeDeleted": "Gelöscht. Es liegt im Papierkorb, unter Mehr.",
   "privacyBin": "Was du löschst",
-  "privacyBinText": "Bleibt 4 Wochen im Papierkorb, falls du es zurückholen willst. Danach löscht die App es für immer, wenn du sie öffnest. Du kannst den Papierkorb auch selbst leeren."
+  "privacyBinText": "Bleibt 4 Wochen im Papierkorb, falls du es zurückholen willst, oder länger, wenn du die App selten öffnest. Danach löscht die App es für immer, wenn du sie öffnest. Du kannst den Papierkorb auch selbst leeren. Rezepte mit einem eigenen Lebensmittel behalten dessen Namen und Werte."
 }

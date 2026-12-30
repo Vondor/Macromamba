@@ -246,7 +246,15 @@ class DeleteFoodPage extends StatefulWidget {
 }
 
 class _DeleteFoodPageState extends State<DeleteFoodPage> with Saving {
+  @override
+  void initState() {
+    super.initState();
+    // "Delete" leads here, and stood about where it stands on this page.
+    beginHasty();
+  }
+
   Future<void> _delete() async {
+    if (isHasty) return;
     final isDone = await save(widget.onDelete);
     if (!isDone || !mounted) return;
     closePage(context);

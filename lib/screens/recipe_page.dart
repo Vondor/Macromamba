@@ -333,7 +333,15 @@ class DeleteRecipePage extends StatefulWidget {
 }
 
 class _DeleteRecipePageState extends State<DeleteRecipePage> with Saving {
+  @override
+  void initState() {
+    super.initState();
+    // "Delete" leads here, and stood about where it stands on this page.
+    beginHasty();
+  }
+
   Future<void> _delete() async {
+    if (isHasty) return;
     final isDone = await save(widget.onDelete);
     if (isDone && mounted) widget.onDone(context);
   }
