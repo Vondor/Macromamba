@@ -28,6 +28,7 @@ const _saved = 'The file is saved';
 const _question = 'Add it to what’s on this phone?';
 const _notSaved =
     'We couldn’t save the file there. Try again, or pick another place.';
+const _oldLost = 'What was in the old file there is lost.';
 const _notWhole =
     'If there’s a new file there now, don’t use it: it isn’t complete.';
 
@@ -66,7 +67,7 @@ extension on CookingTester {
 
   Future<void> openPage() async {
     await tapText('More');
-    await tapText('Save as a file');
+    await tapText('Save or get data');
     expect(find.byType(SaveFilePage), findsOneWidget);
   }
 
@@ -136,7 +137,10 @@ void main() {
     expect(files.name, matches(RegExp(r'^Macromamba-20\d\d-\d\d-\d\d\.json$')));
     expect(find.text('In it: 2 recipes and 1 own food.'), findsOneWidget);
     await old.tapText('OK');
-    expect(find.text('Or get data from a file'), findsOneWidget);
+    expect(
+      find.text('With a file, for example for a new phone'),
+      findsOneWidget,
+    );
     final before = await old.stored();
     await tester.pumpWidget(const SizedBox());
 
@@ -252,6 +256,27 @@ void main() {
     expect(find.textContaining('You began to change'), findsOneWidget);
   });
 
+  testWidgets('with nothing but an open meal, it says how to take that along', (
+    tester,
+  ) async {
+    PhoneFiles(tester);
+    final app = CookingTester(tester);
+    await app.start();
+    await app.openPage();
+    const hint =
+        'To take along the meal you’re cooking, save it as a recipe first.';
+    expect(find.text(hint), findsNothing);
+    await app.systemBack();
+    await app.tapText('Cook');
+    await app.cook({'Onion': 30});
+    while (find.byType(CookPage).evaluate().isEmpty) {
+      await app.systemBack();
+    }
+    await app.openPage();
+    expect(find.text('There’s nothing to save yet'), findsOneWidget);
+    expect(find.text(hint), findsOneWidget);
+  });
+
   group('saving', () {
     Future<(CookingTester, PhoneFiles)> open(WidgetTester tester) async {
       final files = PhoneFiles(tester);
@@ -293,23 +318,28 @@ void main() {
       expect(files.calls, ['pickNewFile', 'writeFile']);
     });
 
-    for (final (code, isLeft, problem) in [
-      ('failed', false, _notSaved),
-      ('failed', true, '$_notSaved $_notWhole'),
+    for (final (code, isLeft, isOldLost, problem) in [
+      ('failed', false, false, _notSaved),
+      ('failed', true, false, '$_notSaved $_notWhole'),
+      ('failed', false, true, '$_notSaved $_oldLost'),
+      ('failed', true, true, '$_notSaved $_oldLost $_notWhole'),
       (
         'full',
+        false,
         false,
         'There’s no room left there, so we couldn’t save the file. Free up '
             'some space or pick another place.',
       ),
-      ('something new', null, _notSaved),
+      ('something new', null, null, _notSaved),
     ]) {
       testWidgets('a failed write is said and never called saved: $code, '
-          '$isLeft', (tester) async {
+          '$isLeft, $isOldLost', (tester) async {
         final (app, files) = await open(tester);
         files.errors['writeFile'] = PlatformException(
           code: code,
-          details: isLeft,
+          details: isLeft == null
+              ? null
+              : {'isLeft': isLeft, 'isOldLost': isOldLost},
         );
         await app.tapAndWait('Save the file', problem);
         expect(find.text(_saved), findsNothing);
@@ -352,7 +382,10 @@ void main() {
       expect(decodeDataFile(files.files[_place]!).recipes, hasLength(1));
       await app.tapText('OK');
       // On the tab the page was opened from.
-      expect(find.text('Or get data from a file'), findsOneWidget);
+      expect(
+        find.text('With a file, for example for a new phone'),
+        findsOneWidget,
+      );
       // Only once.
       await app.restart();
       expect(find.byType(SaveFilePage), findsNothing);
@@ -365,7 +398,7 @@ void main() {
       files.leftOver = {'place': _place, 'isNew': true};
       files.errors['writeFile'] = PlatformException(
         code: 'failed',
-        details: true,
+        details: {'isLeft': true, 'isOldLost': false},
       );
       await app.restart();
       await app.waitFor(find.text('$_notSaved $_notWhole'));

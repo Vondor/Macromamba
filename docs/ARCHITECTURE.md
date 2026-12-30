@@ -117,7 +117,7 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 What is in it and how it is read: [`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-take-along). `DataFilePages` has the pages, `DataMoving` what they do, `lib/platform/user_files.dart` and `UserFiles.kt` the windows of Android. Chosen by Claude (claude-opus-5-6) in the early part of steps M4.6 and M4.7 (D-029), open to change:
 
 - **Everything is ready before the window opens,** because Android makes the empty file as soon as a place is picked.
-- **"Saved" is said only when all is written:** the app waits until the disk has the bytes and compares the size where there is one. After a failure it deletes its unfinished file; if that does not work, the page says not to use it.
+- **"Saved" is said only when all is written:** the app waits until the disk has the bytes and compares the size where there is one. After a failure it deletes its unfinished file; if that does not work, the page says not to use it. If the user had picked a file that was there already, the page says that its content is lost.
 - **Android may close the app behind the window.** The answer is then kept in `UserFiles`, and the home page fetches it at the start and goes on where the user was.
 - **Any type of file can be picked,** because many places don't know the type of a JSON file and would show it in grey.
 - **Reading, writing and checking** happen away from the main thread, so the pages stay alive.

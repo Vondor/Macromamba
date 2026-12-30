@@ -1972,17 +1972,17 @@
   "@goOnCooking": {
     "description": "Button: back to the page of the meal"
   },
-  "saveAsFile": "Save as a file",
-  "@saveAsFile": {
+  "saveOrGetData": "Save or get data",
+  "@saveOrGetData": {
     "description": "Row on the page More, and title of its page"
   },
-  "orGetFromFile": "Or get data from a file",
-  "@orGetFromFile": {
-    "description": "Below saveAsFile on the page More"
+  "withAFile": "With a file, for example for a new phone",
+  "@withAFile": {
+    "description": "Below saveOrGetData on the page More"
   },
   "saveFileHead": "For a new phone, or just to be safe",
   "@saveFileHead": {
-    "description": "Heading of the page saveAsFile"
+    "description": "Heading of the page saveOrGetData, for saving"
   },
   "saveFileText": "The file has all your recipes and your own foods in it. You choose where it goes.",
   "@saveFileText": {
@@ -2016,6 +2016,10 @@
   "@nothingToSaveText": {
     "description": "Below nothingToSave. Another Macromamba is for example the test version on the same phone"
   },
+  "openMealFirst": "To take along the meal you’re cooking, save it as a recipe first.",
+  "@openMealFirst": {
+    "description": "Below nothingToSaveText, only if there is an unfinished meal"
+  },
   "noFileWindow": "We couldn’t open your phone’s window for files. Try again. If that doesn’t help, restart your phone.",
   "@noFileWindow": {
     "description": "Beside the buttons"
@@ -2027,6 +2031,10 @@
   "fileNotSavedFull": "There’s no room left there, so we couldn’t save the file. Free up some space or pick another place.",
   "@fileNotSavedFull": {
     "description": "Like fileNotSaved"
+  },
+  "oldFileLost": "What was in the old file there is lost.",
+  "@oldFileLost": {
+    "description": "Behind fileNotSaved and the like, if the user picked a file that was there already"
   },
   "fileNotMade": "We couldn’t put your data into the file. Try again. If that doesn’t help, close the app and open it again.",
   "@fileNotMade": {
@@ -2049,9 +2057,9 @@
       }
     }
   },
-  "fileSavedNext": "To get it into another Macromamba, open “More” there, then “Save as a file”, and tap “Get data from a file”.",
+  "fileSavedNext": "To get it into another Macromamba, open “More” there, then “Save or get data”, and tap “Get data from a file”.",
   "@fileSavedNext": {
-    "description": "Below inTheFile. The names are those of tabMore, saveAsFile and getFromFile"
+    "description": "Below inTheFile. The names are those of tabMore, saveOrGetData and getFromFile"
   },
   "fileSavedKeep": "Keep the old app until everything is there.",
   "@fileSavedKeep": {

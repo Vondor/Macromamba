@@ -303,7 +303,7 @@ const _mostPortions = 999;
 const _mostAmount = 1e16;
 
 /// The app takes 100 letters, but one letter can be many characters long.
-const _longestName = 4000;
+const longestName = 4000;
 
 final _barcode = RegExp(r'^[0-9]{1,40}$');
 final _basicKey = RegExp(r'^[A-Za-z0-9]{1,40}$');
@@ -314,6 +314,25 @@ final _nutrientCode = RegExp(r'^[A-Za-z0-9_]{1,40}$');
 final _impossible = RegExp(
   '[\u0000\n]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]',
 );
+
+/// [name] in a form that [decodeDataFile] takes, with not more than [most]
+/// characters. The same name, unless it is one that hardly anybody types: a
+/// letter can have any number of accents.
+String nameForFile(String name, {int most = longestName}) {
+  final possible = name.replaceAll(_impossible, '');
+  for (final it in [possible, visiblePart(possible)]) {
+    final short = _cut(it, most);
+    if (hasVisible(short)) return short;
+  }
+  return '?';
+}
+
+/// Never leaves half of a character at the end.
+String _cut(String text, int most) {
+  if (text.length <= most) return text;
+  final isHalf = text.codeUnitAt(most - 1) & 0xfc00 == 0xd800;
+  return text.substring(0, isHalf ? most - 1 : most);
+}
 
 /// Products come with a later version.
 void _checkFood(Object? source, Object? key) {
@@ -330,7 +349,7 @@ String _id(Object? json) => json is String && isId(json) ? json : _refuse();
 
 String _name(Object? json) {
   if (json is! String ||
-      json.length > _longestName ||
+      json.length > longestName ||
       !hasVisible(json) ||
       _impossible.hasMatch(json)) {
     _refuse();

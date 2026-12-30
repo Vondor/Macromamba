@@ -432,6 +432,138 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
     });
   });
 
+  group('a number in brackets that the user typed', () {
+    final cola = Nutrients({Nutrient.calories: Amount.known(42)});
+
+    test('is part of the name', () async {
+      final old = await Phone.open();
+      final small = await old.foods.add('Cola (330)', cola);
+      await old.cook('Long drink', [of(small, small.name, 100)]);
+      await old.cook('Bread (1)', [basic('Rice', example.rice, 1)]);
+      final bytes = await old.save();
+      final phone = await Phone.open();
+      final large = await phone.foods.add('Cola (500)', cola);
+      await phone.cook('Long drink', [of(large, large.name, 100)]);
+      await phone.cook('Bread (3)', [basic('Rice', example.rice, 1)]);
+
+      expect((await phone.read(bytes)).added, counts(2, 1));
+      expect(
+        {for (final it in await phone.foods.readAll()) it.name},
+        {'Cola (330)', 'Cola (500)'},
+      );
+      expect(await phone.menu(), [
+        'Bread (1): 4/null/null, Rice 1.0',
+        'Bread (3): 4/null/null, Rice 1.0',
+        'Long drink (2): 4/null/null, Cola (330) 100.0 -> Cola (330)',
+        'Long drink: 4/null/null, Cola (500) 100.0 -> Cola (500)',
+      ]);
+      expect((await phone.read(bytes)).added, counts(0, 0));
+    });
+
+    test('is part of it under the same id too', () async {
+      final old = await Phone.open();
+      final small = await old.foods.add('Cola (330)', cola);
+      final bytes = await old.save();
+      await old.foods.change(small, 'Cola (500)', cola);
+      expect((await old.read(bytes)).added, counts(0, 1));
+      expect(
+        {for (final it in await old.foods.readAll()) it.name},
+        {'Cola (330)', 'Cola (500)'},
+      );
+      expect((await old.read(bytes)).added, counts(0, 0));
+    });
+
+    test('stays when the name is taken, and the file adds nothing the second '
+        'time', () async {
+      final old = await Phone.open();
+      await old.foods.add('Cola (330)', cola);
+      await old.foods.add('Skyr', _skyr);
+      final bytes = await old.save();
+      final phone = await Phone.open();
+      await phone.foods.add('Cola (330)', example.oil);
+      final mine = await phone.foods.add('Skyr', example.rice);
+      expect((await phone.read(bytes)).added, counts(0, 2));
+      expect(
+        {for (final it in await phone.foods.readAll()) it.name},
+        {'Cola (330)', 'Cola (330) (2)', 'Skyr', 'Skyr (2)'},
+      );
+      expect((await phone.read(bytes)).added, counts(0, 0));
+      // Nor when what had the name first is gone or has another one.
+      await phone.foods.change(mine, 'My skyr', example.rice);
+      expect((await phone.read(bytes)).added, counts(0, 0));
+    });
+  });
+
+  test('thousands with one name take little longer than with many', () async {
+    DataFile file(int from, String Function(int i) nameOf) => DataFile(
+      savedOn: DateTime.utc(2026),
+      foods: [
+        for (var i = 0; i < 4000; i++)
+          FileFood(
+            id: (from + i).toRadixString(16).padLeft(32, '0'),
+            name: nameOf(i),
+            nutrients: '{"ENERCC":${from + i}.0}',
+          ),
+      ],
+      recipes: const [],
+    );
+    Future<int> time(String Function(int i) nameOf) async {
+      final phone = await Phone.open();
+      await phone.data.add(file(0, nameOf));
+      final watch = Stopwatch()..start();
+      final result = await phone.data.add(file(10000, nameOf));
+      expect(result.added, counts(0, 4000));
+      return watch.elapsedMilliseconds;
+    }
+
+    final many = await time((i) => 'Food $i');
+    // Comparing each with each takes far longer than storing them.
+    expect(await time((_) => 'Food'), lessThan(5 * many + 2000));
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  group('a name of thousands of characters', () {
+    // One letter for the user, as the app counts.
+    final long = 'e${'\u0301' * (longestName - 1)}';
+
+    test('can be saved and comes back, however long it is', () async {
+      final old = await Phone.open();
+      for (final name in [
+        long,
+        '$long\u0301',
+        '${'x' * (longestName - 1)}\u{1F40D}',
+        // Nothing to see in what is left of it.
+        '${'\u0301' * longestName}y',
+      ]) {
+        final food = await old.foods.add(name, _skyr);
+        await old.cook(name, [of(food, name, 1)]);
+      }
+      final bytes = await old.save();
+      expect((await old.read(bytes)).added, counts(0, 0));
+      final phone = await Phone.open();
+      expect((await phone.read(bytes)).added, counts(4, 4));
+      expect((await phone.read(bytes)).added, counts(0, 0));
+      expect(await phone.save(), bytes);
+      final names = {for (final it in await phone.foods.readAll()) it.name};
+      expect(names, {long, 'x' * (longestName - 1), 'y'});
+    });
+
+    test('has room for a number', () async {
+      final old = await Phone.open();
+      await old.foods.add(long, _skyr);
+      await old.cook(long, [basic(long, _skyr, 1)]);
+      final bytes = await old.save();
+      final phone = await Phone.open();
+      await phone.foods.add(long, example.rice);
+      await phone.cook(long, [basic(long, example.rice, 1)]);
+      expect((await phone.read(bytes)).added, counts(1, 1));
+      expect((await phone.read(bytes)).added, counts(0, 0));
+      expect([
+        for (final it in await phone.foods.readAll()) it.name,
+      ], contains(allOf(startsWith('e\u0301'), endsWith('\u0301 (2)'))));
+      decodeDataFile(await phone.save());
+    });
+  });
+
   group('a food that the file does not have', () {
     Future<(Phone, String, Uint8List)> withoutFood() async {
       final old = await Phone.open();
@@ -472,6 +604,42 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
       );
       expect((await phone.read(bytes)).added, counts(0, 0));
     });
+  });
+
+  test('a food from an older file does not take over a recipe that had the '
+      'one of that time', () async {
+    final old = await Phone.open();
+    final skyr = await old.foods.add('Skyr', _skyr);
+    final older = await old.save();
+    final changed = await old.foods.change(skyr, 'Skyr', example.skyr);
+    await old.cook('Bowl', [of(changed, 'Skyr', 200)]);
+    await old.foods.delete(changed);
+    final newer = await old.save();
+
+    final phone = await Phone.open();
+    await phone.read(newer);
+    expect((await phone.read(older)).added, counts(0, 1));
+    final food = (await phone.foods.readAll()).single;
+    expect((await phone.foods.usersOf(food)).recipes, isEmpty);
+    await phone.foods.change(food, 'Other', example.oil);
+    expect(await phone.menu(), ['Bowl: 4/null/null, Skyr 200.0 -> null']);
+
+    await phone.foods.change(food, 'Skyr', _skyr);
+    for (final file in [older, newer]) {
+      expect((await phone.read(file)).added, counts(0, 0));
+    }
+  });
+
+  test('a food from an older file finds its recipe again', () async {
+    final old = await Phone.open();
+    final (:skyr, chili: _, bowl: _) = await fill(old);
+    final older = await old.save();
+    await old.foods.delete(skyr);
+    final phone = await Phone.open();
+    await phone.read(await old.save());
+    expect((await phone.read(older)).added, counts(0, 1));
+    final food = (await phone.foods.readAll()).single;
+    expect((await phone.foods.usersOf(food)).recipes, ['Bowl']);
   });
 
   test('copies keep where they come from, also under another id', () async {

@@ -19,12 +19,19 @@ enum UserFileProblem {
 }
 
 class UserFileException implements Exception {
-  const UserFileException(this.problem, {this.isLeft = false});
+  const UserFileException(
+    this.problem, {
+    this.isLeft = false,
+    this.isOldLost = false,
+  });
 
   final UserFileProblem problem;
 
   /// A file that is not whole may be left where it was to be written.
   final bool isLeft;
+
+  /// The user picked a file that was there already, and its content is gone.
+  final bool isOldLost;
 
   @override
   String toString() => 'UserFileException: ${problem.name}';
@@ -69,12 +76,17 @@ Future<T?> _call<T>(String method, [Map<String, Object?>? arguments]) async {
   try {
     return await _channel.invokeMethod<T>(method, arguments);
   } on PlatformException catch (error) {
-    throw UserFileException(switch (error.code) {
-      'noWindow' => UserFileProblem.noWindow,
-      'full' => UserFileProblem.full,
-      'tooLarge' => UserFileProblem.tooLarge,
-      _ => UserFileProblem.other,
-    }, isLeft: error.details == true);
+    final details = error.details;
+    throw UserFileException(
+      switch (error.code) {
+        'noWindow' => UserFileProblem.noWindow,
+        'full' => UserFileProblem.full,
+        'tooLarge' => UserFileProblem.tooLarge,
+        _ => UserFileProblem.other,
+      },
+      isLeft: details is Map && details['isLeft'] == true,
+      isOldLost: details is Map && details['isOldLost'] == true,
+    );
   } on MissingPluginException {
     throw const UserFileException(UserFileProblem.other);
   }

@@ -75,7 +75,7 @@ Google may warn that the **version code is very high**. That is harmless: it is 
 2. Copy the link to join the test and send it to them. It appears only when the release is published, and the first time it can take some hours until it works.
 3. Each tester opens the link on the phone with the invited account, accepts, and installs Macromamba from the Play Store.
 
-**The Play version starts empty.** It is another app than Macromamba Test, stands beside it and shares no data with it. Meals can't be taken along yet (step M4.6), so keep the test version as long as you need its meals.
+**The Play version starts empty.** It is another app than Macromamba Test, stands beside it and shares no data with it. Recipes and own foods can be taken along: in Macromamba Test open More → Save or get data and tap "Save the file", then open the same page in the Play version, tap "Get data from a file" and pick that file. A meal that is not saved as a recipe is not in the file, so save it as a recipe first. Keep the test version until everything is there.
 
 ### 7. Later versions by themselves
 

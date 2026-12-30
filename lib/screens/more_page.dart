@@ -58,8 +58,8 @@ class MorePage extends StatelessWidget {
           ),
         if (dataFiles case final pages?)
           AppRow(
-            texts.saveAsFile,
-            text: texts.orGetFromFile,
+            texts.saveOrGetData,
+            text: texts.withAFile,
             icon: AppIcons.share,
             onTap: () => pages.openSave(context),
           ),

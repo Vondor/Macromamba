@@ -176,11 +176,12 @@ class _SaveFilePageState extends State<SaveFilePage> {
       if (error == null) {
         _saved = file.counts;
       } else {
-        final UserFileException(:problem, :isLeft) = error;
+        final UserFileException(:problem, :isLeft, :isOldLost) = error;
         _problem = (texts) => [
           problem == UserFileProblem.full
               ? texts.fileNotSavedFull
               : texts.fileNotSaved,
+          if (isOldLost) texts.oldFileLost,
           if (isLeft) texts.fileNotWhole,
         ];
       }
@@ -199,21 +200,21 @@ class _SaveFilePageState extends State<SaveFilePage> {
     if (_isWriting) {
       return PopScope(
         canPop: false,
-        child: WaitingPage(title: texts.saveAsFile),
+        child: WaitingPage(title: texts.saveOrGetData),
       );
     }
     if (_saved case final saved?) return _savedPage(texts, saved);
     final here = _here;
     if (here == null && !_isUnread) {
       return WaitingPage(
-        title: texts.saveAsFile,
+        title: texts.saveOrGetData,
         onBack: () => closePage(context),
       );
     }
     final isEmpty = here != null && here.recipes == 0 && here.foods == 0;
     final meals = widget.pages.meals;
     return AppPage(
-      title: texts.saveAsFile,
+      title: texts.saveOrGetData,
       onBack: () => closePage(context),
       foot: [
         if (_problem case final problem?)
@@ -244,6 +245,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
         ] else if (isEmpty) ...[
           AppHeading(texts.nothingToSave),
           AppText(texts.nothingToSaveText, AppTextStyle.lead),
+          if (meals.hasMeal) AppNote(texts.openMealFirst),
         ] else ...[
           AppHeading(texts.saveFileHead),
           AppText(texts.saveFileText, AppTextStyle.lead),
@@ -267,7 +269,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
   }
 
   Widget _savedPage(AppTexts texts, DataCounts saved) => _Statement(
-    title: texts.saveAsFile,
+    title: texts.saveOrGetData,
     icon: AppIcons.check,
     heading: texts.fileSaved,
     lines: [texts.inTheFile(texts.dataCounts(saved)), texts.fileSavedNext],

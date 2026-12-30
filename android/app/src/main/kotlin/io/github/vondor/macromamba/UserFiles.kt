@@ -80,6 +80,10 @@ internal class UserFiles(private val activity: Activity) {
         } catch (_: ActivityNotFoundException) {
             waiting = null
             result.error("noWindow", null, null)
+        } catch (_: RuntimeException) {
+            // Such as a SecurityException. No answer comes, so nobody may wait.
+            waiting = null
+            result.error("failed", null, null)
         }
     }
 
@@ -113,11 +117,11 @@ internal class UserFiles(private val activity: Activity) {
                 val value = work()
                 ({ result.success(value) })
             } catch (error: FileFailure) {
-                ({ result.error(error.code, null, error.isLeft) })
+                ({ result.error(error.code, null, mapOf("isLeft" to error.isLeft, "isOldLost" to error.isOldLost)) })
             } catch (_: Exception) {
-                ({ result.error("failed", null, false) })
+                ({ result.error("failed", null, null) })
             } catch (_: OutOfMemoryError) {
-                ({ result.error("failed", null, false) })
+                ({ result.error("failed", null, null) })
             }
             main.post(answer)
         }
@@ -125,10 +129,10 @@ internal class UserFiles(private val activity: Activity) {
 
     /** Ends without an error only if all [bytes] are there, as far as Android can tell. */
     private fun write(place: Uri, bytes: ByteArray) {
+        val old = sizeOf(place)
         var isBegun = false
         try {
-            // With "w" alone the end of a longer old file could stay.
-            val file = resolver.openFileDescriptor(place, "wt") ?: throw IOException()
+            val file = openEmpty(place, isNew = old == 0L)
             isBegun = true
             try {
                 FileOutputStream(file.fileDescriptor).write(bytes)
@@ -141,9 +145,41 @@ internal class UserFiles(private val activity: Activity) {
             file.close()
         } catch (error: Exception) {
             // An old file that was not touched yet stays.
-            val isGone = (isBegun || isEmpty(place)) && delete(place)
-            throw FileFailure(if (isFull(error)) "full" else "failed", isLeft = !isGone)
+            val isTouched = isBegun || sizeOf(place) == 0L
+            val isGone = isTouched && delete(place)
+            throw FileFailure(
+                if (isFull(error)) "full" else "failed",
+                isLeft = !isGone,
+                isOldLost = isTouched && old != null && old > 0,
+            )
         }
+    }
+
+    /**
+     * Opens [place] for writing, with nothing in it. Not every app that keeps
+     * files knows the usual "wt". With "w" the end of a longer old file could
+     * stay, so that is the last way and only for a file that is empty or can be
+     * emptied here.
+     */
+    private fun openEmpty(place: Uri, isNew: Boolean): ParcelFileDescriptor {
+        var refusal: Exception? = null
+        for (mode in arrayOf("wt", "rwt", "w")) {
+            val file = try {
+                resolver.openFileDescriptor(place, mode)
+            } catch (error: Exception) {
+                refusal = refusal ?: error
+                null
+            } ?: continue
+            if (mode != "w" || isNew) return file
+            try {
+                Os.ftruncate(file.fileDescriptor, 0)
+                return file
+            } catch (error: ErrnoException) {
+                tell(file)
+                throw error
+            }
+        }
+        throw refusal ?: IOException()
     }
 
     private fun finish(file: FileDescriptor, size: Int) {
@@ -171,12 +207,13 @@ internal class UserFiles(private val activity: Activity) {
         }
     }
 
-    private fun isEmpty(place: Uri): Boolean = try {
+    /** Null if nobody says. */
+    private fun sizeOf(place: Uri): Long? = try {
         resolver.query(place, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
-            it.moveToFirst() && !it.isNull(0) && it.getLong(0) == 0L
-        } ?: false
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+        }
     } catch (_: Exception) {
-        false
+        null
     }
 
     private fun delete(place: Uri): Boolean = try {
@@ -197,14 +234,18 @@ internal class UserFiles(private val activity: Activity) {
             while (true) {
                 val count = it.read(part)
                 if (count < 0) break
-                if (bytes.size() + count > most) throw FileFailure("tooLarge", isLeft = false)
+                if (bytes.size() + count > most) throw FileFailure("tooLarge")
                 bytes.write(part, 0, count)
             }
             bytes.toByteArray()
         }
     }
 
-    private class FileFailure(val code: String, val isLeft: Boolean) : Exception()
+    private class FileFailure(
+        val code: String,
+        val isLeft: Boolean = false,
+        val isOldLost: Boolean = false,
+    ) : Exception()
 
     // These outlive an activity that Android makes anew.
     private companion object {

@@ -51,7 +51,7 @@ void main() {
           await app.start(size: smallScreen, text: text, language: language);
           await app.tapText(texts.tabMore);
           await check('01-more');
-          await app.tapText(texts.saveAsFile);
+          await app.tapText(texts.saveOrGetData);
           await check('02-nothing-to-save');
           await app.systemBack();
 
@@ -84,16 +84,17 @@ void main() {
           await app.systemBack();
 
           await app.tapText(texts.tabMore);
-          await app.tapText(texts.saveAsFile);
+          await app.tapText(texts.saveOrGetData);
           expect(find.text(texts.openMealNotInFile), findsOneWidget);
           await check('03-save');
           files.errors['writeFile'] = PlatformException(
             code: 'full',
-            details: true,
+            details: {'isLeft': true, 'isOldLost': true},
           );
           await app.tapAndWait(
             texts.saveTheFile,
-            '${texts.fileNotSavedFull} ${texts.fileNotWhole}',
+            '${texts.fileNotSavedFull} ${texts.oldFileLost} '
+            '${texts.fileNotWhole}',
           );
           await check('04-not-saved');
           files.errors['pickNewFile'] = PlatformException(code: 'noWindow');
@@ -110,7 +111,7 @@ void main() {
           final other = CookingTester(tester);
           await other.start(size: smallScreen, text: text, language: language);
           await other.tapText(texts.tabMore);
-          await other.tapText(texts.saveAsFile);
+          await other.tapText(texts.saveOrGetData);
           await other.tapAndWait(texts.getFromFile, texts.addQuestion);
           await check('07-question');
           other.store.problem = StoreProblem.diskFull;
@@ -142,6 +143,23 @@ void main() {
           files.errors['readFile'] = PlatformException(code: 'failed');
           await other.tapAndWait(texts.getFromFile, texts.fileNotOpened);
           await check('13-not-opened');
+
+          // And one with an open meal only.
+          await tester.pumpWidget(const SizedBox());
+          final third = CookingTester(tester);
+          await third.start(size: smallScreen, text: text, language: language);
+          await third.tapLabel(texts.searchLabel);
+          await third.type(
+            {'de': 'Zwiebel', 'en': 'Onion', 'pl': 'Cebula'}[language]!,
+          );
+          await third.tap(find.byType(AppRow).first);
+          await third.type('100');
+          await third.enter();
+          await third.systemBack();
+          await third.tapText(texts.tabMore);
+          await third.tapText(texts.saveOrGetData);
+          expect(find.text(texts.openMealFirst), findsOneWidget);
+          await check('14-only-a-meal');
         });
       }
     }
