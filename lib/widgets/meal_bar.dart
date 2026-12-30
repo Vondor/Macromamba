@@ -12,42 +12,80 @@ import '../domain/nutrition/energy_shares.dart';
 import '../l10n/generated/app_texts.dart';
 import 'app_text.dart';
 
-/// Carbohydrates, fat and protein are told apart by their pattern too, not
-/// only by colour: plain, dotted, striped.
+/// What the parts of a chart stand for. They are told apart by their pattern
+/// too, not only by colour: plain, dotted, striped, and crosses for what is
+/// neither of the three.
 enum Macro {
   carbs,
   fat,
-  protein;
+  protein,
+
+  /// The rest if nearly all of it is alcohol.
+  alcohol,
+
+  /// Any other rest.
+  other;
+
+  /// Those that every meal has numbers for.
+  static const three = [carbs, fat, protein];
 
   Color color(AppColors colors, {required bool onHero}) => switch (this) {
     carbs => onHero ? colors.heroCarbs : colors.carbs,
     fat => onHero ? colors.heroFat : colors.fat,
     protein => onHero ? colors.heroProtein : colors.protein,
+    alcohol || other => onHero ? colors.heroRest : colors.muted,
   };
 
   String name(AppTexts texts) => switch (this) {
     carbs => texts.carbs,
     fat => texts.fat,
     protein => texts.protein,
+    alcohol => texts.alcohol,
+    other => texts.otherCalories,
   };
 }
 
-/// The share of each of the three that is more than zero, in their order.
-/// Empty if there is nothing to draw.
-List<(Macro, double)> visibleShares(EnergyShares shares) => switch (shares) {
-  KnownShares(:final carbs, :final fat, :final protein) => [
-    for (final part in [
-      (Macro.carbs, carbs),
-      (Macro.fat, fat),
-      (Macro.protein, protein),
-    ])
-      if (part.$2 > 0) part,
-  ],
-  NothingToShare() || OnlyTracesToShare() || SharesUnknown() => const [],
-};
+/// What a chart draws: each share that is more than zero, in the order of
+/// [Macro], together 1. Empty if there is nothing to draw.
+///
+/// One below [_leastDrawn] is drawn as large as that, or nobody would see it,
+/// and the largest gives what it takes.
+List<(Macro, double)> visibleShares(EnergyShares shares) {
+  if (shares is! KnownShares) return const [];
+  final parts = {
+    Macro.carbs: shares.carbs,
+    Macro.fat: shares.fat,
+    Macro.protein: shares.protein,
+    if (shares.isRestAlcohol)
+      Macro.alcohol: shares.rest
+    else
+      Macro.other: shares.rest,
+  }..removeWhere((_, share) => share == 0);
+  final largest = parts.keys.reduce((a, b) => parts[a]! >= parts[b]! ? a : b);
+  for (final MapEntry(key: macro, value: share) in parts.entries.toList()) {
+    if (share >= _leastDrawn) continue;
+    parts[macro] = _leastDrawn;
+    parts[largest] = parts[largest]! - (_leastDrawn - share);
+  }
+  return [for (final MapEntry(:key, :value) in parts.entries) (key, value)];
+}
 
-/// A snake that shows how the calories split between carbohydrates, fat and
-/// protein, from tail to head.
+const _leastDrawn = 0.01;
+
+/// A mark of the pattern of [Macro.alcohol] and [Macro.other].
+void drawCross(Canvas canvas, Offset middle, double reach, Color color) {
+  final line = Paint()
+    ..color = color
+    ..strokeWidth = 1.6;
+  for (final side in [-1.0, 1.0]) {
+    final end = Offset(reach * side, reach);
+    canvas.drawLine(middle - end, middle + end, line);
+  }
+}
+
+/// A snake whose body shows how the calories split between carbohydrates, fat,
+/// protein and the rest, from the tail on. The head shows nothing, so it has
+/// no part's colour: it would make the last part look larger.
 ///
 /// It is the same grey snake if a share is unknown and if there is nothing, or
 /// only traces, to share, and it says nothing to a screen reader. The words for
@@ -109,6 +147,7 @@ class AppSign extends StatelessWidget {
                       parts: _parts,
                       colors: colors,
                       onHero: true,
+                      hasColouredHead: true,
                     ),
                   ),
                 ),
@@ -131,20 +170,23 @@ class AppSign extends StatelessWidget {
 }
 
 /// The three amounts with their names side by side, for the snake and where
-/// there is no chart. The texts
-/// come from `AppTexts.shownAmount`.
+/// there is no chart. The texts come from `AppTexts.shownAmount`.
 class MacroNumbers extends StatelessWidget {
   const MacroNumbers({
     super.key,
     required this.carbs,
     required this.fat,
     required this.protein,
+    this.rest,
     this.onHero = false,
   });
 
   final String carbs;
   final String fat;
   final String protein;
+
+  /// A fourth one: [Macro.alcohol], or [Macro.other] without an amount.
+  final (Macro, String?)? rest;
   final bool onHero;
 
   @override
@@ -155,12 +197,14 @@ class MacroNumbers extends StatelessWidget {
     final nameHeight =
         MediaQuery.textScalerOf(context).scale(nameStyle.fontSize!) *
         nameStyle.height!;
+    final all = [
+      (Macro.carbs, carbs),
+      (Macro.fat, fat),
+      (Macro.protein, protein),
+      ?rest,
+    ];
     final parts = [
-      for (final (macro, name, amount) in [
-        (Macro.carbs, texts.carbs, carbs),
-        (Macro.fat, texts.fat, fat),
-        (Macro.protein, texts.protein, protein),
-      ])
+      for (final (macro, amount) in all)
         MergeSemantics(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,7 +222,7 @@ class MacroNumbers extends StatelessWidget {
                         alignment: AlignmentDirectional.centerStart,
                         heightFactor: 1,
                         child: AppText(
-                          name,
+                          macro.name(texts),
                           AppTextStyle.macroName,
                           color: onHero ? colors.onHero : colors.muted,
                         ),
@@ -187,11 +231,12 @@ class MacroNumbers extends StatelessWidget {
                   ),
                 ],
               ),
-              AppText(
-                amount,
-                AppTextStyle.macroNumber,
-                color: onHero ? colors.onHero : colors.ink,
-              ),
+              if (amount != null)
+                AppText(
+                  amount,
+                  AppTextStyle.macroNumber,
+                  color: onHero ? colors.onHero : colors.ink,
+                ),
             ],
           ),
         ),
@@ -205,15 +250,16 @@ class MacroNumbers extends StatelessWidget {
       MediaQuery.textScalerOf(context),
     );
     final widths = [
-      for (final (name, amount) in [
-        (texts.carbs, carbs),
-        (texts.fat, fat),
-        (texts.protein, protein),
-      ])
+      for (final (macro, amount) in all)
         math.max(
-          MacroDot.size + _dotGap + needed(name, AppTextStyle.macroName),
+          MacroDot.size +
+              _dotGap +
+              needed(macro.name(texts), AppTextStyle.macroName),
           // In one line: "less than 1 g" in three is hard to read.
-          needed(amount.replaceAll(' ', '\u00a0'), AppTextStyle.macroNumber),
+          needed(
+            (amount ?? '').replaceAll(' ', '\u00a0'),
+            AppTextStyle.macroNumber,
+          ),
         ),
     ];
     final whole =
@@ -286,6 +332,8 @@ class _DotPainter extends CustomPainter {
             mark,
           );
         }
+      case Macro.alcohol || Macro.other:
+        drawCross(canvas, whole.center, 2.8, mark.color);
     }
   }
 
@@ -299,6 +347,7 @@ class _SnakePainter extends CustomPainter {
     required this.parts,
     required this.colors,
     required this.onHero,
+    this.hasColouredHead = false,
   });
 
   /// From the tail to the head. Empty: a snake without colours.
@@ -306,7 +355,14 @@ class _SnakePainter extends CustomPainter {
   final AppColors colors;
   final bool onHero;
 
+  /// The head has the colour of the last part. Only for the sign, whose parts
+  /// say nothing.
+  final bool hasColouredHead;
+
   static const _thickness = 15.0;
+
+  /// As much of the end of the body lies below the head.
+  static const _belowHead = 5.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -333,19 +389,22 @@ class _SnakePainter extends CustomPainter {
 
     final empty = onHero ? colors.onHero : colors.muted;
     var headColor = empty;
+    // The parts share what the head leaves in sight.
+    final whole = line.length - (hasColouredHead ? 0 : _belowHead);
     if (parts.isEmpty) draw(0, line.length, empty);
     var from = 0.0;
     for (final (macro, share) in parts) {
-      final to = from + share * line.length;
-      headColor = macro.color(colors, onHero: onHero);
-      draw(from, to, headColor);
+      final to = from + share * whole;
+      final color = macro.color(colors, onHero: onHero);
+      if (hasColouredHead) headColor = color;
+      // A narrow gap to the next part, narrower still beside a small one.
+      final gap = math.min(1.0, (to - from) / 5);
+      draw(from == 0 ? 0 : from + gap, to - gap, color);
       _drawPattern(canvas, line, macro, from, to, surface);
-      // A narrow gap to the next part.
-      if (macro != parts.last.$1) draw(to - 1, to + 1, surface.color);
       from = to;
     }
+    if (parts.isNotEmpty) draw(whole, line.length, headColor);
 
-    // The head. Its colour is that of the last part.
     final head = at(1);
     canvas.drawOval(
       Rect.fromCenter(center: head + const Offset(9, 0), width: 30, height: 22),
@@ -378,6 +437,8 @@ class _SnakePainter extends CustomPainter {
       final tangent = line.getTangentForOffset(place)!;
       if (macro == Macro.fat) {
         canvas.drawCircle(tangent.position, 2.2, paint);
+      } else if (macro != Macro.protein) {
+        drawCross(canvas, tangent.position, 2.4, paint.color);
       } else {
         final across = Offset(-tangent.vector.dy, tangent.vector.dx);
         canvas.drawLine(
@@ -395,5 +456,6 @@ class _SnakePainter extends CustomPainter {
   bool shouldRepaint(_SnakePainter old) =>
       old.colors != colors ||
       old.onHero != onHero ||
+      old.hasColouredHead != hasColouredHead ||
       !listEquals(old.parts, parts);
 }

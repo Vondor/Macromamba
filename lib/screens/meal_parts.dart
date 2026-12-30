@@ -45,13 +45,17 @@ class PortionBox extends StatelessWidget {
         MealChartView(
           MealChartChoice.of(context),
           shares: EnergyShares.of(
+            calories: portion[Nutrient.calories],
             carbs: portion[Nutrient.carbohydrates],
             fat: portion[Nutrient.fat],
             protein: portion[Nutrient.protein],
+            alcohol: portion[Nutrient.alcohol],
+            fibre: portion[Nutrient.fibre],
           ),
           carbs: shown(Nutrient.carbohydrates),
           fat: shown(Nutrient.fat),
           protein: shown(Nutrient.protein),
+          alcohol: shown(Nutrient.alcohol),
         ),
       ],
     );

@@ -119,7 +119,7 @@ class _ChartPreview extends StatelessWidget {
   final MealChart chart;
 
   // A made-up meal.
-  static const _carbs = 64.0, _fat = 24.0, _protein = 36.0;
+  static const _calories = 616.0, _carbs = 64.0, _fat = 24.0, _protein = 36.0;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +138,7 @@ class _ChartPreview extends StatelessWidget {
                   MealChartView(
                     chart,
                     shares: EnergyShares.of(
+                      calories: Amount.known(_calories),
                       carbs: Amount.known(_carbs),
                       fat: Amount.known(_fat),
                       protein: Amount.known(_protein),

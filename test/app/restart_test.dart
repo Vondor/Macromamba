@@ -52,7 +52,7 @@ void main() {
     await tap('Dark');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
-    await tap('Meal picture');
+    await tap('Calorie chart');
     await tap('Plate');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();

@@ -96,13 +96,42 @@ void main() {
         );
       });
 
+      testWidgets('${chart.name}: the chart says the rest', (tester) async {
+        for (final (alcohol, end) in [
+          (Amount.known(18), 'Alkohol'),
+          (Amount.known(10), 'anderem'),
+          (const Amount.unknown(), 'anderem'),
+        ]) {
+          await pump(
+            tester,
+            of(
+              sharesOf(
+                carbs: Amount.known(50),
+                fat: Amount.known(20),
+                protein: Amount.known(30),
+                more: 125,
+                alcohol: alcohol,
+              ),
+            ),
+          );
+          // 200, 180, 120 and 125 of 625 kcal.
+          expect(
+            find.bySemanticsLabel(
+              '32 % der Kalorien aus Kohlenhydraten, 29 % aus Fett, 19 % aus '
+              'Eiweiß, 20 % aus $end',
+            ),
+            findsOneWidget,
+          );
+        }
+      });
+
       testWidgets('${chart.name}: the chart never says 0 for a missing value', (
         tester,
       ) async {
         await pump(
           tester,
           of(
-            EnergyShares.of(
+            sharesOf(
               carbs: Amount.known(5),
               fat: const Amount.unknown(),
               protein: Amount.known(5),
@@ -125,7 +154,7 @@ void main() {
               await tester.pumpWidget(
                 inApp(
                   of(
-                    EnergyShares.of(
+                    sharesOf(
                       carbs: little,
                       fat: Amount.known(100),
                       protein: Amount.known(0),
@@ -154,7 +183,7 @@ void main() {
         ]) {
           await pump(
             tester,
-            of(EnergyShares.of(carbs: carbs, fat: fat, protein: protein)),
+            of(sharesOf(carbs: carbs, fat: fat, protein: protein)),
           );
           expect(
             find.bySemanticsLabel(
@@ -193,7 +222,7 @@ void main() {
           ]) {
             await tester.pumpWidget(
               inApp(
-                of(EnergyShares.of(carbs: none, fat: fat, protein: none)),
+                of(sharesOf(carbs: none, fat: fat, protein: none)),
                 language: language,
               ),
             );
@@ -448,17 +477,16 @@ void main() {
 
   group('the snake draws', () {
     // 1 g of fat has 9 kcal, the others 4.
-    EnergyShares shares(double carbs, double fat, double protein) =>
-        EnergyShares.of(
-          carbs: Amount.known(carbs / 4),
-          fat: Amount.known(fat / 9),
-          protein: Amount.known(protein / 4),
-        );
+    EnergyShares shares(double carbs, double fat, double protein) => sharesOf(
+      carbs: Amount.known(carbs / 4),
+      fat: Amount.known(fat / 9),
+      protein: Amount.known(protein / 4),
+    );
 
     // The head stands at the right end, and most of it has its colour.
     const headSize = 300;
-    int inHead(List<Offset> pixels) =>
-        pixels.where((pixel) => pixel.dx > 260 && pixel.dx < 286).length;
+    int inHead(List<Offset>? pixels) =>
+        (pixels ?? []).where((it) => it.dx > 260 && it.dx < 286).length;
 
     for (final colors in [AppColors.light, AppColors.dark]) {
       for (final onHero in [false, true]) {
@@ -485,8 +513,6 @@ void main() {
           for (final (a, b, c) in [(80.0, 15.0, 5.0), (5.0, 15.0, 80.0)]) {
             final bar = MealSnake(shares(a, b, c), onHero: onHero);
             final [seen] = await draw(tester, bar);
-            // The head has the last colour whatever its share, so only the
-            // large differences count.
             final (most, least) = a > c ? (carbs, protein) : (protein, carbs);
             int count(Color color) => seen[color]!.length;
             expect(count(most), greaterThan(count(least) * 2));
@@ -497,7 +523,10 @@ void main() {
                 count(color);
             expect(middle(carbs), lessThan(middle(fat)));
             expect(middle(fat), lessThan(middle(protein)));
-            expect(inHead(seen[protein]!), greaterThan(headSize));
+            // The head has no part's colour, so it adds to no share.
+            final head = onHero ? colors.onHero : colors.muted;
+            expect(inHead(seen[head]), greaterThan(headSize));
+            expect(inHead(seen[protein]), lessThan(20));
           }
         });
 
@@ -507,12 +536,8 @@ void main() {
           final none = Amount.known(0);
           for (final without in [
             const SharesUnknown(),
-            EnergyShares.of(carbs: none, fat: none, protein: none),
-            EnergyShares.of(
-              carbs: const Amount.traces(),
-              fat: none,
-              protein: none,
-            ),
+            sharesOf(carbs: none, fat: none, protein: none),
+            sharesOf(carbs: const Amount.traces(), fat: none, protein: none),
           ]) {
             final bar = MealSnake(without, onHero: onHero);
             final [seen] = await draw(tester, bar);

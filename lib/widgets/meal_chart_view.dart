@@ -18,8 +18,10 @@ import 'meal_bar.dart';
 /// with the amounts of carbohydrates, fat and protein. For a hero box.
 ///
 /// The parts are shares of the calories while the numbers are grams, so the
-/// line above says what is shown. Without shares there are words instead: a
-/// missing value never looks like a meal with nothing in it.
+/// line above says what is shown. A rest that counts is a fourth part: alcohol
+/// with its grams, or "Other" without any, because grams of fibre and acids
+/// together say nothing. Without shares there are words instead: a missing
+/// value never looks like a meal with nothing in it.
 ///
 /// A screen reader reads one sentence about the shares, then each name with
 /// its amount. The drawing itself says nothing.
@@ -31,6 +33,7 @@ class MealChartView extends StatelessWidget {
     required this.carbs,
     required this.fat,
     required this.protein,
+    this.alcohol,
   });
 
   final MealChart chart;
@@ -41,6 +44,9 @@ class MealChartView extends StatelessWidget {
   final String fat;
   final String protein;
 
+  /// Shown only if it has a part.
+  final String? alcohol;
+
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
@@ -50,12 +56,12 @@ class MealChartView extends StatelessWidget {
       Macro.carbs: carbs,
       Macro.fat: fat,
       Macro.protein: protein,
+      for (final (macro, _) in parts)
+        if (!Macro.three.contains(macro))
+          macro: macro == Macro.alcohol ? alcohol : null,
     };
-    // With nothing to share the line would be wrong.
-    final line = switch (shares) {
-      KnownShares() || SharesUnknown() => texts.caloriesFrom,
-      NothingToShare() || OnlyTracesToShare() => null,
-    };
+    // Without parts the line would begin a sentence that never ends.
+    final line = shares is KnownShares ? texts.caloriesFrom : null;
     final instead = switch (shares) {
       KnownShares() => null,
       SharesUnknown() => texts.sharesUnknown,
@@ -94,6 +100,10 @@ class MealChartView extends StatelessWidget {
               carbs: carbs,
               fat: fat,
               protein: protein,
+              rest: [
+                for (final MapEntry(:key, :value) in amounts.entries)
+                  if (!Macro.three.contains(key)) (key, value),
+              ].firstOrNull,
               onHero: true,
             ),
           ],
@@ -104,7 +114,13 @@ class MealChartView extends StatelessWidget {
 
   static String _sentence(AppTexts texts, EnergyShares shares) {
     switch (shares) {
-      case KnownShares(:final carbs, :final fat, :final protein, :final traces):
+      case KnownShares(
+        :final carbs,
+        :final fat,
+        :final protein,
+        :final rest,
+        :final traces,
+      ):
         // Never 0 % for something that is in there.
         String percent(double share, {required bool isTraces}) {
           final percent = (share * 100).round();
@@ -112,23 +128,28 @@ class MealChartView extends StatelessWidget {
               ? texts.lessThan(texts.percent('1'))
               : texts.percent('$percent');
         }
-        return texts.mealBar(
-          percent(carbs, isTraces: traces.carbs),
-          percent(fat, isTraces: traces.fat),
-          percent(protein, isTraces: traces.protein),
-        );
+        final c = percent(carbs, isTraces: traces.carbs);
+        final f = percent(fat, isTraces: traces.fat);
+        final p = percent(protein, isTraces: traces.protein);
+        if (rest == 0) return texts.mealBar(c, f, p);
+        final r = percent(rest, isTraces: false);
+        return shares.isRestAlcohol
+            ? texts.mealBarAlcohol(c, f, p, r)
+            : texts.mealBarOther(c, f, p, r);
       case NothingToShare():
         return texts.mealBarNothing;
       case OnlyTracesToShare():
         return texts.mealBarTraces;
       case SharesUnknown():
-        return texts.mealBarUnknown;
+        return texts.sharesUnknown;
     }
   }
 }
 
 typedef _Parts = List<(Macro, double)>;
-typedef _Amounts = Map<Macro, String>;
+
+/// Null: there is no number that says anything.
+typedef _Amounts = Map<Macro, String?>;
 
 /// How wide [text] is on one line, and how high that line is.
 Size _lineSize(BuildContext context, String text, AppTextStyle style) {
@@ -144,7 +165,7 @@ Size _lineSize(BuildContext context, String text, AppTextStyle style) {
 }
 
 /// The names with their amounts below each other: name and amount on one line,
-/// or for all three the amount below the name if one line is too narrow.
+/// or for all of them the amount below the name if one line is too narrow.
 class _MacroList extends StatelessWidget {
   const _MacroList(
     this.amounts, {
@@ -180,7 +201,7 @@ class _MacroList extends StatelessWidget {
     var one = 0.0, two = 0.0, nameHigh = 0.0, oneHigh = 0.0, twoHigh = 0.0;
     for (final MapEntry(key: macro, value: amount) in amounts.entries) {
       final name = _lineSize(context, macro.name(texts), _nameStyle);
-      final number = _lineSize(context, amount, _amountStyle);
+      final number = _lineSize(context, amount ?? '', _amountStyle);
       one = math.max(one, name.width + _gap + number.width);
       two = math.max(two, math.max(name.width, number.width));
       nameHigh = name.height;
@@ -228,7 +249,7 @@ class _MacroList extends StatelessWidget {
                           color: color,
                         ),
                       ),
-                      if (isOneLine) ...[
+                      if (isOneLine && amount != null) ...[
                         const SizedBox(width: _gap),
                         SizedBox(
                           width: _lineSize(context, amount, _amountStyle).width,
@@ -242,7 +263,7 @@ class _MacroList extends StatelessWidget {
                       ],
                     ],
                   ),
-                  if (!isOneLine)
+                  if (!isOneLine && amount != null)
                     Padding(
                       padding: EdgeInsets.only(
                         left: withoutDot.contains(macro)
@@ -307,7 +328,7 @@ class _Bar extends StatelessWidget {
       var high = 0.0;
       for (final (index, (macro, _)) in parts.indexed) {
         final name = _lineSize(context, macro.name(texts), _nameStyle);
-        final amount = _lineSize(context, amounts[macro]!, _amountStyle);
+        final amount = _lineSize(context, amounts[macro] ?? '', _amountStyle);
         if (math.max(name.width, amount.width) + _side * 1.5 > wide[index]) {
           fits = false;
         }
@@ -361,11 +382,12 @@ class _Bar extends StatelessWidget {
                                     _nameStyle,
                                     color: colors.onHeroPart,
                                   ),
-                                  AppText(
-                                    amounts[macro]!,
-                                    _amountStyle,
-                                    color: colors.onHeroPart,
-                                  ),
+                                  if (amounts[macro] case final amount?)
+                                    AppText(
+                                      amount,
+                                      _amountStyle,
+                                      color: colors.onHeroPart,
+                                    ),
                                 ],
                               ),
                             ),
@@ -506,10 +528,13 @@ class _Bowl extends StatelessWidget {
           34.0,
           isOneLine ? list.oneHigh : list.twoHigh + 5,
         );
-        final height = math.max(_BowlPainter.size.height, rowHeight * 3);
-        final top = height - rowHeight * 3;
+        final height = math.max(
+          _BowlPainter.size.height,
+          rowHeight * amounts.length,
+        );
+        final top = height - rowHeight * amounts.length;
         // The middle of the name in its row.
-        final toName = isOneLine
+        double toName(Macro macro) => isOneLine || amounts[macro] == null
             ? rowHeight / 2
             : (rowHeight - list.twoHigh + list.nameHigh) / 2;
         final size = Size(place.maxWidth, height);
@@ -520,8 +545,8 @@ class _Bowl extends StatelessWidget {
             colors,
             lineTo: {
               if (hasLines)
-                for (final (index, macro) in Macro.values.indexed)
-                  macro: top + rowHeight * index + toName,
+                for (final (index, macro) in amounts.keys.indexed)
+                  macro: top + rowHeight * index + toName(macro),
             },
           ),
           child: SizedBox.fromSize(
@@ -563,6 +588,13 @@ void _fill(Canvas canvas, ui.Path shape, Macro macro, AppColors colors) {
     case Macro.protein:
       for (var x = place.left + 3.5; x < place.right; x += 9) {
         canvas.drawRect(Rect.fromLTWH(x, place.top, 2, place.height), mark);
+      }
+    case Macro.alcohol || Macro.other:
+      const step = 11.0;
+      for (var y = place.top + step / 2; y < place.bottom + 3; y += step) {
+        for (var x = place.left + step / 2; x < place.right + 3; x += step) {
+          drawCross(canvas, Offset(x, y), 2.4, mark.color);
+        }
       }
   }
   canvas.restore();
@@ -622,7 +654,8 @@ class _PlatePainter extends _PartsPainter {
     } else if (parts.length == 1) {
       _fill(canvas, ui.Path()..addOval(whole), parts.single.$1, colors);
     } else {
-      final edges = <double>[];
+      // Where each begins, and how much of the rim it has.
+      final wedges = <(double, double)>[];
       var angle = -math.pi / 2;
       for (final (macro, share) in parts) {
         final sweep = share * 2 * math.pi;
@@ -631,15 +664,18 @@ class _PlatePainter extends _PartsPainter {
           ..arcTo(whole, angle, sweep, false)
           ..close();
         _fill(canvas, part, macro, colors);
-        edges.add(angle);
+        wedges.add((angle, sweep * _radius));
         angle += sweep;
       }
-      // Narrow, so that a small part does not vanish between two of them.
-      for (final edge in edges) {
+      // Thinner beside a narrow part, so that it does not vanish below them.
+      for (final (index, (edge, wide)) in wedges.indexed) {
+        final (_, before) = wedges[index == 0 ? wedges.length - 1 : index - 1];
         canvas.drawLine(
           _middle,
           _middle + Offset.fromDirection(edge, _radius),
-          line(2)..color = colors.heroPlate,
+          line(math.min(2, math.min(wide, before) / 6))
+            ..strokeCap = StrokeCap.butt
+            ..color = colors.heroPlate,
         );
       }
     }
@@ -753,7 +789,7 @@ class _BowlPainter extends _PartsPainter {
       final macro = parts[index].$1;
       // A narrow gap between two, narrower still if the layer is thin. Both
       // give half of it.
-      final gap = math.min(0.6, (to - from) / 4);
+      final gap = math.min(0.6, (to - from) / 8);
       final shape = _between(
         index == 0 ? 0 : from + gap,
         index == parts.length - 1 ? _depth : to - gap,

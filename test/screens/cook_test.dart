@@ -315,6 +315,7 @@ void main() {
         'less than 1 g', // 0.32
         'Protein',
         '2 g',
+        'Other', // 5 of 48 kcal, mostly fibre
         'How many portions?',
         'See all values',
         'Finished weight',
@@ -1349,7 +1350,7 @@ void main() {
     final shares = tester
         .widget<MealChartView>(find.byType(MealChartView))
         .shares;
-    final expected = EnergyShares.of(
+    final expected = sharesOf(
       carbs: Amount.known(64.1),
       fat: Amount.known(24.1),
       protein: Amount.known(35.6),
@@ -1362,6 +1363,21 @@ void main() {
     expect(shown.fat, closeTo(right.fat, 0.02));
     expect(shown.protein, closeTo(right.protein, 0.02));
     expect((right.fat - right.protein).abs(), greaterThan(0.1));
+  });
+
+  testWidgets('the calories of wine come from its alcohol', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook({'Dry wine': 200});
+    final texts = shownTexts(tester);
+    expect(texts[texts.indexOf('Alcohol') + 1], '17 g');
+    expect(
+      find.bySemanticsLabel(
+        '2% of the calories from carbs, 0% from fat, 1% from '
+        'protein, 97% from alcohol',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the plus at the top adds to the same meal', (tester) async {

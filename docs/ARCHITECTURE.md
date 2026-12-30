@@ -46,13 +46,14 @@ Calculations and rules go into `lib/domain/`, and whatever needs Android itself 
 
 ## The chart of a meal
 
-`MealChartView` (`lib/widgets/meal_chart_view.dart`) shows where the calories of one portion come from, as a bar, a plate, a bowl or a snake (D-024). All four get the same `EnergyShares` and the same three amounts, so another chart changes no number. The user's choice stands above all pages in `MealChartChoice`. The settings show each chart with the same widget and made-up numbers.
+`MealChartView` (`lib/widgets/meal_chart_view.dart`) shows where the calories of one portion come from, as a bar, a plate, a bowl or a snake (D-024). All four get the same `EnergyShares` and the same amounts, so another chart changes no number. The user's choice stands above all pages in `MealChartChoice`. The settings show each chart with the same widget and made-up numbers.
 
-- **The size of a part is its share:** width in the bar, angle on the plate, area in the bowl, whose lower layers are therefore higher.
-- **Names go where they fit.** They are measured in the user's language and text size. On the bar they stand on the parts, or all three below it, for example with a small share or with none. Beside the plate and the bowl the amount goes below the name if one line is too narrow, and with large text the list goes below the picture.
-- **Without shares there are words, never an empty picture alone:** "Shares unknown" as soon as one value is missing or only "at least" known, other words if there is nothing or only traces to share.
+- **The size of a part is its share:** width in the bar, angle on the plate, area in the bowl, whose lower layers are therefore higher, length on the snake, whose head shows nothing and is neutral. Only a share below 1 % is drawn as 1 %, so that it can be seen; the spoken sentence says "less than 1 %" or the rounded share.
+- **What is neither carbs, fat nor protein is a fourth part** from 10 % of the calories and 5 kcal per portion on: the stated calories minus 4, 9 and 4 kcal per gram, but at least 7 kcal per gram of alcohol and 2 of fibre, for foods whose stated calories are lower than their parts. It is called "Alcohol", with its grams, if at least 80 % of it is alcohol, otherwise "Other", without grams. Nearly every meal has some fibre: in the shipped list 5 % would give a small fourth part to 24 % of the dishes, 10 % to 7.5 %, with much cabbage, lentils or wine. Below that the shares are those of the calories from the three.
+- **Names go where they fit.** They are measured in the user's language and text size. On the bar they stand on the parts, or all of them below it, for example with a small share or with none. Beside the plate and the bowl the amount goes below the name if one line is too narrow, and with large text the list goes below the picture.
+- **Without shares there are words, never an empty picture alone:** one whole sentence as soon as the calories or one of the three are missing or only "at least" known, other words if there is nothing or only traces to share.
 - **A screen reader** reads one sentence with the shares, then each name with its amount. The drawing says nothing.
-- **Patterns** stand for the three as well as colours: plain, dots, stripes. The snake in the bowl and the snake beside the app's name on the first page show no value.
+- **Patterns** stand for the parts as well as colours: plain, dots, stripes, and crosses for the fourth. The snake in the bowl and the snake beside the app's name on the first page show no value.
 
 ## The unfinished meal
 

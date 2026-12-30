@@ -19,11 +19,22 @@ import 'package:macromamba/widgets/app_text.dart';
 import 'package:macromamba/widgets/meal_bar.dart';
 import 'package:macromamba/widgets/meal_chart_view.dart';
 
+import 'harness.dart';
+
 /// One portion of the chili of docs/BUILD_PLAN.md section 6.
-final chiliShares = EnergyShares.of(
+final chiliShares = sharesOf(
   carbs: Amount.known(63.8125),
   fat: Amount.known(23.6625),
   protein: Amount.known(36.4675),
+);
+
+/// The same portion with a glass of dry wine in it.
+final wineShares = sharesOf(
+  carbs: Amount.known(63.8125),
+  fat: Amount.known(23.6625),
+  protein: Amount.known(36.4675),
+  more: 130,
+  alcohol: Amount.known(18),
 );
 
 /// All shared parts in all their forms. Only for tests, so the texts that are
@@ -106,6 +117,19 @@ class _PartsPageState extends State<PartsPage> {
                 carbs: '64 g',
                 fat: '24 g',
                 protein: '36 g',
+              ),
+            ],
+          ),
+          AppBox(
+            isHero: true,
+            children: [
+              MealChartView(
+                chart,
+                shares: wineShares,
+                carbs: '64 g',
+                fat: '24 g',
+                protein: '36 g',
+                alcohol: '18 g',
               ),
             ],
           ),

@@ -13,9 +13,10 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Simple view, gym view | display profile | Which numbers and amounts come first; the data is the same |
 | Look | look | The light or the dark colours of the app |
 | Same as the phone | `phone` | Language or look follow the phone's settings |
-| Meal picture: bar, plate, bowl or snake | chart, `MealChart` | How the calories split between carbs (plain), fat (dots) and protein (stripes). The user picks one of the four in the settings |
-| The calories come from | energy shares | The parts of the picture are shares of the calories, while the numbers are grams. 1 g of fat has more than twice the calories of 1 g of carbs or protein |
-| Shares unknown | `SharesUnknown` | A value is missing, so the picture has no parts |
+| Calorie chart: bar, plate, bowl or snake | chart, `MealChart` | How the calories split between carbs (plain), fat (dots), protein (stripes) and, if there is much of it, the rest (crosses). The user picks one of the four in the settings |
+| The calories come from | energy shares | The parts of the chart are shares of the calories, while the numbers are grams. 1 g of fat has more than twice the calories of 1 g of carbs or protein |
+| Where the calories come from is unknown | `SharesUnknown` | A value is missing, so the chart has no parts |
+| Alcohol, Other | rest, `KnownShares.rest` | Fourth part of the chart: calories from neither carbs, fat nor protein. "Alcohol" if nearly all of it is, otherwise "Other", such as fibre and the acids of fruit |
 | Often used | often used | Foods to pick without typing: the ones most often in the user's own recipes and the open meal, filled up from a fixed list. What is in the pot already is left out when adding a food |
 | (the name of a food) | everyday name | What people call a food, such as "Mince". The exact name of the food file stands below it |
 | At least | at least | A sum in which a value is missing; the true value may be higher |

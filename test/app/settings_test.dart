@@ -318,7 +318,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     setScreen(tester, size: const Size(390, 3000));
-    await tap(tester, 'Meal picture');
+    await tap(tester, 'Calorie chart');
     expectCheckedIs('Bar');
     await tap(tester, 'Bowl');
     expectCheckedIs('Bowl');
@@ -381,9 +381,9 @@ void main() {
 
         check();
         final words = switch (language) {
-          'de' => ('Mehr', 'Einst', 'Sprache', 'Aus', 'Zur', 'Bild'),
-          'pl' => ('Więcej', 'Ust', 'Język', 'Wyg', 'Wstecz', 'Obr'),
-          _ => ('More', 'Sett', 'Language', 'Look', 'Back', 'Meal'),
+          'de' => ('Mehr', 'Einst', 'Sprache', 'Aus', 'Zur', 'Kal'),
+          'pl' => ('Więcej', 'Ust', 'Język', 'Wyg', 'Wstecz', 'Wykres'),
+          _ => ('More', 'Sett', 'Language', 'Look', 'Back', 'Cal'),
         };
         await open(words.$1);
         await open(words.$2);
