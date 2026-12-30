@@ -179,6 +179,10 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           sh tools/meal-test.sh
+      - name: Start the app anew while it opens its data
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          sh tools/restart-test.sh
       - name: Write and read the data on this Android
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -194,6 +198,7 @@ jobs:
             build/smoke-test.png
             build/smoke-test.xml
             build/meal-test.png
+            build/restart-test.png
             build/update-test.png
             emulator.log
           if-no-files-found: ignore

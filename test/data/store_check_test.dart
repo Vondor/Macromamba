@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/food_catalogue.dart';
+import 'package:macromamba/data/store_exception.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../tools/ci/store_check.dart';
@@ -41,6 +42,38 @@ void main() {
       startsWith('STORE CHECK FAILED: '),
     );
   });
+
+  test(
+    'the check notices a store that an unfinished write keeps locked',
+    () async {
+      databaseFactory = databaseFactoryFfi;
+      final folder = Directory.systemTemp.createTempSync('mm-left');
+      final afterwards = Directory.systemTemp.createTempSync('mm-left-after');
+      addTearDown(() => afterwards.deleteSync(recursive: true));
+      // The write never ends, so its connection stays open until the tests end.
+      addTearDown(() => folder.deleteSync(recursive: true));
+
+      expect(await leaveWrite(folder), isTrue);
+      expect(await leaveWrite(folder), isFalse);
+      // As if the connection were gone: what it has written is undone.
+      Directory('${afterwards.path}/left').createSync();
+      for (final file in Directory(
+        '${folder.path}/left',
+      ).listSync().whereType<File>()) {
+        final name = file.uri.pathSegments.last;
+        file.copySync('${afterwards.path}/left/$name');
+      }
+      await checkLeftWrite(afterwards);
+      // Still there, as with sqflite alone after Android ended the activity.
+      await expectLater(
+        checkLeftWrite(folder),
+        throwsA(predicate(isBusy, 'is locked')),
+      );
+      File('${folder.path}/left/note').writeAsStringSync('0');
+      await expectLater(checkLeftWrite(folder), throwsStateError);
+    },
+    timeout: const Timeout(Duration(seconds: 90)),
+  );
 
   test('only slowness is measured again, three times at most', () async {
     var rounds = 0;

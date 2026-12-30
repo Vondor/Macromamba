@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:sqflite/sqlite_api.dart';
@@ -41,8 +42,17 @@ class StoreException implements Exception {
   /// values of a statement into its errors), so it is never logged or shown.
   final Object? cause;
 
+  /// Holds nothing of the user's, so it may be logged.
   @override
-  String toString() => 'StoreException: ${problem.name}';
+  String toString() {
+    final detail = switch (cause) {
+      final DatabaseException error => 'SQLite ${error.getResultCode()}',
+      FileSystemException(:final osError?) => 'system ${osError.errorCode}',
+      TimeoutException() => 'took too long',
+      _ => null,
+    };
+    return 'StoreException: ${[problem.name, ?detail].join(', ')}';
+  }
 }
 
 /// [error] as a [StoreException]; [otherwise] if its kind is not known.

@@ -39,6 +39,11 @@ import 'package:sqflite/sqflite.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const SizedBox());
+  if (await leaveWrite(Directory(await getDatabasesPath()))) {
+    // tools/store-check.sh now ends this activity and starts another one.
+    debugPrint('$marker, in the middle of a write');
+    return;
+  }
   debugPrint(
     await storeCheck(show: runApp, frame: _frame).timeout(
       const Duration(seconds: 80),
@@ -63,12 +68,14 @@ Future<String> storeCheck({
   Duration limit = answerLimit,
 }) async {
   try {
+    await checkLeftWrite(Directory(await getDatabasesPath()));
     final foodsReady = await _checkFoods();
     final (searchReady, search) = await inTime(() => _checkSearch(limit));
     final page = show == null || frame == null
         ? null
         : await inTime(() => checkSearchPage(show, frame, limit: limit));
     await _check();
+    await _checkOtherConnection();
     final recipes = show == null || frame == null
         ? null
         : await _checkRecipes(show, frame);
@@ -83,6 +90,59 @@ Future<String> storeCheck({
     final reason = '$error$cause'.replaceAll(RegExp(r'\s+'), ' ');
     return '$marker FAILED: $reason';
   }
+}
+
+File _leftNote(Directory databases) => File('${databases.path}/left/note');
+
+Future<AppDatabase> _openLeft(Directory databases) {
+  final folder = _leftNote(databases).parent;
+  return AppDatabase.open(
+    factory: databaseFactory,
+    path: '${folder.path}/left.db',
+    idFile: DeviceIdFile(folder),
+  );
+}
+
+/// At the first start, begins a write that never ends, notes the process, and
+/// returns true. The process goes on when Android ends the activity.
+Future<bool> leaveWrite(Directory databases) async {
+  final note = _leftNote(databases);
+  if (await note.exists()) return false;
+  await note.parent.create(recursive: true);
+  final store = await _openLeft(databases);
+  await store.writeSetting(SettingKey.language, 'de');
+  final hasWritten = Completer<void>();
+  unawaited(
+    store.write((change) async {
+      await change.insert(SyncedTable.recipe, {
+        'kind': 'saved',
+        'name': 'Half',
+        'portions': 1.0,
+      });
+      hasWritten.complete();
+      await Completer<void>().future;
+    }),
+  );
+  await hasWritten.future;
+  await note.writeAsString('$pid', flush: true);
+  return true;
+}
+
+/// The next start in the same process finds the store free, with everything but
+/// the unfinished write (DatabaseOfEngine.kt).
+Future<void> checkLeftWrite(Directory databases) async {
+  final note = _leftNote(databases);
+  if (!await note.exists()) return;
+  final first = await note.readAsString();
+  _expect(first == '$pid', 'process $pid is not the one of the write, $first');
+  final store = await _openLeft(databases);
+  _expect(
+    await store.readSetting(SettingKey.language) == 'de',
+    'what was stored before the unfinished write is gone',
+  );
+  final recipes = await store.select('SELECT name FROM recipe');
+  _expect(recipes.isEmpty, 'half a write is there: $recipes');
+  await store.close();
 }
 
 /// Something took longer than it may.
@@ -647,6 +707,47 @@ Future<void> _check() async {
     final age = DateTime.now().difference(await entry.lastModified());
     _expect(age.abs() < const Duration(minutes: 5), 'a file has a wrong date');
   }
+}
+
+/// Another connection is in the middle of a write, as when the app is started
+/// anew before its last engine is gone. On Android both share one thread: who
+/// waits must let the other one finish (dontWaitInside() in
+/// lib/data/exclusively.dart). Otherwise this takes more than two minutes.
+Future<void> _checkOtherConnection() async {
+  final folder = Directory('${await getDatabasesPath()}/other-connection');
+  if (await folder.exists()) await folder.delete(recursive: true);
+  await folder.create(recursive: true);
+  final path = '${folder.path}/store.db';
+  Future<AppDatabase> open() => AppDatabase.open(
+    factory: databaseFactory,
+    path: path,
+    idFile: DeviceIdFile(folder),
+  );
+  final store = await open();
+  final other = await openDatabase(path, singleInstance: false);
+  for (final (what, action) in [
+    ('reading', () => store.readSetting(SettingKey.language)),
+    ('opening', () async => (await open()).close()),
+  ]) {
+    final hasBegun = Completer<void>();
+    final writing = other.transaction((txn) async {
+      await txn.insert('setting', {'name': what, 'value': '', 'set_at': 0});
+      hasBegun.complete();
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }, exclusive: true);
+    await hasBegun.future;
+    final watch = Stopwatch()..start();
+    await action();
+    _expect(
+      watch.elapsed < const Duration(seconds: 15),
+      '$what beside a write of one second took ${watch.elapsed}',
+    );
+    await writing;
+  }
+  final rows = await store.select('SELECT name FROM setting');
+  _expect(rows.length == 2, 'the writes of the other connection: $rows');
+  await other.close();
+  await store.close();
 }
 
 /// A call that fails inside write() is undone alone. Android 7 and 8 would

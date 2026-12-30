@@ -49,18 +49,27 @@ adb shell am start -n "$app/io.github.vondor.macromamba.MainActivity"
 
 # Flutter prints as "I flutter : ..." or, in the short form, "I/flutter (123): ...".
 line='flutter *(\([ 0-9]+\))?: STORE CHECK (OK|FAILED)'
-end=$(($(date +%s) + 90))
+# At first it stops in the middle of a write. The activity is then ended and
+# started anew in the same process, which must not find the store locked.
+left='flutter *(\([ 0-9]+\))?: STORE CHECK, in the middle of a write'
+is_anew=no
+end=$(($(date +%s) + 120))
 while :; do
     # Read into a file first, so that a log that can't be read fails too.
     # Android 7 knows no comma list here.
     adb logcat -d -b main -b crash >"$log" || fail "the log can't be read"
     if grep -E "$line" "$log"; then break; fi
     if grep -E "Process: $app|>>> $app <<<" "$log"; then fail "the app crashed"; fi
-    [ "$(date +%s)" -lt "$end" ] || fail "no result after 90 seconds"
+    if [ "$is_anew" = no ] && grep -E "$left" "$log"; then
+        adb shell am start --activity-clear-task -n "$app/io.github.vondor.macromamba.MainActivity"
+        is_anew=yes
+    fi
+    [ "$(date +%s)" -lt "$end" ] || fail "no result after 120 seconds"
     sleep 2
 done
 # Rounds that were too slow are told, also when a later one was in time.
 grep -E 'STORE CHECK, round' "$log" || true
+[ "$is_anew" = yes ] || fail "it did not stop in the middle of a write"
 if grep -E "$line" "$log" | grep -q 'STORE CHECK FAILED'; then
     fail "the foods or the store do not work on this Android"
 fi

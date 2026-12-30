@@ -96,10 +96,11 @@ class _DatabaseFile {
       await File(_path).parent.create(recursive: true);
       final problem = await _findProblem(hadData: hadData);
       if (problem != null) await _replace(problem, whenLost);
-      db = await _openForWriting(_path);
+      // On Android opening alone can already meet the lock of another.
+      db = await whenFree<Database>(() => _openForWriting(_path));
       await _migrate(db);
       await _tidyUp(clockIsBelieved: await isClockBelieved(db, now), now: now);
-      await db.execute('PRAGMA synchronous = FULL');
+      await whenFree(() => db!.execute('PRAGMA synchronous = FULL'));
       await db.execute('PRAGMA foreign_keys = ON');
       return db;
     } catch (error) {
@@ -109,10 +110,22 @@ class _DatabaseFile {
     }
   }
 
-  Future<Database> _openForWriting(String path) => _factory.openDatabase(
-    path,
-    options: OpenDatabaseOptions(singleInstance: false),
-  );
+  Future<Database> _openForWriting(String path) => _connect(path);
+
+  /// Never a single instance: DatabaseOfEngine.kt relies on it.
+  Future<Database> _connect(String path, {bool readOnly = false}) async {
+    final db = await _factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(readOnly: readOnly, singleInstance: false),
+    );
+    try {
+      await dontWaitInside(db);
+      return db;
+    } catch (_) {
+      await _closeQuietly(db);
+      rethrow;
+    }
+  }
 
   /// Damaged or lost, or null if the file can be opened.
   Future<StoreException?> _findProblem({required bool hadData}) async {
@@ -223,10 +236,7 @@ class _DatabaseFile {
   });
 
   Future<T> _reading<T>(String path, Future<T> Function(Database) read) async {
-    final db = await _factory.openDatabase(
-      path,
-      options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
-    );
+    final db = await _connect(path, readOnly: true);
     try {
       return await read(db);
     } finally {
