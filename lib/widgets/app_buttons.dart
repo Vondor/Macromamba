@@ -106,6 +106,7 @@ class AppButton extends StatelessWidget {
     this.kind = ButtonKind.primary,
     this.icon,
     this.isWarning = false,
+    this.isAccent = false,
   });
 
   final String text;
@@ -115,6 +116,9 @@ class AppButton extends StatelessWidget {
 
   /// It takes something away. Not for a [ButtonKind.primary].
   final bool isWarning;
+
+  /// It leads on from what stands above it. Only for a [ButtonKind.secondary].
+  final bool isAccent;
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +131,8 @@ class AppButton extends StatelessWidget {
     };
     final color = isWarning && kind != ButtonKind.primary
         ? colors.warning
+        : isAccent
+        ? colors.accent
         : foreground;
     final isQuiet = kind == ButtonKind.quiet || kind == ButtonKind.link;
     return Tappable(

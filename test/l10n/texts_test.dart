@@ -4,7 +4,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/l10n/generated/app_texts.dart';
 
 /// Compares the language files, because Flutter itself only prints a hint
 /// about a missing text and shows it in English.
@@ -26,6 +28,35 @@ void main() {
 
   test('no text is missing in German, English or Polish', () {
     expect(problems(files), isEmpty);
+  });
+
+  test(
+    'Polish and German texts close their quotation marks as they should',
+    () {
+      for (final (language, right) in [
+        ('pl', RegExp('^[^„“”]*(„[^„“”]*”[^„“”]*)*\$')),
+        ('de', RegExp('^[^„“”]*(„[^„“”]*“[^„“”]*)*\$')),
+      ]) {
+        for (final MapEntry(:key, :value) in files[language]!.entries) {
+          if (value is String) expect(value, matches(right), reason: key);
+        }
+      }
+    },
+  );
+
+  test('the Polish button that sets the portions has the right forms', () {
+    final texts = lookupAppTexts(const Locale('pl'));
+    for (final (count, text) in [
+      (1, 'Ustaw 1 porcję'),
+      (2, 'Ustaw 2 porcje'),
+      (4, 'Ustaw 4 porcje'),
+      (5, 'Ustaw 5 porcji'),
+      (12, 'Ustaw 12 porcji'),
+      (21, 'Ustaw 21 porcji'),
+      (22, 'Ustaw 22 porcje'),
+    ]) {
+      expect(texts.takePortions(count), text);
+    }
   });
 
   test('the list of texts that are rightly the same names no others', () {

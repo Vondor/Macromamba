@@ -54,6 +54,8 @@ start
 tap 'Go on with your meal&#10;1 food, 54 kcal so far"'
 tap 'Portions: more"'
 wait_for 'One of 2 portions has 27 kcal"'
+# On a low screen the button for several days pushes it below the fold.
+scroll_down
 tap 'See all values"'
 tap 'Weigh the finished meal"'
 wait_for 'Type in the grams"'

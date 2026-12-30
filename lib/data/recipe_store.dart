@@ -29,6 +29,9 @@ final class RecipeChanges {
     : portions = from.portions == to.portions
           ? null
           : (before: from.portions, now: to.portions),
+      mealsPerDay = from.mealsPerDay == to.mealsPerDay
+          ? null
+          : (now: to.mealsPerDay, days: to.days),
       finishedGrams = from.finishedGrams == to.finishedGrams
           ? null
           : (now: to.finishedGrams) {
@@ -60,6 +63,7 @@ final class RecipeChanges {
       otherAmounts.isEmpty &&
       otherValues.isEmpty &&
       portions == null &&
+      mealsPerDay == null &&
       finishedGrams == null;
 
   final added = <OpenIngredient>[];
@@ -71,6 +75,9 @@ final class RecipeChanges {
 
   /// Null if they are the same.
   final ({int before, int now})? portions;
+
+  /// Null if it is the same. In it null, if it is not for several days now.
+  final ({int? now, int? days})? mealsPerDay;
 
   /// Null if it is the same. In it null, if there is no weight any more.
   final ({double? now})? finishedGrams;
@@ -182,7 +189,7 @@ SELECT r.id, r.portions, i.nutrients, i.grams
         (change) => change.update(SyncedTable.recipe, mealId, {
           'kind': 'saved',
           'name': name,
-          'portions': ?portions,
+          if (portions != null) ..._only(portions),
         }),
       );
 
@@ -252,7 +259,9 @@ SELECT r.id, r.portions, i.nutrients, i.grams
       await change.delete(SyncedTable.recipeIngredient, row['id']! as String);
     }
     await change.update(SyncedTable.recipe, id, {
-      'portions': portions ?? draft['portions'],
+      'portions': draft['portions'],
+      'meals_per_day': draft['meals_per_day'],
+      if (portions != null) ..._only(portions),
       'finished_weight_g': draft['finished_weight_g'],
     });
     await change.delete(SyncedTable.recipe, draftId);
@@ -261,6 +270,11 @@ SELECT r.id, r.portions, i.nutrients, i.grams
   /// The copy [draftId] goes to the bin, and the recipe stays as it is.
   Future<void> forget(String draftId) =>
       _store.write((change) => change.delete(SyncedTable.recipe, draftId));
+
+  /// [portions] that could not be stored before. They came without days
+  /// ([OpenMealStore.setPortions]).
+  static Map<String, Object?> _only(int portions) =>
+      divisionColumns((portions: portions, mealsPerDay: null));
 
   static const _copied = ['portions', 'meals_per_day', 'finished_weight_g'];
 
