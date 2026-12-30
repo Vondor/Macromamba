@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../app/bin.dart';
 import '../app/cooking.dart';
 import '../app/own_foods.dart';
+import '../app/pots.dart';
 import '../app/recipes.dart';
 import '../data/app_database.dart';
 import '../data/food.dart';
@@ -21,11 +22,12 @@ import 'amount_page.dart';
 import 'bin_page.dart';
 import 'meal_page.dart';
 import 'own_food_pages.dart';
+import 'pots_page.dart';
 import 'recipe_page.dart';
 import 'save_recipe_page.dart';
 import 'search_page.dart';
 
-/// Opens the pages from the first food to the saved recipe one after the other,
+/// Opens the pages from the first food to the cooked pot one after the other,
 /// for the tabs Cook and Recipes, which share the open meal. Tells its listeners
 /// when that meal has changed.
 class MealPages extends ChangeNotifier {
@@ -33,6 +35,7 @@ class MealPages extends ChangeNotifier {
     : _store = store,
       cooking = Cooking(store),
       recipes = Recipes(store),
+      pots = Pots(store),
       ownFoods = OwnFoodPages(OwnFoods(store)) {
     cooking.addListener(_onMeal);
     recipes.addListener(_onRecipes);
@@ -41,7 +44,9 @@ class MealPages extends ChangeNotifier {
       ..addFollower(_onFoodChanged);
     unawaited(ownFoods.foods.load());
     unawaited(cooking.load());
+    pots.addListener(notifyListeners);
     unawaited(recipes.load());
+    unawaited(pots.load());
   }
 
   final AppDatabase _store;
@@ -50,12 +55,14 @@ class MealPages extends ChangeNotifier {
   /// The open meal.
   final Cooking cooking;
   final Recipes recipes;
+  final Pots pots;
   final OwnFoodPages ownFoods;
   late final bin = Bin(
     _store,
     cooking: cooking,
     recipes: recipes,
     ownFoods: ownFoods.foods,
+    pots: pots,
   );
 
   /// Called when a meal was begun. It is on the tab Cook, also if it was begun
@@ -185,13 +192,27 @@ class MealPages extends ChangeNotifier {
       SaveRecipePage(
         cooking: cooking,
         recipes: recipes,
+        pots: pots,
         openFoods: openFoods,
-        onSaved: (from, id) {
+        onSaved: (from, id, {required isCooked}) {
           onSaved?.call();
-          showRecipe(from, id);
+          isCooked ? showPots(from) : showRecipe(from, id);
         },
       ),
     ),
+  );
+
+  void openPots(BuildContext from) => openPage(
+    from,
+    PotsPage(pots: pots, pages: this),
+    name: PotsPage.name,
+  );
+
+  /// Closes everything above the first page before.
+  void showPots(BuildContext from) => openPageAfterFirst(
+    from,
+    PotsPage(pots: pots, pages: this),
+    name: PotsPage.name,
   );
 
   void openBin(BuildContext from) => openPage(from, BinPage(pages: this));
@@ -217,6 +238,7 @@ class MealPages extends ChangeNotifier {
     _isDisposed = true;
     cooking.dispose();
     recipes.dispose();
+    pots.dispose();
     ownFoods.foods.dispose();
     super.dispose();
   }

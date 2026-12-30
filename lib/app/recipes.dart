@@ -127,10 +127,15 @@ class Recipes extends ChangeNotifier {
 
   Future<SavedRecipe> read(String id) => _recipes.read(id);
 
-  /// Makes the open meal of [cooking] a recipe and returns its id.
-  Future<String> save(Cooking cooking, String name) async {
+  /// Makes the open meal of [cooking] a recipe and returns its id. With
+  /// [cookedOn] it makes a pot of it too.
+  Future<String> save(
+    Cooking cooking,
+    String name, {
+    DateTime? cookedOn,
+  }) async {
     final id = await cooking.handOver((id, portions) async {
-      await _recipes.save(id, name, portions: portions);
+      await _recipes.save(id, name, portions: portions, cookedOn: cookedOn);
       return id;
     });
     await _reload(id);

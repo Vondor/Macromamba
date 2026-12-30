@@ -8,11 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../app/cooking.dart';
 import '../app/theme.dart';
 import '../data/open_meal.dart';
-import '../domain/nutrition/nutrient.dart';
-import '../domain/nutrition/nutrients.dart';
-import '../domain/nutrition/rounding.dart';
 import '../l10n/generated/app_texts.dart';
-import '../l10n/numbers.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_page.dart';
@@ -21,6 +17,7 @@ import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import 'compare_page.dart';
 import 'count_stepper.dart';
+import 'meal_parts.dart';
 import 'saving.dart';
 
 /// Asks for how many days the pot is cooked and how many meals of it there are
@@ -71,7 +68,7 @@ class _DaysPageState extends State<DaysPage> with Saving {
   }
 
   Future<void> _take() async {
-    if (isSaving || _showsWrong()) return;
+    if (isSaving || isHasty || _showsWrong()) return;
     final isTaken = await save(
       () => widget.cooking.setDivision((
         portions: _days * _mealsPerDay,
@@ -83,7 +80,7 @@ class _DaysPageState extends State<DaysPage> with Saving {
 
   /// The number of portions stays.
   Future<void> _end() async {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     final meal = widget.cooking.meal!;
     if (meal.mealsPerDay != null) {
       final isEnded = await save(
@@ -178,7 +175,7 @@ class _DaysPageState extends State<DaysPage> with Saving {
           ),
           AppBox(
             children: [
-              _Values(texts.onePortion, meal.portionIf(portions)),
+              ServingValues(texts.onePortion, meal.portionIf(portions)),
               ColoredBox(
                 color: context.colors.line,
                 child: const SizedBox(
@@ -187,7 +184,7 @@ class _DaysPageState extends State<DaysPage> with Saving {
                 ),
               ),
               // All meals of a day are one of so many equal parts of the pot.
-              _Values(texts.perDay, meal.portionIf(_days)),
+              ServingValues(texts.perDay, meal.portionIf(_days)),
             ],
           ),
           AppText(
@@ -197,55 +194,6 @@ class _DaysPageState extends State<DaysPage> with Saving {
           ),
           AppButton(texts.compareMeals, kind: ButtonKind.link, onTap: _compare),
         ],
-      ),
-    );
-  }
-}
-
-/// Calories and protein in one line, or below each other.
-class _Values extends StatelessWidget {
-  const _Values(this.label, this.values);
-
-  final String label;
-  final Nutrients values;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = AppTexts.of(context);
-    final protein = roundForDisplay(
-      values[Nutrient.protein],
-      Nutrient.protein,
-      ShownFor.serving,
-    );
-    final amount = texts.shownAmount(protein, Nutrient.protein.unit);
-    return MergeSemantics(
-      child: SizedBox(
-        width: double.infinity,
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSizes.gap,
-          children: [
-            AppText(label, AppTextStyle.label),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSizes.gap,
-              children: [
-                AppText(
-                  texts.shownServing(values, Nutrient.calories),
-                  AppTextStyle.macroNumber,
-                ),
-                AppText(
-                  protein is ShownNumber
-                      ? texts.proteinOf(amount)
-                      : '${texts.protein}: $amount',
-                  AppTextStyle.rowText,
-                  color: context.colors.muted,
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

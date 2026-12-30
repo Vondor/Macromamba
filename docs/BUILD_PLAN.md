@@ -884,6 +884,8 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Build:** Pots as copies of the recipe at that moment, and every portion taken as its own entry; what is left is always computed.
 
+**What later steps find (D-032):** Every portion eaten has its `day_entry` already, so M5.2 only has to show them. The page is called "Cooked ahead" and opens from Cook and More; M5.2 decides whether it is reached from the day instead. The sentence about the day on the page Cook of the prototype is left out until then. The pots are not in the file to take along (rest of M4.6).
+
 **Accepted when:**
 
 - [ ] 14 portions, 5 taken: 9 left. Half a portion more: 8.5 left. Two more: 6.5 left.

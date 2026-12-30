@@ -57,6 +57,23 @@ extension Numbers on AppTexts {
     localeName,
   ).format(day);
 
+  /// Such as "Today", "Sunday" or "27 December 2026", beginning with a capital.
+  /// [day] and [today] are calendar days.
+  String recentDay(DateTime day, {required DateTime today}) {
+    // Without the hours, of which some days have 23.
+    int number(DateTime it) =>
+        DateTime.utc(it.year, it.month, it.day).millisecondsSinceEpoch ~/
+        Duration.millisecondsPerDay;
+    return switch (number(today) - number(day)) {
+      0 => this.today,
+      1 => yesterday,
+      > 1 && < 7 => toBeginningOfSentenceCase(
+        DateFormat.EEEE(localeName).format(day),
+      ),
+      _ => this.day(day),
+    };
+  }
+
   /// How much of [nutrient] an amount of food, a pot or a portion has.
   String shownServing(Nutrients nutrients, Nutrient nutrient) => shownAmount(
     roundForDisplay(nutrients[nutrient], nutrient, ShownFor.serving),

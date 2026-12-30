@@ -274,6 +274,24 @@ class CookingTester {
 
   Future<void> tapText(String text) => tap(find.text(text));
 
+  /// [first], and 200 ms after it was done [second], which came under the
+  /// finger only then.
+  Future<void> tapTwice(Finder first, Finder second) async {
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    await tester.tap(first);
+    for (var i = 0; i < 2000 && (i < 10 || store.underWay > 0); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 2)),
+      );
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(second);
+    await finish();
+  }
+
   Future<void> tapLabel(String label) => tap(find.bySemanticsLabel(label));
 
   /// Types into the only field of the page in front, or the one [named].
