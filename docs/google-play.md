@@ -18,18 +18,20 @@ If you have no upload key yet, make one on your own computer, outside any reposi
 keytool -genkeypair -v -storetype PKCS12 -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Then store it in the repository's secrets, in the folder where the file lies. Use your file's name in the first line:
+The key and everything else that is secret lies in GitHub in the **environment `play`**, not in the repository's own secrets: GitHub opens an environment only for the branches it allows, and `play` allows only `main` (Settings → Environments → play → Deployment branches: selected branches, `main`; no reviewer, so that uploads can run by themselves). In the folder where the file lies, with your file's name in the first line:
 
 ```sh
-base64 -w0 upload.jks | gh secret set SIGNING_KEYSTORE_B64 -R Vondor/Macromamba
-gh secret set SIGNING_STORE_PASSWORD -R Vondor/Macromamba
-gh secret set SIGNING_KEY_ALIAS -R Vondor/Macromamba
-gh secret set SIGNING_KEY_PASSWORD -R Vondor/Macromamba
+base64 -w0 upload.jks | gh secret set SIGNING_KEYSTORE_B64 --env play -R Vondor/Macromamba
+gh secret set SIGNING_STORE_PASSWORD --env play -R Vondor/Macromamba
+gh secret set SIGNING_KEY_ALIAS --env play -R Vondor/Macromamba
+gh secret set SIGNING_KEY_PASSWORD --env play -R Vondor/Macromamba
 ```
 
 The last three ask for the value, one after the other: the password of the file, the name of the key in it (`upload` in the command above) and the password of the key. In a file made with the command above both passwords are the same. Never write a password behind the command: it would stay in the terminal's history.
 
-`gh secret list -R Vondor/Macromamba` then shows the four names, never the values.
+`gh secret list --env play -R Vondor/Macromamba` then shows the names, never the values.
+
+The SHA-256 of the key's certificate, which is no secret, stands in [`tools/upload-certificate.sha256`](../tools/upload-certificate.sha256). A bundle signed with any other key is refused, so a new key needs a new line there, in a pull request.
 
 ### 2. Make the first app bundle
 
@@ -78,16 +80,22 @@ Google may warn that the **version code is very high**. That is harmless: it is 
 Do this last, once the internal test has worked.
 
 1. In [Google Cloud Console](https://console.cloud.google.com/): create a project, switch on the **Google Play Android Developer API** in it, and create a service account. It needs no role there. Under its Keys → Add key → Create new key → JSON, a file is downloaded.
-2. In Play Console → Users and permissions → Invite new users: the e-mail address of the service account. Give it this one app only, with the right to release to testing tracks and nothing for production.
+2. In Play Console → Users and permissions → Invite new users: the e-mail address of the service account. Give it this one app only, with the right to release to testing tracks and nothing for production. This is possible only once the app exists there (step 4).
 3. Store the file, and then delete it from the computer:
 
 ```sh
-gh secret set PLAY_SERVICE_ACCOUNT_JSON -R Vondor/Macromamba < the-downloaded-file.json
+gh secret set PLAY_SERVICE_ACCOUNT_JSON --env play -R Vondor/Macromamba < the-downloaded-file.json
 ```
 
-From then on, every merge into `main` that changes the app goes to the internal testers, after the same checks. To stop that: `gh secret delete PLAY_SERVICE_ACCOUNT_JSON -R Vondor/Macromamba`.
+4. Switch the uploads on:
 
-**While Play Console calls the app a draft, Google refuses these uploads** and the run turns red. Then upload by hand as in step 5 and leave this secret out until the app is no draft any more. If publishing the internal test is not enough for that, Play Console's dashboard lists what is missing.
+```sh
+gh variable set PLAY_UPLOAD --body on -R Vondor/Macromamba
+```
+
+From then on, every merge into `main` that changes the app goes to the internal testers, after the same checks. To stop that: `gh variable delete PLAY_UPLOAD -R Vondor/Macromamba`.
+
+**While Play Console calls the app a draft, Google refuses these uploads** and the run turns red. Then upload by hand as in step 5 and leave the uploads off until the app is no draft any more. If publishing the internal test is not enough for that, Play Console's dashboard lists what is missing.
 
 ## What Google asks about the app
 
@@ -115,6 +123,7 @@ Whatever changes [`tools/permissions.txt`](../tools/permissions.txt) or sends so
 | `Only releases with status draft may be created on draft app` | See the end of step 7. |
 | `The caller does not have permission` | The service account lacks the right in Play Console (step 7), or got it only just now: try again later. |
 | `Version code ... has already been used` | Google has this version already, for example uploaded by hand. The next merge has a higher one. |
+| `is signed with another key` | The key in the environment `play` is not the one in `tools/upload-certificate.sha256`. |
 | Play Console: signed with the wrong key | The first upload decided which upload key counts. Use that key, or ask Google for a reset in Play Console under App signing. |
 
 ## How it works
@@ -125,13 +134,13 @@ Whatever changes [`tools/permissions.txt`](../tools/permissions.txt) or sends so
 2. In a job of its own, which builds nothing, `tools/sign-aab.sh` puts the upload key in place of the debug key. Only this step gets it; the file is gone when the script ends, also after an error.
 3. `tools/check-aab.sh` looks at the key, the id, the name, the version, that no debugger can get in, and, with Google's bundletool, at what comes out of the bundle: no permissions, cloud backup off, the app itself, the foods unchanged.
 4. Emulators with Android 7 and 16 start the APK made of this very bundle, put a food into a meal and kill the app.
-5. Only then is the bundle handed out, and after a merge uploaded, if `PLAY_SERVICE_ACCOUNT_JSON` is there. Only the upload step gets that key.
+5. Only then is the bundle handed out, and after a merge uploaded, if `PLAY_UPLOAD` is `on`. Only the upload step gets that key.
 
 **Why the emulators run here** and the workflow does not wait for [`ci.yml`](../.github/workflows/ci.yml): after a merge CI starts no emulator. A workflow that starts when another one has ended (`workflow_run`) would also have the secrets when a pull request from outside had started the first, so a small mistake in its conditions could hand them out. This one starts only for code that is merged.
 
 **Two merges shortly after each other** go one after the other. If several wait, only the newest is made; it holds the changes of the others. Do not start an older run again after a newer one has been uploaded.
 
-**Who could read the keys:** as with the [test key](TEST_BUILD.md#the-test-key), pull requests from forks get none, but whoever may write to the repository could read them with a workflow of their own.
+**Who could read the keys:** only jobs of a workflow that runs on `main` and names the environment `play`. Neither a pull request nor a workflow on another branch can, not even by somebody who may write to the repository; such code would first have to be merged.
 
 CI makes, signs and checks a bundle for every pull request too, with a key that is thrown away. On a computer, with Java and `ANDROID_HOME`:
 

@@ -1,9 +1,10 @@
 # Makes the store version for Google Play's internal test, signed with the upload
 # key (docs/google-play.md, D-028). After a merge into main it is uploaded too,
-# as soon as the secret PLAY_SERVICE_ACCOUNT_JSON exists; a start by hand never
-# uploads.
+# once the variable PLAY_UPLOAD is "on"; a start by hand never uploads.
 #
-# Only for main, so neither key meets code that is not merged. The upload key
+# Only for main, so neither key meets code that is not merged: the secrets lie in
+# the environment "play", which GitHub opens only for a workflow running on main.
+# Only the jobs that name it can ask for them. The upload key
 # goes only to the step "Sign", whose job builds nothing and runs no code of the
 # app or its packages; the key for Google Play only to the step "Upload".
 #
@@ -39,19 +40,25 @@ concurrency:
   group: google-play-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
+  only-main:
+    name: Only from main
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::Versions for Google Play are made from the branch main only: numbers of another branch may be higher than those of main, and Google would then refuse the next one."
+          exit 1
   secrets:
     name: Are the keys there?
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: play
     timeout-minutes: 5
     outputs:
       sign: ${{ steps.look.outputs.sign }}
       upload: ${{ steps.look.outputs.upload }}
     steps:
-      - name: Only from main
-        if: github.ref != 'refs/heads/main'
-        run: |
-          echo "::error::Versions for Google Play are made from the branch main only: numbers of another branch may be higher than those of main, and Google would then refuse the next one."
-          exit 1
       # Only whether each is there, never what is in it.
       - name: Look for the secrets
         id: look
@@ -61,6 +68,7 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+          PLAY_UPLOAD: ${{ vars.PLAY_UPLOAD }}
         run: |
           missing=
           for name in SIGNING_KEYSTORE_B64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
@@ -68,7 +76,7 @@ jobs:
           done
           if [ -n "$missing" ]; then
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-              echo "::error::The upload key is not complete, so nothing can be made for Google Play. Missing secrets:$missing. docs/google-play.md, step 1, says how to add them."
+              echo "::error::The upload key is not complete, so nothing can be made for Google Play. Missing secrets:$missing. docs/google-play.md, step 1, says how to add them to the environment play."
               exit 1
             fi
             echo "::notice::Nothing made for Google Play: these secrets are not set:$missing (docs/google-play.md)."
@@ -79,6 +87,9 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != push ]; then
             echo "upload=false" >>"$GITHUB_OUTPUT"
             echo "::notice::Started by hand: the app bundle is made and checked, but not uploaded."
+          elif [ "$PLAY_UPLOAD" != on ]; then
+            echo "upload=false" >>"$GITHUB_OUTPUT"
+            echo "::notice::The app bundle is made and checked, but not uploaded: the variable PLAY_UPLOAD is not on (docs/google-play.md, step 7)."
           elif [ "$PLAY_SERVICE_ACCOUNT_JSON" = true ]; then
             echo "upload=true" >>"$GITHUB_OUTPUT"
           else
@@ -108,6 +119,7 @@ jobs:
     name: Sign and check the app bundle
     needs: build
     runs-on: ubuntu-latest
+    environment: play
     timeout-minutes: 15
     steps:
       # The check compares the version with the one of this commit.
@@ -125,8 +137,10 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: sh tools/sign-aab.sh build/google-play/macromamba.aab
+      # Compared with the certificate written down in the repository, so that a key
+      # exchanged in the secrets is noticed.
       - name: Right key, id, version and contents
-        run: sh tools/check-aab.sh build/google-play/macromamba.aab build/google-play/certificate.sha256 build/google-play/universal.apk
+        run: sh tools/check-aab.sh build/google-play/macromamba.aab tools/upload-certificate.sha256 build/google-play/universal.apk
       - uses: actions/upload-artifact@v6
         with:
           name: not-for-google-play-untested
@@ -193,7 +207,7 @@ jobs:
             echo "**$name.aab** can be downloaded below for 30 days. It is for Google Play only, a phone can't install it; docs/google-play.md says what to do with it."
             echo
             echo "- SHA-256 of the file: \`$(cut -d ' ' -f 1 "$name/$name.aab.sha256")\`"
-            echo "- SHA-256 of the upload key's certificate: \`$(cat build/google-play/certificate.sha256)\`"
+            echo "- SHA-256 of the upload key's certificate: \`$(cat tools/upload-certificate.sha256)\`"
           } >>"$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
@@ -206,6 +220,7 @@ jobs:
     needs: [secrets, hand-out]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.secrets.outputs.upload == 'true'
     runs-on: ubuntu-latest
+    environment: play
     timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v7

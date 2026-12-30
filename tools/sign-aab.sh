@@ -47,7 +47,7 @@ else
     [ -n "${SIGNING_KEY_PASSWORD:-}" ] || missing="$missing SIGNING_KEY_PASSWORD"
     if [ -n "$missing" ]; then
         echo "The upload key is not complete. Missing:$missing" >&2
-        echo "In GitHub these are secrets of the repository (docs/google-play.md)." >&2
+        echo "In GitHub these are secrets of the environment play (docs/google-play.md)." >&2
         exit 1
     fi
     printf '%s' "$SIGNING_KEYSTORE_B64" | base64 -d >"$store" 2>/dev/null ||

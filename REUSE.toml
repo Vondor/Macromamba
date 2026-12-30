@@ -19,6 +19,7 @@ path = [
   ".gitattributes",
   ".gitignore",
   "CODEOWNERS",
+  "tools/upload-certificate.sha256",
   ".github/**",
 ]
 SPDX-FileCopyrightText = "2026 Macromamba contributors"
