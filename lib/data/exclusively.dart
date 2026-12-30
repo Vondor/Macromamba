@@ -24,10 +24,18 @@ Future<T> exclusively<T>(
 /// How long to leave the database to others before the next try.
 ///
 /// On Android all connections share one thread, also those of another engine in
-/// the same process, and a try blocks it for 2.5 seconds. Only in these pauses
-/// can whoever holds the database get on and finish. With 20 ms a transaction
-/// of 60 statements took longer than the limit below.
+/// the same process. Only in these pauses can whoever holds the database get on
+/// and finish.
 const _pause = Duration(milliseconds: 250);
+
+/// Lets [db] say at once that another connection holds the database. To be
+/// called right after opening, before any other statement.
+///
+/// Otherwise Android waits inside of SQLite, on the one thread that the other
+/// connection needs to finish: 2.5 seconds for a statement, and for a query,
+/// which it tries 51 times, more than two minutes. [whenFree] waits instead.
+Future<void> dontWaitInside(Database db) =>
+    db.rawQuery('PRAGMA busy_timeout = 0');
 
 /// Repeats [action] while another connection holds the database.
 Future<T> whenFree<T>(

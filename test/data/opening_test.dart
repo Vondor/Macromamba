@@ -808,6 +808,23 @@ void main() {
     await holder.close();
   });
 
+  test('no connection waits inside of SQLite, where on Android it would keep '
+      'the other one from finishing', () async {
+    await fill();
+    final first = <String>[];
+    final db = await openStore(
+      folder,
+      migrations: toVersion2,
+      factory: WatchedFactory(
+        (path, forWriting) async {},
+        wrap: (db) => _FirstQuery(db, first),
+      ),
+    );
+    await db.close();
+    // The check, the store and the copy before the migration.
+    expect(first, List.filled(3, 'PRAGMA busy_timeout = 0'));
+  });
+
   group('reading', () {
     test('waits while another opening writes', () async {
       final db = await openStore(folder);
@@ -850,6 +867,43 @@ Future<void> leaveJournalOfNewFile(File file) async {
   await db.execute('ROLLBACK');
   await db.close();
   other.deleteSync();
+}
+
+/// Notes the first statement of each connection in [_first].
+class _FirstQuery extends _WatchedDatabase {
+  _FirstQuery(Database db, this._first) : super(db, File(''), []);
+
+  final List<String> _first;
+  var _isFirst = true;
+
+  void _noteFirst(String sql) {
+    if (_isFirst) _first.add(sql);
+    _isFirst = false;
+  }
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function(Transaction txn) action, {
+    bool? exclusive,
+  }) {
+    _noteFirst('BEGIN');
+    return _db.transaction(action, exclusive: exclusive);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> rawQuery(
+    String sql, [
+    List<Object?>? arguments,
+  ]) {
+    _noteFirst(sql);
+    return super.rawQuery(sql, arguments);
+  }
+
+  @override
+  Future<void> execute(String sql, [List<Object?>? arguments]) {
+    _noteFirst(sql);
+    return super.execute(sql, arguments);
+  }
 }
 
 /// Waits before its first transaction.

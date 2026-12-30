@@ -22,14 +22,44 @@ only_on_an_emulator() {
         *) echo "FAILED: not an emulator; this would delete the data of the app" >&2; exit 1 ;;
     esac
 }
+process_of() { adb shell pidof "$1" 2>/dev/null | tr -d '\r' || true; }
+system=$(process_of system_server)
+# Asks Java for all threads of the app and prints those that matter: a hang is
+# only understood from what they wait for. Works on emulators, which have a root.
+threads() {
+    pid=$(process_of "$app")
+    [ -n "$pid" ] || { echo "the app has no process"; return; }
+    adb shell su 0 kill -3 "$pid" || return
+    sleep 3
+    adb shell "su 0 sh -c 'cat \$(ls -t /data/anr/* | head -n 1)'" | tr -d '\r' |
+        awk -v RS= -v ORS='\n\n' -v pid="$pid" '
+            /----- pid / { ours = $0 ~ ("----- pid " pid " ") }
+            ours && /(^|\n)"(main|Sqflite|[0-9]+\.)|sqlite|macromamba/' | head -n 300
+}
 fail() {
-    echo "FAILED: $1" >&2
+    now=$(process_of system_server)
+    if [ "$now" = "$system" ]; then
+        echo "FAILED: $1" >&2
+    else
+        echo "FAILED: the emulator's own system died (system_server was $system, is ${now:-gone}), so this says nothing about the app. Seen as: $1" >&2
+    fi
     # shellcheck disable=SC2154 # set by the caller
     adb exec-out screencap -p >"$shot" || true
     grep -o 'content-desc="[^"]\+"' "$screen" >&2 || true
-    adb logcat -d -t 200 >&2 || true
-    # Further back: what the app itself says, such as "The store did not open".
-    adb logcat -d | grep -E '[IE][ /]flutter' | tail -n 50 >&2 || true
+    echo "the app's threads:" >&2
+    threads >&2 || true
+    # What the app itself says, such as "The store did not open", and when its
+    # activities came and went. The other lines are mostly uiautomator's.
+    echo "the app's log:" >&2
+    pid=$(process_of "$app")
+    if [ -n "$pid" ]; then
+        adb logcat -d -b main -b crash --pid="$pid" | tail -n 200 >&2 || true
+    fi
+    adb logcat -d -b main -b crash | grep -E '[IE][ /]flutter|[EF][ /]AndroidRuntime' | tail -n 50 >&2 || true
+    echo "the app's activities:" >&2
+    adb logcat -d -b events | grep -F MainActivity | tail -n 50 >&2 || true
+    echo "the end of the whole log:" >&2
+    adb logcat -d -t 100 >&2 || true
     exit 1
 }
 # Waits for a part of the app whose spoken name begins with $1. A line break
@@ -37,6 +67,8 @@ fail() {
 # file $screen.
 wait_for() {
     for _ in $(seq 1 30); do
+        # uiautomator doesn't say when it fails, and leaves the last page there.
+        adb shell rm -f /sdcard/window.xml
         if adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 &&
             adb shell cat /sdcard/window.xml | tr '>' '\n' |
             grep "package=\"$app\"" >"$screen" &&
