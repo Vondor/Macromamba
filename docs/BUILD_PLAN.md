@@ -1304,6 +1304,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Accepted when:**
 
+- [ ] Before the first test by outside people: a beta goes to them only through a release that the maintainer starts himself; the automatic upload keeps going to the internal test only (D-028).
 - [ ] The release has the final app id, the right version number, no test code and only the permissions of the written list.
 - [ ] The maintainer makes the key on his own computer; no agent sees it.
 - [ ] An installation from GitHub can later be updated, or the README says plainly that store and download are two different installations.
