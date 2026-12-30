@@ -59,6 +59,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: done; a second agent translated 200 names back, 1 was another food (limit: fewer than 4). A native speaker has not read them yet. PR: #17
 
+- M3.8 US units, an extra wish outside the ordered scope ([`BUILD_PLAN.md`](BUILD_PLAN.md)). Status: planned.
+
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
 
 - A portion beside what a day needs ([`ARCHITECTURE.md`](ARCHITECTURE.md#a-portion-beside-a-day), D-027). Status: done for one portion; the day follows with the diary (M5). PR: #22
