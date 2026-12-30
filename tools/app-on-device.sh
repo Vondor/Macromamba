@@ -28,6 +28,8 @@ fail() {
     adb exec-out screencap -p >"$shot" || true
     grep -o 'content-desc="[^"]\+"' "$screen" >&2 || true
     adb logcat -d -t 200 >&2 || true
+    # Further back: what the app itself says, such as "The store did not open".
+    adb logcat -d | grep -E '[IE][ /]flutter' | tail -n 50 >&2 || true
     exit 1
 }
 # Waits for a part of the app whose spoken name begins with $1. A line break
@@ -70,4 +72,9 @@ scroll_down() {
 start() {
     # The Kotlin class keeps its name in every build, whatever the app's id is.
     adb shell am start -W -n "$app/io.github.vondor.macromamba.MainActivity"
+}
+# Ends the activity, and with it all Dart code, and starts a new one in the same
+# process. Android does the same when it makes an activity anew.
+start_anew() {
+    adb shell am start --activity-clear-task -n "$app/io.github.vondor.macromamba.MainActivity"
 }

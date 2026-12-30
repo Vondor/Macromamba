@@ -33,8 +33,13 @@ fail() {
     echo "in front:" >&2
     adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity)' >&2 || true
     echo "the log about the app:" >&2
-    adb logcat -d -b main -b system -b crash |
-        grep -E "$app|[Ff]lutter|AndroidRuntime|DEBUG *(\\(|:)|ANR in|lowmemorykiller|lmkd" | tail -n 150 >&2 || true
+    # "events" tells whether Android made the activity anew. "D" and "I" of
+    # AndroidRuntime are only our own calls of uiautomator; they once filled
+    # all lines, and the start of the app was cut off. The app says "The store
+    # did not open" with the kind of problem.
+    adb logcat -d -b main -b system -b crash -b events |
+        grep -E "$app|[Ff]lutter|AndroidRuntime|DEBUG *(\\(|:)|ANR in|lowmemorykiller|lmkd" |
+        grep -vE '[DI][ /]AndroidRuntime' | head -n 300 >&2 || true
     exit 1
 }
 
