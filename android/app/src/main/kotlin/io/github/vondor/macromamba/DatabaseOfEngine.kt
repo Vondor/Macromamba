@@ -3,6 +3,8 @@
 
 package io.github.vondor.macromamba
 
+import android.os.Handler
+import android.os.Looper
 import com.tekartik.sqflite.SqflitePlugin
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
@@ -22,39 +24,47 @@ import io.flutter.plugin.common.StandardMethodCodec
  * to this engine. Those of another engine that is still alive are never touched.
  * What was not committed is undone, as after a kill.
  *
+ * Every database has to be opened with `singleInstance: false`. sqflite would
+ * otherwise give two engines the same one, and the end of the first engine
+ * would close it for the second.
+ *
  * tools/restart-test.sh tries it on an emulator.
  */
 class DatabaseOfEngine(private val sqflite: SqflitePlugin) :
     FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
 
-    // Both are guarded by this object: calls come from a thread of the channel,
-    // answers from sqflite's own.
+    // Both are guarded by this object: calls come from the main thread, answers
+    // from sqflite's own.
     private val open = mutableSetOf<Int>()
     private var isGone = false
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        // The same as in SqflitePlugin.onAttachedToEngine, whose handler this
-        // replaces.
-        val messenger = binding.binaryMessenger
+        // Takes the place of the handler of SqflitePlugin.onAttachedToEngine,
+        // but on the main thread and not on a queue in the background: only
+        // there can letGo() stand in line behind what Dart has sent. The main
+        // thread has little to do for a call, for sqflite works on its own.
         channel = MethodChannel(
-            messenger,
+            binding.binaryMessenger,
             "com.tekartik.sqflite",
             StandardMethodCodec.INSTANCE,
-            messenger.makeBackgroundTaskQueue(),
         )
         channel.setMethodCallHandler(this)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
-        letGo()
+        // Calls that Dart has sent, such as a COMMIT, may still wait for the
+        // main thread. They come first. The next engine may meet the database
+        // still locked for that long, and tries again
+        // (lib/data/exclusively.dart).
+        Handler(Looper.getMainLooper()).post(::letGo)
     }
 
     /** sqflite only queues the work here, so nobody waits long for the lock. */
     @Synchronized
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        // Sent before the end, but it would begin after the clean-up.
+        // Nobody would close what this opens or ends what it begins.
         if (isGone) return
         when (call.method) {
             "openDatabase" -> sqflite.onMethodCall(call, Opening(result))
@@ -65,9 +75,8 @@ class DatabaseOfEngine(private val sqflite: SqflitePlugin) :
         }
     }
 
-    /** What Dart had already sent, such as a COMMIT, is done before this. */
     @Synchronized
-    fun letGo() {
+    private fun letGo() {
         isGone = true
         open.forEach(::close)
         open.clear()
@@ -83,8 +92,12 @@ class DatabaseOfEngine(private val sqflite: SqflitePlugin) :
             "inTransaction" to false,
             "transactionId" to -1,
         )
-        sqflite.onMethodCall(MethodCall("execute", rollback), Ignored)
-        sqflite.onMethodCall(MethodCall("closeDatabase", mapOf("id" to id)), Ignored)
+        // Only then the database: sqflite drops what still waits when its last
+        // one is closed, which would lock the file for ever.
+        sqflite.onMethodCall(
+            MethodCall("execute", rollback),
+            Afterwards { sqflite.onMethodCall(MethodCall("closeDatabase", mapOf("id" to id)), Afterwards {}) },
+        )
     }
 
     @Synchronized
@@ -100,9 +113,10 @@ class DatabaseOfEngine(private val sqflite: SqflitePlugin) :
         }
     }
 
-    private object Ignored : MethodChannel.Result {
-        override fun success(result: Any?) = Unit
-        override fun error(code: String, message: String?, details: Any?) = Unit
-        override fun notImplemented() = Unit
+    /** Whatever the answer is. */
+    private class Afterwards(private val next: () -> Unit) : MethodChannel.Result {
+        override fun success(result: Any?) = next()
+        override fun error(code: String, message: String?, details: Any?) = next()
+        override fun notImplemented() = next()
     }
 }

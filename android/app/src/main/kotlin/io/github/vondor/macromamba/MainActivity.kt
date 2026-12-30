@@ -3,6 +3,7 @@
 
 package io.github.vondor.macromamba
 
+import android.util.Log
 import com.tekartik.sqflite.SqflitePlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -14,7 +15,7 @@ class MainActivity : FlutterActivity() {
         val plugins = flutterEngine.plugins
         (plugins.get(SqflitePlugin::class.java) as? SqflitePlugin)?.let {
             plugins.add(DatabaseOfEngine(it))
-        }
+        } ?: Log.e("Macromamba", "sqflite not found: an ended activity will leave its databases open")
         // The other side is lib/platform/no_backup_folder.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.github.vondor.macromamba/files")
             .setMethodCallHandler { call, result ->
