@@ -138,6 +138,8 @@ Something eaten that the counting device did not know of yet is still taken off,
 
 **Something eaten writes two rows in one transaction** (`PotStore`, since M5.1): the `pot_change` of the kind `eaten`, and the `day_entry` with its id in `pot_change_id`. That entry has the `kind` `pot`, the pot in `source_key`, the portions in `amount` with the `unit` `portion`, no `grams`, the `nutrients` of the whole pot, and its portions and finished weight in `whole_portions` and `whole_grams`. `given`, `thrown` and `corrected` write no day entry. "Undo" puts the deletion mark on both rows.
 
+**"Undo the last change"** takes the change that was made last. Those made on one device (`changed_by`) go by `change_no`, whatever its clock said; a change counts as made no earlier than the ones of the same device before it. Between devices this moment decides. It has no influence on what is left.
+
 ## Tables that stay on this phone
 
 | Table | Holds |

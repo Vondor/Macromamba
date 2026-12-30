@@ -15,6 +15,7 @@ PotChange _change(
   portions: Portions.of(portions),
   day: '2027-03-01',
   time: '12:00',
+  counted: null,
   countedAt: countedAt,
 );
 
@@ -67,6 +68,17 @@ void main() {
     expect(daysOf(Portions.of(8.5), perDay: 3), 2);
     expect(daysOf(Portions.half, perDay: 1), 0);
     expect(daysOf(Portions.of(-2), perDay: 1), 0);
+  });
+
+  test('the buttons stop at the stored number on the way past it', () {
+    final stored = Portions.of(13.5);
+    expect(stored.lessBy(stored).number, 13);
+    expect(const Portions.whole(13).moreBy(stored), stored);
+    expect(stored.moreBy(stored).number, 14);
+    expect(const Portions.whole(14).lessBy(stored), stored);
+    expect(const Portions.whole(12).moreBy(stored).number, 13);
+    expect(const Portions.whole(15).lessBy(stored).number, 14);
+    expect(const Portions.whole(13).moreBy(Portions.two).number, 14);
   });
 
   test('the buttons go to the next whole number', () {

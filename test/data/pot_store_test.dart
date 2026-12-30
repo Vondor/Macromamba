@@ -263,6 +263,74 @@ void main() {
     },
   );
 
+  test(
+    'the last change is the one made last, whatever the clock says',
+    () async {
+      Future<void> phone(DateTime now, {String? other}) async {
+        await db.close();
+        db = await openStore(
+          folder,
+          now: now,
+          idFolder: other == null ? null : Directory('${folder.path}/$other'),
+        );
+      }
+
+      Future<List<String>> lastFirst(String id) async {
+        final pot = await pots().read(id);
+        final again = (await pots().readAll()).single;
+        final ids = [for (final it in pot.changes) it.id];
+        expect([for (final it in again.changes) it.id], ids);
+        return ids;
+      }
+
+      await phone(DateTime(2027, 3, 10));
+      final id = await cook(await prep());
+      final eaten = await pots().take(id, PotChangeKind.eaten, Portions.one);
+      // Set back, as when a wrong date is corrected.
+      await phone(DateTime(2027, 3, 5));
+      final given = await pots().take(id, PotChangeKind.given, Portions.two);
+      final counted = await pots().count(id, const Portions.whole(5));
+      expect(await lastFirst(id), [counted, given, eaten]);
+      expect((await pots().read(id)).changes.first.counted?.number, 5);
+
+      // Between two devices the moment decides, as everywhere.
+      await phone(DateTime(2027, 3, 9), other: 'tablet');
+      final before = await pots().take(id, PotChangeKind.eaten, Portions.half);
+      expect(await lastFirst(id), [counted, given, eaten, before]);
+      await phone(DateTime(2027, 3, 11), other: 'tablet');
+      final after = await pots().take(id, PotChangeKind.eaten, Portions.half);
+      expect(await lastFirst(id), [after, counted, given, eaten, before]);
+    },
+  );
+
+  test('of a food with unknown values nothing is noted as 0', () async {
+    final meal = await meals().start(
+      _basic(
+        'Mystery jam',
+        Nutrients({
+          Nutrient.calories: Amount.atLeast(100),
+          Nutrient.fat: Amount.known(10),
+        }),
+        200,
+      ),
+    );
+    await meals().add(meal.id, _basic('Oil', example.oil, 10));
+    await recipes().save(meal.id, 'Jam');
+    final id = await cook(meal.id);
+    await pots().take(id, PotChangeKind.eaten, Portions.one);
+    final text = (await rows('day_entry')).single['nutrients']! as String;
+    final values = decodeAmounts(text);
+    expect(values[Nutrient.calories], isA<AtLeastAmount>());
+    expect(values[Nutrient.fat], isA<KnownAmount>());
+    // One of the two foods has it, the other doesn't say.
+    expect(values[Nutrient.protein], isNot(isA<KnownAmount>()));
+    // Neither food says it.
+    expect(values[Nutrient.iron], const Amount.unknown());
+    final json = jsonDecode(text) as Map<String, Object?>;
+    expect(json[Nutrient.iron.code], isNull);
+    expect(json.values, isNot(contains(0)));
+  });
+
   test('0 can be counted, and undone', () async {
     final id = await cook(await prep());
     final change = await pots().count(id, Portions.none);

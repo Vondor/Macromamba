@@ -30,6 +30,11 @@ extension type const Portions._(int thousandths) {
   /// The next whole number, for a button.
   Portions get more => Portions.whole((thousandths / 1000).floor() + 1);
   Portions get less => Portions.whole((thousandths / 1000).ceil() - 1);
+
+  /// The same, but never past [stop], so that both buttons together lead back
+  /// to a number such as 13.5.
+  Portions moreBy(Portions stop) => this < stop && stop < more ? stop : more;
+  Portions lessBy(Portions stop) => this > stop && stop > less ? stop : less;
 }
 
 enum PotChangeKind {
@@ -46,14 +51,15 @@ enum PotChangeKind {
 /// What changed the number of portions in a pot (docs/DATA_FORMAT.md, "What is
 /// left in a pot"). [portions] were taken out; in a correction they are what
 /// the pot would have left without any correction, minus what was counted.
-/// [day] and [time] are the user's own. [countedAt] is there only in a
-/// correction.
+/// [day] and [time] are the user's own. [counted], what the user said is there,
+/// and [countedAt] are there only in a correction.
 typedef PotChange = ({
   String id,
   PotChangeKind kind,
   Portions portions,
   String day,
   String time,
+  Portions? counted,
   int? countedAt,
 });
 

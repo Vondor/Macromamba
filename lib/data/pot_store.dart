@@ -126,8 +126,9 @@ final class PotStore {
     final rows = await _store.select('''
 $_head FROM pot WHERE deleted_at IS NULL
   ORDER BY cooked_on, changed_at, change_no, id''');
-    for (final row in await _store.select('''
-SELECT * FROM pot_change WHERE deleted_at IS NULL $_lastFirst''')) {
+    for (final row in _lastFirst(
+      await _store.select('SELECT * FROM pot_change WHERE deleted_at IS NULL'),
+    )) {
       (changes[row['pot_id']] ??= []).add(_changeOf(row));
     }
     final pots = [
@@ -346,7 +347,36 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     };
   }
 
-  static const _lastFirst = 'ORDER BY changed_at DESC, change_no DESC, id DESC';
+  /// The changes made on one device stand in the order in which they were made,
+  /// whatever its clock said: a change counts as made no earlier than the ones
+  /// before it (docs/DATA_FORMAT.md, "What is left in a pot").
+  static List<Map<String, Object?>> _lastFirst(
+    List<Map<String, Object?>> rows,
+  ) {
+    int by(String column, Map<String, Object?> a, Map<String, Object?> b) =>
+        (a[column]! as Comparable<Object?>).compareTo(b[column]);
+    final newest = <Object?, int>{};
+    final all = [
+      for (final row in [...rows]..sort((a, b) => by('change_no', a, b)))
+        (
+          row: row,
+          at: newest[row['changed_by']] = math.max(
+            newest[row['changed_by']] ?? 0,
+            row['changed_at']! as int,
+          ),
+        ),
+    ];
+    all.sort(
+      (a, b) => switch (b.at.compareTo(a.at)) {
+        0 => switch (by('change_no', b.row, a.row)) {
+          0 => by('id', b.row, a.row),
+          final order => order,
+        },
+        final order => order,
+      },
+    );
+    return [for (final it in all) it.row];
+  }
 
   static Future<Pot> _read(Select select, String id) async {
     final rows = await select(
@@ -355,10 +385,11 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     );
     if (rows.isEmpty) throw const StoreException(StoreProblem.other);
     return _potOf(rows.single, [
-      for (final row in await select(
-        'SELECT * FROM pot_change WHERE pot_id = ? AND deleted_at IS NULL '
-        '$_lastFirst',
-        [id],
+      for (final row in _lastFirst(
+        await select(
+          'SELECT * FROM pot_change WHERE pot_id = ? AND deleted_at IS NULL',
+          [id],
+        ),
       ))
         _changeOf(row),
     ]);
@@ -387,6 +418,10 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     portions: Portions.of(row['portions']! as num),
     day: row['day']! as String,
     time: row['time']! as String,
+    counted: switch (row['counted']) {
+      final num it => Portions.of(it),
+      _ => null,
+    },
     countedAt: row['counted_at'] as int?,
   );
 }
