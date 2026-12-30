@@ -26,11 +26,13 @@ import '../widgets/grams_input.dart';
 import '../widgets/navigation.dart';
 import 'amount_entry.dart';
 import 'foods_gate.dart';
+import 'own_food_questions.dart';
 import 'saving.dart';
 
 /// Asks what one piece or spoon of a food weighs. Only the user's own weights
-/// stand in the fields; one of our list shows behind an empty field.
-class UnitWeightsPage extends StatelessWidget {
+/// stand in the fields; one of our list shows behind an empty field. Without
+/// having read them, the page asks for nothing.
+class UnitWeightsPage extends StatefulWidget {
   const UnitWeightsPage({
     super.key,
     required this.foods,
@@ -45,13 +47,76 @@ class UnitWeightsPage extends StatelessWidget {
   final String name;
 
   @override
+  State<UnitWeightsPage> createState() => _UnitWeightsPageState();
+}
+
+class _UnitWeightsPageState extends State<UnitWeightsPage> {
+  /// Stays so if they can't be read once more later: what is typed by then is
+  /// not taken away.
+  var _isRead = false;
+
+  UnitWeights get _weights => widget.foods.weights;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_weights.problem != null) unawaited(_weights.load());
+  }
+
+  @override
   Widget build(BuildContext context) => FoodsGate(
-    openFoods: openFoods,
-    title: name,
+    openFoods: widget.openFoods,
+    title: widget.name,
     onBack: () => closePage(context),
-    builder: (context, basic) =>
-        _WeightFields(foods: foods, basic: basic, food: food, name: name),
+    builder: (context, basic) => ListenableBuilder(
+      listenable: _weights,
+      builder: (context, _) => (_isRead |= _weights.problem == null)
+          ? _WeightFields(
+              foods: widget.foods,
+              basic: basic,
+              food: widget.food,
+              name: widget.name,
+            )
+          : AppPage(
+              title: widget.name,
+              subtitle: AppTexts.of(context).unitWeights,
+              onBack: () => closePage(context),
+              children: [_OwnWeightsGone(_weights)],
+            ),
+    ),
   );
+}
+
+/// The user's own weights can't be read, and a page about them has nothing to
+/// show or to change.
+class _OwnWeightsGone extends StatelessWidget {
+  const _OwnWeightsGone(this.weights);
+
+  final UnitWeights weights;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.gap,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: AppNote(
+            texts.ownWeightsGone,
+            icon: AppIcons.warning,
+            isWarning: true,
+          ),
+        ),
+        AppButton(
+          texts.tryAgain,
+          kind: ButtonKind.secondary,
+          onTap: () => unawaited(weights.load()),
+        ),
+      ],
+    );
+  }
 }
 
 class _WeightFields extends StatefulWidget {
@@ -86,13 +151,12 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
   late final _own = {..._weights.ownOf(widget.food.code)};
 
   /// What counts for an empty field.
-  late final _others = {
-    for (final MapEntry(key: unit, value: it)
-        in _weights.of(widget.basic, widget.food.code).entries)
-      if (!_own.containsKey(unit)) unit: it,
-  };
+  late final _others = _weights.of(widget.basic, widget.food.code, ours: true);
   final _typed = <KitchenUnit, TypedNumber>{};
-  final _focus = {for (final unit in KitchenUnit.counted) unit: FocusNode()};
+
+  /// How often the button below a field has emptied it.
+  final _emptied = <KitchenUnit, int>{};
+  final _focus = {for (final unit in KitchenUnit.values) unit: FocusNode()};
   var _showsAll = false;
 
   @override
@@ -112,16 +176,25 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
   bool _isWrong(TypedNumber typed) =>
       typed is! NothingTyped && gramsOf(typed) == null;
 
+  Map<KitchenUnit, double?> get _changed => {
+    for (final MapEntry(key: unit, value: typed) in _typed.entries)
+      if (gramsOf(typed) != _own[unit]) unit: gramsOf(typed),
+  };
+
+  bool get _isTouched => _changed.isNotEmpty || _typed.values.any(_isWrong);
+
+  void _back() {
+    if (isSaving || !_isTouched) return goBack();
+    openPage(context, LeaveFormPage(onLeave: () => closePage(context)));
+  }
+
   Future<void> _save() async {
-    for (final unit in KitchenUnit.counted) {
+    for (final unit in KitchenUnit.values) {
       if (_typed[unit] case final typed? when _isWrong(typed)) {
         return focusField(_focus[unit]!);
       }
     }
-    final changed = {
-      for (final MapEntry(key: unit, value: typed) in _typed.entries)
-        if (gramsOf(typed) != _own[unit]) unit: gramsOf(typed),
-    };
+    final changed = _changed;
     final isSaved = await save(() async {
       if (changed.isNotEmpty) await _weights.set(widget.food, changed);
     });
@@ -132,14 +205,18 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     final muted = context.colors.muted;
-    final shown = KitchenUnit.counted.where(_isShown).toList();
-    final hidden = KitchenUnit.counted.where((it) => !_isShown(it));
+    final shown = KitchenUnit.values.where(_isShown).toList();
+    final hidden = KitchenUnit.values.where((it) => !_isShown(it));
     final wrong = _typed.values.where(_isWrong);
-    return stayWhileSaving(
-      AppPage(
+    return PopScope(
+      canPop: !isSaving && !_isTouched,
+      onPopInvokedWithResult: (isClosed, _) {
+        if (!isClosed) _back();
+      },
+      child: AppPage(
         title: widget.name,
         subtitle: texts.unitWeights,
-        onBack: goBack,
+        onBack: _back,
         foot: [
           if (saveProblem case final problem?) NotSavedNote(problem),
           AppButton(
@@ -189,10 +266,39 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
     );
   }
 
-  Widget _field(AppTexts texts, KitchenUnit unit) => NumberField(
+  Widget _field(AppTexts texts, KitchenUnit unit) {
+    final ours = _others[unit]?.grams;
+    final own = _own[unit];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _input(texts, unit),
+        if (own != null &&
+            ours != null &&
+            own != ours &&
+            _typed[unit] is! NothingTyped)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppButton(
+              texts.backToWeight(texts.enteredGrams(ours)),
+              kind: ButtonKind.link,
+              onTap: () {
+                if (isHasty || isSaving) return;
+                setState(() {
+                  _emptied[unit] = (_emptied[unit] ?? 0) + 1;
+                  _typed[unit] = const NothingTyped();
+                });
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _input(AppTexts texts, KitchenUnit unit) => NumberField(
     texts.weightOfUnit(texts.counted(KitchenCount.one, unit)),
-    key: ValueKey(unit),
-    initialValue: _own[unit],
+    key: ValueKey((unit, _emptied[unit])),
+    initialValue: _emptied.containsKey(unit) ? null : _own[unit],
     unit: 'g',
     most: mostUnitGrams,
     hint: switch (_others[unit]) {
@@ -220,6 +326,8 @@ class FoodWeights extends StatelessWidget {
     builder: (context, _) {
       final texts = AppTexts.of(context);
       final weights = foods.weights.of(basic, food.code);
+      // Nothing is changed, or said to be missing, that can't be seen.
+      final isUnread = foods.weights.problem != null;
       void change() => openPage(
         context,
         UnitWeightsPage(
@@ -232,18 +340,21 @@ class FoodWeights extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (weights.keys.every((unit) => unit == KitchenUnit.some))
+          if (isUnread)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSizes.gap),
+              child: _OwnWeightsGone(foods.weights),
+            )
+          else if (weights.isEmpty)
             AppRow(texts.unitWeights, text: texts.noWeightsYet, onTap: change),
           for (final MapEntry(key: unit, value: it) in weights.entries)
             AppRow(
-              unit == KitchenUnit.some
-                  ? texts.chooseSome
-                  : texts.counted(KitchenCount.one, unit),
+              texts.counted(KitchenCount.one, unit),
               text:
                   '${texts.enteredGrams(it.grams)}\n'
                   '${texts.aboutWeight(unit, it.origin)}',
-              changeLabel: unit == KitchenUnit.some ? null : texts.change,
-              onTap: unit == KitchenUnit.some ? null : change,
+              changeLabel: isUnread ? null : texts.change,
+              onTap: isUnread ? null : change,
             ),
           // Only where one of them is shown: none of ours comes from there.
           if (weights.values.any((it) => it.origin == WeightOrigin.source))

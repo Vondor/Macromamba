@@ -22,7 +22,6 @@ const _plausible = <String, (double, double)>{
   'handful': (10, 100),
   'can': (100, 450),
   'pack': (5, 500),
-  'some': (1, 500),
 };
 
 /// The units that are a volume, in ml.
@@ -48,7 +47,6 @@ const _agreed = {
   ('Q180000', 'teaspoon'): '4.5',
   ('Q611000', 'tablespoon'): '14', // butter
   ('Q611000', 'teaspoon'): '5',
-  ('Q611000', 'some'): '20',
   ('G480100', 'piece'): '80', // onion
   ('H742902', 'can'): '255', // kidney beans
   ('G560900', 'can'): '400', // tomatoes
@@ -117,14 +115,12 @@ void main() {
     }
   });
 
-  test('at least 300 foods that exist have a unit and a "some"', () {
+  test('at least 300 foods that exist have a unit', () {
     expect(unitsOf.length, int.parse(lines.first.split('\t')[2]));
     expect(unitsOf.length, greaterThanOrEqualTo(300));
-    unitsOf.forEach((code, units) {
+    for (final code in unitsOf.keys) {
       expect(foods[code], isNotNull, reason: code);
-      expect(units.last, 'some', reason: code);
-      expect(units.length, greaterThan(1), reason: '$code has only "some"');
-    });
+    }
   });
 
   test('only known units, each once per food and in order', () {
@@ -157,7 +153,6 @@ void main() {
         continue;
       }
       expect(row.origin, matches(r'^fdc:[1-9]\d+$'), reason: row.line);
-      expect(row.unit, isNot('some'), reason: 'always our own: ${row.line}');
       expect(row.source, everyElement(isNot('-')), reason: row.line);
       final portion = double.parse(row.source[2]);
       final holds = double.parse(row.source[3]);
@@ -229,12 +224,12 @@ void main() {
 
   test('units fit the food', () {
     for (final code in ['E111100', 'E111132']) {
-      expect(unitsOf[code], ['piece', 'some'], reason: 'eggs come in pieces');
+      expect(unitsOf[code], ['piece'], reason: 'eggs come in pieces');
     }
     unitsOf.forEach((code, units) {
       final name = foods[code]!.originalName;
       if (name.contains('öl') && code.startsWith('Q')) {
-        expect(units, ['teaspoon', 'tablespoon', 'some'], reason: name);
+        expect(units, ['teaspoon', 'tablespoon'], reason: name);
       }
       if (units.contains('clove')) expect(code, 'G490100');
     });

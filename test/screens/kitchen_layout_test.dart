@@ -54,9 +54,9 @@ void main() {
           );
           await app.tapLabel(texts.searchLabel);
           await openAmount('Butter');
-          await check('01-some');
+          await check('01-slice');
           await app.type('');
-          await check('02-some-empty');
+          await check('02-slices-empty');
           await app.tapText(one(KitchenUnit.tablespoon));
           await app.type('1½');
           await check('03-tablespoons');
@@ -102,8 +102,41 @@ void main() {
           await app.type('x', into: find.byType(TextField).first);
           await check('14-weights-unclear');
           await app.systemBack();
+          await check('24-not-saved-yet');
+          await app.tapText(texts.goOnTyping);
+          Finder weight(KitchenUnit unit) => find.descendant(
+            of: find.byWidgetPredicate(
+              (it) =>
+                  it is AppField && it.label == texts.weightOfUnit(one(unit)),
+            ),
+            matching: find.byType(TextField),
+          );
+          await app.type('', into: find.byType(TextField).first);
+          await app.type('4', into: weight(KitchenUnit.teaspoon));
+          await app.type('12', into: weight(KitchenUnit.tablespoon));
+          await app.tapText(texts.save);
+          await app.tapText(one(KitchenUnit.tablespoon));
+          // Two ways back to ours beside each other.
+          expect(
+            find.text(texts.backToWeight(texts.enteredGrams(13.5))),
+            findsOneWidget,
+          );
+          expect(
+            find.text(texts.backToWeight(texts.enteredGrams(4.5))),
+            findsOneWidget,
+          );
+          await check('25-weights-own');
           await app.systemBack();
-          await app.tapText(texts.chooseSome);
+          await app.systemBack();
+          await app.tapText(
+            texts.oneWeighs(
+              one(KitchenUnit.tablespoon),
+              texts.enteredGrams(12),
+            ),
+          );
+          await check('26-weight-own');
+          await app.tapText(texts.backToWeight(texts.enteredGrams(13.5)));
+          await check('27-weight-ours-again');
           await app.tap(button());
 
           await app.tapText(texts.addFood);
@@ -118,7 +151,7 @@ void main() {
           await check('18-ingredient-grams');
           await app.systemBack();
           await app.tapText(oil);
-          await check('19-ingredient-some');
+          await check('19-ingredient-spoon');
           await app.systemBack();
 
           await app.systemBack();
@@ -158,6 +191,15 @@ void main() {
           await openAmount(onion);
           expect(find.text(texts.ownWeightsUnread), findsOneWidget);
           await check('23-weights-unread');
+          await app.tapLabel(texts.whereFrom);
+          await check('28-info-unread');
+          await app.systemBack();
+          await app.systemBack();
+          await app.type('');
+          await openAmount(tea);
+          await app.tapText(texts.usePieces);
+          expect(find.text(texts.ownWeightsGone), findsOneWidget);
+          await check('29-own-weights-unread');
         });
       }
     }

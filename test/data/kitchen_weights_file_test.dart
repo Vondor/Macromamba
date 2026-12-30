@@ -44,6 +44,7 @@ void main() {
       [_head, _columns, good, 'X000002\tpiece\t80\town'],
       for (final row in [
         'X000001\tbarrel\t80\town',
+        'X000001\tsome\t80\town',
         'X000001\tpiece\t0\town',
         'X000001\tpiece\t-1\town',
         'X000001\tpiece\tNaN\town',

@@ -13,12 +13,13 @@ import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/screens/unit_weights_page.dart';
 import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_field.dart';
+import 'package:macromamba/widgets/app_rows.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
 import 'cook_harness.dart';
 
-/// Pieces, spoons, cups and "some" (step M3.2), with the foods and weights of
+/// Pieces, spoons and cups (step M3.2), with the foods and weights of
 /// [kitchenFoods].
 void main() {
   setUpAll(loadFont);
@@ -100,36 +101,35 @@ void main() {
       }
     });
 
-    testWidgets('some butter is 20 g and 148 kcal, in two taps', (
+    testWidgets('a slice of butter is 10 g and 74 kcal, in two taps', (
       tester,
     ) async {
       final app = await open(tester, 'Butter');
       expect(chips(tester), [
-        'Some', '1 slice', '1 tablespoon', '1 pack', 'Grams', //
+        '1 slice', '1 tablespoon', '1 pack', 'Grams', //
       ]);
-      expect(chosen(tester), 'Some');
-      expect(find.text('We take “some” as'), findsOneWidget);
-      expect(field(tester), '20');
-      expect(find.text('148 kcal'), findsOneWidget);
+      expect(chosen(tester), '1 slice');
+      expect(field(tester), '1');
+      expect(find.text('74 kcal'), findsOneWidget);
       expect(tester.testTextInput.isVisible, isFalse);
       await app.tapText('Put it in the pot');
-      expect(find.text('some'), findsOneWidget);
-      expect(find.text('148 kcal'), findsWidgets);
-      expect(await app.storedAmounts(), ['Butter: null some = 20.0 g']);
+      expect(find.text('1 slice'), findsOneWidget);
+      expect(find.text('74 kcal'), findsWidgets);
+      expect(await app.storedAmounts(), ['Butter: 1.0 slice = 10.0 g']);
     });
-  });
 
-  testWidgets('other grams for some count in this pot only', (tester) async {
-    final app = await open(tester, 'Butter');
-    await app.type('35');
-    await app.tapText('Put it in the pot');
-    expect(await app.storedAmounts(), ['Butter: null some = 35.0 g']);
-    await app.tapText('Butter');
-    expect(field(tester), '35');
-    await app.systemBack();
-    await app.tapText('Add a food');
-    await app.choose('Butter');
-    expect(field(tester), '20');
+    testWidgets('1 tablespoon of oil counts with 13.5 g, not with 14', (
+      tester,
+    ) async {
+      final app = await open(tester, 'Oil');
+      expect(chosen(tester), '1 tablespoon');
+      // 884 kcal in 100 g: 119.3, and 123.8 with 14 g.
+      expect(find.text('That adds\n14 g'), findsNothing);
+      expect(find.text('That adds\n13.5 g'), findsOneWidget);
+      expect(find.text('119 kcal'), findsOneWidget);
+      await app.tapText('Put it in the pot');
+      expect(await app.storedAmounts(), ['Oil: 1.0 tablespoon = 13.5 g']);
+    });
   });
 
   testWidgets('without weights there are grams at once and no empty choice', (
@@ -241,10 +241,10 @@ void main() {
       expect(find.textContaining('Department of Agriculture'), findsNothing);
       await app.systemBack();
       await app.systemBack();
-      await app.choose('Oil');
+      await app.choose('Butter');
       await app.tapLabel('Where the values come from');
       expect(
-        find.text('13.5 g\nLevel, 15 ml\nFrom the US food database (USDA)'),
+        find.text('14 g\nLevel, 15 ml\nFrom the US food database (USDA)'),
         findsOneWidget,
       );
       expect(find.text('10 g\nOur own estimate'), findsOneWidget);
@@ -314,6 +314,263 @@ void main() {
     });
   });
 
+  group('what was typed', () {
+    Finder weightField() => find.byType(TextField).last;
+    Future<List<String>> ownWeights(CookingTester app) async =>
+        (await app.tester.runAsync(
+          () async => [
+            for (final row in await app.store.real.select(
+              'SELECT unit, grams FROM unit_weight WHERE deleted_at IS NULL',
+            ))
+              row.values.join(' '),
+          ],
+        ))!;
+
+    /// The page of 1 tablespoon of oil in the pot.
+    Future<CookingTester> oilInPot(WidgetTester tester) async {
+      final app = await open(tester, 'Oil');
+      await app.tapText('Put it in the pot');
+      await app.tapText('Oil');
+      expect(find.byType(IngredientPage), findsOneWidget);
+      return app;
+    }
+
+    testWidgets('as a weight counts from now on only after "Save"', (
+      tester,
+    ) async {
+      final app = await oilInPot(tester);
+      await app.tapText('1 tablespoon = 13.5 g');
+      await app.type('135', into: weightField());
+      await app.systemBack();
+      // Nothing is stored, and nothing is gone without a word.
+      expect(find.text('You haven’t saved this yet'), findsOneWidget);
+      expect(await ownWeights(app), isEmpty);
+      await app.tapText('Go on typing');
+      expect(find.text('135'), findsOneWidget);
+      await app.systemBack();
+      await app.tapText('Don’t save');
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(await ownWeights(app), isEmpty);
+      expect(await app.storedAmounts(), ['Oil: 1.0 tablespoon = 13.5 g']);
+
+      await app.tapText('Oil');
+      await app.tapText('1 tablespoon = 13.5 g');
+      await app.type('12', into: weightField());
+      await app.tapText('Save');
+      expect(await ownWeights(app), ['tablespoon 12.0']);
+      expect(await app.storedAmounts(), ['Oil: 1.0 tablespoon = 12.0 g']);
+    });
+
+    testWidgets('that is no amount is not gone without a word', (tester) async {
+      final app = await oilInPot(tester);
+      await app.type('1.500');
+      await app.systemBack();
+      expect(find.text('You haven’t saved this yet'), findsOneWidget);
+      await app.tapText('Don’t save');
+      await app.tapText('Oil');
+      // An amount for this pot is kept, as by the button.
+      await app.type('2');
+      await app.systemBack();
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(await app.storedAmounts(), ['Oil: 2.0 tablespoon = 27.0 g']);
+    });
+
+    testWidgets('as a weight is asked for also on the way back to the '
+        'search', (tester) async {
+      final app = await open(tester, 'Oil');
+      await app.type('3');
+      await app.systemBack();
+      expect(find.byType(AmountPage), findsNothing);
+      await app.choose('Oil');
+      await app.tapText('1 tablespoon = 13.5 g');
+      await app.type('12', into: weightField());
+      await app.systemBack();
+      await app.tapText('Go on typing');
+      expect(find.text('That adds\n12 g'), findsOneWidget);
+      await app.systemBack();
+      await app.tapText('Don’t save');
+      expect(find.byType(AmountPage), findsNothing);
+      expect(app.store.writes, 0);
+    });
+
+    testWidgets('is still there after a look at another unit', (tester) async {
+      final app = await open(tester, 'Oil');
+      await app.type('2½');
+      await app.tapText('1 tablespoon = 13.5 g');
+      await app.type('12', into: weightField());
+      await app.tapText('1 teaspoon');
+      expect(field(tester), '1');
+      expect(find.text('That adds\n4.5 g'), findsOneWidget);
+      await app.type('x');
+      await app.tapText('Grams');
+      expect(field(tester), isEmpty);
+      await app.type('33');
+      await app.tapText('1 tablespoon');
+      expect(field(tester), '2½');
+      expect(find.text('12'), findsOneWidget);
+      expect(find.text('That adds\n30 g'), findsOneWidget);
+      await app.tapText('1 teaspoon');
+      expect(field(tester), 'x');
+      expect(button(tester), 'Check the numbers');
+      await app.tapText('Grams');
+      expect(field(tester), '33');
+      await app.tapText('1 tablespoon');
+      await app.tapText('Put it in the pot');
+      expect(await app.storedAmounts(), ['Oil: 2.5 tablespoon = 30.0 g']);
+      expect(await ownWeights(app), ['tablespoon 12.0']);
+    });
+
+    testWidgets('as the weight from before counts again from now on', (
+      tester,
+    ) async {
+      final app = await oilInPot(tester);
+      await app.systemBack();
+      await app.tapText('Add a food');
+      await app.choose('Oil');
+      await app.tapText('1 tablespoon = 13.5 g');
+      await app.type('12', into: weightField());
+      await app.tapText('Put it in the pot');
+      expect(await ownWeights(app), ['tablespoon 12.0']);
+      // The first one still has 13.5 g, and somebody wants that for all.
+      await app.tap(find.text('Oil').first);
+      await app.tapText('1 tablespoon = 13.5 g');
+      expect(find.textContaining('From now on, this counts'), findsOneWidget);
+      await app.type('13', into: weightField());
+      await app.type('13.5', into: weightField());
+      await app.tapText('Save');
+      expect(await ownWeights(app), ['tablespoon 13.5']);
+
+      // It stands there already, and the page says that it counts.
+      await app.tap(find.text('Oil').last);
+      await app.tapText('1 tablespoon = 12 g');
+      await app.systemBack();
+      expect(await ownWeights(app), ['tablespoon 13.5']);
+      await app.tap(find.text('Oil').last);
+      await app.tapText('1 tablespoon = 12 g');
+      await app.tapText('Save');
+      expect(await ownWeights(app), ['tablespoon 12.0']);
+    });
+
+    testWidgets('as a weight can be taken back, so that ours counts', (
+      tester,
+    ) async {
+      final app = await open(tester, 'Oil');
+      await app.tapText('1 tablespoon = 13.5 g');
+      expect(find.textContaining('Back to'), findsNothing);
+      await app.type('12', into: weightField());
+      await app.tapText('Put it in the pot');
+      await app.tapText('Add a food');
+      await app.choose('Oil');
+      await app.tapText('1 tablespoon = 12 g');
+      await app.type('11', into: weightField());
+      await app.tapText('Back to 13.5 g');
+      expect(find.text('1 tablespoon = 13.5 g'), findsOneWidget);
+      expect(find.text('That adds\n13.5 g'), findsOneWidget);
+      // Only the button stores it.
+      expect(await ownWeights(app), ['tablespoon 12.0']);
+      await app.systemBack();
+      expect(find.text('You haven’t saved this yet'), findsOneWidget);
+      await app.tapText('Go on typing');
+      await app.tapText('Put it in the pot');
+      expect(await ownWeights(app), isEmpty);
+      expect(await app.storedAmounts(), [
+        'Oil: 1.0 tablespoon = 12.0 g',
+        'Oil: 1.0 tablespoon = 13.5 g',
+      ]);
+    });
+  });
+
+  testWidgets('own weights that can’t be read are said wherever they are '
+      'missing, and none is written over', (tester) async {
+    const gone = 'so they’re missing here';
+    final app = await open(tester, 'Onion');
+    await app.tapText('1 piece = 80 g');
+    await app.type('100', into: find.byType(TextField).last);
+    await app.tapText('Put it in the pot');
+    await app.restart(
+      openFoods: kitchenFoods,
+      prepare: (store) => store.unreadable = 'unit_weight',
+    );
+    final writes = app.store.writes;
+    await app.tapText('Go on with your meal');
+    await app.tapText('Onion');
+    expect(
+      find.textContaining('can’t be read right now. Please check the grams.'),
+      findsOneWidget,
+    );
+    // The pencil would write over the weight that nobody can see.
+    await app.tapText('1 piece = 100 g');
+    expect(find.byType(TextField), findsOneWidget);
+
+    await app.tapLabel('Where the values come from');
+    expect(find.textContaining(gone), findsOneWidget);
+    await app.tap(find.text('1 piece'));
+    expect(find.byType(UnitWeightsPage), findsNothing);
+    await app.tapText('Try again');
+    expect(find.textContaining(gone), findsOneWidget);
+    app.store.unreadable = null;
+    await app.tapText('Try again');
+    expect(find.textContaining(gone), findsNothing);
+    expect(find.text('100 g\nYour own weight'), findsOneWidget);
+    await app.systemBack();
+    await app.systemBack();
+
+    // A food without weights leads straight to the page that asks for them.
+    await app.tapText('Add a food');
+    await app.choose('Mystery tea');
+    app.store.unreadable = 'unit_weight';
+    await app.restart(
+      openFoods: kitchenFoods,
+      prepare: (store) => store.unreadable = 'unit_weight',
+    );
+    await app.tapText('Go on with your meal');
+    await app.tapText('Add a food');
+    await app.choose('Mystery tea');
+    await app.tapText('Use pieces, spoons or cups');
+    expect(find.byType(UnitWeightsPage), findsOneWidget);
+    expect(find.textContaining(gone), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Save'), findsNothing);
+    app.store.unreadable = null;
+    await app.tapText('Try again');
+    expect(find.byType(TextField), findsWidgets);
+    expect(app.store.writes, writes);
+  });
+
+  testWidgets('a unit stays when the own food changes', (tester) async {
+    final app = await open(tester, 'Oil');
+    await app.tapLabel('Where the values come from');
+    await app.tapText('Copy and change');
+    await app.tapText('Save');
+    await app.type('2');
+    await app.tapText('Put it in the pot');
+    expect(find.text('2 tablespoons'), findsOneWidget);
+    await app.systemBack();
+    await app.tapText('More');
+    await app.tapText('My foods');
+    await app.tap(find.byType(AppRow).first);
+    await app.type(
+      '800',
+      into: find.descendant(
+        of: find.byWidgetPredicate(
+          (it) => it is AppField && it.label == 'Calories in kcal',
+        ),
+        matching: find.byType(TextField),
+      ),
+    );
+    await app.tapText('Save');
+    await app.tapText('Change it everywhere');
+    await app.systemBack();
+    await app.tapText('Cook');
+    await app.tapText('Go on with your meal');
+    expect(find.text('2 tablespoons'), findsOneWidget);
+    expect(find.text('216 kcal'), findsWidgets);
+    expect(
+      (await app.storedAmounts()).single,
+      endsWith(': 2.0 tablespoon = 27.0 g'),
+    );
+  });
+
   testWidgets('correcting our list changes no recipe', (tester) async {
     final app = await open(tester, 'Onion');
     await app.tapText('1 piece');
@@ -367,7 +624,7 @@ void main() {
       expect(tester.testTextInput.isVisible, isTrue);
     });
 
-    testWidgets('with some, or the first unit, for everybody else', (
+    testWidgets('with one of its likeliest unit for everybody else', (
       tester,
     ) async {
       final app = await open(tester, 'Kidney beans');
@@ -377,7 +634,8 @@ void main() {
       expect(find.text('1 can'), findsOneWidget);
       await app.tapText('Add a food');
       await app.choose('Oil');
-      expect(chosen(tester), 'Some');
+      // Its first unit is the teaspoon.
+      expect(chosen(tester), '1 tablespoon');
     });
   });
 
@@ -582,6 +840,39 @@ void main() {
       expect(find.text('100 g\nYour own weight'), findsOneWidget);
       await app.tap(find.text('1 piece'));
       await app.type('', into: weight('1 piece'));
+      // What counts then is known.
+      expect(
+        tester.widget<TextField>(weight('1 piece')).decoration!.hintText,
+        '80',
+      );
+      await app.tapText('Save');
+      expect(find.text('80 g\nOur own estimate'), findsOneWidget);
+      expect(await stored(app), isEmpty);
+    });
+
+    testWidgets('lead back to ours with one tap', (tester) async {
+      final app = await open(tester, 'Onion');
+      await app.tapLabel('Where the values come from');
+      await app.tap(find.text('1 piece'));
+      expect(find.textContaining('Back to'), findsNothing);
+      await app.type('100', into: weight('1 piece'));
+      await app.tapText('Save');
+      await app.tap(find.text('1 piece'));
+      String text() =>
+          tester.widget<TextField>(weight('1 piece')).controller!.text;
+      expect(text(), '100');
+      // Also after something was typed once more.
+      for (final typed in ['90', 'x']) {
+        await app.type(typed, into: weight('1 piece'));
+        await app.tapText('Back to 80 g');
+        expect(text(), isEmpty);
+        expect(find.text('Back to 80 g'), findsNothing);
+      }
+      expect(await stored(app), ['piece basic 100.0']);
+      // Leaving without "Save" asks.
+      await app.systemBack();
+      expect(find.text('You haven’t saved this yet'), findsOneWidget);
+      await app.tapText('Go on typing');
       await app.tapText('Save');
       expect(find.text('80 g\nOur own estimate'), findsOneWidget);
       expect(await stored(app), isEmpty);
@@ -641,7 +932,7 @@ void main() {
       await app.tapText('Copy and change');
       await app.type('My oil', into: named('Name'));
       await app.tapText('Save');
-      expect(chips(tester), ['Some', '1 teaspoon', '1 tablespoon', 'Grams']);
+      expect(chips(tester), ['1 teaspoon', '1 tablespoon', 'Grams']);
     });
   });
 
@@ -679,21 +970,21 @@ void main() {
       expect(app.store.writes, 0);
       // One that is meant works.
       await app.tapText('Put it in the pot');
-      expect(await app.storedAmounts(), ['Butter: null some = 20.0 g']);
+      expect(await app.storedAmounts(), ['Butter: 1.0 slice = 10.0 g']);
       // Nor does one on a food in the pot take it out or change it.
-      for (final under in ['Take it out', 'Save', '1 slice']) {
+      for (final under in ['Take it out', 'Save', '1 tablespoon']) {
         final writes = app.store.writes;
         await app.tapTwice(find.text('Butter'), find.text(under).last);
         expect(find.byType(IngredientPage), findsOneWidget, reason: under);
-        expect(chosen(tester), 'Some');
+        expect(chosen(tester), '1 slice');
         expect(app.store.writes, writes);
         await app.systemBack();
       }
       await app.tapTwice(
         find.text('Butter'),
-        find.bySemanticsLabel('We take “some” as: more'),
+        find.bySemanticsLabel('Slices: more'),
       );
-      expect(field(tester), '20');
+      expect(field(tester), '1');
     });
   });
 }

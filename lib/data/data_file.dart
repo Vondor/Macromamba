@@ -109,7 +109,6 @@ final class FileIngredient {
   final String nutrients;
   final double grams;
 
-  /// Null for "some".
   final double? amount;
 
   /// Null for grams.
@@ -266,7 +265,7 @@ DataFile decodeDataFile(Uint8List bytes) {
               (json) => _weight(json, ownFoods: ids),
               (it) => '${it.unit.name}:${it.source}:${it.key}',
               // A few for each food.
-              most: mostRows * KitchenUnit.counted.length,
+              most: mostRows * KitchenUnit.values.length,
             ),
     );
   } on FormatException {
@@ -329,7 +328,6 @@ FileWeight _weight(Object? json, {required Set<String> ownFoods}) {
   final unit = _unit(it['unit']);
   final grams = _number(it['grams']);
   if (unit == null ||
-      unit == KitchenUnit.some ||
       !(grams > 0 && grams <= mostUnitGrams) ||
       (it['food_source'] == 'own' && !ownFoods.contains(it['food_key']))) {
     _refuse();
@@ -384,13 +382,10 @@ FileIngredient _ingredient(Object? json, {required bool hasUnits}) {
   _checkFood(it['food_source'], it['food_key']);
   final unit = _unit(it['unit']);
   final amount = _numberOrNull(it['amount']);
-  if (unit != null) {
-    if (!hasUnits) _refuse();
-    // "Some" has no number, everything else has one that can be entered.
-    final entered = Entered.ofStored(amount, unit.name);
-    if (entered == null || (entered.count == null) != (amount == null)) {
-      _refuse();
-    }
+  // A unit has a number that can be entered.
+  if (unit != null &&
+      (!hasUnits || Entered.ofStored(amount, unit.name) == null)) {
+    _refuse();
   }
   return FileIngredient(
     source: it['food_source']! as String,

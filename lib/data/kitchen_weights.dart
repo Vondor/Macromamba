@@ -18,8 +18,8 @@ const kitchenWeightsCredit =
 /// like the other.
 typedef KitchenWeight = ({double grams, bool isFromSource});
 
-/// What a piece, a spoon or a cup of a basic food weighs, and how much "some" of
-/// it is. docs/FOOD_DATA.md describes the file.
+/// What a piece, a spoon or a cup of a basic food weighs. docs/FOOD_DATA.md
+/// describes the file.
 final class KitchenWeights {
   const KitchenWeights._(this._byCode);
 

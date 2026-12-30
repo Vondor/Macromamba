@@ -13,8 +13,24 @@ import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
-import '../widgets/app_text.dart';
 import '../widgets/grams_input.dart';
+
+/// What was typed while one unit was chosen. It is still there when the user
+/// comes back to that unit.
+final class _Draft {
+  /// What was typed instead of the number that stood there: how many, or the
+  /// grams.
+  TypedNumber? count;
+  final countText = TypedText();
+
+  /// What was typed for the weight of one.
+  TypedNumber? weight;
+  final weightText = TypedText();
+  var isWeightOpen = false;
+
+  /// Whether the user has gone back to our weight of one.
+  var isOurs = false;
+}
 
 /// What a page that asks for an amount knows of it: the unit that is chosen and
 /// what was typed. [AmountInput] shows it and changes it.
@@ -23,7 +39,7 @@ final class AmountEntry {
   /// how they were [entered].
   AmountEntry({KitchenUnit? unit, this.grams, this.entered})
     : _unit = entered?.unit ?? unit {
-    use(const {});
+    use(const {}, ours: const {});
   }
 
   /// Null for a new amount.
@@ -31,27 +47,35 @@ final class AmountEntry {
   final Entered? entered;
 
   KitchenUnit? _unit;
+  final _drafts = <KitchenUnit?, _Draft>{};
 
-  /// What was typed instead of the number that stood there: how many, or the
-  /// grams of "some" or of all.
-  TypedNumber? _typed;
+  /// Those of the food now.
+  Map<KitchenUnit, UnitWeight> _now = const {};
 
-  /// What was typed for the weight of one.
-  TypedNumber? _typedWeight;
-  var _isWeightOpen = false;
-
-  /// Those of the food now, together with what the amount was stored with.
+  /// The same, but the stored unit with what the amount was stored with.
   Map<KitchenUnit, UnitWeight> _weights = const {};
+
+  /// What would count without the user's own.
+  Map<KitchenUnit, UnitWeight> _ours = const {};
 
   /// Null for grams, also if the food no longer has the chosen unit.
   KitchenUnit? get unit => _weights.containsKey(_unit) ? _unit : null;
 
-  bool get isTouched => _typed != null || _typedWeight != null;
+  _Draft get _draft => _drafts[unit] ??= _Draft();
 
-  /// To be called before anything else, whenever they may have changed.
-  void use(Map<KitchenUnit, UnitWeight> weights) {
+  bool get _isTouched =>
+      _draft.count != null || _draft.weight != null || _draft.isOurs;
+
+  /// To be called before anything else, whenever they may have changed. [ours]
+  /// are the weights that count without the user's own ones of this food.
+  void use(
+    Map<KitchenUnit, UnitWeight> weights, {
+    required Map<KitchenUnit, UnitWeight> ours,
+  }) {
     final stored = _stored;
     final same = weights[stored?.$1];
+    _now = weights;
+    _ours = ours;
     _weights = {
       for (final unit in KitchenUnit.values)
         if (stored != null && unit == stored.$1)
@@ -65,61 +89,54 @@ final class AmountEntry {
 
   /// The stored unit, and what one of it weighed then.
   (KitchenUnit, double)? get _stored => switch ((entered, grams)) {
-    (Entered(:final unit, :final count?), final grams?) => (
+    (Entered(:final unit, :final count), final grams?) => (
       unit,
       gramsOfOne(count, grams),
     ),
-    (Entered(:final unit), final grams?) => (unit, grams),
     _ => null,
   };
-
-  void _choose(KitchenUnit? unit) {
-    _unit = unit;
-    _typed = _typedWeight = null;
-    _isWeightOpen = false;
-  }
 
   bool get _isAsStored => entered?.unit == unit;
 
   KitchenCount get _firstCount =>
       _isAsStored ? entered?.count ?? KitchenCount.one : KitchenCount.one;
 
-  KitchenCount? get _count => switch (_typed) {
+  KitchenCount? get _count => switch (_draft.count) {
     null => _firstCount,
     NumberTyped(:final value) => KitchenCount.of(value),
     _ => null,
   };
 
-  double? get _weight => switch (_typedWeight) {
-    null => _weights[unit]?.grams,
+  /// Of one of the chosen unit, before anything is typed.
+  UnitWeight? get _shownWeight => switch (_draft) {
+    _Draft(isOurs: true) => _ours[unit] ?? _weights[unit],
+    _ => _weights[unit],
+  };
+
+  double? get _weight => switch (_draft.weight) {
+    null => _shownWeight?.grams,
     final typed => gramsOf(typed),
   };
 
   /// The grams of the whole amount, or null as long as they can't go into a
   /// meal.
   double? get wholeGrams {
-    final typed = _typed;
-    final weight = _weight;
-    return switch (unit) {
-      null => typed == null ? grams : gramsOf(typed),
-      KitchenUnit.some => typed == null ? weight : gramsOf(typed),
-      _ when weight == null => null,
-      // Untouched it is what is stored, to the last thousandth.
-      _ when _isAsStored && !isTouched => grams,
-      _ => switch (_count) {
-        final count? => switch (gramsOfCount(count, weight)) {
-          final all when all > 0 => all,
-          _ => null,
-        },
-        null => null,
+    final typed = _draft.count;
+    if (unit == null) return typed == null ? grams : gramsOf(typed);
+    // Untouched it is what is stored, to the last thousandth.
+    if (_isAsStored && !_isTouched) return grams;
+    return switch ((_count, _weight)) {
+      (final count?, final weight?) => switch (gramsOfCount(count, weight)) {
+        final all when all > 0 => all,
+        _ => null,
       },
+      _ => null,
     };
   }
 
   /// How it was entered. Only if there are [wholeGrams].
   Entered? get enteredNow => switch (unit) {
     null => null,
-    KitchenUnit.some => const Entered.some(),
     final unit => Entered(unit, _count!),
   };
 
@@ -128,31 +145,89 @@ final class AmountEntry {
   bool get isChanged =>
       wholeGrams != null && (wholeGrams != grams || enteredNow != entered);
 
-  /// A weight of one that the user has typed in, to be used from now on. That
-  /// of "some" is only for this pot.
-  Map<KitchenUnit, double> get newWeight => switch ((unit, _weight)) {
-    (final unit?, final weight?)
-        when _typedWeight != null && weight != _weights[unit]!.grams =>
-      {unit: weight},
-    _ => const {},
+  /// What the user has typed in for one of the chosen unit, to be used from now
+  /// on, or null to go back to ours. Empty if that counts already, whatever the
+  /// ingredient was put in with.
+  Map<KitchenUnit, double?> get newWeight {
+    final typed = _newWeightOf(unit);
+    final shown = _shownWeight?.grams;
+    // The one from before stands in the field that says so.
+    return typed.isEmpty &&
+            _draft.isWeightOpen &&
+            _draft.weight == null &&
+            shown != _now[unit]?.grams
+        ? {unit!: shown}
+        : typed;
+  }
+
+  Map<KitchenUnit, double?> _newWeightOf(KitchenUnit? unit) {
+    final now = _now[unit];
+    return switch (_drafts[unit]) {
+      _ when unit == null => const {},
+      _Draft(isOurs: true) when now?.origin == WeightOrigin.own => {unit: null},
+      _Draft(:final weight?) => switch (gramsOf(weight)) {
+        final grams? when grams != now?.grams => {unit: grams},
+        _ => const {},
+      },
+      _ => const {},
+    };
+  }
+
+  /// Whether a weight was typed, in whatever unit, that is gone if the page is
+  /// left without its button.
+  bool get hasNewWeight => _drafts.entries.any(
+    (it) =>
+        _newWeightOf(it.key).isNotEmpty ||
+        switch (it.value.weight) {
+          null || NothingTyped() => false,
+          final typed => gramsOf(typed) == null,
+        },
+  );
+
+  /// Whether something was typed that can't be used as it is.
+  bool get isUnclear => switch (_draft.count) {
+    null || NothingTyped() => false,
+    _ => wholeGrams == null,
   };
+
+  /// Our weight of one, if the user's own counts and is another one.
+  double? get _wayBack => switch ((_now[unit], _ours[unit])) {
+    ((:final grams, origin: WeightOrigin.own), final ours?)
+        when grams != ours.grams && !_draft.isOurs =>
+      ours.grams,
+    _ => null,
+  };
+
+  void _goBackToOurs() {
+    _draft
+      ..isOurs = true
+      ..isWeightOpen = false
+      ..weight = null
+      ..weightText.text = null;
+  }
+
+  void _typeWeight(TypedNumber typed) {
+    _draft
+      ..isOurs = false
+      ..weight = typed;
+  }
 
   /// Where the button leads as long as something is missing.
   FocusNode missingField({
     required FocusNode focus,
     required FocusNode weightFocus,
-  }) => switch (_typedWeight) {
+  }) => switch (_draft.weight) {
     final typed? when gramsOf(typed) == null => weightFocus,
     _ => focus,
   };
 
   /// What the button says: [ready], or what is missing.
   String button(AppTexts texts, String ready) {
-    if (_typedWeight case final typed? when gramsOf(typed) == null) {
+    if (_draft.weight case final typed? when gramsOf(typed) == null) {
       return gramsButton(texts, typed, ready);
     }
-    final typed = _typed;
-    if (unit == null || unit == KitchenUnit.some) {
+    final typed = _draft.count;
+    if (unit == null) {
       return typed == null && wholeGrams != null
           ? ready
           : gramsButton(texts, typed ?? const NothingTyped(), ready);
@@ -177,6 +252,7 @@ class AmountInput extends StatelessWidget {
     required this.focus,
     required this.weightFocus,
     required this.isHasty,
+    this.canChangeWeight = true,
     required this.onChanged,
     required this.onDone,
   });
@@ -196,13 +272,17 @@ class AmountInput extends StatelessWidget {
   /// Whether a tap now was most likely meant for the page before.
   final ValueGetter<bool> isHasty;
 
+  /// Not as long as the user's own weights can't be read: one of them would be
+  /// written over unseen.
+  final bool canChangeWeight;
+
   /// Rebuilds the page.
   final VoidCallback onChanged;
   final VoidCallback onDone;
 
   void _choose(KitchenUnit? unit) {
     if (isHasty() || unit == entry.unit) return;
-    entry._choose(unit);
+    entry._unit = unit;
     focus.unfocus();
     onChanged();
   }
@@ -221,11 +301,8 @@ class AmountInput extends StatelessWidget {
             spacing: AppSizes.smallGap,
             runSpacing: AppSizes.smallGap,
             children: [
-              if (units.contains(KitchenUnit.some))
-                _chip(KitchenUnit.some, texts.chooseSome),
               for (final unit in units)
-                if (unit != KitchenUnit.some)
-                  _chip(unit, texts.counted(KitchenCount.one, unit)),
+                _chip(unit, texts.counted(KitchenCount.one, unit)),
               _chip(null, texts.chooseGrams),
             ],
           ),
@@ -234,18 +311,10 @@ class AmountInput extends StatelessWidget {
             gramsLabel,
             key: const ValueKey('grams'),
             initialGrams: entry.grams,
+            typed: entry._draft.countText,
             focus: focus,
             // Whoever has chosen grams for a new amount wants to type them.
             hasFocusAtFirst: entry.grams == null,
-            isIgnoring: isHasty,
-            onChanged: _typed,
-            onDone: onDone,
-          ),
-          KitchenUnit.some => GramsInput(
-            texts.someIs,
-            key: const ValueKey('some'),
-            initialGrams: entry._weights[unit]!.grams,
-            focus: focus,
             isIgnoring: isHasty,
             onChanged: _typed,
             onDone: onDone,
@@ -254,57 +323,50 @@ class AmountInput extends StatelessWidget {
             texts.headOf(unit),
             key: ValueKey(unit),
             initialCount: entry._firstCount,
+            typed: entry._draft.countText,
             focus: focus,
             isIgnoring: isHasty,
             onChanged: _typed,
             onDone: onDone,
           ),
         },
-        if (unit == KitchenUnit.some)
-          AppText(
-            texts.justChange,
-            AppTextStyle.note,
-            color: context.colors.muted,
-            align: TextAlign.center,
-          )
-        else if (unit != null)
-          ..._weightOfOne(context, texts, unit),
+        if (unit != null) ..._weightOfOne(texts, unit),
       ],
     );
   }
 
   void _typed(TypedNumber typed) {
-    entry._typed = typed;
+    entry._draft.count = typed;
     onChanged();
   }
 
   Widget _chip(KitchenUnit? unit, String text) =>
       AppChip(text, isSelected: entry.unit == unit, onTap: () => _choose(unit));
 
-  List<Widget> _weightOfOne(
-    BuildContext context,
-    AppTexts texts,
-    KitchenUnit unit,
-  ) {
-    final weight = entry._weights[unit]!;
+  List<Widget> _weightOfOne(AppTexts texts, KitchenUnit unit) {
+    final weight = entry._shownWeight!;
+    final draft = entry._draft;
     final one = texts.counted(KitchenCount.one, unit);
-    if (!entry._isWeightOpen) {
+    if (!draft.isWeightOpen || !canChangeWeight) {
       return [
         AppRow(
           texts.oneWeighs(one, texts.enteredGrams(weight.grams)),
           text: texts.aboutWeight(unit, weight.origin),
-          changeLabel: texts.change,
+          changeLabel: canChangeWeight ? texts.change : null,
           isLast: true,
-          onTap: () {
-            if (isHasty()) return;
-            entry._isWeightOpen = true;
-            onChanged();
-            // Also if the number of them has the keyboard at the moment.
-            WidgetsBinding.instance.addPostFrameCallback(
-              (_) => focusField(weightFocus),
-            );
-          },
+          onTap: !canChangeWeight
+              ? null
+              : () {
+                  if (isHasty()) return;
+                  draft.isWeightOpen = true;
+                  onChanged();
+                  // Also if the number of them has the keyboard at the moment.
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => focusField(weightFocus),
+                  );
+                },
         ),
+        if (draft.isOurs) AppNote(texts.weightCounts(foodName)),
       ];
     }
     return [
@@ -312,21 +374,33 @@ class AmountInput extends StatelessWidget {
         texts.oneWeighsField(one),
         key: ValueKey((unit, 'weight')),
         initialGrams: weight.grams,
+        typed: draft.weightText,
         focus: weightFocus,
         isIgnoring: isHasty,
         most: mostUnitGrams,
         onChanged: (typed) {
-          entry._typedWeight = typed;
+          entry._typeWeight(typed);
           onChanged();
         },
         onDone: onDone,
       ),
+      if (entry._wayBack case final grams?)
+        AppButton(
+          texts.backToWeight(texts.enteredGrams(grams)),
+          kind: ButtonKind.link,
+          onTap: () {
+            if (isHasty()) return;
+            entry._goBackToOurs();
+            onChanged();
+          },
+        ),
       AppNote(texts.weightCounts(foodName)),
     ];
   }
 }
 
-/// The weights of our list stand there although the user may have others.
+/// The weights of our list count for the amount although the user may have
+/// others.
 class OwnWeightsUnread extends StatelessWidget {
   const OwnWeightsUnread({super.key});
 

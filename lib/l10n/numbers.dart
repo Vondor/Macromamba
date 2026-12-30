@@ -53,11 +53,10 @@ extension Numbers on AppTexts {
     return decimals.isEmpty ? whole : '$whole$_decimalMark$decimals';
   }
 
-  /// An amount as it was entered: "2 tablespoons", "some" or "250 g".
+  /// An amount as it was entered: "2 tablespoons" or "250 g".
   String enteredAmount(double grams, Entered? entered) => switch (entered) {
     null => enteredGrams(grams),
-    Entered(:final count?, :final unit) => counted(count, unit),
-    _ => someOfIt,
+    Entered(:final count, :final unit) => counted(count, unit),
   };
 
   /// Such as "½ piece" or "2 tablespoons".
@@ -77,7 +76,6 @@ extension Numbers on AppTexts {
       KitchenUnit.handful => countedHandfuls(form, shown),
       KitchenUnit.can => countedCans(form, shown),
       KitchenUnit.pack => countedPacks(form, shown),
-      KitchenUnit.some => someOfIt,
     };
   }
 
@@ -92,7 +90,6 @@ extension Numbers on AppTexts {
     KitchenUnit.handful => headHandfuls,
     KitchenUnit.can => headCans,
     KitchenUnit.pack => headPacks,
-    KitchenUnit.some => chooseSome,
   };
 
   /// Such as "1,500", "1½" or "0.3".

@@ -30,6 +30,7 @@ import '../widgets/navigation.dart';
 import 'amount_entry.dart';
 import 'foods_gate.dart';
 import 'own_food_pages.dart';
+import 'own_food_questions.dart';
 import 'saving.dart';
 
 /// Changes the amount of an ingredient or takes it out.
@@ -122,12 +123,19 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
   /// A new amount that can go into the meal and is not stored yet. One that
   /// could not be stored, which the page has said, holds nobody back.
   bool get _hasNewNumber =>
-      (_entry.isChanged || _entry.newWeight.isNotEmpty) &&
-      (_entry.wholeGrams, _entry.enteredNow) != _notSaved;
+      _entry.isChanged && (_entry.wholeGrams, _entry.enteredNow) != _notSaved;
 
-  /// Keeps the new number, as the button does.
+  /// Something that only the button may store, because it counts for later meals
+  /// too, or that can't be stored as it is.
+  bool get _hasToAsk => _entry.hasNewWeight || _entry.isUnclear;
+
+  /// Keeps the new number of this pot, as the button does. Before anything else
+  /// that was typed is thrown away, the page asks.
   void _back() {
-    if (!isSaving && _hasNewNumber) {
+    if (isSaving) return;
+    if (_hasToAsk) {
+      openPage(context, LeaveFormPage(onLeave: () => closePage(context)));
+    } else if (_hasNewNumber) {
       unawaited(_save());
     } else {
       goBack();
@@ -165,7 +173,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
     return PopScope(
-      canPop: !isSaving && !_hasNewNumber,
+      canPop: !isSaving && !_hasNewNumber && !_hasToAsk,
       onPopInvokedWithResult: (isClosed, _) {
         if (!isClosed) _back();
       },
@@ -176,13 +184,14 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
         builder: (context, foods) {
           final food = _waiting ?? _foodOf(foods, _ingredient);
           final name = ingredientName(foods, _ingredient);
+          final code = foodCode(_ingredient.foodSource, _ingredient.foodKey);
           final weights =
-              _weights?.of(
-                foods,
-                foodCode(_ingredient.foodSource, _ingredient.foodKey),
-              ) ??
-              const <KitchenUnit, UnitWeight>{};
-          _entry.use(weights);
+              _weights?.of(foods, code) ?? const <KitchenUnit, UnitWeight>{};
+          _entry.use(
+            weights,
+            ours: _weights?.of(foods, code, ours: true) ?? const {},
+          );
+          final isUnread = _weights?.problem != null;
           final grams = _entry.wholeGrams;
           return AppPage(
             title: name,
@@ -231,11 +240,11 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                 focus: _focus,
                 weightFocus: _weightFocus,
                 isHasty: () => isHasty || isSaving,
+                canChangeWeight: !isUnread,
                 onChanged: () => setState(() {}),
                 onDone: () => unawaited(_save()),
               ),
-              if (weights.isNotEmpty && _weights?.problem != null)
-                const OwnWeightsUnread(),
+              if (weights.isNotEmpty && isUnread) const OwnWeightsUnread(),
               if (grams != null)
                 Semantics(
                   container: true,
@@ -254,7 +263,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                         AppTextStyle.smallStepperNumber,
                         align: TextAlign.center,
                       ),
-                      if (_entry.enteredNow?.count != null)
+                      if (_entry.enteredNow != null)
                         AppText(
                           texts.enteredGrams(grams),
                           AppTextStyle.unit,

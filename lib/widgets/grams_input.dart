@@ -13,6 +13,13 @@ import 'app_icon.dart';
 import 'app_rows.dart';
 import 'app_stepper.dart';
 
+/// What stands in a field, for a page that takes the field away and brings it
+/// back as it was, also if that is no number.
+final class TypedText {
+  /// Null as long as nobody has typed.
+  String? text;
+}
+
 /// The amount of a food in grams, typed or with the buttons. It explains itself
 /// if the number can't be read.
 class GramsInput extends StatelessWidget {
@@ -20,6 +27,7 @@ class GramsInput extends StatelessWidget {
     this.label, {
     super.key,
     this.initialGrams,
+    this.typed,
     required this.focus,
     required this.onChanged,
     required this.onDone,
@@ -32,6 +40,9 @@ class GramsInput extends StatelessWidget {
 
   /// Null leaves the field empty; it never begins with a 0.
   final double? initialGrams;
+
+  /// Stands there instead if it has a text, and follows what is typed.
+  final TypedText? typed;
   final FocusNode focus;
   final ValueChanged<TypedNumber> onChanged;
   final VoidCallback onDone;
@@ -47,6 +58,7 @@ class GramsInput extends StatelessWidget {
   Widget build(BuildContext context) => _NumberInput(
     label,
     unit: 'g',
+    typed: typed,
     initial: (texts) => switch (initialGrams) {
       null => '',
       final grams => texts.fieldNumber(grams),
@@ -69,6 +81,7 @@ class CountInput extends StatelessWidget {
     this.label, {
     super.key,
     required this.initialCount,
+    this.typed,
     required this.focus,
     required this.onChanged,
     required this.onDone,
@@ -77,6 +90,9 @@ class CountInput extends StatelessWidget {
 
   final String label;
   final KitchenCount initialCount;
+
+  /// As in [GramsInput].
+  final TypedText? typed;
   final FocusNode focus;
   final ValueChanged<TypedNumber> onChanged;
   final VoidCallback onDone;
@@ -94,6 +110,7 @@ class CountInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _NumberInput(
     label,
+    typed: typed,
     initial: (texts) => texts.fieldCount(initialCount),
     read: KitchenCount.read,
     less: (texts, value) => _step(texts, value, (count) => count.less),
@@ -111,6 +128,7 @@ class _NumberInput extends StatefulWidget {
   const _NumberInput(
     this.label, {
     this.unit,
+    this.typed,
     required this.initial,
     required this.read,
     required this.less,
@@ -124,6 +142,7 @@ class _NumberInput extends StatefulWidget {
 
   final String label;
   final String? unit;
+  final TypedText? typed;
   final String Function(AppTexts texts) initial;
   final TypedNumber Function(String text) read;
 
@@ -150,7 +169,7 @@ class _NumberInputState extends State<_NumberInput> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller ??= TextEditingController(
-      text: widget.initial(AppTexts.of(context)),
+      text: widget.typed?.text ?? widget.initial(AppTexts.of(context)),
     );
   }
 
@@ -162,6 +181,7 @@ class _NumberInputState extends State<_NumberInput> {
 
   void _changed() {
     setState(() {});
+    widget.typed?.text = _controller!.text;
     widget.onChanged(_typed);
   }
 

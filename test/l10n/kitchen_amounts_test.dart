@@ -51,10 +51,10 @@ void main() {
       final texts = lookupAppTexts(Locale(language));
       for (final words in [
         [
-          for (final it in KitchenUnit.counted)
+          for (final it in KitchenUnit.values)
             texts.counted(KitchenCount.one, it),
         ],
-        [for (final it in KitchenUnit.counted) texts.headOf(it)],
+        [for (final it in KitchenUnit.values) texts.headOf(it)],
       ]) {
         expect(words.toSet(), hasLength(9), reason: '$language: $words');
       }
@@ -65,7 +65,6 @@ void main() {
     final texts = lookupAppTexts(const Locale('en'));
     final two = Entered(KitchenUnit.tablespoon, KitchenCount.of(2)!);
     expect(texts.enteredAmount(27, two), '2 tablespoons');
-    expect(texts.enteredAmount(20, const Entered.some()), 'some');
     expect(texts.enteredAmount(250, null), '250 g');
     expect(texts.kitchenCount(KitchenCount.of(1500)!), '1,500');
     // Without the mark, or its field could not read it.
