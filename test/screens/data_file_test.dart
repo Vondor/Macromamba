@@ -177,7 +177,10 @@ void main() {
       await app.systemBack();
       await app.tapAndWait('Get data from a file', _question);
       await app.tapText('Add it');
-      expect(statement(tester, button: 'OK').first, 'Everything was already here');
+      expect(
+        statement(tester, button: 'OK').first,
+        'Everything was already here',
+      );
     });
 
     testWidgets('of the phone count before those of the file, and the app says '

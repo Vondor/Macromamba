@@ -125,15 +125,12 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
   bool get _hasNewNumber =>
       _entry.isChanged && (_entry.wholeGrams, _entry.enteredNow) != _notSaved;
 
-  /// Something that only the button may store, because it counts for later meals
-  /// too, or that can't be stored as it is.
-  bool get _hasToAsk => _entry.hasNewWeight || _entry.isUnclear;
-
-  /// Keeps the new number of this pot, as the button does. Before anything else
-  /// that was typed is thrown away, the page asks.
+  /// Keeps the new number of this pot, as the button does. A weight counts for
+  /// later meals too: only the button stores it, and the page asks before one
+  /// that was typed is thrown away.
   void _back() {
     if (isSaving) return;
-    if (_hasToAsk) {
+    if (_entry.hasNewWeight) {
       openPage(context, LeaveFormPage(onLeave: () => closePage(context)));
     } else if (_hasNewNumber) {
       unawaited(_save());
@@ -173,7 +170,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
     return PopScope(
-      canPop: !isSaving && !_hasNewNumber && !_hasToAsk,
+      canPop: !isSaving && !_hasNewNumber && !_entry.hasNewWeight,
       onPopInvokedWithResult: (isClosed, _) {
         if (!isClosed) _back();
       },

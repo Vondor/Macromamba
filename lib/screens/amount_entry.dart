@@ -184,12 +184,6 @@ final class AmountEntry {
         },
   );
 
-  /// Whether something was typed that can't be used as it is.
-  bool get isUnclear => switch (_draft.count) {
-    null || NothingTyped() => false,
-    _ => wholeGrams == null,
-  };
-
   /// Our weight of one, if the user's own counts and is another one.
   double? get _wayBack => switch ((_now[unit], _ours[unit])) {
     ((:final grams, origin: WeightOrigin.own), final ours?)

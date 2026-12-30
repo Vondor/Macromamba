@@ -361,14 +361,10 @@ void main() {
       expect(await app.storedAmounts(), ['Oil: 1.0 tablespoon = 12.0 g']);
     });
 
-    testWidgets('that is no amount is not gone without a word', (tester) async {
+    testWidgets('as an amount for this pot is kept by going back', (
+      tester,
+    ) async {
       final app = await oilInPot(tester);
-      await app.type('1.500');
-      await app.systemBack();
-      expect(find.text('You haven’t saved this yet'), findsOneWidget);
-      await app.tapText('Don’t save');
-      await app.tapText('Oil');
-      // An amount for this pot is kept, as by the button.
       await app.type('2');
       await app.systemBack();
       expect(find.byType(MealPage), findsOneWidget);

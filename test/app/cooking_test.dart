@@ -406,9 +406,7 @@ void main() {
       grams: 30,
     ), entered: entered);
     await cooking.takeOut(cooking.meal!.ingredients.single);
-    await cooking.foodChanged(
-      await foods.change(broth, 'Soup', example.onion),
-    );
+    await cooking.foodChanged(await foods.change(broth, 'Soup', example.onion));
     final out = cooking.takenOut.single;
     expect((out.foodName, out.grams, out.entered), ('Soup', 30, entered));
   });
