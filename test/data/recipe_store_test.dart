@@ -373,4 +373,90 @@ void main() {
     await db.write((change) => change.delete(SyncedTable.recipe, id));
     expect(await recipes.readAll(), hasLength(1));
   });
+
+  group('several days', () {
+    const week = (portions: 21, mealsPerDay: 3);
+    List<Object?> days(OpenMeal meal) => [
+      meal.portions,
+      meal.mealsPerDay,
+      meal.days,
+    ];
+
+    test('go with the meal into the bin and back, into the recipe and its '
+        'copies, and are there after a restart', () async {
+      var meal = await meals.start(_beef);
+      expect(days(meal), [1, null, null]);
+      expect(meal.perDay, isNull);
+      meal = await meals.setDivision(meal.id, week);
+      meal = await meals.add(meal.id, _onion);
+      expect(days(meal), [21, 3, 7]);
+      await restart();
+      expect(days((await meals.read())!), [21, 3, 7]);
+
+      await meals.start(_oil);
+      await meals.bringBack(meal.id);
+      await recipes.save(meal.id, 'Prep');
+      final copy = await recipes.copy(meal.id, 'Prep (copy)');
+      await restart();
+      for (final id in [meal.id, copy]) {
+        expect(days((await recipes.read(id)).meal), [21, 3, 7]);
+        expect(days((await recipes.change(id)).draft), [21, 3, 7]);
+      }
+    });
+
+    test('are a change of a recipe like any other', () async {
+      final id = await chili();
+      final (:recipe, :draft) = await recipes.change(id);
+      // The same number of portions, now for 2 days.
+      final changed = await meals.setDivision(draft.id, (
+        portions: 4,
+        mealsPerDay: 2,
+      ));
+      final changes = RecipeChanges(from: recipe.meal, to: changed);
+      expect(changes.isEmpty, isFalse);
+      expect(changes.portions, isNull);
+      expect(changes.mealsPerDay, (now: 2, days: 2));
+      await restart();
+      expect((await recipes.readAll()).single.isChanged, isTrue);
+      expect(days((await recipes.read(id)).meal), [4, null, null]);
+      await recipes.keep(draft.id);
+      expect(days((await recipes.read(id)).meal), [4, 2, 2]);
+
+      // Ended again, and kept with a number that was not stored yet.
+      final again = await recipes.change(id);
+      await meals.setPortions(again.draft.id, 4);
+      await recipes.keep(again.draft.id, portions: 6);
+      expect(days((await recipes.read(id)).meal), [6, null, null]);
+    });
+
+    test('are never a wrong number of days', () async {
+      final meal = await meals.start(_beef);
+      Future<OpenMeal> stored(num portions, int mealsPerDay) async {
+        await db.write(
+          (change) => change.update(SyncedTable.recipe, meal.id, {
+            'portions': portions,
+            'meals_per_day': mealsPerDay,
+          }),
+        );
+        return (await meals.read())!;
+      }
+
+      // 7 days and one portion more. A day still has 3 of them.
+      final uneven = await stored(22, 3);
+      expect(days(uneven), [22, 3, null]);
+      expect(
+        (uneven.perDay![Nutrient.calories] as KnownAmount).value,
+        closeTo(1060 * 3 / 22, 1e-9),
+      );
+      // Not even one day.
+      expect(days(await stored(2, 3)), [2, null, null]);
+      expect(days(await stored(999, 999)), [999, 999, 1]);
+      // 1,500 portions from elsewhere count as 999.
+      expect(days(await stored(1500, 500)), [999, 500, null]);
+      // The number of meals a day does not come back with more portions.
+      await stored(2, 3);
+      await meals.setPortions(meal.id, 3);
+      expect(days((await meals.read())!), [3, null, null]);
+    });
+  });
 }

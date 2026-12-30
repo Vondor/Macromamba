@@ -10,6 +10,8 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Changes not saved yet | `draft` with `origin_id` | Somebody began to change a recipe and has neither kept nor forgotten the changes. The recipe is still as it was |
 | The pot | (none) | Everything in a meal together |
 | Portion | portion | One share of a cooked meal |
+| For several days, meals a day | `meals_per_day`, `Division` | One pot for more than one day: how many of its portions are eaten a day. The days are the portions divided by it |
+| Per day | `perDay` | What the portions of one day have together. Only this pot, not everything somebody eats that day |
 | Simple view, gym view | display profile | Which numbers and amounts come first; the data is the same |
 | Look | look | The light or the dark colours of the app |
 | Same as the phone | `phone` | Language or look follow the phone's settings |

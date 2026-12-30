@@ -70,7 +70,7 @@ List<String>? _shown(OpenMeal? meal) => meal == null
     ? null
     : [
         meal.id,
-        '${meal.portions} portions',
+        '${meal.portions} portions, ${meal.mealsPerDay} a day',
         '${meal.finishedGrams} finished',
         for (final it in meal.ingredients)
           '${it.id} ${it.foodName} ${it.grams}',
@@ -130,7 +130,7 @@ void main() {
         for (var i = 0; i < 40; i++) {
           final inPot = cooking.meal?.ingredients ?? const <OpenIngredient>[];
           final out = cooking.takenOut;
-          final (name, change) = switch (random.nextInt(14)) {
+          final (name, change) = switch (random.nextInt(16)) {
             0 => ('start', () => cooking.start(_new('new$i'))),
             1 => ('earlier', cooking.goToEarlier),
             2 || 3 || 4 => (
@@ -157,6 +157,10 @@ void main() {
             ),
             12 => ('weight', () => cooking.setFinishedGrams(i + 100.0)),
             13 => ('no weight', () => cooking.setFinishedGrams(null)),
+            14 || 15 => (
+              'days',
+              () => cooking.setDivision((portions: 6, mealsPerDay: 3)),
+            ),
             _ => ('portions', () => cooking.setPortions(random.nextInt(9) + 1)),
           };
           log.add(name);
@@ -330,6 +334,35 @@ void main() {
         await expectWeight(null, outdated: 300);
       },
     );
+  });
+
+  test('portions that could not be stored do not come back over the days that '
+      'were chosen afterwards', () async {
+    final store = _SlowStore(db, Random(1));
+    final cooking = await begin(store);
+    await cooking.start(_new('rice'));
+    store.failing = 1;
+    await cooking.setPortions(6);
+    expect(cooking.portionsProblem, StoreProblem.diskFull);
+    await expectLater(
+      cooking.setDivision((portions: 21, mealsPerDay: 3)),
+      throwsA(isA<StoreException>()),
+    );
+    expect(cooking.meal!.portions, 6);
+    expect(cooking.meal!.mealsPerDay, isNull);
+
+    store.failing = 0;
+    await cooking.setDivision((portions: 21, mealsPerDay: 3));
+    await cooking.add(_new('onion'));
+    expect(cooking.portionsProblem, isNull);
+    expect(cooking.meal!.portions, 21);
+    expect(cooking.meal!.days, 7);
+    await expectAsStored(cooking, 'with days');
+
+    // Portions without days are chosen without days.
+    await cooking.setPortions(20);
+    expect(cooking.meal!.mealsPerDay, isNull);
+    await expectAsStored(cooking, 'without days');
   });
 
   test('portions typed but not stored yet stay with their meal', () async {

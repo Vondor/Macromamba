@@ -161,6 +161,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
       children: [
         if (isChanged) AppNote(texts.changesNotSavedText, icon: AppIcons.edit),
         PortionBox(meal),
+        if (meal.mealsPerDay != null) DaysRow(meal),
         AppButton(
           texts.seeAllValues,
           kind: ButtonKind.link,

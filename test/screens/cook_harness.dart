@@ -99,7 +99,7 @@ Future<FoodCatalogue> exampleFoods(
         ].join('\t'),
         for (final (i, (en, de, _, nutrients)) in foods.indexed)
           [
-            'X00000$i',
+            _code(i),
             de,
             en,
             for (final it in _columns) value(nutrients[it]),
@@ -111,11 +111,13 @@ Future<FoodCatalogue> exampleFoods(
         'macromamba-everyday-names\t1\t${foods.length}',
         'code\tde\ten\tpl',
         for (final (i, (en, de, pl, _)) in foods.indexed)
-          'X00000$i\t$de\t$en\t$pl',
+          '${_code(i)}\t$de\t$en\t$pl',
       ].join('\n'),
     ),
   );
 }
+
+String _code(int i) => 'X${'$i'.padLeft(6, '0')}';
 
 /// The chili of section 6, in the order of its table.
 const chili = {

@@ -313,4 +313,48 @@ void main() {
       expect(of(100, const {}).canWeigh(0.001), isTrue);
     });
   });
+
+  group('a day of the example prep', () {
+    test('has the numbers of step M3.5, rounded once', () {
+      final prep = Meal(prepIngredients);
+      expect(shown(prep.total, Nutrient.calories).value, 7340);
+      for (final (portions, calories, protein) in [
+        (7, 1049, 88),
+        (10, 734, 62),
+        (14, 524, 44),
+        (21, 350, 29),
+      ]) {
+        final portion = prep.portion(portions);
+        expect(shown(portion, Nutrient.calories).value, calories);
+        expect(shown(portion, Nutrient.protein).value, protein);
+      }
+      final day = prep.perDay(mealsPerDay: 3, portions: 21);
+      expect(shown(day, Nutrient.calories).value, 1049);
+      expect(shown(day, Nutrient.protein).value, 88);
+    });
+
+    test('says no more than is known', () {
+      final day = Meal([
+        ingredient(rice, 700),
+        ingredient(
+          Nutrients({
+            Nutrient.fat: const Amount.traces(),
+            Nutrient.salt: const Amount.traces(),
+          }),
+          100,
+        ),
+      ]).perDay(mealsPerDay: 3, portions: 21);
+      expect(day[Nutrient.calories], Amount.atLeast(350));
+      expect(day[Nutrient.alcohol], const Amount.unknown());
+      final traces = Meal([
+        ingredient(Nutrients({Nutrient.fat: const Amount.traces()}), 100),
+      ]).perDay(mealsPerDay: 3, portions: 21);
+      expect(traces[Nutrient.fat], const Amount.traces());
+      expect(
+        Meal(prepIngredients)
+            .perDay(mealsPerDay: 3, portions: 0)[Nutrient.calories],
+        const Amount.unknown(),
+      );
+    });
+  });
 }

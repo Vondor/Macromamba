@@ -57,7 +57,65 @@ class PortionBox extends StatelessWidget {
           protein: shown(Nutrient.protein),
           alcohol: shown(Nutrient.alcohol),
         ),
+        if (meal.perDay case final perDay?) ...[
+          // Room above, as below the line.
+          const SizedBox.shrink(),
+          ColoredBox(
+            color: color.withValues(alpha: 0.4),
+            child: const SizedBox(
+              width: double.infinity,
+              height: AppSizes.line,
+            ),
+          ),
+          MergeSemantics(
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSizes.gap,
+                children: [
+                  AppText(
+                    texts.perDayPortions(meal.mealsPerDay!),
+                    AppTextStyle.label,
+                    color: color,
+                  ),
+                  AppText(
+                    texts.shownServing(perDay, Nutrient.calories),
+                    AppTextStyle.macroNumber,
+                    color: color,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+/// The number of portions of a meal that is cooked for several days, and which
+/// days those are. [onTap] changes it.
+class DaysRow extends StatelessWidget {
+  const DaysRow(this.meal, {super.key, this.onTap});
+
+  final OpenMeal meal;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final meals = texts.mealsEachDay(meal.mealsPerDay!);
+    return AppRow(
+      texts.portions(meal.portions),
+      text: switch (meal.days) {
+        final days? => '${texts.dayCount(days)}, $meals',
+        // Never a rounded number of days.
+        null => '$meals, ${texts.noWholeDays}',
+      },
+      changeLabel: texts.change,
+      onTap: onTap,
     );
   }
 }

@@ -232,6 +232,13 @@ class _KeepChangesPageState extends State<KeepChangesPage> with Saving {
         texts.otherValues(names(changes.otherValues)),
       if (changes.portions case (:final before, :final now))
         texts.otherPortions(now, before),
+      if (changes.mealsPerDay case (:final now, :final days))
+        switch ((now, days)) {
+          (null, _) => texts.notForDays,
+          (final meals?, null) => texts.mealsEachDay(meals),
+          (final meals?, final days?) =>
+            '${texts.dayCount(days)}, ${texts.mealsEachDay(meals)}',
+        },
       if (changes.finishedGrams case (:final now))
         now == null
             ? texts.noWeightAnyMore
