@@ -12,6 +12,11 @@ String newId() => [
     _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
 ].join();
 
+/// Whether [text] has the form of a [newId].
+bool isId(String text) => _id.hasMatch(text);
+
+final _id = RegExp(r'^[0-9a-f]{32}$');
+
 /// This phone's id. It lies in a file of its own in a folder that Android
 /// copies to no other phone, and not only in the database, which it may copy:
 /// two phones must never write under the same id.
@@ -29,7 +34,7 @@ class DeviceIdFile {
   Future<String?> read() async {
     if (!await _file.exists()) return null;
     final text = String.fromCharCodes(await _file.readAsBytes());
-    return RegExp(r'^[0-9a-f]{32}$').hasMatch(text) ? text : null;
+    return isId(text) ? text : null;
   }
 
   Future<void> write(String id) async {

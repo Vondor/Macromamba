@@ -1,0 +1,149 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/l10n/generated/app_texts.dart';
+import 'package:macromamba/widgets/app_field.dart';
+import 'package:macromamba/widgets/app_rows.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../widgets/harness.dart';
+import 'cook_harness.dart';
+import 'file_harness.dart';
+
+const _place = 'content://files/1';
+
+/// Every page about the file, in each state that looks different.
+void main() {
+  setUpAll(loadFont);
+
+  for (final brightness in Brightness.values) {
+    for (final text in [1.0, 2.0]) {
+      for (final language in ['de', 'en', 'pl']) {
+        final name = '$language-${brightness.name}-${(text * 100).round()}';
+        testWidgets('all pages fit 320 x 640, $name', (tester) async {
+          tester.platformDispatcher.platformBrightnessTestValue = brightness;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final files = PhoneFiles(tester);
+          final app = CookingTester(tester);
+          final texts = lookupAppTexts(Locale(language));
+
+          Future<void> check(String page) =>
+              expectPageFits(tester, page, text: text);
+
+          Future<void> saveRecipe(String name) async {
+            await app.tapText(texts.tabCook);
+            await app.tapLabel(texts.searchLabel);
+            await app.type('Bohneneintopf');
+            await app.tap(find.byType(AppRow).first);
+            await app.type('100');
+            await app.enter();
+            await app.tapText(texts.save);
+            await app.type(name);
+            await app.enter();
+            await app.systemBack();
+          }
+
+          await app.start(size: smallScreen, text: text, language: language);
+          await app.tapText(texts.tabMore);
+          await check('01-more');
+          await app.tapText(texts.saveAsFile);
+          await check('02-nothing-to-save');
+          await app.systemBack();
+
+          await app.tapText(texts.myFoods);
+          await app.tapLabel(texts.addOwnFood);
+          for (final (label, typed) in [
+            (texts.foodName, 'Bohneneintopf'),
+            (texts.caloriesField, '120'),
+          ]) {
+            await app.type(
+              typed,
+              into: find.descendant(
+                of: find.byWidgetPredicate(
+                  (it) => it is AppField && it.label == label,
+                ),
+                matching: find.byType(TextField),
+              ),
+            );
+          }
+          await app.tapText(texts.save);
+          await app.systemBack();
+          await saveRecipe('Chili');
+          // Begun and left.
+          await app.tapText(texts.tabCook);
+          await app.tapLabel(texts.searchLabel);
+          await app.type('Bohneneintopf');
+          await app.tap(find.byType(AppRow).first);
+          await app.type('100');
+          await app.enter();
+          await app.systemBack();
+
+          await app.tapText(texts.tabMore);
+          await app.tapText(texts.saveAsFile);
+          expect(find.text(texts.openMealNotInFile), findsOneWidget);
+          await check('03-save');
+          files.errors['writeFile'] = PlatformException(
+            code: 'full',
+            details: true,
+          );
+          await app.tapAndWait(
+            texts.saveTheFile,
+            '${texts.fileNotSavedFull} ${texts.fileNotWhole}',
+          );
+          await check('04-not-saved');
+          files.errors['pickNewFile'] = PlatformException(code: 'noWindow');
+          await app.tapAndWait(texts.saveTheFile, texts.noFileWindow);
+          await check('05-no-window');
+          files.errors.clear();
+          await app.tapAndWait(texts.saveTheFile, texts.fileSaved);
+          await check('06-saved');
+          await app.tapText(texts.ok);
+
+          // Now another phone.
+          final file = files.files[_place]!;
+          await tester.pumpWidget(const SizedBox());
+          final other = CookingTester(tester);
+          await other.start(size: smallScreen, text: text, language: language);
+          await other.tapText(texts.tabMore);
+          await other.tapText(texts.saveAsFile);
+          await other.tapAndWait(texts.getFromFile, texts.addQuestion);
+          await check('07-question');
+          other.store.problem = StoreProblem.diskFull;
+          await other.tapText(texts.addIt);
+          await check('08-not-added');
+          other.store.problem = null;
+          await other.tapText(texts.addIt);
+          expect(find.text(texts.done), findsOneWidget);
+          await check('09-added');
+          await other.systemBack();
+          await other.tapAndWait(texts.getFromFile, texts.addQuestion);
+          await other.tapText(texts.addIt);
+          expect(find.text(texts.nothingNew), findsOneWidget);
+          await check('10-nothing-new');
+          await other.systemBack();
+
+          files.files[_place] = Uint8List(3);
+          await other.tapAndWait(texts.getFromFile, texts.badFileTitle);
+          await check('11-damaged');
+          await other.tapText(texts.ok);
+          files.files[_place] = Uint8List.fromList(
+            String.fromCharCodes(file)
+                .replaceFirst('"version":1', '"version":2')
+                .codeUnits,
+          );
+          await other.tapAndWait(texts.getFromFile, texts.newerFileTitle);
+          await check('12-newer');
+          await other.tapText(texts.ok);
+          files.errors['readFile'] = PlatformException(code: 'failed');
+          await other.tapAndWait(texts.getFromFile, texts.fileNotOpened);
+          await check('13-not-opened');
+        });
+      }
+    }
+  }
+}

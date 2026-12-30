@@ -24,6 +24,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | My foods, mine | own food, `food` | Foods the user typed in or copied and changed. They stand in the search among the others |
 | Copy and change | copy | An own food that begins with the values of another one, which stays as it is |
 | Typed in, copied | `copied_from_source` | Where an own food's values come from |
+| Save as a file, get data from a file | data file, `DataFile` | All recipes and own foods in one file, to take them to another phone or another Macromamba. Reading it only adds |
 | Change it everywhere | `copyFoodInto` | The open meal and all recipes take over the food's new name and values; amounts stay |
 | At least | at least | A sum in which a value is missing; the true value may be higher |
 | Unknown | unknown | There is no value. Never shown as 0 |

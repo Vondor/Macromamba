@@ -151,6 +151,64 @@ Deleted things (M3.4) and the copy made before a migration are kept for 28 days.
 
 So turning the clock a year forward and back erases nothing, nor does a start in 1970 after the battery was empty, and somebody who was away for months keeps deleted things a week longer. A clock that was wrong for so long that it was believed is doubted for a week when it is put right, then believed. A wrong step of less than 29 days cannot be told from a holiday and is believed, and so is a wrong clock that goes on for a week. The 7, 29 and 180 days are our own choice. M3.4 uses the same function for the bin.
 
+## The file to take along
+
+"Save as a file" and "Get data from a file" on the page More (D-029, an early part of steps M4.6 and M4.7). The code is `lib/data/data_file.dart` for the form and `lib/data/data_file_store.dart` for what comes in and out. The file has all saved recipes and all own foods that are not in the bin. It does **not** have the unfinished meal, changes of a recipe that nobody has kept, the bin, the settings, or any device id. It is not encrypted.
+
+It is one JSON object in UTF-8, by default called `Macromamba-2026-12-27.json`:
+
+```json
+{
+  "format": "macromamba-data",
+  "version": 1,
+  "saved_on": "2026-12-27",
+  "foods": [
+    {
+      "id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "name": "Example skyr",
+      "copied_from_source": "basic",
+      "copied_from_key": "X000001",
+      "nutrients": {"ENERCC": 63.0, "FAT": "traces", "NACL": {"at_least": 0.1}, "FE": null}
+    }
+  ],
+  "recipes": [
+    {
+      "id": "00112233445566778899aabbccddeeff",
+      "name": "Bowl",
+      "portions": 4.0,
+      "meals_per_day": 2,
+      "finished_weight_g": 1900.5,
+      "ingredients": [
+        {
+          "food_source": "own",
+          "food_key": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+          "food_name": "Example skyr",
+          "amount": 200.0,
+          "unit": "g",
+          "grams": 200.0,
+          "nutrients": {"ENERCC": 63.0, "FAT": "traces", "NACL": {"at_least": 0.1}, "FE": null}
+        }
+      ]
+    }
+  ]
+}
+```
+
+- The fields have the names and the meaning of the columns above. `nutrients` is an object here, not a text. Ingredients stand in their order, which takes the place of `position`.
+- `saved_on` is the user's calendar day. May be left out: in a food `barcode` and the two `copied_from_...` (both or none); in a recipe `origin_id`, `meals_per_day` and `finished_weight_g`; in an ingredient `amount` (for "some"). A field that is not there is empty.
+- `food_source` is `basic` or `own`, and `unit` is `g`. At most 32 MiB, 10,000 recipes and 10,000 foods. Numbers are not below 0 and at most 1e16, portions and meals a day at most 999.
+- **One wrong or unknown field, and the whole file is refused.** So anything new in the file (a field, a unit, a source, days) needs the next `version`. A later app still reads this one. An app that meets a higher `version` looks at nothing else and says that it needs an update. For that, every later form stays a JSON object with `format` and `version`, also one with a password.
+
+**Reading a file only adds.** No row on the phone is changed or deleted, not even one in the bin, and all of it happens in one transaction. For each recipe and food of the file:
+
+1. The phone has the same under the same id: nothing happens. "The same" is what the user sees: name, values, amounts, portions, meals a day and finished weight. A value that is not there is the same as an unknown one, and a number such as " (2)" behind the name does not count. Which own food an ingredient belongs to does not matter if its name and values are the same.
+2. The phone has the same under another id, and nothing else in the file stands for that one: nothing happens either. So the second reading finds the copies that the first one made.
+3. Otherwise it is added, under its id from the file. If that id is taken, by something else or in the bin, it gets a new one.
+
+If something added has a name that a recipe (or food) on the phone has already, it gets a number: "Chili (2)". An ingredient of an added recipe leads to the own food that stands for the one in the file. If the file does not have that food, because it was deleted, the ingredient has its copy of name and values, and never leads to another food of the phone that happens to have the id.
+
+All rows are written as changes and edits of this phone, with its own device id and the current time.
+
 ## Migrations
 
 At the start the app compares the version of the file with its own:

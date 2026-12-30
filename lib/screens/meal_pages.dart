@@ -77,6 +77,11 @@ class MealPages extends ChangeNotifier {
   Future<void> _onFoodChanged(OwnFood food) =>
       Future.wait([cooking.foodChanged(food), recipes.reloadAll()]);
 
+  /// Shows what was added to the store beside the pages. The open meal is as it
+  /// was.
+  Future<void> readAdded() =>
+      Future.wait([recipes.reloadAll(), ownFoods.foods.load()]);
+
   Future<void> _readUses() async {
     final asked = ++_usesAsked;
     try {
