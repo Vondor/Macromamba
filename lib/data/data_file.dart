@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../domain/kitchen_unit.dart';
 import '../domain/recipe_names.dart';
 import 'device_id.dart';
 import 'nutrients.dart';
@@ -17,12 +18,16 @@ final class DataFile {
     required this.savedOn,
     required this.foods,
     required this.recipes,
+    this.weights = const [],
   });
 
   /// The user's own calendar day, in UTC so that it stays that day.
   final DateTime savedOn;
   final List<FileFood> foods;
   final List<FileRecipe> recipes;
+
+  /// The user's own weights of pieces and spoons.
+  final List<FileWeight> weights;
 }
 
 /// An own food. The names of all fields are those of the columns.
@@ -44,6 +49,23 @@ final class FileFood {
   final String? barcode;
   final String? copiedFromSource;
   final String? copiedFromKey;
+}
+
+/// What one [unit] of a food weighs.
+final class FileWeight {
+  const FileWeight({
+    required this.unit,
+    required this.source,
+    required this.key,
+    required this.grams,
+  });
+
+  final KitchenUnit unit;
+  final String source;
+
+  /// Of an own food that is in the file too.
+  final String key;
+  final double grams;
 }
 
 final class FileRecipe {
@@ -76,6 +98,7 @@ final class FileIngredient {
     required this.nutrients,
     required this.grams,
     this.amount,
+    this.unit,
   });
 
   final String source;
@@ -88,6 +111,9 @@ final class FileIngredient {
 
   /// Null for "some".
   final double? amount;
+
+  /// Null for grams.
+  final KitchenUnit? unit;
 }
 
 enum FileProblem {
@@ -120,7 +146,11 @@ const mostBytes = 32 * 1024 * 1024;
 const mostRows = 10000;
 
 const _format = 'macromamba-data';
-const _version = 1;
+
+/// The first form knew grams only. A file that has nothing else is still
+/// written in it, so that an older app can read it.
+const _onlyGrams = 1;
+const _version = 2;
 
 /// Throws a [DataFileException] if [decodeDataFile] would refuse the result:
 /// nobody shall find that out on the new phone.
@@ -130,11 +160,18 @@ Uint8List encodeDataFile(DataFile file) {
   if (file.foods.length > mostRows || file.recipes.length > mostRows) {
     throw const DataFileException(FileProblem.tooLarge);
   }
+  final version =
+      file.weights.isEmpty &&
+          file.recipes.every(
+            (it) => it.ingredients.every((it) => it.unit == null),
+          )
+      ? _onlyGrams
+      : _version;
   try {
     bytes = Uint8List.fromList(
       JsonUtf8Encoder().convert({
         'format': _format,
-        'version': _version,
+        'version': version,
         'saved_on': _written(day),
         'foods': [
           for (final it in file.foods)
@@ -147,6 +184,16 @@ Uint8List encodeDataFile(DataFile file) {
               'nutrients': jsonDecode(it.nutrients),
             },
         ],
+        if (version > _onlyGrams)
+          'unit_weights': [
+            for (final it in file.weights)
+              {
+                'unit': it.unit.name,
+                'food_source': it.source,
+                'food_key': it.key,
+                'grams': it.grams,
+              },
+          ],
         'recipes': [
           for (final it in file.recipes)
             {
@@ -163,7 +210,7 @@ Uint8List encodeDataFile(DataFile file) {
                     'food_key': it.key,
                     'food_name': it.name,
                     'amount': ?it.amount,
-                    'unit': 'g',
+                    'unit': it.unit?.name ?? 'g',
                     'grams': it.grams,
                     'nutrients': jsonDecode(it.nutrients),
                   },
@@ -192,15 +239,35 @@ DataFile decodeDataFile(Uint8List bytes) {
     final file = jsonDecode(utf8.decode(bytes));
     if (file is! Map<String, Object?> || file['format'] != _format) _refuse();
     // Before anything else is looked at: a later version may have changed it.
-    if (file['version'] case final int version when version > _version) {
+    final version = file['version'];
+    if (version is! int || version < _onlyGrams) _refuse();
+    if (version > _version) {
       throw const DataFileException(FileProblem.newerApp);
     }
-    if (file['version'] is! int || file['version'] != _version) _refuse();
-    _only(file, const {'format', 'version', 'saved_on', 'foods', 'recipes'});
+    final hasUnits = version > _onlyGrams;
+    _only(file, {
+      'format', 'version', 'saved_on', 'foods', 'recipes', //
+      if (hasUnits) 'unit_weights',
+    });
+    final foods = _list(file['foods'], _food, (it) => it.id);
+    final ids = {for (final it in foods) it.id};
     return DataFile(
       savedOn: _day(file['saved_on']),
-      foods: _list(file['foods'], _food, (it) => it.id),
-      recipes: _list(file['recipes'], _recipe, (it) => it.id),
+      foods: foods,
+      recipes: _list(
+        file['recipes'],
+        (json) => _recipe(json, hasUnits: hasUnits),
+        (it) => it.id,
+      ),
+      weights: !hasUnits
+          ? const []
+          : _list(
+              file['unit_weights'],
+              (json) => _weight(json, ownFoods: ids),
+              (it) => '${it.unit.name}:${it.source}:${it.key}',
+              // A few for each food.
+              most: mostRows * KitchenUnit.counted.length,
+            ),
     );
   } on FormatException {
     throw const DataFileException(FileProblem.damaged);
@@ -224,9 +291,10 @@ Map<String, Object?> _fields(Object? json, Set<String> known) {
 List<T> _list<T>(
   Object? json,
   T Function(Object? json) read,
-  String Function(T it) idOf,
-) {
-  if (json is! List || json.length > mostRows) _refuse();
+  String Function(T it) idOf, {
+  int most = mostRows,
+}) {
+  if (json is! List || json.length > most) _refuse();
   final all = [for (final it in json) read(it)];
   if ({for (final it in all) idOf(it)}.length != all.length) _refuse();
   return all;
@@ -255,7 +323,33 @@ FileFood _food(Object? json) {
   );
 }
 
-FileRecipe _recipe(Object? json) {
+FileWeight _weight(Object? json, {required Set<String> ownFoods}) {
+  final it = _fields(json, const {'unit', 'food_source', 'food_key', 'grams'});
+  _checkFood(it['food_source'], it['food_key']);
+  final unit = _unit(it['unit']);
+  final grams = _number(it['grams']);
+  if (unit == null ||
+      unit == KitchenUnit.some ||
+      !(grams > 0 && grams <= mostUnitGrams) ||
+      (it['food_source'] == 'own' && !ownFoods.contains(it['food_key']))) {
+    _refuse();
+  }
+  return FileWeight(
+    unit: unit,
+    source: it['food_source']! as String,
+    key: it['food_key']! as String,
+    grams: grams,
+  );
+}
+
+/// Null for grams.
+KitchenUnit? _unit(Object? json) => switch (json) {
+  'g' => null,
+  final String word => KitchenUnit.named(word) ?? _refuse(),
+  _ => _refuse(),
+};
+
+FileRecipe _recipe(Object? json, {required bool hasUnits}) {
   final it = _fields(json, const {
     'id', 'name', 'origin_id', 'portions', 'meals_per_day', //
     'finished_weight_g', 'ingredients',
@@ -276,22 +370,34 @@ FileRecipe _recipe(Object? json) {
     portions: portions,
     mealsPerDay: meals as int?,
     finishedGrams: finished,
-    ingredients: [for (final it in ingredients) _ingredient(it)],
+    ingredients: [
+      for (final it in ingredients) _ingredient(it, hasUnits: hasUnits),
+    ],
   );
 }
 
-FileIngredient _ingredient(Object? json) {
+FileIngredient _ingredient(Object? json, {required bool hasUnits}) {
   final it = _fields(json, const {
     'food_source', 'food_key', 'food_name', 'amount', 'unit', 'grams', //
     'nutrients',
   });
   _checkFood(it['food_source'], it['food_key']);
-  if (it['unit'] != 'g') _refuse();
+  final unit = _unit(it['unit']);
+  final amount = _numberOrNull(it['amount']);
+  if (unit != null) {
+    if (!hasUnits) _refuse();
+    // "Some" has no number, everything else has one that can be entered.
+    final entered = Entered.ofStored(amount, unit.name);
+    if (entered == null || (entered.count == null) != (amount == null)) {
+      _refuse();
+    }
+  }
   return FileIngredient(
     source: it['food_source']! as String,
     key: it['food_key']! as String,
     name: _name(it['food_name']),
-    amount: _numberOrNull(it['amount']),
+    amount: amount,
+    unit: unit,
     grams: _number(it['grams']),
     nutrients: _nutrients(it['nutrients']),
   );

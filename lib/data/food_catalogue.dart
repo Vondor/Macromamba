@@ -8,6 +8,7 @@ import '../domain/often_used.dart';
 import 'asset_text.dart';
 import 'basic_foods.dart';
 import 'everyday_names.dart';
+import 'kitchen_weights.dart';
 import 'polish_names.dart';
 
 /// Foods that fit what was typed, the best first. [total] also counts those
@@ -27,6 +28,7 @@ final class FoodCatalogue {
     this._everydayNames,
     this._translations,
     this._search,
+    this.kitchenWeights,
   );
 
   /// [foods] and their [everydayNames] in [language]. [polishNames] are used
@@ -36,6 +38,7 @@ final class FoodCatalogue {
     BasicFoods foods,
     EverydayNames everydayNames, {
     PolishNames? polishNames,
+    KitchenWeights kitchenWeights = KitchenWeights.none,
   }) async {
     final translations = language == 'pl' ? polishNames : null;
     final search = await FoodSearch.inPieces([
@@ -56,6 +59,7 @@ final class FoodCatalogue {
       everydayNames,
       translations,
       search,
+      kitchenWeights,
     );
   }
 
@@ -65,6 +69,9 @@ final class FoodCatalogue {
   final EverydayNames _everydayNames;
   final PolishNames? _translations;
   final FoodSearch _search;
+
+  /// What a piece or a spoon of the [foods] weighs.
+  final KitchenWeights kitchenWeights;
 
   /// What to call [food]: its everyday name, otherwise the name in the food
   /// file or its translation. Without any of these it is the original one.
@@ -146,6 +153,9 @@ Future<FoodCatalogue> _open(String language) async {
     polishNames: language == 'pl'
         ? PolishNames.parse(await assetText('assets/foods/polish-names.tsv'))
         : null,
+    kitchenWeights: KitchenWeights.parse(
+      await assetText('assets/foods/kitchen-weights.tsv'),
+    ),
   );
 }
 

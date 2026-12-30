@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Checks the list of kitchen weights itself. The app does not read it yet
-// (step M3.2), so the few lines that take it apart are here.
+// Checks the list of kitchen weights itself. The app reads only what it needs
+// of it, so the few lines that take all of it apart are here. How the app reads
+// it is in kitchen_weights_file_test.dart.
 
 import 'dart:io';
 

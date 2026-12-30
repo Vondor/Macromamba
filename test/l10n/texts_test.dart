@@ -181,6 +181,9 @@ const _same = {
   'iodine': {'de', 'pl'},
   'foodName': {'de', 'en'},
   'gramsField': {'de', 'en'},
+  'oneWeighs': {'en', 'de', 'pl'},
+  'weightOfUnit': {'en', 'de', 'pl'},
+  'cupHolds': {'en', 'de', 'pl'},
 };
 
 List<String> problems(Map<String, Map<String, Object?>> files) {

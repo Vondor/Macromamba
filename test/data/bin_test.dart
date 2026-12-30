@@ -703,7 +703,12 @@ void main() {
       );
     });
     Future<(int, int)> read() async {
-      final (:added, known: _, hasNumbered: _) = await DataFileStore(db)
+      final (
+        :added,
+        known: _,
+        hasNumbered: _,
+        weights: _,
+      ) = await DataFileStore(db)
           .add(file);
       return (added.recipes, added.foods);
     }

@@ -1,0 +1,145 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter/foundation.dart';
+
+import '../data/app_database.dart';
+import '../data/food.dart';
+import '../data/food_catalogue.dart';
+import '../data/food_uses.dart';
+import '../data/store_exception.dart';
+import '../data/unit_weight_store.dart';
+import '../domain/kitchen_unit.dart';
+import 'own_foods.dart';
+
+/// Where the weight of a piece or a spoon comes from.
+enum WeightOrigin {
+  /// Worked out from the USDA's data.
+  source,
+
+  /// Estimated by us.
+  estimate,
+
+  /// Typed in by the user.
+  own,
+
+  /// What an ingredient was put in with, if that is none of the others now.
+  asPutIn,
+}
+
+typedef UnitWeight = ({double grams, WeightOrigin origin});
+
+/// What one piece or spoon of each food weighs, as all pages see it: the user's
+/// own weights first, then those of our list. A change throws a
+/// [StoreException] if it could not be stored; nothing has changed then.
+class UnitWeights extends ChangeNotifier {
+  UnitWeights(AppDatabase store, this._foods)
+    : _database = store,
+      _store = UnitWeightStore(store);
+
+  final AppDatabase _database;
+  final UnitWeightStore _store;
+  final OwnFoods _foods;
+
+  var _own = <String, Map<KitchenUnit, double>>{};
+  EntryHabits _habits = noHabits;
+  StoreProblem? _problem;
+  var _isDisposed = false;
+
+  /// Why the user's own weights could not be read. Those of our list count
+  /// then, which the page has to say.
+  StoreProblem? get problem => _problem;
+
+  Future<void> load() async {
+    try {
+      final own = <String, Map<KitchenUnit, double>>{};
+      for (final it in await _store.readAll()) {
+        (own[it.code] ??= {})[it.unit] = it.grams;
+      }
+      _own = own;
+      _problem = null;
+    } catch (error) {
+      _problem = asStoreException(error).problem;
+    }
+    notifyListeners();
+  }
+
+  /// How the user has entered amounts so far. If it can't be read, what was
+  /// known before is good enough.
+  Future<void> loadHabits() async {
+    try {
+      _habits = await readEntryHabits(_database);
+    } catch (_) {
+      // See above.
+    }
+  }
+
+  /// All units that the food with this [code] can be entered in, in the order
+  /// of [KitchenUnit]. Empty if nobody knows what a piece of it weighs.
+  Map<KitchenUnit, UnitWeight> of(FoodCatalogue basic, String code) {
+    final found = <KitchenUnit, UnitWeight>{};
+    // A copy of a food is as heavy as that one, also a copy of a copy.
+    String? next = code;
+    for (var i = 0; next != null && i < 20; i++) {
+      final its = next;
+      for (final MapEntry(key: unit, value: grams)
+          in (_own[its] ?? const <KitchenUnit, double>{}).entries) {
+        found[unit] ??= (grams: grams, origin: WeightOrigin.own);
+      }
+      for (final MapEntry(key: unit, value: it)
+          in basic.kitchenWeights.of(its).entries) {
+        found[unit] ??= (
+          grams: it.grams,
+          origin: it.isFromSource ? WeightOrigin.source : WeightOrigin.estimate,
+        );
+      }
+      final food = _foods.withCode(its);
+      next = food?.copiedFromSource == null
+          ? null
+          : foodCode(food!.copiedFromSource!, food.copiedFromKey!);
+    }
+    return {for (final unit in KitchenUnit.values) unit: ?found[unit]};
+  }
+
+  /// Those the user has given to this very food.
+  Map<KitchenUnit, double> ownOf(String code) => _own[code] ?? const {};
+
+  /// The unit in which the page of a food opens, null for grams: as the food
+  /// was entered last. One that is new begins with grams if most were weighed
+  /// lately, otherwise with "some" or the first unit it has.
+  KitchenUnit? firstUnit(String code, Iterable<KitchenUnit> units) {
+    if (units.isEmpty) return null;
+    if (_habits.last.containsKey(code)) {
+      final unit = _habits.last[code];
+      if (unit == null || units.contains(unit)) return unit;
+    } else if (_habits.weighsMostly) {
+      return null;
+    }
+    return units.contains(KitchenUnit.some) ? KitchenUnit.some : units.first;
+  }
+
+  /// Null takes a weight away.
+  Future<void> set(Food food, Map<KitchenUnit, double?> weights) async {
+    await _store.set(food, weights);
+    final its = _own[food.code] ??= {};
+    for (final MapEntry(key: unit, value: grams) in weights.entries) {
+      if (grams == null) {
+        its.remove(unit);
+      } else {
+        its[unit] = grams;
+      }
+    }
+    notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_isDisposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+}

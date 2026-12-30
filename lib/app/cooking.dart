@@ -9,6 +9,7 @@ import '../data/loose_meal.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
 import '../data/store_exception.dart';
+import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 
 /// The meal that is being cooked, as all pages see it. A change shows once it
@@ -107,8 +108,12 @@ class Cooking extends ChangeNotifier {
   });
 
   /// Begins a new meal. The one before can be brought back with [goToEarlier].
-  Future<void> start(NewIngredient ingredient) =>
-      _replace((portions) => _meals.start(ingredient, openPortions: portions));
+  /// [entered] says how the amount was entered, if not in grams, here and in
+  /// the other changes.
+  Future<void> start(NewIngredient ingredient, {Entered? entered}) => _replace(
+    (portions) =>
+        _meals.start(ingredient, entered: entered, openPortions: portions),
+  );
 
   Future<void> goToEarlier() => _replace(
     (portions) => switch (_earlier) {
@@ -182,16 +187,26 @@ class Cooking extends ChangeNotifier {
     }
   }
 
-  Future<void> add(NewIngredient ingredient) => _change(
-    (id, portions, weighing) =>
-        _meals.add(id, ingredient, portions: portions, weighing: weighing),
+  Future<void> add(NewIngredient ingredient, {Entered? entered}) => _change(
+    (id, portions, weighing) => _meals.add(
+      id,
+      ingredient,
+      entered: entered,
+      portions: portions,
+      weighing: weighing,
+    ),
   );
 
-  Future<void> setGrams(OpenIngredient ingredient, double grams) => _change(
+  Future<void> setGrams(
+    OpenIngredient ingredient,
+    double grams, {
+    Entered? entered,
+  }) => _change(
     (id, portions, weighing) => _meals.setGrams(
       id,
       ingredient.id,
       grams,
+      entered: entered,
       portions: portions,
       weighing: weighing,
     ),
@@ -216,6 +231,7 @@ class Cooking extends ChangeNotifier {
         foodKey: it.foodKey,
         foodName: food.name,
         ingredient: Ingredient(per100Grams: food.per100Grams, grams: it.grams),
+        entered: it.entered,
       );
     }
     if (_meals case final LooseMealStore loose) loose.foodChanged(food);

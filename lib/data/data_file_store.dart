@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 
+import '../domain/kitchen_unit.dart';
 import '../domain/recipe_names.dart';
 import 'app_database.dart';
 import 'data_file.dart';
@@ -16,8 +17,14 @@ typedef DataCounts = ({int recipes, int foods});
 
 /// What [DataFileStore.add] did. [known] was on the phone already. [hasNumbered]
 /// says that something got a number behind its name, because the phone has
-/// something else with that name.
-typedef AddedData = ({DataCounts added, DataCounts known, bool hasNumbered});
+/// something else with that name. [weights] is how many own weights of pieces
+/// and spoons were added.
+typedef AddedData = ({
+  DataCounts added,
+  DataCounts known,
+  bool hasNumbered,
+  int weights,
+});
 
 /// Takes the recipes and own foods out of the store and adds those of a file.
 /// All throw a StoreException.
@@ -44,6 +51,7 @@ SELECT (SELECT COUNT(*) FROM recipe
     savedOn: DateTime.utc(today.year, today.month, today.day),
     foods: await _readFoods(_store.select),
     recipes: await _readRecipes(_store.select),
+    weights: await _readWeights(_store.select),
   );
 
   /// Adds what the phone does not have yet: all of it or, if that fails,
@@ -55,6 +63,7 @@ SELECT (SELECT COUNT(*) FROM recipe
   Future<AddedData> add(DataFile file) => _store.write((change) async {
     final foods = await _addFoods(change, file);
     final recipes = await _addRecipes(change, file.recipes, foods);
+    final weights = await _addWeights(change, file.weights, foods);
     return (
       added: (recipes: recipes.added, foods: foods.added),
       known: (
@@ -62,8 +71,50 @@ SELECT (SELECT COUNT(*) FROM recipe
         foods: file.foods.length - foods.added,
       ),
       hasNumbered: foods.names.hasNumbered || recipes.names.hasNumbered,
+      weights: weights,
     );
   });
+
+  /// A weight that the phone has already counts here, whatever the file says,
+  /// and so does one that was deleted here.
+  static Future<int> _addWeights(
+    Change change,
+    List<FileWeight> weights,
+    _Foods foods,
+  ) async {
+    final taken = await _takenIds(change, SyncedTable.unitWeight);
+    var added = 0;
+    for (final it in weights) {
+      final columns = {
+        'unit': it.unit.name,
+        'food_source': it.source,
+        'food_key': it.source == _own ? foods.places[it.key]!.id : it.key,
+      };
+      if (!taken.add(SyncedTable.unitWeight.naturalId(columns))) continue;
+      await change.insert(SyncedTable.unitWeight, {
+        ...columns,
+        'grams': it.grams,
+      });
+      added++;
+    }
+    return added;
+  }
+
+  /// Without those of own foods that are in the bin or gone.
+  static Future<List<FileWeight>> _readWeights(Select select) async => [
+    for (final row in await select('''
+SELECT unit, food_source, food_key, grams FROM unit_weight
+  WHERE deleted_at IS NULL AND (food_source = 'basic' OR food_source = '$_own'
+    AND food_key IN (SELECT id FROM food WHERE deleted_at IS NULL))
+  ORDER BY id'''))
+      if (KitchenUnit.named(row['unit']! as String) case final unit?)
+        FileWeight(
+          unit: unit,
+          source: row['food_source']! as String,
+          key: row['food_key']! as String,
+          grams: (row['grams']! as num).toDouble(),
+        ),
+  ];
 
   static Future<_Foods> _addFoods(Change change, DataFile file) async {
     final here = await _readFoods(change.select);
@@ -202,7 +253,7 @@ SELECT (SELECT COUNT(*) FROM recipe
               ...foods.linkOf(part),
               'nutrients': part.nutrients,
               'amount': part.amount,
-              'unit': 'g',
+              'unit': part.unit?.name ?? 'g',
               'grams': part.grams,
             },
         ],
@@ -275,17 +326,22 @@ SELECT id, name, origin_id, portions, meals_per_day, finished_weight_g
     final ingredients = <Object?, List<FileIngredient>>{};
     for (final row in await select('''
 SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
-    i.amount, i.grams
+    i.amount, i.unit, i.grams
   FROM recipe_ingredient i JOIN recipe r ON r.id = i.recipe_id
   WHERE $saved AND i.deleted_at IS NULL
   ORDER BY i.recipe_id, i.position, i.id''')) {
+      final amount = row['amount'] as num?;
+      final entered = Entered.ofStored(amount, row['unit']! as String);
       (ingredients[row['recipe_id']] ??= []).add(
         FileIngredient(
           source: row['food_source']! as String,
           key: row['food_key']! as String,
           name: nameForFile(row['food_name']! as String),
           nutrients: row['nutrients']! as String,
-          amount: (row['amount'] as num?)?.toDouble(),
+          amount: entered == null
+              ? amount?.toDouble()
+              : entered.count?.number.toDouble(),
+          unit: entered?.unit,
           grams: (row['grams']! as num).toDouble(),
         ),
       );
@@ -367,6 +423,7 @@ final class _Foods {
         part.source == _own ? _rootOf(part.name) : [part.key, part.name],
         part.grams + 0.0,
         part.amount == null ? null : part.amount! + 0.0,
+        part.unit?.name,
         values.numberOf(part.nutrients),
       ],
   ]);

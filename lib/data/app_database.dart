@@ -192,11 +192,13 @@ const _erasable = [
   // Only taken back by "Undo", together with the entry of the day.
   SyncedTable.potChange,
   SyncedTable.dayEntry,
+  SyncedTable.unitWeight,
 ];
 
 /// Erases what lies in the bin for good, or only what went there [before] a
 /// moment and, before that, the longest of the [breaks] since. A recipe goes
-/// with all its ingredients, and a pot with what was taken out of it. Of
+/// with all its ingredients, a pot with what was taken out of it, and a food
+/// with the user's own weights of its pieces and spoons. Of
 /// everything else an entry in `erased` is left, with the columns of the
 /// deletion as they were: a device that has brought it back in the meantime knew
 /// of the deletion, and keeps it (docs/DATA_FORMAT.md).
@@ -232,6 +234,15 @@ Future<void> _erase(
   await db.rawDelete(
     'DELETE FROM pot_change '
     'WHERE pot_id IN (SELECT id FROM pot WHERE $isOut)',
+    arguments,
+  );
+  // Nobody can reach the weights of a food that is gone. They count as deleted
+  // together with it.
+  await db.rawUpdate(
+    'UPDATE unit_weight SET deleted_at = (SELECT deleted_at FROM food '
+    'WHERE id = food_key) '
+    "WHERE deleted_at IS NULL AND food_source = 'own' "
+    'AND food_key IN (SELECT id FROM food WHERE $isOut)',
     arguments,
   );
   final columns = syncColumns.join(', ');

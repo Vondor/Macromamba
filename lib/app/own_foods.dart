@@ -11,6 +11,7 @@ import '../data/store_exception.dart';
 import '../domain/food_search.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../domain/recipe_names.dart';
+import 'unit_weights.dart';
 
 /// Something that has a copy of a food's name and values and shows them.
 typedef FoodFollower = Future<void> Function(OwnFood food);
@@ -22,9 +23,14 @@ typedef FoundOfAll = ({List<Food> foods, int total, bool isGuess});
 /// The user's own foods, as all pages see them. The changes throw a
 /// [StoreException] if they could not be stored; nothing has changed then.
 class OwnFoods extends ChangeNotifier {
-  OwnFoods(AppDatabase store) : _store = OwnFoodStore(store);
+  OwnFoods(AppDatabase store) : _store = OwnFoodStore(store) {
+    weights = UnitWeights(store, this);
+  }
 
   final OwnFoodStore _store;
+
+  /// What a piece or a spoon of any food weighs, also of the basic ones.
+  late final UnitWeights weights;
 
   /// Sorted by name, each with its name as [nameFits] wants it.
   var _all = <(String, OwnFood)>[];
@@ -117,7 +123,9 @@ class OwnFoods extends ChangeNotifier {
     return search;
   }
 
-  Future<void> load() async {
+  Future<void> load() => Future.wait([_load(), weights.load()]);
+
+  Future<void> _load() async {
     try {
       final read = await _store.readAll();
       _all = [];
@@ -222,6 +230,7 @@ class OwnFoods extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    weights.dispose();
     super.dispose();
   }
 }

@@ -22,6 +22,9 @@ void main() {
       final text = path.contains('basic-foods')
           ? 'macromamba-foods\t1\t1\tExample source\n'
                 'code\tname:de\nX000001\tButter\n'
+          : path.contains('kitchen-weights')
+          ? 'macromamba-kitchen-weights\t1\t1\tExample source\n'
+                'code\tunit\tgrams\torigin\nX000001\tsome\t20\town\n'
           : path.contains('polish-names')
           ? 'macromamba-polish-names\t1\t1\ncode\tpl\nX000001\tMasło\n'
           : hasNames
@@ -38,6 +41,7 @@ void main() {
     hasNames = true;
     final foods = await openFoodCatalogue('pl');
     expect(foods.nameOf(foods.find('masło').foods.single), 'Masło');
+    expect(foods.kitchenWeights.codes, ['X000001']);
     expect(openFoodCatalogue('pl'), same(foods));
   });
 }

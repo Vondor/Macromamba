@@ -49,12 +49,12 @@ if grep -iE 'MaterialIcons|CupertinoIcons' "$tmp/files" >&2; then
 fi
 echo "no icon font"
 
-for foods in basic-foods everyday-names polish-names; do
+for foods in basic-foods everyday-names kitchen-weights polish-names; do
     foods=assets/foods/$foods.tsv
     unzip -p "$apk" "assets/flutter_assets/$foods" >"$tmp/foods" || true
     cmp "$foods" "$tmp/foods" >&2 || { echo "the foods in $apk are not those of $foods" >&2; exit 1; }
 done
-echo "the basic foods, their everyday names and their Polish names"
+echo "the basic foods, their everyday and Polish names and their kitchen weights"
 
 # `dump permissions` prints "package: <id>" and one line per permission the
 # APK declares or asks for. A line without a name in it counts as unexpected.

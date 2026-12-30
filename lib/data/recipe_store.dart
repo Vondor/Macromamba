@@ -92,14 +92,20 @@ final class RecipeChanges {
   }
 
   static String _amounts(List<OpenIngredient> its) =>
-      ([for (final it in its) it.grams]..sort()).join(' ');
+      ([for (final it in its) _amountOf(it)]..sort()).join('; ');
 
   static Set<String> _values(List<OpenIngredient> its) => {
     for (final it in its) _valuesOf(it),
   };
 
-  static String _both(List<OpenIngredient> its) =>
-      ([for (final it in its) '${it.grams} ${_valuesOf(it)}']..sort()).join();
+  static String _both(List<OpenIngredient> its) => ([
+    for (final it in its) '${_amountOf(it)} ${_valuesOf(it)}',
+  ]..sort()).join();
+
+  /// Also how it was entered: "2 tablespoons" and the same in grams read
+  /// differently in the recipe.
+  static String _amountOf(OpenIngredient it) =>
+      '${it.grams} ${it.entered ?? 'g'}';
 
   /// One that is missing is the same as one that is unknown.
   static String _valuesOf(OpenIngredient it) =>

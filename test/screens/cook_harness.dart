@@ -11,6 +11,7 @@ import 'package:macromamba/data/basic_foods.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/everyday_names.dart';
 import 'package:macromamba/data/food_catalogue.dart';
+import 'package:macromamba/data/kitchen_weights.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
@@ -64,10 +65,12 @@ final _foods = <(String, String, String, Nutrients)>[
 
 const _columns = [...example.columns, Nutrient.iron, Nutrient.alcohol];
 
-/// [more] foods can be added, with their names.
+/// [more] foods can be added, with their names. Nobody knows what a piece of
+/// them weighs without [weights].
 Future<FoodCatalogue> exampleFoods(
   String language, {
   Map<String, Nutrients> more = const {},
+  KitchenWeights weights = KitchenWeights.none,
 }) {
   final foods = [
     ..._foods,
@@ -114,8 +117,45 @@ Future<FoodCatalogue> exampleFoods(
           '${_code(i)}\t$de\t$en\t$pl',
       ].join('\n'),
     ),
+    kitchenWeights: weights,
   );
 }
+
+/// The same foods and butter, with weights that stay as they are here, whatever
+/// the list of the app says. The jam and the tea have none.
+Future<FoodCatalogue> kitchenFoods(String language) =>
+    kitchenFoodsWith(language);
+
+/// With other weights for the onion, as after a correction of our list.
+Future<FoodCatalogue> kitchenFoodsWith(String language, {num onion = 80}) =>
+    exampleFoods(
+      language,
+      more: {'Butter': butter},
+      weights: KitchenWeights.parse(
+        [
+          'macromamba-kitchen-weights\t1\t5\tmade up',
+          'code\tunit\tgrams\torigin',
+          'X000001\tcan\t255\town',
+          'X000003\tpiece\t$onion\town',
+          'X000003\tsome\t160\town',
+          'X000004\tteaspoon\t4.5\tfdc:1',
+          'X000004\ttablespoon\t13.5\tfdc:1',
+          'X000004\tsome\t10\town',
+          'X000005\tcup\t200\tfdc:2',
+          'X000009\ttablespoon\t14\tfdc:3',
+          'X000009\tslice\t10\town',
+          'X000009\tpack\t250\town',
+          'X000009\tsome\t20\town',
+        ].join('\n'),
+      ),
+    );
+
+final butter = Nutrients({
+  Nutrient.calories: Amount.known(741),
+  Nutrient.protein: Amount.known(0.7),
+  Nutrient.fat: Amount.known(82),
+  Nutrient.carbohydrates: Amount.known(0.6),
+});
 
 String _code(int i) => 'X${'$i'.padLeft(6, '0')}';
 
@@ -147,6 +187,9 @@ class TestStore implements AppDatabase {
 
   /// If set, nothing can be read.
   StoreProblem? readProblem;
+
+  /// If set, only this table can't be read.
+  String? unreadable;
 
   /// If set, changes begin when this is completed.
   Completer<void>? slowly;
@@ -182,6 +225,9 @@ class TestStore implements AppDatabase {
     List<Object?>? arguments,
   ]) => _watch(() {
     if (readProblem case final problem?) throw StoreException(problem);
+    if (unreadable case final table? when sql.contains('FROM $table')) {
+      throw const StoreException(StoreProblem.other);
+    }
     return real.select(sql, arguments);
   });
 
@@ -356,6 +402,20 @@ SELECT i.food_name, i.grams, i.deleted_at IS NOT NULL AS is_out,
               '${row['is_out'] == 1 ? ' out' : ''}',
     ];
   }))!;
+
+  /// Every ingredient in use as it was entered: of the unfinished meal, of all
+  /// recipes and of their copies.
+  Future<List<String>> storedAmounts() async => (await tester.runAsync(
+    () async => [
+      for (final row in await store.real.select('''
+SELECT i.food_name, i.amount, i.unit, i.grams
+  FROM recipe_ingredient i JOIN recipe r ON r.id = i.recipe_id
+  WHERE i.deleted_at IS NULL AND r.deleted_at IS NULL
+  ORDER BY r.change_no, r.id, i.position'''))
+        '${row['food_name']}: ${row['amount']} ${row['unit']} = '
+            '${row['grams']} g',
+    ],
+  ))!;
 
   Future<List<num>> storedPortions() async => (await tester.runAsync(
     () async => [
