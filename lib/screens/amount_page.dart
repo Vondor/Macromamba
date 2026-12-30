@@ -10,6 +10,7 @@ import '../data/basic_foods.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
+import '../data/own_food_store.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/typed_number.dart';
@@ -64,6 +65,8 @@ class _AmountPageState extends State<AmountPage> with Saving {
   /// An own food as it is now, for it can be changed from here.
   Food get _food => widget.ownFoods?.foods.withCode(_picked.code) ?? _picked;
 
+  void _use(OwnFood food) => setState(() => _picked = food);
+
   @override
   void dispose() {
     _focus.dispose();
@@ -108,7 +111,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
             per100Grams: food.per100Grams,
             name: foodName(foods, food),
             isSaving: () => isSaving,
-            onOther: (food) => setState(() => _picked = food),
+            onOther: _use,
           ),
           foot: [
             if (saveProblem case final problem?) NotSavedNote(problem),
@@ -137,6 +140,12 @@ class _AmountPageState extends State<AmountPage> with Saving {
               onDone: () => unawaited(_put(foods)),
             ),
             _calories(texts),
+            ?widget.ownFoods?.missingCalories(
+              context,
+              food: food,
+              isSaving: () => isSaving,
+              onOther: _use,
+            ),
           ],
         ),
       ),

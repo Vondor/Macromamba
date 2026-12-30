@@ -3,6 +3,7 @@
 
 import 'dart:math' as math;
 
+import 'label_number.dart';
 import 'nutrition/amount.dart';
 import 'nutrition/nutrient.dart';
 import 'nutrition/nutrients.dart';
@@ -29,12 +30,18 @@ final class MoreSaturatedThanFat extends LabelDoubt {
   const MoreSaturatedThanFat();
 }
 
-/// The number is probably the one before "kJ", and [calories] what it is in
+/// The number can only be the one before "kJ", and [calories] what it is in
 /// kcal.
 final class LooksLikeKilojoules extends LabelDoubt {
   const LooksLikeKilojoules(this.calories);
 
   final double calories;
+}
+
+/// The rest makes as much if the number is in kJ. In kcal it can be right too:
+/// a sweet drink with alcohol looks just the same.
+final class MaybeKilojoules extends LabelDoubt {
+  const MaybeKilojoules();
 }
 
 /// More than pure fat has.
@@ -59,14 +66,21 @@ final class TooFewCalories extends LabelDoubt {
 /// Pure fat, by the factors for labels in the EU.
 const _mostCalories = 900.0;
 
-const _kilojoulesPerCalorie = 4.184;
+/// Each number of a package is rounded, so together they can be more than is in
+/// it. In grams.
+const _roomInSum = 1.0;
+const _roomInPart = 0.1;
 
 /// Checks values per 100 g. What is unknown is never held against the food.
+/// [isSurelyCalories]: "kcal" was typed too, or it was converted already.
 ///
 /// The limits are our own choice (D-025). 20 % or 25 kcal leave room for
 /// rounding and organic acids; docs/FOOD_DATA.md, "Do the calories add up?",
 /// lists what else makes a difference.
-List<LabelDoubt> checkLabel(Nutrients per100Grams) {
+List<LabelDoubt> checkLabel(
+  Nutrients per100Grams, {
+  bool isSurelyCalories = false,
+}) {
   /// The least there is of it; 0 if nothing is known.
   double least(Nutrient nutrient) => switch (per100Grams[nutrient]) {
     KnownAmount(:final value) || AtLeastAmount(:final value) => value,
@@ -76,7 +90,7 @@ List<LabelDoubt> checkLabel(Nutrients per100Grams) {
       per100Grams[nutrient] is KnownAmount ||
       per100Grams[nutrient] is TracesAmount;
   bool isMore(Nutrient part, Nutrient whole) =>
-      isKnown(whole) && least(part) > least(whole) + 1e-9;
+      isKnown(whole) && least(part) > least(whole) + _roomInPart + 1e-9;
 
   final carbs = least(Nutrient.carbohydrates);
   final fat = least(Nutrient.fat);
@@ -95,7 +109,7 @@ List<LabelDoubt> checkLabel(Nutrients per100Grams) {
       isKnown(Nutrient.protein);
 
   LabelDoubt? ofCalories(double typed) {
-    final asCalories = typed / _kilojoulesPerCalorie;
+    final asCalories = typed / kilojoulesPerCalorie;
     if (typed > _mostCalories) {
       return asCalories <= _mostCalories
           ? LooksLikeKilojoules(asCalories)
@@ -106,20 +120,21 @@ List<LabelDoubt> checkLabel(Nutrients per100Grams) {
     if (!hasAllParts || typed <= expected + room) return null;
     // Below 20 kcal beer and wine would look like it too.
     final fitsAsKilojoules =
+        !isSurelyCalories &&
         expected >= 20 &&
         (asCalories - expected).abs() <= math.max(3, 0.1 * expected);
     return fitsAsKilojoules
-        ? LooksLikeKilojoules(asCalories)
+        ? const MaybeKilojoules()
         : TooManyCalories(expected);
   }
 
   return [
     if (per100Grams[Nutrient.calories] case KnownAmount(:final value))
       ?ofCalories(value),
-    if (sum > 100 + 1e-9) TooMuchInIt(sum),
-    if (isMore(Nutrient.sugar, Nutrient.carbohydrates))
-      const MoreSugarThanCarbs(),
+    if (sum > 100 + _roomInSum + 1e-9) TooMuchInIt(sum),
     if (isMore(Nutrient.saturatedFat, Nutrient.fat))
       const MoreSaturatedThanFat(),
+    if (isMore(Nutrient.sugar, Nutrient.carbohydrates))
+      const MoreSugarThanCarbs(),
   ];
 }

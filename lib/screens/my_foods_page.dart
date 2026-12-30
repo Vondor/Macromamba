@@ -10,6 +10,7 @@ import '../app/own_foods.dart';
 import '../app/theme.dart';
 import '../data/food.dart';
 import '../data/own_food_store.dart';
+import '../domain/food_search.dart';
 import '../domain/recipe_names.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -253,9 +254,11 @@ class AddItYourselfRow extends StatelessWidget {
   }
 }
 
-/// What was typed into a search field, as the name of a food.
+/// What was typed into a search field, as the name of a food: without the
+/// amount, which is asked for next.
 String asName(String typed) {
-  final text = typed.trim();
+  final name = nameWithoutAmount(typed);
+  final text = name.isEmpty ? typed.trim() : name;
   final first = text.characters.firstOrNull ?? '';
   return first.toUpperCase() + text.substring(first.length);
 }

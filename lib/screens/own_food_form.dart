@@ -12,9 +12,11 @@ import '../app/theme.dart';
 import '../data/food.dart';
 import '../data/own_food_store.dart';
 import '../domain/label_check.dart';
+import '../domain/label_number.dart';
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
+import '../domain/recipe_names.dart';
 import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -39,6 +41,7 @@ class OwnFoodForm extends StatefulWidget {
     this.copyOf,
     this.initialName = '',
     this.initial,
+    this.startsAtCalories = false,
     required this.onSaved,
     this.onDeleted,
   });
@@ -55,6 +58,9 @@ class OwnFoodForm extends StatefulWidget {
   /// The values to begin with. Those without a field stay as they are.
   final Nutrients? initial;
 
+  /// For a food whose calories are asked for.
+  final bool startsAtCalories;
+
   /// Gets the context of this page, which is still open, and what was stored.
   /// That can be a new food although one was to be changed.
   final void Function(BuildContext context, OwnFood food) onSaved;
@@ -68,48 +74,87 @@ class OwnFoodForm extends StatefulWidget {
 
 /// One of the numbers.
 class _Value {
-  _Value(this.nutrient, this.initial);
+  _Value(this.nutrient, this.initial, {required this.isCopied}) {
+    focus.addListener(_selectWord);
+  }
 
   final Nutrient nutrient;
   final Amount initial;
+
+  /// Then [initial] can come from a table with more decimals than a package.
+  final bool isCopied;
   final controller = TextEditingController();
   final focus = FocusNode();
   var _initialText = '';
 
+  /// Keeps the field in its state when it moves to another row.
+  final key = GlobalKey();
+
+  bool get _isEnergy => nutrient.unit == NutrientUnit.kilocalorie;
+
   void show(AppTexts texts) {
-    _initialText = switch (initial) {
-      // A copied value can have more decimals than any package. It stays exact
-      // unless it is touched.
+    controller.text = _initialText = switch (initial) {
       KnownAmount(:final value) => texts.fieldNumber(
-        value < 1 ? value : double.parse(value.toStringAsFixed(2)),
+        isCopied ? _asOnPackage(value) : value,
       ),
-      _ => '',
+      // An empty field would say that nothing is known.
+      TracesAmount() => texts.traces,
+      AtLeastAmount(:final value) => texts.atLeast(
+        _isEnergy
+            ? texts.kilocalories(texts.number(value))
+            : texts.enteredGrams(value),
+      ),
+      UnknownAmount() => '',
     };
-    controller.text = _initialText;
+  }
+
+  /// Only for the eye: the value stays exact as long as nobody touches it.
+  static double _asOnPackage(double value) {
+    double rounded(int decimals) =>
+        double.parse(value.toStringAsFixed(decimals));
+    if (value == rounded(2)) return value;
+    if (value >= 1) return rounded(1);
+    // Never a 0 for what is more.
+    return value >= 0.01
+        ? rounded(2)
+        : double.parse(value.toStringAsPrecision(1));
+  }
+
+  /// A word gives way to the first digit.
+  void _selectWord() {
+    if (!focus.hasFocus || isTouched) return;
+    if (initial case TracesAmount() || AtLeastAmount()) {
+      controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: controller.text.length,
+      );
+    }
   }
 
   bool get isTouched => controller.text.trim() != _initialText;
 
-  TypedNumber get typed => TypedNumber.read(
-    controller.text,
-    unit: nutrient.unit == NutrientUnit.kilocalorie ? 'kcal' : 'g',
-  );
+  LabelNumber get typed =>
+      LabelNumber.read(controller.text, isEnergy: _isEnergy);
 
   /// Null as long as the number can't be read.
   Amount? get amount => !isTouched
       ? initial
       : switch (typed) {
-          NothingTyped() => const Amount.unknown(),
-          NumberTyped(:final value) => Amount.known(value),
+          UsualNumber(typed: NothingTyped()) => const Amount.unknown(),
+          UsualNumber(typed: NumberTyped(:final value)) => Amount.known(value),
           _ => null,
         };
 
-  /// What an empty field means.
-  String hint(AppTexts texts) => switch (initial) {
-    TracesAmount() => texts.traces,
-    AtLeastAmount(:final value) => texts.atLeast(texts.enteredGrams(value)),
-    _ => texts.unknown,
-  };
+  /// What is wrong with the number. The page itself says what to do about kJ.
+  String? problem(AppTexts texts) => !isTouched
+      ? null
+      : switch (typed) {
+          UsualNumber(:final typed) => texts.numberProblem(typed),
+          LessThanNumber(:final limit) => texts.lessThanTyped(
+            texts.fieldNumber(limit),
+          ),
+          KilojoulesTyped() => null,
+        };
 
   void dispose() {
     controller.dispose();
@@ -118,29 +163,47 @@ class _Value {
 }
 
 class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
-  static const _mainOnes = [
-    Nutrient.calories, Nutrient.carbohydrates, //
-    Nutrient.fat, Nutrient.protein,
+  /// In the order in which packages in the EU have them, so that nobody swaps
+  /// two numbers. The others stand in between, where they belong.
+  static const _order = [
+    Nutrient.calories,
+    Nutrient.fat,
+    Nutrient.saturatedFat,
+    Nutrient.carbohydrates,
+    Nutrient.sugar,
+    Nutrient.fibre,
+    Nutrient.protein,
+    Nutrient.salt,
   ];
-  static const _moreOnes = [
-    Nutrient.sugar, Nutrient.saturatedFat, //
-    Nutrient.fibre, Nutrient.salt,
+  static const _mainOnes = [
+    Nutrient.calories, Nutrient.fat, //
+    Nutrient.carbohydrates, Nutrient.protein,
   ];
 
   late final _initial = widget.initial ?? Nutrients(const {});
   late final _name = TextEditingController(text: widget.initialName);
   final _nameFocus = FocusNode();
-  late final _main = [for (final it in _mainOnes) _Value(it, _initial[it])];
-  late final _more = [for (final it in _moreOnes) _Value(it, _initial[it])];
-  late var _showsMore = _more.any((it) => it.initial is! UnknownAmount);
+  late final _all = [
+    for (final it in _order)
+      _Value(
+        it,
+        _initial[it],
+        isCopied:
+            widget.copyOf != null || widget.food?.copiedFromSource != null,
+      ),
+  ];
+  late var _showsMore =
+      widget.foods.showsMoreFields ||
+      _all.any(
+        (it) =>
+            !_mainOnes.contains(it.nutrient) && it.initial is! UnknownAmount,
+      );
   var _isFilled = false;
 
   /// What the user has said is right although it looks wrong.
   Nutrients? _accepted;
 
   late final _mostLetters = math.max(100, widget.initialName.characters.length);
-
-  Iterable<_Value> get _all => _main.followedBy(_more);
 
   @override
   void didChangeDependencies() {
@@ -162,7 +225,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
     super.dispose();
   }
 
-  String get _typedName => _name.text.trim();
+  String get _typedName => trimmedName(_name.text);
 
   bool get _hasOtherNumbers => _all.any((it) => it.isTouched);
 
@@ -176,41 +239,76 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
     for (final it in _all) it.nutrient: it.amount!,
   });
 
-  /// The number in the field for the calories in kcal, if it looks like kJ.
-  double? get _fromKilojoules {
-    if (!_main.first.isTouched || _all.any((it) => it.amount == null)) {
-      return null;
+  _Value get _calories => _all.first;
+
+  /// What the calories were converted to. It is not asked about again.
+  String? _converted;
+
+  /// Whether nobody needs to ask if the number is in kJ.
+  bool get _isSurelyCalories =>
+      !_calories.isTouched ||
+      _calories.controller.text == _converted ||
+      switch (_calories.typed) {
+        UsualNumber(:final saysCalories) => saysCalories,
+        _ => false,
+      };
+
+  /// What the page says about kJ while somebody types: what it would be in
+  /// kcal, or only the question.
+  ({double? calories})? get _kilojoules {
+    if (!_calories.isTouched) return null;
+    if (_calories.typed case KilojoulesTyped(:final calories)) {
+      return (calories: calories);
     }
-    for (final doubt in checkLabel(_values)) {
-      if (doubt case LooksLikeKilojoules(:final calories)) return calories;
+    final typed = Nutrients({
+      for (final it in _all) it.nutrient: it.amount ?? const Amount.unknown(),
+    });
+    for (final doubt in checkLabel(
+      typed,
+      isSurelyCalories: _isSurelyCalories,
+    )) {
+      if (doubt case LooksLikeKilojoules(:final calories)) {
+        return (calories: calories);
+      }
+      if (doubt is MaybeKilojoules) return (calories: null);
     }
     return null;
   }
 
+  /// Whole ones, but not 0 for a drink that has some.
+  static double _rounded(double calories) => calories < 10
+      ? double.parse(calories.toStringAsFixed(1))
+      : calories.roundToDouble();
+
   void _convert(double calories) => setState(() {
-    _main.first.controller.text = AppTexts.of(context)
-        .fieldNumber(calories.roundToDouble());
+    _converted = AppTexts.of(context).fieldNumber(_rounded(calories));
+    _calories.controller.text = _converted!;
   });
 
   void _changed() => setState(() {});
 
   void _openMore() {
+    final first = _all.firstWhere((it) => !_mainOnes.contains(it.nutrient));
+    // Whoever types in one package after the other wants them each time.
+    widget.foods.showsMoreFields = true;
     setState(() => _showsMore = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) focusField(_more.first.focus);
+      if (mounted) focusField(first.focus);
     });
   }
 
   void _save() {
     if (isSaving) return;
-    if (_typedName.isEmpty) return focusField(_nameFocus);
+    if (!hasVisible(_typedName)) return focusField(_nameFocus);
     for (final it in _all) {
       if (it.amount == null) return focusField(it.focus);
     }
     final values = _values;
     final isAccepted =
         !_hasOtherNumbers || (_accepted?.isSameAs(values) ?? false);
-    final doubts = isAccepted ? const <LabelDoubt>[] : checkLabel(values);
+    final doubts = isAccepted
+        ? const <LabelDoubt>[]
+        : checkLabel(values, isSurelyCalories: _isSurelyCalories);
     if (doubts.isEmpty) return unawaited(_store(values));
     openPage(
       context,
@@ -228,8 +326,11 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
 
   Future<void> _store(Nutrients values) async {
     final name = _typedName;
-    Future<OwnFood> add() =>
-        widget.foods.add(name, values, copyOf: widget.food ?? widget.copyOf);
+    Future<OwnFood> add([String? otherName]) => widget.foods.add(
+      otherName ?? name,
+      values,
+      copyOf: widget.food ?? widget.copyOf,
+    );
     final food = widget.food;
     if (food == null) return _finish(add);
     if (name == food.name && values.isSameAs(food.per100Grams)) {
@@ -245,10 +346,22 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
         name: food.name,
         users: users,
         onChange: change,
-        onNew: add,
+        onNew: () => add(_nameBeside(food)),
         onDone: (saved) => widget.onSaved(context, saved),
       ),
     );
+  }
+
+  /// The name of a new food beside [food], which stays. Two with the same name
+  /// could not be told apart; whoever typed another one gets that.
+  String _nameBeside(OwnFood food) {
+    var name = _typedName;
+    if (plainName(name) != plainName(food.name)) return name;
+    final texts = AppTexts.of(context);
+    do {
+      name = texts.nameOfCopy(name);
+    } while (widget.foods.hasName(name));
+    return name;
   }
 
   Future<void> _finish(Future<OwnFood> Function() store) async {
@@ -304,12 +417,10 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
     final texts = AppTexts.of(context);
     final muted = context.colors.muted;
     final food = widget.food;
-    final kilojoules = _fromKilojoules;
+    final kilojoules = _kilojoules;
+    final rows = _rows;
     final hasRest = _initial.nutrients.any(
-      (it) =>
-          !_mainOnes.contains(it) &&
-          !_moreOnes.contains(it) &&
-          _initial[it] is! UnknownAmount,
+      (it) => !_order.contains(it) && _initial[it] is! UnknownAmount,
     );
     return AppPage(
       title:
@@ -319,7 +430,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
       foot: [
         if (saveProblem case final problem?) NotSavedNote(problem),
         AppButton(
-          _typedName.isEmpty
+          !hasVisible(_typedName)
               ? texts.nameMissing
               : _all.any((it) => it.amount == null)
               ? texts.checkNumbers
@@ -336,9 +447,9 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
           action: TextInputAction.next,
           inputFormatters: [LengthLimitingTextInputFormatter(_mostLetters)],
           onChanged: (_) => _changed(),
-          onDone: _main.first.focus.requestFocus,
+          onDone: _calories.focus.requestFocus,
         ),
-        if (_typedName.isNotEmpty &&
+        if (hasVisible(_typedName) &&
             widget.foods.hasName(_typedName, except: food))
           Semantics(liveRegion: true, child: AppNote(texts.nameTaken)),
         AppHeading(
@@ -348,28 +459,32 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
               : texts.hundredGramsHave,
           style: AppTextStyle.sectionTitle,
         ),
-        _pair(texts, _main[0], _main[1]),
+        _row(texts, rows.first),
         if (kilojoules != null) ...[
           Semantics(
             liveRegion: true,
             child: AppNote(
-              texts.looksLikeKilojoules,
+              kilojoules.calories == null
+                  ? texts.maybeKilojoules
+                  : texts.looksLikeKilojoules,
               icon: AppIcons.warning,
               isWarning: true,
             ),
           ),
-          AppButton(
-            texts.convertTo(texts.kilocalories(texts.number(kilojoules))),
-            kind: ButtonKind.secondary,
-            onTap: () => _convert(kilojoules),
-          ),
+          if (kilojoules.calories case final calories?)
+            AppButton(
+              texts.convertTo(
+                texts.kilocalories(
+                  texts.number(calories, decimals: calories < 10 ? 1 : 0),
+                ),
+              ),
+              kind: ButtonKind.secondary,
+              onTap: () => _convert(calories),
+            ),
         ],
-        _pair(texts, _main[2], _main[3]),
+        for (final row in rows.skip(1)) _row(texts, row),
         AppText(texts.leaveEmpty, AppTextStyle.body, color: muted),
-        if (_showsMore) ...[
-          _pair(texts, _more[0], _more[1]),
-          _pair(texts, _more[2], _more[3]),
-        ] else
+        if (!_showsMore)
           AppRow(
             texts.moreFields,
             text: texts.onlyIfYouLike,
@@ -391,39 +506,64 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
     );
   }
 
+  List<_Value> get _shown => [
+    for (final it in _all)
+      if (_showsMore || _mainOnes.contains(it.nutrient)) it,
+  ];
+
+  /// Read line by line they have the order of the package; what is a part
+  /// stands beside its whole.
+  List<List<_Value>> get _rows {
+    final it = _shown;
+    return _showsMore
+        ? [
+            [it[0]],
+            [it[1], it[2]],
+            [it[3], it[4]],
+            [it[5], it[6]],
+            [it[7]],
+          ]
+        : [
+            [it[0], it[1]],
+            [it[2], it[3]],
+          ];
+  }
+
   /// Side by side, or one below the other with large text.
-  Widget _pair(AppTexts texts, _Value first, _Value second) =>
-      context.hasLargeText
+  Widget _row(AppTexts texts, List<_Value> values) =>
+      context.hasLargeText || values.length == 1
       ? Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSizes.gap,
-          children: [_field(texts, first), _field(texts, second)],
+          children: [for (final it in values) _field(texts, it)],
         )
       : Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            Expanded(child: _field(texts, first)),
-            Expanded(child: _field(texts, second)),
+            for (final it in values) Expanded(child: _field(texts, it)),
           ],
         );
 
   Widget _field(AppTexts texts, _Value value) {
     // The last one in sight saves, as the key on the other pages does.
-    final shown = [..._main, if (_showsMore) ..._more];
+    final shown = _shown;
     final i = shown.indexOf(value);
     final next = i + 1 < shown.length ? shown[i + 1] : null;
     return AppField(
       _label(texts, value.nutrient),
+      key: value.key,
       controller: value.controller,
       focus: value.focus,
-      hint: value.hint(texts),
-      hasFocusAtFirst: i == 0 && widget.initialName.isNotEmpty && _isNew,
+      hint: texts.unknown,
+      hasFocusAtFirst:
+          i == 0 &&
+          (widget.startsAtCalories || widget.initialName.isNotEmpty && _isNew),
       action: next == null ? TextInputAction.done : TextInputAction.next,
       onDone: next == null ? _save : next.focus.requestFocus,
       keyboard: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [LengthLimitingTextInputFormatter(40)],
-      error: value.isTouched ? texts.numberProblem(value.typed) : null,
+      error: value.problem(texts),
       onChanged: (_) => _changed(),
     );
   }

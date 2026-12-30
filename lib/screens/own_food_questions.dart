@@ -91,6 +91,7 @@ class DoubtsPage extends StatelessWidget {
       MoreSugarThanCarbs() => texts.moreSugarThanCarbs,
       MoreSaturatedThanFat() => texts.moreSaturatedThanFat,
       LooksLikeKilojoules() => texts.looksLikeKilojoules,
+      MaybeKilojoules() => texts.maybeKilojoules,
       ImpossibleCalories() => texts.impossibleCalories,
       TooManyCalories(:final expected) => texts.tooManyCalories(
         typed,

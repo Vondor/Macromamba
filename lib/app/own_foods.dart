@@ -43,6 +43,10 @@ class OwnFoods extends ChangeNotifier {
 
   int get count => _all.length;
 
+  /// Whether the form shows the fields that not everybody needs. Until the app
+  /// is closed it stays as somebody left it.
+  var showsMoreFields = false;
+
   /// Null also for one that lies in the bin.
   OwnFood? withCode(String code) => _byCode[code];
 

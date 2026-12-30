@@ -87,6 +87,18 @@ void main() {
           await app.tapText(texts.moreFields);
           await check('06-form-kilojoules');
           await checkWithKeyboard(salt);
+          await fill(texts.caloriesField, '95');
+          await fill(texts.gramsField(texts.carbs), '5,15');
+          await fill(texts.gramsField(texts.fat), '0');
+          await fill(protein, '0');
+          await fill(salt, '<0,5 g');
+          await check('06b-form-kcal-or-kj');
+          await checkWithKeyboard(texts.caloriesField);
+          await fill(texts.caloriesField, '1427');
+          await fill(texts.gramsField(texts.carbs), '40');
+          await fill(texts.gramsField(texts.fat), '3,5');
+          await fill(protein, '32');
+          await fill(salt, '');
           await app.systemBack();
           await check('07-leave');
           await app.tapText(texts.goOnTyping);
@@ -183,6 +195,33 @@ void main() {
           await app.tapText('Proteinnudeln, rot');
           await app.tapLabel(texts.whereFrom);
           await check('28-info-deleted');
+          await app.systemBack();
+          await app.systemBack();
+
+          await app.tapText(texts.addFood);
+          await app.type('proteinnudelauflauf 250 g');
+          await app.tap(find.byType(AppRow).first);
+          await check('29-form-with-all-fields');
+          await app.tapText(texts.save);
+          await check('30-amount-no-calories');
+          await app.type('200');
+          await app.tap(find.byType(AppButton).last);
+          await app.tapText('Proteinnudelauflauf');
+          await check('31-ingredient-no-calories');
+          await app.systemBack();
+          await app.tapText(texts.addFood);
+          await app.type(onion);
+          await app.tap(find.byType(AppRow).first);
+          await app.type('100');
+          await app.tap(find.byType(AppButton).last);
+          await app.tapText(onion);
+          await app.tapLabel(texts.whereFrom);
+          await app.tapText(texts.copyAndChange);
+          app.store
+            ..problemAfter = 1
+            ..problem = StoreProblem.diskFull;
+          await app.tapText(texts.save);
+          await check('32-copy-not-in-the-pot');
         });
       }
     }

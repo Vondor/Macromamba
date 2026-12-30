@@ -849,7 +849,7 @@
   "@leaveEmpty": {
     "description": "Below the fields"
   },
-  "moreFields": "Sugar, saturated fat, fibre, salt",
+  "moreFields": "Saturated fat, sugar, fibre, salt",
   "@moreFields": {
     "description": "Row that opens four more fields"
   },
@@ -877,6 +877,47 @@
   "@looksLikeKilojoules": {
     "description": "Below the field for the calories"
   },
+  "maybeKilojoules": "Is that kcal or kJ? With alcohol in it, the number can be right.",
+  "lessThanTyped": "Less than {number}? Type {number} or leave it empty.",
+  "@lessThanTyped": {
+    "description": "For a field in which “<0.5” was typed, as it stands on packages",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "noCaloriesYet": "{food} has no calories yet",
+  "@noCaloriesYet": {
+    "description": "A row that leads to typing them in",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "typeThemIn": "Type them in",
+  "@typeThemIn": {
+    "description": "Below noCaloriesYet"
+  },
+  "copyNotInPot": "“{food}” is in My foods, but we couldn’t put it in the pot. Tap Save to try again.",
+  "@copyNotInPot": {
+    "description": "The copy of an ingredient’s food was saved, but could not take its place",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "copyNotInPotFull": "“{food}” is in My foods, but your phone is full, so we couldn’t put it in the pot. Free up some space, then tap Save.",
+  "@copyNotInPotFull": {
+    "description": "Like copyNotInPot",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
   "convertTo": "Convert it to {calories}",
   "@convertTo": {
     "description": "Button below looksLikeKilojoules, such as “Convert it to 359 kcal”",
@@ -901,7 +942,7 @@
   },
   "moreSugarThanCarbs": "There’s more sugar than carbs. But sugar is part of the carbs.",
   "moreSaturatedThanFat": "There’s more saturated fat than fat. But it’s part of the fat.",
-  "tooManyCalories": "{typed} is more than the rest makes: about {expected}. With alcohol in it, that can be right.",
+  "tooManyCalories": "{typed} is more than the rest makes: about {expected}. With alcohol or a lot of fibre in it, that can be right.",
   "@tooManyCalories": {
     "description": "Both are calories, such as “250 kcal”. The rest is carbs, fat and protein",
     "placeholders": {

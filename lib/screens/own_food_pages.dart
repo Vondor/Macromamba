@@ -8,10 +8,13 @@ import '../data/basic_foods.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/own_food_store.dart';
+import '../domain/nutrition/amount.dart';
+import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../l10n/generated/app_texts.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_rows.dart';
 import '../widgets/food_names.dart';
 import '../widgets/navigation.dart';
 import 'food_info_page.dart';
@@ -53,6 +56,7 @@ final class OwnFoodPages {
   void openChange(
     BuildContext from,
     OwnFood food, {
+    bool startsAtCalories = false,
     ValueChanged<OwnFood>? onDeleted,
     void Function(BuildContext form, OwnFood food)? onSaved,
   }) => openPage(
@@ -62,6 +66,7 @@ final class OwnFoodPages {
       food: food,
       initialName: food.name,
       initial: food.per100Grams,
+      startsAtCalories: startsAtCalories,
       onSaved: onSaved ?? (form, _) => closePage(form),
       onDeleted: onDeleted == null
           ? null
@@ -71,6 +76,40 @@ final class OwnFoodPages {
             },
     ),
   );
+
+  /// Leads back to an own food that was saved without calories, or null if
+  /// [food] is none. As with [infoAction], [onOther] gets a new food if the
+  /// user makes one of it.
+  Widget? missingCalories(
+    BuildContext context, {
+    required Food food,
+    required bool Function() isSaving,
+    required ValueChanged<OwnFood> onOther,
+  }) {
+    final own = foods.withCode(food.code);
+    if (own == null || own.per100Grams[Nutrient.calories] is! UnknownAmount) {
+      return null;
+    }
+    final texts = AppTexts.of(context);
+    return AppRow(
+      texts.noCaloriesYet(own.name),
+      text: texts.typeThemIn,
+      icon: AppIcons.edit,
+      isLast: true,
+      onTap: () {
+        if (isSaving()) return;
+        openChange(
+          context,
+          own,
+          startsAtCalories: true,
+          onSaved: (form, saved) {
+            closePage(form);
+            if (saved.id != own.id) onOther(saved);
+          },
+        );
+      },
+    );
+  }
 
   /// The i at the top of a page that is about [food]. [per100Grams] are the
   /// values that count there. If the user makes another food out of it, all

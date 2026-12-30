@@ -6,6 +6,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/screens/amount_page.dart';
 import 'package:macromamba/screens/change_recipe_page.dart';
 import 'package:macromamba/screens/food_info_page.dart';
@@ -111,8 +114,8 @@ void main() {
     );
     for (final (label, text) in [
       (_calories, '341'),
-      (_carbs, '40'),
       (_fat, '3,5'),
+      (_carbs, '40'),
       (_protein, '32'),
     ]) {
       expect(
@@ -220,7 +223,7 @@ void main() {
       isTrue,
     );
     await app.fill({_carbs: '58,7 g', _calories: '370 kcal'});
-    await app.tapText('Sugar, saturated fat, fibre, salt');
+    await app.tapText('Saturated fat, sugar, fibre, salt');
     await app.fill({'Sugar in g': '0,7', 'Salt in g': '0.01'});
     await app.tapText('Save');
     await app.restart();
@@ -290,6 +293,279 @@ void main() {
       await app.tapText('Save');
       expect((await app.storedFoods()).single, contains('341'));
     });
+  });
+
+  testWidgets('the fields have the order of the package, on the page, for the '
+      'keyboard and for the screen reader', (tester) async {
+    final app = CookingTester(tester);
+    await app.start(size: const Size(360, 1600));
+    await app.openMyFoods();
+    await app.tapLabel('Add your own food');
+    List<String> shown() => [
+      for (final it in tester.widgetList<AppField>(find.byType(AppField)))
+        it.label,
+    ];
+    List<String> asRead() {
+      final fields = find.byType(AppField).evaluate().toList();
+      final places = {
+        for (final it in fields)
+          (it.widget as AppField).label: tester.getTopLeft(
+            find.byWidget(it.widget),
+          ),
+      };
+      return places.keys.toList()..sort((a, b) {
+        final byLine = places[a]!.dy.compareTo(places[b]!.dy);
+        return byLine != 0 ? byLine : places[a]!.dx.compareTo(places[b]!.dx);
+      });
+    }
+
+    Future<List<String>> byKeyboard() async {
+      await tester.showKeyboard(_field('Name'));
+      final labels = ['Name'];
+      while (labels.length < shown().length) {
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pumpAndSettle();
+        labels.add(
+          tester
+              .widgetList<AppField>(find.byType(AppField))
+              .singleWhere((it) => it.focus!.hasFocus)
+              .label,
+        );
+      }
+      return labels;
+    }
+
+    const few = ['Name', _calories, _fat, _carbs, _protein];
+    expect(shown(), few);
+    expect(asRead(), few);
+    expect(await byKeyboard(), few);
+    await app.fill({_fat: '3,5', _carbs: '40', _protein: '32'});
+    await app.tapText('Saturated fat, sugar, fibre, salt');
+    const all = [
+      'Name', _calories, _fat, 'Saturated fat in g', _carbs, 'Sugar in g', //
+      'Fibre in g', _protein, 'Salt in g',
+    ];
+    expect(shown(), all);
+    expect(asRead(), all);
+    expect(
+      tester
+          .widget<TextField>(_field('Saturated fat in g'))
+          .focusNode!
+          .hasFocus,
+      isTrue,
+    );
+    expect(await byKeyboard(), all);
+    // What was typed has moved along.
+    expect(
+      [app.typed(_fat), app.typed(_carbs), app.typed(_protein)],
+      ['3,5', '40', '32'],
+    );
+    // The next package has them at once, until the app is closed.
+    await app.fill({'Name': 'Example pasta', _calories: '341'});
+    await app.tapText('Save');
+    await app.tapLabel('Add your own food');
+    expect(shown(), all);
+    await app.restart();
+    await app.openMyFoods();
+    await app.tapLabel('Add your own food');
+    expect(shown(), few);
+  });
+
+  group('as it stands on the package', () {
+    Future<CookingTester> form(WidgetTester tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.openMyFoods();
+      await app.tapLabel('Add your own food');
+      await app.fill({'Name': 'Example drink'});
+      return app;
+    }
+
+    testWidgets('a sweet drink with alcohol is asked about, not converted', (
+      tester,
+    ) async {
+      final app = await form(tester);
+      await app.fill({_calories: '95', _carbs: '5.15', _fat: '0'});
+      expect(find.textContaining('kJ'), findsNothing);
+      await app.fill({_protein: '0'});
+      expect(find.textContaining('Is that kcal or kJ?'), findsOneWidget);
+      expect(find.textContaining('Convert'), findsNothing);
+      await app.fill({_calories: '95 kcal'});
+      expect(find.textContaining('kJ'), findsNothing);
+      await app.fill({_calories: '95'});
+      await app.tapText('Save');
+      expect(find.textContaining('Is that kcal or kJ?'), findsOneWidget);
+      await app.tapText('It’s right, save it');
+      expect((await app.storedFoods()).single, contains('"ENERCC":95'));
+    });
+
+    testWidgets('kJ with kcal, kJ alone and less than some', (tester) async {
+      final app = await form(tester);
+      await app.fill({_calories: '1427 kJ / 341 kcal'});
+      expect(find.textContaining('kJ'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+      await app.fill({_calories: '1427 kJ', _fat: '< 0,5 g'});
+      expect(
+        find.text('Less than 0.5? Type 0.5 or leave it empty.'),
+        findsOneWidget,
+      );
+      await app.tapText('Check the numbers');
+      expect(await app.storedFoods(), isEmpty);
+      await app.tapText('Convert it to 341 kcal');
+      expect(app.typed(_calories), '341');
+      expect(find.text('Check the numbers'), findsOneWidget);
+      await app.fill({_fat: '0,5'});
+      await app.tapText('Save');
+      expect(
+        (await app.storedFoods()).single,
+        allOf(contains('"ENERCC":341'), contains('"FAT":0.5')),
+      );
+    });
+
+    testWidgets('a number is converted once', (tester) async {
+      final app = await form(tester);
+      // As kJ, the 341 would fit the rest too.
+      await app.fill({
+        _calories: '1427', _carbs: '20', _fat: '0', _protein: '0', //
+      });
+      await app.tapText('Convert it to 341 kcal');
+      expect(find.textContaining('kJ'), findsNothing);
+      await app.tapText('Save');
+      expect(find.textContaining('kJ'), findsNothing);
+      expect(find.textContaining('alcohol or a lot of fibre'), findsOneWidget);
+    });
+
+    testWidgets('rounded numbers are no reason to ask', (tester) async {
+      final app = await form(tester);
+      await app.fill({_carbs: '60.4', _fat: '20.3', _protein: '20.3'});
+      await app.tapText('Save');
+      expect(find.byType(DoubtsPage), findsNothing);
+      expect(await app.storedFoods(), hasLength(1));
+    });
+  });
+
+  testWidgets('the amount in a search is not in the name', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.tapLabel('Search for a food');
+    for (final (typed, name) in [
+      ('protein pasta 250 g', 'Protein pasta'),
+      ('250g protein pasta', 'Protein pasta'),
+      ('protein pasta (1,5 kg)', 'Protein pasta'),
+      ('7 herbs mix', '7 herbs mix'),
+      ('250 g', '250 g'),
+    ]) {
+      await app.type(typed);
+      await app.tapText('Add it yourself');
+      expect(app.typed('Name'), name, reason: typed);
+      await app.systemBack();
+    }
+  });
+
+  testWidgets('a name needs something to see, and an emoji is enough', (
+    tester,
+  ) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.openMyFoods();
+    await app.tapLabel('Add your own food');
+    for (final empty in ['\u200b', ' \u2060\u00a0', '\ufe0f']) {
+      await app.fill({'Name': empty});
+      expect(find.text('Give it a name'), findsOneWidget);
+    }
+    await app.fill({'Name': '\u200b❤️ '});
+    await app.tapText('Save');
+    await app.addOwn('!!!', {_calories: '100'});
+    await app.addOwn('Example pasta', _pasta);
+    await app.type('❤');
+    expect(find.widgetWithText(AppRow, '❤️'), findsOneWidget);
+    expect(find.byType(AppRow), findsOneWidget);
+    await app.type('!');
+    expect(find.widgetWithText(AppRow, '!!!'), findsOneWidget);
+    expect(find.byType(AppRow), findsOneWidget);
+    // The search among all foods still works with them.
+    await app.systemBack();
+    await app.tapText('Cook');
+    await app.tapLabel('Search for a food');
+    await app.type('example pasta');
+    expect(find.widgetWithText(AppRow, 'Example pasta'), findsOneWidget);
+  });
+
+  testWidgets('traces stand in the field, and a copy has short numbers; both '
+      'stay as they are', (tester) async {
+    final app = CookingTester(tester);
+    final more = {
+      'Example stock': Nutrients({
+        Nutrient.calories: Amount.known(157.3456),
+        Nutrient.fat: const Amount.traces(),
+        Nutrient.carbohydrates: Amount.known(37.326),
+        Nutrient.protein: Amount.atLeast(2),
+        Nutrient.salt: Amount.known(0.00312),
+      }),
+    };
+    await app.start(openFoods: (it) => exampleFoods(it, more: more));
+    await app.tapLabel('Search for a food');
+    await app.choose('Example stock');
+    await app.tapLabel('Where the values come from');
+    await app.tapText('Copy and change');
+    expect(
+      [
+        for (final it in [_calories, _fat, _carbs, _protein, 'Salt in g'])
+          app.typed(it),
+      ],
+      ['157.3', 'traces', '37.3', 'at least 2 g', '0.003'],
+    );
+    // A digit takes the place of the word.
+    await tester.showKeyboard(_field(_fat));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(_field(_fat)).controller!.selection,
+      const TextSelection(baseOffset: 0, extentOffset: 6),
+    );
+    await app.tapText('Save');
+    expect(
+      (await app.storedFoods()).single,
+      allOf(
+        contains('157.3456'),
+        contains('"FAT":"traces"'),
+        contains('37.326'),
+        contains('0.00312'),
+      ),
+    );
+    // Whoever takes the word away means unknown.
+    await app.tapLabel('Where the values come from');
+    await app.tapText('Change');
+    expect(app.typed(_fat), 'traces');
+    await app.fill({_fat: ''});
+    await app.tapText('Save');
+    expect((await app.storedFoods()).single, contains('"FAT":null'));
+  });
+
+  testWidgets('a food without calories leads back to its form', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.tapLabel('Search for a food');
+    await app.type('example pasta');
+    await app.tapText('Add it yourself');
+    await app.tapText('Save');
+    expect(find.byType(AmountPage), findsOneWidget);
+    await app.type('200');
+    await app.tapText('Example pasta has no calories yet');
+    expect(
+      tester.widget<TextField>(_field(_calories)).focusNode!.hasFocus,
+      isTrue,
+    );
+    await app.systemBack();
+    await app.tapText('Put it in the pot');
+    // From the meal too.
+    await app.tapText('Example pasta');
+    await app.tapText('Example pasta has no calories yet');
+    await app.fill({_calories: '341'});
+    await app.tapText('Save');
+    await app.tapText('Change it everywhere');
+    expect(find.byType(IngredientPage), findsOneWidget);
+    expect(find.textContaining('has no calories yet'), findsNothing);
+    expect(find.text('682 kcal'), findsOneWidget);
   });
 
   testWidgets('a taken name is said, and allowed', (tester) async {
@@ -470,6 +746,35 @@ void main() {
     });
   });
 
+  testWidgets('a copy that is stored but can’t go into the pot is said to be '
+      'so, and used the next time', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook({'Onion': 160});
+    await app.tapText('Onion');
+    await app.tapLabel('Where the values come from');
+    await app.tapText('Copy and change');
+    await app.fill({_calories: '40'});
+    app.store.problemAfter = 1;
+    app.store.problem = StoreProblem.other;
+    await app.tapText('Save');
+    expect(find.byType(IngredientPage), findsOneWidget);
+    expect(find.textContaining('Nothing was changed'), findsNothing);
+    expect(
+      find.textContaining('“Onion (copy)” is in My foods, but'),
+      findsOneWidget,
+    );
+    expect(await app.stored(), ['Onion 160']);
+    expect(await app.storedFoods(), hasLength(1));
+    await app.tapText('Save');
+    expect(find.textContaining('is in My foods, but'), findsOneWidget);
+    app.store.problem = null;
+    await app.type('200');
+    await app.tapText('Save');
+    expect(await app.stored(), ['Onion (copy) 200']);
+    expect(await app.storedFoods(), hasLength(1));
+  });
+
   group('changing a food', () {
     Future<CookingTester> withRecipeAndMeal(WidgetTester tester) async {
       final app = CookingTester(tester);
@@ -558,6 +863,25 @@ void main() {
         'Onion 100',
         'Example pasta 100',
       ]);
+    });
+
+    testWidgets('as a new food with the same name gets one of its own', (
+      tester,
+    ) async {
+      final app = await withRecipeAndMeal(tester);
+      await app.systemBack();
+      await app.openMyFoods();
+      for (final name in [
+        'Example pasta (copy)',
+        'Example pasta (copy) (copy)',
+      ]) {
+        await app.tapText('Example pasta');
+        await app.fill({_calories: '350'});
+        await app.tapText('Save');
+        await app.tapText('Save as a new food');
+        expect(find.text(name), findsOneWidget);
+        expect(find.text('Example pasta'), findsOneWidget);
+      }
     });
 
     testWidgets('while a recipe with it is being changed', (tester) async {

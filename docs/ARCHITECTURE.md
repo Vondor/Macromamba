@@ -17,7 +17,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/l10n/` | One file of texts per language (`app_*.arb`), `numbers.dart` for numbers and amounts, `nutrient_names.dart` for what the nutrients are called. The Dart code made from the texts is not in the repository | intl |
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
 | `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
-| `lib/domain/label_check.dart` | What looks wrong in the numbers somebody typed in from a package | Dart only |
+| `lib/domain/label_check.dart`, `label_number.dart` | How the numbers of a package are read, and what looks wrong in the numbers somebody typed in from a package | Dart only |
 | `lib/domain/grams.dart` | The steps of the plus and minus buttons for grams, the least amount, and adding and comparing weights without the noise of binary numbers | Dart only |
 | `lib/domain/recipe_names.dart` | How recipe names are sorted and searched: without capitals and accents | Dart only |
 | `lib/domain/often_used.dart` | Which foods are offered before anything is typed | Dart only |
@@ -75,8 +75,12 @@ Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 
 `OwnFoodStore` writes them, `OwnFoods` holds all of them in memory, also for the search, and `OwnFoodPages` opens the pages. Chosen by Claude (claude-opus-5-6) in step M4.3 (D-025), open to change:
 
-- **Adding one never leads away from the meal.** The search always offers "Add it yourself" and takes over the typed word as the name; after saving comes the page for the amount.
-- **An empty field is unknown.** A field that nobody touched keeps the exact stored value, also traces and "at least"; values without a field (vitamins, minerals) stay too, and the form says so.
+- **Adding one never leads away from the meal.** The search always offers "Add it yourself" and takes over the typed word as the name, without an amount such as "250 g"; after saving comes the page for the amount.
+- **An empty field is unknown.** A field that nobody touched keeps the exact stored value, also traces and "at least"; values without a field (vitamins, minerals) stay too, and the form says so. Traces and "at least" stand in the field as words. A copy shows its numbers with as many decimals as a package.
+- **The fields stand in the order of the label in the EU:** calories, fat, (saturated fat), carbs, (sugar), (fibre), protein, (salt); otherwise people swap fat and carbs. Those in brackets open in their places and stay open for the next food until the app is closed (`OwnFoods.showsMoreFields`).
+- **What packages write beside a number** is read by `LabelNumber`: of "1427 kJ / 341 kcal" the kcal count, "1427 kJ" can be converted, and "<0.5" is for the user to decide.
+- **A food without calories** has a row that leads back to its form, on the page of its amount and of the ingredient.
+- **A copy that is stored but could not take its place in the pot** waits on the ingredient page, which says so; the next "Save" there tries again with the same copy.
 - **Odd numbers are asked about once** (`checkLabel`) and then taken as typed. Changing only the name asks nothing. Where "Save" was on the form, the question has no button that saves, so a second quick tap does no harm.
 - **A change writes the food and every ingredient made of it in one transaction** (`copyFoodInto`, which is no edit of the recipe). Pages that hold a copy, the open meal and the recipe being changed, follow through `OwnFoods.addFollower` before the page of the food closes. The question before that names the recipes; a recipe with changes begun counts once.
 - **A deleted food** is in no list and no search. Meals and recipes have their own copy of name and values, and the page about it there says that it was deleted. "Undo" stands in its place in My foods until that page is left. It can be deleted only from My foods in More, not while picking a food.

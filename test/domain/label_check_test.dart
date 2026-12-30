@@ -32,13 +32,14 @@ Nutrients _label(
     if (value != null) nutrient: Amount.known(value),
 });
 
-String _said(Nutrients values) => [
-  for (final it in checkLabel(values))
+String _said(Nutrients values, {bool isSurelyCalories = false}) => [
+  for (final it in checkLabel(values, isSurelyCalories: isSurelyCalories))
     switch (it) {
       TooMuchInIt(:final grams) => '${grams.toStringAsFixed(1)} g',
       MoreSugarThanCarbs() => 'sugar',
       MoreSaturatedThanFat() => 'saturated',
       LooksLikeKilojoules(:final calories) => 'kJ ${calories.round()}',
+      MaybeKilojoules() => 'kcal or kJ?',
       ImpossibleCalories() => 'impossible',
       TooManyCalories(:final expected) => 'too many, ${expected.round()}',
       TooFewCalories(:final expected) => 'too few, ${expected.round()}',
@@ -71,10 +72,12 @@ void main() {
 
   test('more than 100 g in 100 g', () {
     expect(_said(_label(null, carbs: 60, fat: 20, protein: 20)), '');
-    expect(_said(_label(null, carbs: 60, fat: 20, protein: 20.1)), '100.1 g');
+    // Each number of a package is rounded.
+    expect(_said(_label(null, carbs: 60, fat: 20, protein: 21)), '');
+    expect(_said(_label(null, carbs: 60, fat: 20, protein: 21.1)), '101.1 g');
     expect(
-      _said(_label(null, carbs: 60, fat: 20, protein: 15, fibre: 4, salt: 2)),
-      '101.0 g',
+      _said(_label(null, carbs: 60, fat: 20, protein: 15, fibre: 4, salt: 3)),
+      '102.0 g',
     );
     // Sugar and saturated fat are already in it.
     expect(
@@ -90,6 +93,15 @@ void main() {
   test('a part is not more than the whole', () {
     expect(_said(_label(null, carbs: 10, sugar: 12)), 'sugar');
     expect(_said(_label(null, fat: 3, saturated: 5)), 'saturated');
+    // Rounded to other decimals.
+    expect(_said(_label(null, carbs: 0.5, sugar: 0.6)), '');
+    expect(_said(_label(null, fat: 3, saturated: 3.1)), '');
+    expect(_said(_label(null, fat: 3, saturated: 3.11)), 'saturated');
+    // As on the package.
+    expect(
+      _said(_label(null, fat: 3, saturated: 5, carbs: 1, sugar: 2)),
+      'saturated; sugar',
+    );
     // Nobody knows how many carbs there are.
     expect(_said(_label(null, sugar: 12, saturated: 5)), '');
   });
@@ -97,8 +109,11 @@ void main() {
   test('kilojoules are found, also with half of the values', () {
     expect(_said(_label(1427, carbs: 40, fat: 3.5, protein: 32)), 'kJ 341');
     expect(_said(_label(1427)), 'kJ 341');
-    // Below 900 the other values tell.
-    expect(_said(_label(251, carbs: 12, fat: 0.4, protein: 1)), 'kJ 60');
+    // Below 900 nobody can tell it from a sweet drink with alcohol.
+    final juice = _label(251, carbs: 12, fat: 0.4, protein: 1);
+    expect(_said(juice), 'kcal or kJ?');
+    expect(_said(juice, isSurelyCalories: true), 'too many, 56');
+    expect(_said(_label(95, carbs: 5.15, fat: 0, protein: 0)), 'kcal or kJ?');
     expect(_said(_label(251, carbs: 12)), '');
     expect(_said(_label(3700, carbs: 0, fat: 100, protein: 0)), 'kJ 884');
     expect(_said(_label(4000)), 'impossible');

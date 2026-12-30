@@ -731,6 +731,17 @@ final _some = RegExp(
   unicode: true,
 );
 
+/// [text] without the amounts that a search leaves out, as the name of a food.
+/// A number alone stays: "7 herbs mix" may be called so. Empty if there was
+/// nothing else.
+String nameWithoutAmount(String text) => text
+    .replaceAll(_amount, ' ')
+    .replaceFirst(_some, '')
+    // What stood around it.
+    .replaceAll(RegExp(r'\(\s*\)|\[\s*\]'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .replaceAll(RegExp(r'^[\s,;:/–-]+|[\s,;:/–-]+$'), '');
+
 /// The "3" of "3 eggs". Flour types and fat levels don't look like that.
 final _count = RegExp(
   r'^\s*(?:\d{1,2}|\d?[½¼¾]|\d+/\d+)\s+(?=\p{L})',
