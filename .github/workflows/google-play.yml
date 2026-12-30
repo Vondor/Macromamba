@@ -121,6 +121,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: play
     timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.sum.outputs.sha256 }}
     steps:
       # The check compares the version with the one of this commit.
       - uses: actions/checkout@v5
@@ -141,6 +143,10 @@ jobs:
       # exchanged in the secrets is noticed.
       - name: Right key, id, version and contents
         run: sh tools/check-aab.sh build/google-play/macromamba.aab tools/upload-certificate.sha256 build/google-play/universal.apk
+      # Kept apart from the file, so that the later jobs notice another one.
+      - name: Remember the checked file
+        id: sum
+        run: echo "sha256=$(sha256sum <build/google-play/macromamba.aab | cut -d ' ' -f 1)" >>"$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6
         with:
           name: not-for-google-play-untested
@@ -181,7 +187,7 @@ jobs:
           retention-days: 7
   hand-out:
     name: Hand out the app bundle
-    needs: try
+    needs: [sign, try]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -194,6 +200,10 @@ jobs:
         with:
           name: not-for-google-play-untested
           path: build/google-play
+      - name: Is it still the file that was checked?
+        env:
+          SHA256: ${{ needs.sign.outputs.sha256 }}
+        run: echo "$SHA256  build/google-play/macromamba.aab" | sha256sum -c -
       - name: Name the file and write down its SHA-256
         id: name
         run: |
@@ -217,7 +227,7 @@ jobs:
           retention-days: 30
   upload:
     name: Upload to the internal test
-    needs: [secrets, hand-out]
+    needs: [secrets, sign, hand-out]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.secrets.outputs.upload == 'true'
     runs-on: ubuntu-latest
     environment: play
@@ -228,7 +238,12 @@ jobs:
           name: ${{ needs.hand-out.outputs.name }}
           path: bundle
       - name: Is it still the file that was checked?
-        run: cd bundle && sha256sum -c ./*.sha256
+        env:
+          SHA256: ${{ needs.sign.outputs.sha256 }}
+        run: |
+          set -- bundle/*.aab
+          [ $# = 1 ]
+          echo "$SHA256  $1" | sha256sum -c -
       - name: Upload
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:

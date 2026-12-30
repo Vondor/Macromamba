@@ -35,6 +35,8 @@ The SHA-256 of the key's certificate, which is no secret, stands in [`tools/uplo
 
 ### 2. Make the first app bundle
 
+Every merge that changes the app makes one, so take the newest green run (step 3), or start one by hand:
+
 ```sh
 gh workflow run google-play.yml -R Vondor/Macromamba --ref main
 ```
@@ -93,7 +95,7 @@ gh secret set PLAY_SERVICE_ACCOUNT_JSON --env play -R Vondor/Macromamba < the-do
 gh variable set PLAY_UPLOAD --body on -R Vondor/Macromamba
 ```
 
-From then on, every merge into `main` that changes the app goes to the internal testers, after the same checks. To stop that: `gh variable delete PLAY_UPLOAD -R Vondor/Macromamba`.
+From then on, every merge into `main` that changes the app goes to the internal testers, after the checks of this workflow. The app's tests run before, on the pull request; so before you switch this on, make "All checks" a required check of `main`. To stop that: `gh variable delete PLAY_UPLOAD -R Vondor/Macromamba`.
 
 **While Play Console calls the app a draft, Google refuses these uploads** and the run turns red. Then upload by hand as in step 5 and leave the uploads off until the app is no draft any more. If publishing the internal test is not enough for that, Play Console's dashboard lists what is missing.
 
@@ -134,7 +136,7 @@ Whatever changes [`tools/permissions.txt`](../tools/permissions.txt) or sends so
 2. In a job of its own, which builds nothing, `tools/sign-aab.sh` puts the upload key in place of the debug key. Only this step gets it; the file is gone when the script ends, also after an error.
 3. `tools/check-aab.sh` looks at the key, the id, the name, the version, that no debugger can get in, and, with Google's bundletool, at what comes out of the bundle: no permissions, cloud backup off, the app itself, the foods unchanged.
 4. Emulators with Android 7 and 16 start the APK made of this very bundle, put a food into a meal and kill the app.
-5. Only then is the bundle handed out, and after a merge uploaded, if `PLAY_UPLOAD` is `on`. Only the upload step gets that key.
+5. The jobs after the signing compare the file with the one that was checked. Only then is the bundle handed out, and after a merge uploaded, if `PLAY_UPLOAD` is `on`. Only the upload step gets that key.
 
 **Why the emulators run here** and the workflow does not wait for [`ci.yml`](../.github/workflows/ci.yml): after a merge CI starts no emulator. A workflow that starts when another one has ended (`workflow_run`) would also have the secrets when a pull request from outside had started the first, so a small mistake in its conditions could hand them out. This one starts only for code that is merged.
 
@@ -142,7 +144,7 @@ Whatever changes [`tools/permissions.txt`](../tools/permissions.txt) or sends so
 
 **Who could read the keys:** only jobs of a workflow that runs on `main` and names the environment `play`. Neither a pull request nor a workflow on another branch can, not even by somebody who may write to the repository; such code would first have to be merged.
 
-CI makes, signs and checks a bundle for every pull request too, with a key that is thrown away. On a computer, with Java and `ANDROID_HOME`:
+CI makes, signs and checks a bundle for every pull request that changes the app too, with a key that is thrown away. On a computer, with Java and `ANDROID_HOME`:
 
 ```sh
 sh tools/build-aab.sh
