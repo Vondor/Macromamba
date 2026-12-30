@@ -49,9 +49,13 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.3 Save recipes, change and copy them ([`ARCHITECTURE.md`](ARCHITECTURE.md#saved-recipes)). Status: done; tested by a separate agent. PR: #16
 
+- M3.5 Cooking for several days and comparing portion counts ([`ARCHITECTURE.md`](ARCHITECTURE.md#several-days), D-026). Status: done. PR: #21
+
 - M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: done; a second agent translated 200 names back, 1 was another food (limit: fewer than 4). A native speaker has not read them yet. PR: #17
 
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
+
+- A portion beside what a day needs ([`ARCHITECTURE.md`](ARCHITECTURE.md#a-portion-beside-a-day), D-027). Status: done for one portion; the day follows with the diary (M5). PR: #22
 
 ## M4
 
@@ -59,6 +63,6 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 ## M8: tests and store release
 
-- M8.6, only Google Play's internal test, brought forward ([`google-play.md`](google-play.md), D-028). Status: build, signing and checks are done; the maintainer's steps in GitHub and Play Console are open. PR: -
+- M8.6, only Google Play's internal test, brought forward ([`google-play.md`](google-play.md), D-028). Status: build, signing and checks are done; the maintainer's steps in GitHub and Play Console are open. PR: #24
 
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

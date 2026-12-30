@@ -10,16 +10,16 @@ import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/nutrient.dart';
-import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
-import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
+import 'count_stepper.dart';
+import 'days_page.dart';
 import 'finished_page.dart';
 import 'foods_gate.dart';
 import 'ingredient_page.dart';
@@ -80,7 +80,7 @@ class _MealPageState extends State<MealPage> with Saving {
   OpenMeal? _last;
 
   /// One for each meal, whose number of portions begins anew.
-  final _portions = <String, GlobalKey<_PortionsState>>{};
+  final _portions = <String, GlobalKey<CountStepperState>>{};
 
   Cooking get _cooking => widget.cooking;
 
@@ -143,6 +143,8 @@ class _MealPageState extends State<MealPage> with Saving {
     if (!isSaving) openPage(context, page);
   }
 
+  void _askDays() => _open(DaysPage(cooking: _cooking, title: _title));
+
   void _weigh() => _open(FinishedPage(cooking: _cooking));
 
   /// What the pot weighed before it was changed. It may still be right, which
@@ -200,13 +202,27 @@ class _MealPageState extends State<MealPage> with Saving {
           AppHeading(texts.potEmpty, style: AppTextStyle.pageTitle)
         else ...[
           PortionBox(meal),
-          _Portions(
-            key: _portions[meal.id] ??= GlobalKey(),
-            meal.portions,
-            onChanged: (portions) => unawaited(_cooking.setPortions(portions)),
-          ),
+          if (meal.mealsPerDay == null)
+            CountStepper(
+              key: _portions[meal.id] ??= GlobalKey(),
+              texts.howManyPortions,
+              name: texts.portionsName,
+              value: meal.portions,
+              onChanged: (portions) =>
+                  unawaited(_cooking.setPortions(portions)),
+            )
+          else
+            DaysRow(meal, onTap: _askDays),
           if (_cooking.portionsProblem case final problem?)
             NotSavedNote(problem, stillCounts: true),
+          if (meal.mealsPerDay == null)
+            AppButton(
+              texts.cookingForDays,
+              kind: ButtonKind.secondary,
+              icon: AppIcons.day,
+              isAccent: true,
+              onTap: _askDays,
+            ),
           AppButton(
             texts.seeAllValues,
             kind: ButtonKind.link,
@@ -324,118 +340,4 @@ class _MealPageState extends State<MealPage> with Saving {
     final problem? when _tried == what => NotSavedNote(problem),
     _ => null,
   };
-}
-
-/// The number of portions, with the buttons or typed. What can't be a number of
-/// portions is explained and changes nothing.
-class _Portions extends StatefulWidget {
-  const _Portions(this.portions, {super.key, required this.onChanged});
-
-  final int portions;
-  final ValueChanged<int> onChanged;
-
-  @override
-  State<_Portions> createState() => _PortionsState();
-}
-
-class _PortionsState extends State<_Portions> {
-  late final _controller = TextEditingController(text: '${widget.portions}');
-  final _focus = FocusNode();
-
-  /// The number in the field, or null if it is not one.
-  int? get _typed => switch (TypedNumber.read(_controller.text)) {
-    NumberTyped(:final value)
-        when value == value.roundToDouble() &&
-            value >= leastPortions &&
-            value <= mostPortions =>
-      value.round(),
-    _ => null,
-  };
-
-  /// Whether the page says that the number in the field is none.
-  bool get isWrong => _typed == null && _controller.text.trim().isNotEmpty;
-
-  /// Leads back to the field and what is wrong with it.
-  void show() {
-    focusField(_focus);
-    unawaited(Scrollable.ensureVisible(context, alignment: 0.5));
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_onFocus);
-  }
-
-  @override
-  void didUpdateWidget(_Portions old) {
-    super.didUpdateWidget(old);
-    if (widget.portions != old.portions && widget.portions != _typed) _reset();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _reset() {
-    final text = '${widget.portions}';
-    _controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-
-  /// Whoever leaves the field sees the number that counts.
-  void _onFocus() {
-    if (!_focus.hasFocus) setState(_reset);
-  }
-
-  void _onTyped(String _) {
-    setState(() {});
-    if (_typed case final portions?) widget.onChanged(portions);
-  }
-
-  void _step(int by) {
-    final portions = (widget.portions + by).clamp(leastPortions, mostPortions);
-    setState(_reset);
-    widget.onChanged(portions);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = AppTexts.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSizes.smallGap,
-      children: [
-        AppStepper.small(
-          texts.howManyPortions,
-          name: texts.portionsName,
-          value: '${widget.portions}',
-          field: StepperField(
-            name: texts.portionsName,
-            controller: _controller,
-            focus: _focus,
-            style: AppTextStyle.smallStepperNumber,
-            onChanged: _onTyped,
-            onDone: _focus.unfocus,
-          ),
-          onLess: () => _step(-1),
-          onMore: () => _step(1),
-        ),
-        if (isWrong)
-          Semantics(
-            liveRegion: true,
-            child: AppNote(
-              texts.portionsWrong(leastPortions, mostPortions),
-              icon: AppIcons.warning,
-              isWarning: true,
-            ),
-          ),
-      ],
-    );
-  }
 }

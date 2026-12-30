@@ -687,7 +687,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Screens:** Compare · **Needs:** M3.3 · **Tier:** standard · **Gate:** -
 
-**Build:** The page, own numbers, "take this number".
+**Build:** The page, own numbers, "take this number"; before it a page for days and meals a day, and both numbers on the page of the meal (D-026).
 
 **Accepted when:**
 

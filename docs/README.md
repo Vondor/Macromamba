@@ -10,7 +10,7 @@ Start here instead of reading the big files in full. Each file below has one lin
 |---|---|
 | [`DECISIONS.md`](DECISIONS.md) | The ledger: every decision (D-nnn) and open question (Q-nnn), with who decided it. |
 | [`SCOPE.md`](SCOPE.md) | What the finished app does, and what it does not. |
-| [`RESEARCH.md`](RESEARCH.md) | Studies behind the calorie and protein targets, and what they do not show. |
+| [`RESEARCH.md`](RESEARCH.md) | Studies behind the calorie and protein targets, the amounts for a day with their sources, and what they do not show. |
 | [`ROADMAP.md`](ROADMAP.md) | Milestones and their steps with status and pull request. |
 | [`BUILD_PLAN.md`](BUILD_PLAN.md) | Every build step with its tests, order, screens and expected packages. |
 | [`FOOD_DATA.md`](FOOD_DATA.md) | What is in the source of the basic foods, how missing values are read, check values, the app's food file, everyday names, how the search orders foods, rounding. |

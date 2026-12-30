@@ -39,6 +39,12 @@ final class Meal {
   Nutrients portion(num portions) =>
       total.scaled(1, portions >= 1 ? portions : 0);
 
+  /// What somebody has a day who eats [mealsPerDay] of [portions] equal
+  /// portions. From the whole pot, so that 3 x 349.5 is 1,049 and not three
+  /// times the rounded 350. Unknown where [portion] is.
+  Nutrients perDay({required int mealsPerDay, required int portions}) =>
+      total.scaled(mealsPerDay, portions >= 1 ? portions : 0);
+
   /// 100 g of the finished dish. Unknown without a [finishedGrams]: the weight
   /// of the ingredients is no replacement, as water boils away or is added.
   Nutrients per100GramsFinished(double? finishedGrams) =>

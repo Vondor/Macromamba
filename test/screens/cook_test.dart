@@ -317,6 +317,7 @@ void main() {
         '2 g',
         'Other', // 5 of 48 kcal, mostly fibre
         'How many portions?',
+        'Cooking for several days?',
         'See all values',
         'Finished weight',
         'For portions that aren’t the same size',
@@ -644,6 +645,8 @@ void main() {
   group('quick double taps', () {
     /// Both taps arrive before the app has drawn anything.
     Future<void> twice(CookingTester app, Finder what) async {
+      await app.tester.ensureVisible(what);
+      await app.tester.pumpAndSettle();
       final place = app.tester.getCenter(what);
       await app.tester.tapAt(place);
       await app.tester.tapAt(place);
@@ -1129,6 +1132,8 @@ void main() {
 
     testWidgets('back does nothing while it is on its way', (tester) async {
       final app = await withTwo(tester);
+      await tester.ensureVisible(find.text(back));
+      await tester.pumpAndSettle();
       final slowly = app.store.slowly = Completer();
       await tester.tap(find.text(back));
       await tester.pump();

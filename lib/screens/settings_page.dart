@@ -55,6 +55,16 @@ class SettingsPage extends StatelessWidget {
               ),
             ],
           ),
+          SwitchBox(
+            texts.dailyTitle,
+            text: texts.dailyText,
+            isOn: settings.comparesWithDay,
+            onChanged: (isOn) => _save(
+              context,
+              settings,
+              () => settings.setComparesWithDay(isOn),
+            ),
+          ),
         ],
       ),
     );
@@ -196,29 +206,34 @@ class _ChoicePage<T> extends StatelessWidget {
                 name(AppTexts.of(context), choice),
                 preview: preview?.call(choice),
                 isSelected: choice == selected(),
-                onTap: () => _choose(context, choice),
+                onTap: () => _save(context, settings, () => onChosen(choice)),
               ),
           ],
         ),
       ],
     ),
   );
+}
 
-  Future<void> _choose(BuildContext context, T choice) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await onChosen(choice);
-      // The notice may be about another setting.
-      if (messenger.mounted && !settings.hasUnsaved) hideNotice(messenger);
-    } on StoreException catch (error) {
-      if (!messenger.mounted) return;
-      showNotice(
-        messenger,
-        (texts) => error.problem == StoreProblem.diskFull
-            ? texts.settingNotSavedFull
-            : texts.settingNotSaved,
-      );
-    }
+/// Waits for [save] and says so if the choice could not be stored.
+Future<void> _save(
+  BuildContext context,
+  AppSettings settings,
+  Future<void> Function() save,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await save();
+    // The notice may be about another setting.
+    if (messenger.mounted && !settings.hasUnsaved) hideNotice(messenger);
+  } on StoreException catch (error) {
+    if (!messenger.mounted) return;
+    showNotice(
+      messenger,
+      (texts) => error.problem == StoreProblem.diskFull
+          ? texts.settingNotSavedFull
+          : texts.settingNotSaved,
+    );
   }
 }
 
