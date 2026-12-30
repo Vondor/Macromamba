@@ -27,7 +27,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/data/food_catalogue.dart`, `everyday_names.dart` | The basic foods in one language: what to call each, and the search. Pages use this, not the files. Another language makes a new one | `lib/domain/food_search.dart` |
 | `tools/make_foods.py`, `tools/foods/` | Make that file from the original; not needed to build the app | Python 3 |
 | `lib/platform/` | What needs Android itself: the folder that Android never copies | `MainActivity.kt` |
-| `android/` | The Android wrapper: app ID `io.github.vondor.macromamba` (D-015), manifest, launch window | Flutter's Gradle plugin |
+| `android/` | The Android wrapper: app ID `de.serpentsoftware.macromamba`, for the test version `io.github.vondor.macromamba.test` (D-015); the Kotlin package has the older name, which nobody sees, manifest, launch window | Flutter's Gradle plugin |
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
