@@ -5,6 +5,7 @@ import '../data/app_database.dart';
 import '../data/bin_store.dart';
 import 'cooking.dart';
 import 'own_foods.dart';
+import 'pots.dart';
 import 'recipes.dart';
 
 /// The bin, for its page. All throw a StoreException; nothing has changed then.
@@ -14,12 +15,14 @@ final class Bin {
     required this.cooking,
     required this.recipes,
     required this.ownFoods,
+    required this.pots,
   }) : _store = BinStore(store);
 
   final BinStore _store;
   final Cooking cooking;
   final Recipes recipes;
   final OwnFoods ownFoods;
+  final Pots pots;
 
   Future<List<BinThing>> read() => _store.readAll();
 
@@ -29,6 +32,7 @@ final class Bin {
     BinKind.recipe => recipes.bringBack(thing.id),
     BinKind.meal => cooking.bringBack(thing.id),
     BinKind.food => ownFoods.bringBack(thing.id),
+    BinKind.pot => pots.bringBack(thing.id),
   };
 
   /// For good.

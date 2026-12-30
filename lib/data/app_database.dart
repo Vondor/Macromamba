@@ -185,17 +185,25 @@ class AppDatabase {
 
 /// What the user can delete so far. A step that lets them delete something else
 /// adds it here.
-const _erasable = [SyncedTable.recipe, SyncedTable.food];
+const _erasable = [
+  SyncedTable.recipe,
+  SyncedTable.food,
+  SyncedTable.pot,
+  // Only taken back by "Undo", together with the entry of the day.
+  SyncedTable.potChange,
+  SyncedTable.dayEntry,
+];
 
 /// Erases what lies in the bin for good, or only what went there [before] a
 /// moment and, before that, the longest of the [breaks] since. A recipe goes
-/// with all its ingredients. Of each recipe and food an entry in `erased` is
-/// left, with the columns of the deletion as they were: a device that has
-/// brought it back in the meantime knew of the deletion, and keeps it
-/// (docs/DATA_FORMAT.md).
+/// with all its ingredients, and a pot with what was taken out of it. Of
+/// everything else an entry in `erased` is left, with the columns of the
+/// deletion as they were: a device that has brought it back in the meantime knew
+/// of the deletion, and keeps it (docs/DATA_FORMAT.md).
 ///
 /// Nothing else needs what is erased here. An ingredient has its own copy of the
-/// name and values of its food, also in a recipe that lies in the bin.
+/// name and values of its food, also in a recipe that lies in the bin, a pot has
+/// one of its recipe, and what was eaten one of its pot.
 Future<void> _erase(
   DatabaseExecutor db, {
   int? before,
@@ -219,6 +227,11 @@ Future<void> _erase(
   await db.rawDelete(
     'DELETE FROM recipe_ingredient '
     'WHERE recipe_id IN (SELECT id FROM recipe WHERE $isOut)',
+    arguments,
+  );
+  await db.rawDelete(
+    'DELETE FROM pot_change '
+    'WHERE pot_id IN (SELECT id FROM pot WHERE $isOut)',
     arguments,
   );
   final columns = syncColumns.join(', ');

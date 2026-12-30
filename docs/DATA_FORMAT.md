@@ -98,11 +98,11 @@ Only what carries a deletion mark is ever erased, at two occasions, each in one 
 - **When the app starts,** what was deleted more than 28 days ago, not counting the longest break since then ([how they are counted](#how-28-days-are-counted)). If that fails, everything stays and the app starts all the same; the next start tries again.
 - **When the user empties the bin,** everything in it, whatever its date.
 
-So far this concerns `recipe`, `recipe_ingredient` and `food`, the tables from which something can be deleted (`_erase` in `lib/data/app_database.dart`). A step that lets people delete something else adds its table there. A recipe goes with all its ingredients. The page Bin neither shows nor counts what nobody could miss: an ingredient that was taken out, an unfinished meal without foods, and the copy in which a recipe was changed.
+So far this concerns `recipe`, `recipe_ingredient`, `food`, `pot`, `pot_change` and `day_entry`, the tables from which something can be deleted (`_erase` in `lib/data/app_database.dart`). A step that lets people delete something else adds its table there. A recipe goes with all its ingredients, a pot with all its changes. **What was eaten from a pot stays:** a `day_entry` has its own copy of everything. The page Bin neither shows nor counts what nobody could miss: an ingredient that was taken out, an unfinished meal without foods, a portion that was taken back with "Undo" together with its day entry, and the copy in which a recipe was changed.
 
 **An own food can go at any time.** An ingredient has its own copy of the name and the values, also in a recipe that lies in the bin, so nothing needs the food any more.
 
-Each recipe and food leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. SQLite overwrites what is erased in the file (`secure_delete`). If a phone keeps a log beside the file (`-wal`), the app empties it after erasing.
+Each recipe, food and pot, and each portion taken back with its day entry, leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. Nor do the changes of an erased pot: a device drops every change whose pot is in `erased`. SQLite overwrites what is erased in the file (`secure_delete`). If a phone keeps a log beside the file (`-wal`), the app empties it after erasing.
 
 ### What stays after erasing
 
@@ -136,6 +136,10 @@ Example: 14 portions, 5 eaten. The phone counts 8 (`portions` 1), the tablet, wi
 
 Something eaten that the counting device did not know of yet is still taken off, even if it was eaten before the count. The user can count again.
 
+**Something eaten writes two rows in one transaction** (`PotStore`, since M5.1): the `pot_change` of the kind `eaten`, and the `day_entry` with its id in `pot_change_id`. That entry has the `kind` `pot`, the pot in `source_key`, the portions in `amount` with the `unit` `portion`, no `grams`, the `nutrients` of the whole pot, and its portions and finished weight in `whole_portions` and `whole_grams`. `given`, `thrown` and `corrected` write no day entry. "Undo" puts the deletion mark on both rows.
+
+**"Undo the last change"** takes the change that was made last. Those made on one device (`changed_by`) go by `change_no`, whatever its clock said; a change counts as made no earlier than the ones of the same device before it. Between devices this moment decides. It has no influence on what is left.
+
 ## Tables that stay on this phone
 
 | Table | Holds |
@@ -168,7 +172,7 @@ So turning the clock a year forward and back erases nothing, nor does a start in
 
 ## The file to take along
 
-"Save the file" and "Get data from a file" on the page "Save or get data" (D-029, an early part of steps M4.6 and M4.7). The code is `lib/data/data_file.dart` for the form and `lib/data/data_file_store.dart` for what comes in and out. The file has all saved recipes and all own foods that are not in the bin. It does **not** have the unfinished meal, changes of a recipe that nobody has kept, the bin, the settings, or any device id. It is not encrypted.
+"Save the file" and "Get data from a file" on the page "Save or get data" (D-029, an early part of steps M4.6 and M4.7). The code is `lib/data/data_file.dart` for the form and `lib/data/data_file_store.dart` for what comes in and out. The file has all saved recipes and all own foods that are not in the bin. It does **not** have the unfinished meal, changes of a recipe that nobody has kept, cooked pots and what was eaten, the bin, the settings, or any device id. It is not encrypted.
 
 It is one JSON object in UTF-8, by default called `Macromamba-2026-12-27.json`:
 

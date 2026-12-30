@@ -1,0 +1,434 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:convert';
+import 'dart:math' as math;
+
+import '../domain/nutrition/meal.dart';
+import '../domain/pot.dart';
+import 'app_database.dart';
+import 'nutrients.dart';
+import 'open_meal.dart';
+import 'store_exception.dart';
+import 'tables.dart';
+
+/// A cooked pot, a row of `pot` with its changes (docs/DATA_FORMAT.md). It is a
+/// copy: whatever happens to the recipe or its foods, it stays as it is.
+final class Pot {
+  Pot._({
+    required this.id,
+    required this.name,
+    required this.cookedOn,
+    required this.portions,
+    required this.mealsPerDay,
+    required this.finishedGrams,
+    required this.changes,
+    this._ingredients,
+  });
+
+  final String id;
+  final String name;
+
+  /// The user's calendar day.
+  final DateTime cookedOn;
+
+  /// How many there were.
+  final Portions portions;
+  final int? mealsPerDay;
+  final double? finishedGrams;
+
+  /// Those in use, the last one first.
+  final List<PotChange> changes;
+
+  /// Null if they were not read, because nothing is left.
+  final String? _ingredients;
+
+  /// Computed, never stored. Not below nothing.
+  late final Portions left = switch (leftIn(portions, changes)) {
+    final left when left > Portions.none => left,
+    _ => Portions.none,
+  };
+
+  bool get isEmpty => left == Portions.none;
+
+  /// How many whole days it lasts, or null if nobody said how many portions
+  /// they eat a day.
+  int? get daysLeft => switch (mealsPerDay) {
+    final meals? => daysOf(left, perDay: meals),
+    null => null,
+  };
+
+  /// What was in it and what a portion has. Null as long as it is not read
+  /// ([PotStore.read]).
+  late final OpenMeal? meal = switch (_ingredients) {
+    final text? => _mealOf(this, text),
+    null => null,
+  };
+
+  static OpenMeal _mealOf(Pot pot, String ingredients) => OpenMeal(
+    id: pot.id,
+    portions: shownPortions(pot.portions.number),
+    mealsPerDay: pot.mealsPerDay,
+    finishedGrams: pot.finishedGrams,
+    ingredients: [
+      for (final (i, it) in (jsonDecode(ingredients) as List).indexed)
+        if (it case final Map<String, Object?> it)
+          OpenIngredient(
+            id: '${pot.id} $i',
+            position: it['position']! as int,
+            foodSource: it['food_source']! as String,
+            foodKey: it['food_key']! as String,
+            foodName: it['food_name']! as String,
+            ingredient: Ingredient(
+              per100Grams: decodeAmounts(it['nutrients']! as String),
+              grams: (it['grams']! as num).toDouble(),
+            ),
+          ),
+    ],
+  );
+}
+
+/// A pot to be cooked: [meal] as it is now, which need not be what the recipe
+/// says.
+typedef NewPot = ({
+  String? recipeId,
+  String name,
+  OpenMeal meal,
+  Division division,
+  DateTime cookedOn,
+});
+
+/// Reads and writes the cooked pots. All of a change happens or nothing, and
+/// all throw a StoreException.
+///
+/// Every portion taken is a row of its own, and none is ever rewritten. What is
+/// eaten also becomes a `day_entry` in the same transaction, with its own copy
+/// of everything: it must outlive the pot, and written later it could be missed
+/// or counted twice.
+final class PotStore {
+  const PotStore(this._store, {this.now = DateTime.now});
+
+  final AppDatabase _store;
+  final DateTime Function() now;
+
+  /// The word in `day_entry.unit` for something eaten from a pot.
+  static const portionUnit = 'portion';
+
+  static const _head =
+      'SELECT id, name, cooked_on, portions, meals_per_day, finished_weight_g';
+
+  /// All that are not in the bin, the one cooked first in front. What was in
+  /// them is read only where something is left: those that are empty stay for
+  /// years.
+  Future<List<Pot>> readAll() async {
+    final changes = <Object?, List<PotChange>>{};
+    // The pots first: a change of one that is not known yet does no harm.
+    final rows = await _store.select('''
+$_head FROM pot WHERE deleted_at IS NULL
+  ORDER BY cooked_on, changed_at, change_no, id''');
+    for (final row in _lastFirst(
+      await _store.select('SELECT * FROM pot_change WHERE deleted_at IS NULL'),
+    )) {
+      (changes[row['pot_id']] ??= []).add(_changeOf(row));
+    }
+    final pots = [
+      for (final row in rows) _potOf(row, changes[row['id']] ?? const []),
+    ];
+    return [for (final pot in pots) pot.isEmpty ? pot : await read(pot.id)];
+  }
+
+  /// One pot with what was in it.
+  Future<Pot> read(String id) => _read(_store.select, id);
+
+  /// Returns the id of the pot.
+  Future<String> cook(NewPot pot) => _store.write((change) async {
+    // What this version does not know about the foods comes along.
+    final stored = {
+      for (final row in await change.select(
+        'SELECT * FROM recipe_ingredient WHERE recipe_id = ?',
+        [pot.meal.id],
+      ))
+        row['id']: row,
+    };
+    return _insert(
+      change,
+      recipeId: pot.recipeId,
+      name: pot.name,
+      division: pot.division,
+      finishedGrams: pot.meal.finishedGrams,
+      cookedOn: pot.cookedOn,
+      ingredients: [
+        for (final (i, it) in pot.meal.ingredients.indexed)
+          _ingredientOf(it, stored[it.id], position: i),
+      ],
+    );
+  });
+
+  static Map<String, Object?> _ingredientOf(
+    OpenIngredient it,
+    Map<String, Object?>? row, {
+    required int position,
+  }) {
+    final isSameFood =
+        row != null &&
+        row['food_source'] == it.foodSource &&
+        row['food_key'] == it.foodKey &&
+        decodeAmounts(row['nutrients']! as String)
+            .isSameAs(it.ingredient.per100Grams);
+    final isSameAmount = row != null && row['grams'] == it.grams;
+    return {
+      'position': position,
+      'food_source': it.foodSource,
+      'food_key': it.foodKey,
+      'food_name': it.foodName,
+      'nutrients': isSameFood
+          ? row['nutrients']
+          : encodeAmounts(it.ingredient.per100Grams),
+      'amount': isSameAmount ? row['amount'] : it.grams,
+      'unit': isSameAmount ? row['unit'] : 'g',
+      'grams': it.grams,
+    };
+  }
+
+  /// A pot of the recipe [recipeId] exactly as it is stored, inside of another
+  /// change.
+  static Future<void> cookStored(
+    Change change,
+    String recipeId, {
+    required DateTime cookedOn,
+  }) async {
+    final recipe = (await change.select(
+      'SELECT name, portions, meals_per_day, finished_weight_g FROM recipe '
+      'WHERE id = ?',
+      [recipeId],
+    )).single;
+    final portions = shownPortions(recipe['portions']! as num);
+    await _insert(
+      change,
+      recipeId: recipeId,
+      name: recipe['name'] as String? ?? '',
+      division: (
+        portions: portions,
+        mealsPerDay: shownMealsPerDay(
+          recipe['meals_per_day'],
+          portions: portions,
+        ),
+      ),
+      finishedGrams: (recipe['finished_weight_g'] as num?)?.toDouble(),
+      cookedOn: cookedOn,
+      ingredients: await change.select(
+        '''
+SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
+    grams
+  FROM recipe_ingredient WHERE recipe_id = ? AND deleted_at IS NULL
+  ORDER BY position, id''',
+        [recipeId],
+      ),
+    );
+  }
+
+  static Future<String> _insert(
+    Change change, {
+    required String? recipeId,
+    required String name,
+    required Division division,
+    required double? finishedGrams,
+    required DateTime cookedOn,
+    required List<Map<String, Object?>> ingredients,
+  }) {
+    // Nothing could be said about a portion of it.
+    if (ingredients.isEmpty) throw const StoreException(StoreProblem.other);
+    return change.insert(SyncedTable.pot, {
+      'recipe_id': recipeId,
+      'name': name,
+      'ingredients': jsonEncode(ingredients),
+      'finished_weight_g': finishedGrams,
+      'cooked_on': storedDay(cookedOn),
+      ...divisionColumns(division),
+    });
+  }
+
+  /// Takes [portions] out of the pot and returns the id of that change. More
+  /// than is left is taken too: whoever says so was asked.
+  Future<String> take(String potId, PotChangeKind kind, Portions portions) =>
+      _store.write((change) async {
+        final pot = await _read(change.select, potId);
+        return _take(change, pot, kind, portions);
+      });
+
+  /// Null if nothing is left.
+  Future<String?> throwRest(String potId) => _store.write((change) async {
+    final pot = await _read(change.select, potId);
+    return pot.isEmpty
+        ? null
+        : _take(change, pot, PotChangeKind.thrown, pot.left);
+  });
+
+  Future<String> _take(
+    Change change,
+    Pot pot,
+    PotChangeKind kind,
+    Portions portions,
+  ) async {
+    if (kind == PotChangeKind.corrected || !(portions > Portions.none)) {
+      throw ArgumentError('not something that is taken out');
+    }
+    final at = _dayAndTime();
+    final id = await change.insert(SyncedTable.potChange, {
+      'pot_id': pot.id,
+      'kind': kind.name,
+      'portions': portions.number,
+      ...at,
+    });
+    if (kind == PotChangeKind.eaten) {
+      await change.insert(SyncedTable.dayEntry, {
+        ...at,
+        'kind': 'pot',
+        'source_key': pot.id,
+        'pot_change_id': id,
+        'name': pot.name,
+        'amount': portions.number,
+        'unit': portionUnit,
+        'nutrients': encodeAmounts(pot.meal!.total),
+        'whole_portions': pot.portions.number,
+        'whole_grams': pot.finishedGrams,
+      });
+    }
+    return id;
+  }
+
+  /// Somebody has counted that so many are there. What was taken stays as it is
+  /// written.
+  Future<String> count(String potId, Portions counted) => _store.write((
+    change,
+  ) async {
+    final pot = await _read(change.select, potId);
+    final at = now().millisecondsSinceEpoch;
+    // Later than any count that is known, whatever the clock says.
+    final countedAt = switch (newestCorrection(pot.changes)?.countedAt) {
+      final before? => math.max(at, before + 1),
+      null => at,
+    };
+    return change.insert(SyncedTable.potChange, {
+      'pot_id': potId,
+      'kind': PotChangeKind.corrected.name,
+      'portions':
+          (leftWithoutCorrections(pot.portions, pot.changes) - counted).number,
+      ..._dayAndTime(),
+      'counted': counted.number,
+      'counted_at': countedAt,
+    });
+  });
+
+  /// As if it had not happened, also for the day.
+  Future<void> undo(String changeId) => _store.write((change) async {
+    await change.delete(SyncedTable.potChange, changeId);
+    for (final row in await change.select(
+      'SELECT id FROM day_entry WHERE pot_change_id = ? AND deleted_at IS NULL',
+      [changeId],
+    )) {
+      await change.delete(SyncedTable.dayEntry, row['id']! as String);
+    }
+  });
+
+  /// Into the bin. Its changes come back with it, and what was eaten from it
+  /// stays eaten.
+  Future<void> delete(String id) =>
+      _store.write((change) => change.delete(SyncedTable.pot, id));
+
+  Future<void> bringBack(String id) =>
+      _store.write((change) => change.restore(SyncedTable.pot, id));
+
+  Map<String, Object?> _dayAndTime() {
+    final at = now().toLocal();
+    return {
+      'day': storedDay(at),
+      'time': _twoDigits([at.hour, at.minute], ':'),
+    };
+  }
+
+  /// The changes made on one device stand in the order in which they were made,
+  /// whatever its clock said: a change counts as made no earlier than the ones
+  /// before it (docs/DATA_FORMAT.md, "What is left in a pot").
+  static List<Map<String, Object?>> _lastFirst(
+    List<Map<String, Object?>> rows,
+  ) {
+    int by(String column, Map<String, Object?> a, Map<String, Object?> b) =>
+        (a[column]! as Comparable<Object?>).compareTo(b[column]);
+    final newest = <Object?, int>{};
+    final all = [
+      for (final row in [...rows]..sort((a, b) => by('change_no', a, b)))
+        (
+          row: row,
+          at: newest[row['changed_by']] = math.max(
+            newest[row['changed_by']] ?? 0,
+            row['changed_at']! as int,
+          ),
+        ),
+    ];
+    all.sort(
+      (a, b) => switch (b.at.compareTo(a.at)) {
+        0 => switch (by('change_no', b.row, a.row)) {
+          0 => by('id', b.row, a.row),
+          final order => order,
+        },
+        final order => order,
+      },
+    );
+    return [for (final it in all) it.row];
+  }
+
+  static Future<Pot> _read(Select select, String id) async {
+    final rows = await select(
+      '$_head, ingredients FROM pot WHERE id = ? AND deleted_at IS NULL',
+      [id],
+    );
+    if (rows.isEmpty) throw const StoreException(StoreProblem.other);
+    return _potOf(rows.single, [
+      for (final row in _lastFirst(
+        await select(
+          'SELECT * FROM pot_change WHERE pot_id = ? AND deleted_at IS NULL',
+          [id],
+        ),
+      ))
+        _changeOf(row),
+    ]);
+  }
+
+  static Pot _potOf(Map<String, Object?> row, List<PotChange> changes) {
+    final portions = Portions.of(row['portions']! as num);
+    return Pot._(
+      id: row['id']! as String,
+      name: row['name']! as String,
+      cookedOn: DateTime.parse(row['cooked_on']! as String),
+      portions: portions,
+      mealsPerDay: shownMealsPerDay(
+        row['meals_per_day'],
+        portions: shownPortions(portions.number),
+      ),
+      finishedGrams: (row['finished_weight_g'] as num?)?.toDouble(),
+      changes: changes,
+      ingredients: row['ingredients'] as String?,
+    );
+  }
+
+  static PotChange _changeOf(Map<String, Object?> row) => (
+    id: row['id']! as String,
+    kind: PotChangeKind.values.byName(row['kind']! as String),
+    portions: Portions.of(row['portions']! as num),
+    day: row['day']! as String,
+    time: row['time']! as String,
+    counted: switch (row['counted']) {
+      final num it => Portions.of(it),
+      _ => null,
+    },
+    countedAt: row['counted_at'] as int?,
+  );
+}
+
+/// The calendar day of [at] as it is stored, such as 2026-03-01.
+String storedDay(DateTime at) =>
+    '${'${at.year}'.padLeft(4, '0')}-${_twoDigits([at.month, at.day], '-')}';
+
+String _twoDigits(List<int> numbers, String between) =>
+    [for (final it in numbers) '$it'.padLeft(2, '0')].join(between);

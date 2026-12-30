@@ -134,8 +134,9 @@ void main() {
           ('Oil', '20', '177'),
           ('Rice, dry', '250', '875'),
         ]) ...[food, '$grams g', '$kcal kcal'],
-        // Nothing of the steps to come: no comparison, no pot.
+        // Nothing of the steps to come: no comparison.
         'Change',
+        'I cooked it',
       ]);
       await app.tapText('See all values');
       expect(find.byType(NutrientsPage), findsOneWidget);

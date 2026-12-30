@@ -2196,7 +2196,7 @@
   "@privacyLead": {
     "description": "At the top of the page privacyTitle"
   },
-  "privacyData": "Your meals, recipes, own foods and settings",
+  "privacyData": "Your meals, recipes, own foods, what you cooked, ate and counted, and settings",
   "@privacyData": {
     "description": "Row on the page privacyTitle, above privacyDataText"
   },
@@ -2365,7 +2365,7 @@
   "@binIsEmpty": {
     "description": "Statement on the page bin"
   },
-  "binIsEmptyText": "When you delete a recipe or a food of your own, it stays here for 4 weeks. Until then you can bring it back.",
+  "binIsEmptyText": "When you delete a recipe, a food of your own or a cooked pot, it stays here for 4 weeks. Until then you can bring it back.",
   "@binIsEmptyText": {
     "description": "Below binIsEmpty"
   },
@@ -2393,8 +2393,317 @@
   "@privacyBin": {
     "description": "Row on the page privacyTitle"
   },
-  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values.",
+  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot. What you take back with “Undo” is erased after the same time.",
   "@privacyBinText": {
     "description": "Goes on from privacyBin"
+  },
+  "cookedIt": "I cooked it",
+  "@cookedIt": {
+    "description": "Button on the page of a recipe, beside change: makes a pot of it, whose portions are counted"
+  },
+  "howManyGot": "How many portions did you get?",
+  "@howManyGot": {
+    "description": "Label of a number field, after cooking"
+  },
+  "otherNumber": "It’s a different number",
+  "@otherNumber": {
+    "description": "Button below a number of portions that comes from days and meals a day"
+  },
+  "cookedOn": "Cooked",
+  "@cookedOn": {
+    "description": "Row, with the day below it"
+  },
+  "whenCooked": "When did you cook it?",
+  "@whenCooked": {
+    "description": "Title of the page with the last days"
+  },
+  "today": "Today",
+  "@today": {
+    "description": "The day something was cooked or eaten"
+  },
+  "yesterday": "Yesterday",
+  "@yesterday": {
+    "description": "The day something was cooked or eaten"
+  },
+  "anythingDifferent": "Did you change anything?",
+  "@anythingDifferent": {
+    "description": "Row after cooking: leads to the ingredients, which can be changed for this pot only"
+  },
+  "amountsForPot": "Amounts just for this pot",
+  "@amountsForPot": {
+    "description": "Below anythingDifferent"
+  },
+  "changedForPot": "Changed, just for this pot",
+  "@changedForPot": {
+    "description": "Below anythingDifferent, once something was changed"
+  },
+  "onlyThisPot": "What you change here counts only for this pot. Your recipe stays as it is.",
+  "@onlyThisPot": {
+    "description": "At the top of the ingredients of one pot"
+  },
+  "countWhatsLeft": "Count what’s left",
+  "@countWhatsLeft": {
+    "description": "Button after cooking: from then on the app counts the portions"
+  },
+  "cookedNow": "I cooked this now",
+  "@cookedNow": {
+    "description": "Switch on the page saveRecipe"
+  },
+  "cookedNowText": "Then the app counts how many portions are left.",
+  "@cookedNowText": {
+    "description": "Below cookedNow"
+  },
+  "cookedAhead": "Cooked ahead",
+  "@cookedAhead": {
+    "description": "Title of the page with the cooked pots, and of the rows that lead there"
+  },
+  "leftCount": "{count} left",
+  "@leftCount": {
+    "description": "At the right end of a cooked pot: how many portions are left, such as 8.5",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nothingLeft": "Nothing left",
+  "@nothingLeft": {
+    "description": "In the place of leftCount, and as a subtitle"
+  },
+  "portionsLeft": "{count, plural, one{{count} portion left} other{{count} portions left}}",
+  "@portionsLeft": {
+    "description": "Also with parts of a portion, such as 8.5",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "portionsLeftOf": "{left} of {all} portions left",
+  "@portionsLeftOf": {
+    "description": "Read out for the bar of a pot",
+    "placeholders": {
+      "left": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "all": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "enoughForDays": "{count, plural, one{enough for {count} day} other{enough for {count} days}}",
+  "@enoughForDays": {
+    "description": "Below leftCount",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ateOne": "I ate one",
+  "@ateOne": {
+    "description": "Button of a cooked pot: takes one portion out"
+  },
+  "otherChange": "Other",
+  "@otherChange": {
+    "description": "Button beside ateOne: half a portion, two, and more"
+  },
+  "ateOneOf": "{name}: I ate one",
+  "@ateOneOf": {
+    "description": "Read out for the button ateOne",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "otherChangeOf": "{name}: other",
+  "@otherChangeOf": {
+    "description": "Read out for the button otherChange",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ateHalf": "I ate half a portion",
+  "@ateHalf": {
+    "description": "Row: takes half a portion out of the pot at once"
+  },
+  "ateTwo": "I ate two portions",
+  "@ateTwo": {
+    "description": "Row: takes two portions out of the pot at once"
+  },
+  "someoneAte": "Someone else ate one",
+  "@someoneAte": {
+    "description": "Row: takes a portion out of the pot at once"
+  },
+  "someoneAteText": "Counts down, but not as yours",
+  "@someoneAteText": {
+    "description": "Below someoneAte"
+  },
+  "throwRest": "Throw the rest away",
+  "@throwRest": {
+    "description": "Row: empties the pot at once. It can be undone"
+  },
+  "setLeft": "Or set what’s left",
+  "@setLeft": {
+    "description": "Label of a number field, below what can be taken out"
+  },
+  "setLeftOnly": "What’s left",
+  "@setLeftOnly": {
+    "description": "Label of the number field if the pot is empty"
+  },
+  "leftName": "Portions left",
+  "@leftName": {
+    "description": "The spoken name of the number field setLeft"
+  },
+  "leftWrong": "Any number from 0 to {most}",
+  "@leftWrong": {
+    "description": "What can be typed into the field setLeft; 0.5 is possible",
+    "placeholders": {
+      "most": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "eatenNote": "Eaten: {portions}",
+  "@eatenNote": {
+    "description": "What was just done with a pot, beside takeBack. {portions} is like \"1 portion\"",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "givenNote": "Someone else ate: {portions}",
+  "@givenNote": {
+    "description": "As eatenNote",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "thrownNote": "Thrown away: {portions}",
+  "@thrownNote": {
+    "description": "As eatenNote",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "countedNote": "You set what’s left to {count}",
+  "@countedNote": {
+    "description": "As eatenNote, after setLeft. Also below notSavedYet, before it is saved",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "saveLeft": "Save: {count} left",
+  "@saveLeft": {
+    "description": "In the place of done once the number of setLeft was changed",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "takeBack": "Undo",
+  "@takeBack": {
+    "description": "Button: as if the last change of a pot had not happened"
+  },
+  "takeBackLast": "Undo the last change",
+  "@takeBackLast": {
+    "description": "Row on the page of a pot. Below it stands what that was"
+  },
+  "moreThanLeft": "That’s more than what’s left",
+  "@moreThanLeft": {
+    "description": "Question before more is taken out of a pot than is in it"
+  },
+  "countAnyway": "Count {portions} anyway",
+  "@countAnyway": {
+    "description": "Button below moreThanLeft. {portions} is like \"2 portions\"",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyTheRest": "Only what was left: {portions}",
+  "@onlyTheRest": {
+    "description": "Button below moreThanLeft. {portions} is like \"0.5 portions\"",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "whatsInPot": "What’s in it",
+  "@whatsInPot": {
+    "description": "Row and title: the ingredients and values of a cooked pot"
+  },
+  "deletePot": "Delete this pot",
+  "@deletePot": {
+    "description": "Button on the page of a pot"
+  },
+  "deletePotQuestion": "Delete this pot?",
+  "@deletePotQuestion": {
+    "description": "Question"
+  },
+  "eatenStays": "What you ate from it stays saved.",
+  "@eatenStays": {
+    "description": "Below deletePotQuestion"
+  },
+  "showEmptyPots": "{count, plural, one{Show {count} empty pot} other{Show {count} empty pots}}",
+  "@showEmptyPots": {
+    "description": "Button below the pots with something left",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nothingAhead": "Nothing cooked ahead",
+  "@nothingAhead": {
+    "description": "Heading if no pot has anything left"
+  },
+  "nothingAheadText": "Cooked one of your recipes? Open it and tap “I cooked it”. Then the app counts how many portions are left.",
+  "@nothingAheadText": {
+    "description": "Below nothingAhead; the quoted text is cookedIt"
+  },
+  "binPot": "Cooked ahead: {name}",
+  "@binPot": {
+    "description": "Row in the bin: a cooked pot",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "potIsBack": "{name}: back in Cooked ahead",
+  "@potIsBack": {
+    "description": "In the place of the row in the bin; cookedAhead is quoted",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "potsNotInFile": "What you cooked ahead and ate isn’t in the file.",
+  "@potsNotInFile": {
+    "description": "Before saving the file, if there are any pots"
   }
 }

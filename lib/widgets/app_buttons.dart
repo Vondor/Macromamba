@@ -103,6 +103,7 @@ class AppButton extends StatelessWidget {
     this.text, {
     super.key,
     required this.onTap,
+    this.label,
     this.kind = ButtonKind.primary,
     this.icon,
     this.isWarning = false,
@@ -110,6 +111,9 @@ class AppButton extends StatelessWidget {
   });
 
   final String text;
+
+  /// The spoken name, if several buttons of a page have the same [text].
+  final String? label;
   final VoidCallback onTap;
   final ButtonKind kind;
   final AppIcons? icon;
@@ -137,6 +141,7 @@ class AppButton extends StatelessWidget {
     final isQuiet = kind == ButtonKind.quiet || kind == ButtonKind.link;
     return Tappable(
       onTap: onTap,
+      label: label,
       color: background,
       border: border,
       radius: AppSizes.buttonRadius,

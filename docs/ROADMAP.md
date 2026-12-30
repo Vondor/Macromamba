@@ -69,6 +69,10 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.7, early part: "Get data from a file", which only adds ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-file-to-take-along), D-029). Status: done; replacing what is on the phone, going back afterwards and everything else of the step are open. Not tried on a real phone yet.
 
+## M5
+
+- M5.1 The cooked pot ([`ARCHITECTURE.md`](ARCHITECTURE.md#cooked-pots), D-032). Status: done; not tried on a real phone yet. What was eaten is stored for the day (M5.2), which nobody sees yet.
+
 ## M8: tests and store release
 
 - M8.1, early part: the page Privacy under More with the way to [`privacy.md`](privacy.md) and a private contact, because Google Play asks for it. Status: done; the page About, the licences, "Delete everything" and everything else of the step are open. The opening of the browser was not tried on a phone yet.

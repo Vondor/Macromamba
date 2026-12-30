@@ -6,7 +6,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 |---|---|---|
 | Meal, recipe | recipe | Ingredients with amounts and a number of portions. In the app a meal is what is being cooked, and a recipe is a meal that was saved under a name |
 | My meal | open meal, `draft` | The one unfinished meal. Beginning something new puts it into the bin, and the app offers the way back |
-| Bin | `deleted_at`, `BinStore` | Deleted recipes, own foods and unfinished meals. They can be brought back for 4 weeks, then the app erases them when it is opened |
+| Bin | `deleted_at`, `BinStore` | Deleted recipes, own foods, cooked pots and unfinished meals. They can be brought back for 4 weeks, then the app erases them when it is opened |
 | Bring back | restore | The thing is as it was before it was deleted |
 | Gone soon | `daysLeft` 0 | The 4 weeks are over, and the thing goes when the app is opened again |
 | Empty the bin | erase | Everything in it is gone for good at once |
@@ -14,6 +14,8 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Changes not saved yet | `draft` with `origin_id` | Somebody began to change a recipe and has neither kept nor forgotten the changes. The recipe is still as it was |
 | The pot | (none) | Everything in a meal together |
 | Portion | portion | One share of a cooked meal |
+| Cooked ahead | `pot`, `PotStore` | What was cooked and how many portions are left. A copy of the recipe at that moment, so a later change of the recipe changes nothing in it |
+| Set what's left | `corrected` | The user has counted the portions. What was eaten stays as it was written |
 | For several days, meals a day | `meals_per_day`, `Division` | One pot for more than one day: how many of its portions are eaten a day. The days are the portions divided by it |
 | Per day | `perDay` | What the portions of one day have together. Only this pot, not everything somebody eats that day |
 | Simple view, gym view | display profile | Which numbers and amounts come first; the data is the same |

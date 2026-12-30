@@ -256,6 +256,26 @@ void main() {
     expect(find.textContaining('You began to change'), findsOneWidget);
   });
 
+  testWidgets('says that cooked pots are not in the file, if there are any', (
+    tester,
+  ) async {
+    PhoneFiles(tester);
+    final app = CookingTester(tester);
+    await app.start();
+    await app.saveRecipe('Stew', {'Oil': 20});
+    await app.openPage();
+    const note = 'What you cooked ahead and ate isn’t in the file.';
+    expect(find.text(note), findsNothing);
+    await app.systemBack();
+    await app.tapText('Recipes');
+    await app.tapText('Stew');
+    await app.tapText('I cooked it');
+    await app.tapText('Count what’s left');
+    await app.systemBack();
+    await app.openPage();
+    expect(find.text(note), findsOneWidget);
+  });
+
   testWidgets('with nothing but an open meal, it says how to take that along', (
     tester,
   ) async {

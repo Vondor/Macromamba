@@ -133,9 +133,13 @@ final class OpenMeal {
   ]..sort()).join('\n');
 
   /// Not for several days, as when they are stored.
-  OpenMeal withPortions(int portions) => OpenMeal(
+  OpenMeal withPortions(int portions) =>
+      withDivision((portions: portions, mealsPerDay: null));
+
+  OpenMeal withDivision(Division division) => OpenMeal(
     id: id,
-    portions: portions,
+    portions: division.portions,
+    mealsPerDay: division.mealsPerDay,
     ingredients: ingredients,
     finishedGrams: finishedGrams,
   );
@@ -148,7 +152,9 @@ final class OpenMeal {
 ///
 /// A change of the ingredients takes the finished weight away, unless they are
 /// again those of the `weighing` it is given.
-final class OpenMealStore {
+///
+/// `LooseMealStore` does the same without the disk.
+interface class OpenMealStore {
   const OpenMealStore(this._store);
 
   final AppDatabase _store;

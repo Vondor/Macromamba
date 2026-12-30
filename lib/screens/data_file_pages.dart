@@ -263,6 +263,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
           if (meals.hasMeal) AppNote(texts.openMealNotInFile),
           if (meals.recipes.find('').any((it) => it.isChanged))
             AppNote(texts.changesNotInFile),
+          if (meals.pots.all.isNotEmpty) AppNote(texts.potsNotInFile),
         ],
       ],
     );

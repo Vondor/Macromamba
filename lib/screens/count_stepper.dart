@@ -12,6 +12,7 @@ import '../l10n/generated/app_texts.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
+import 'saving.dart';
 
 /// Why a typed number can't be one.
 enum _Wrong { noCount, tooMany }
@@ -48,6 +49,7 @@ class CountStepper extends StatefulWidget {
 class CountStepperState extends State<CountStepper> {
   late final _controller = TextEditingController(text: '${widget.value}');
   final _focus = FocusNode();
+  final _haste = Haste();
 
   /// What was typed last and did not count when the field was left. Without a
   /// reason if it would be possible by now.
@@ -91,6 +93,12 @@ class CountStepperState extends State<CountStepper> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _haste.follow(context);
+  }
+
+  @override
   void didUpdateWidget(CountStepper oldWidget) {
     super.didUpdateWidget(oldWidget);
     // What was typed can become possible when the limits change. It did not
@@ -111,6 +119,7 @@ class CountStepperState extends State<CountStepper> {
   void dispose() {
     _controller.dispose();
     _focus.dispose();
+    _haste.dispose();
     super.dispose();
   }
 
@@ -140,6 +149,7 @@ class CountStepperState extends State<CountStepper> {
   }
 
   void _step(int by) {
+    if (_haste.isActive) return;
     final value = (widget.value + by).clamp(widget.least, widget.most);
     setState(() {
       _notTaken = null;

@@ -12,6 +12,7 @@ import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/rounding.dart';
+import '../domain/pot.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_box.dart';
@@ -68,6 +69,7 @@ class _CookPageState extends State<CookPage> with Saving {
   void _onChange() => setState(() {});
 
   Future<void> _goToEarlier() async {
+    if (isHasty) return;
     final isThere = await save(_cooking.goToEarlier);
     if (isThere && mounted) _pages.openMeal(context);
   }
@@ -107,6 +109,14 @@ class _CookPageState extends State<CookPage> with Saving {
               hint: hasMeal ? texts.startNew : texts.searchHint,
               onTap: () => _pages.beginMeal(context, foods),
             ),
+            if (_pages.pots.left > Portions.none)
+              AppRow(
+                texts.cookedAhead,
+                icon: AppIcons.pot,
+                text: texts.portionsLeft(_pages.pots.left.number),
+                isLast: true,
+                onTap: () => _pages.openPots(context),
+              ),
             if (!hasMeal) ...[
               OftenUsed(
                 foods: foods,

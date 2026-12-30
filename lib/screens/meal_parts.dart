@@ -5,19 +5,25 @@ import 'package:flutter/widgets.dart';
 
 import '../app/meal_chart.dart';
 import '../app/theme.dart';
+import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/energy_shares.dart';
 import '../domain/nutrition/nutrient.dart';
+import '../domain/nutrition/nutrients.dart';
 import '../domain/nutrition/rounding.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_box.dart';
+import '../widgets/app_buttons.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/calories_number.dart';
 import '../widgets/meal_chart_view.dart';
+import 'finished_page.dart';
+import 'ingredient_page.dart';
+import 'nutrients_page.dart';
 
-/// What the page of a meal and that of a recipe have in common.
+/// What the pages of a meal, a recipe and a cooked pot have in common.
 
 /// What one portion has.
 class PortionBox extends StatelessWidget {
@@ -171,4 +177,107 @@ class AmountAndCalories extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Calories and protein in one line, or below each other.
+class ServingValues extends StatelessWidget {
+  const ServingValues(this.label, this.values, {super.key});
+
+  final String label;
+  final Nutrients values;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final protein = roundForDisplay(
+      values[Nutrient.protein],
+      Nutrient.protein,
+      ShownFor.serving,
+    );
+    final amount = texts.shownAmount(protein, Nutrient.protein.unit);
+    return MergeSemantics(
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSizes.gap,
+          children: [
+            AppText(label, AppTextStyle.label),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSizes.gap,
+              children: [
+                AppText(
+                  texts.shownServing(values, Nutrient.calories),
+                  AppTextStyle.macroNumber,
+                ),
+                AppText(
+                  protein is ShownNumber
+                      ? texts.proteinOf(amount)
+                      : '${texts.protein}: $amount',
+                  AppTextStyle.rowText,
+                  color: context.colors.muted,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// All that a meal is, only to look at: what a portion has and what is in the
+/// pot. [onOpen] opens the page with all values.
+List<Widget> mealContents(
+  BuildContext context,
+  OpenMeal meal,
+  FoodCatalogue foods, {
+  required void Function(Widget page) onOpen,
+}) {
+  final texts = AppTexts.of(context);
+  return [
+    PortionBox(meal),
+    if (meal.mealsPerDay != null) DaysRow(meal),
+    AppButton(
+      texts.seeAllValues,
+      kind: ButtonKind.link,
+      onTap: () => onOpen(NutrientsPage.ofRecipe(meal)),
+    ),
+    if (meal.finishedGrams case final grams?) ...[
+      AppRow(
+        texts.finishedWeight,
+        text: [
+          texts.enteredGrams(grams),
+          if (meal.canWeigh(grams))
+            texts.caloriesPer100Grams(
+              meal.per100GramsIf(grams),
+              isInside: true,
+            ),
+        ].join(', '),
+        isLast: true,
+      ),
+      if (!meal.canWeigh(grams)) const ImpossibleWeight(),
+    ],
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PotTotal(texts.shownServing(meal.total, Nutrient.calories)),
+        for (final (index, it) in meal.ingredients.indexed)
+          AppRow(
+            key: ValueKey(it.id),
+            ingredientName(foods, it),
+            isLast: index == meal.ingredients.length - 1,
+            trailing: AmountAndCalories(
+              grams: texts.enteredGrams(it.grams),
+              calories: texts.shownServing(
+                it.ingredient.nutrients,
+                Nutrient.calories,
+              ),
+            ),
+          ),
+      ],
+    ),
+  ];
 }
