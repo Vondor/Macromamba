@@ -1282,7 +1282,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Screens:** About (icon) · **Needs:** M8.1 · **Tier:** standard · **Gate:** -
 
-**Build:** Icon in light and dark, store texts and pictures in three languages, drafts for the data safety form, the health declaration and the target age.
+**Build:** Icon (in the app since 2026-12-30: the mamba with the bow tie serving a bowl, chosen by the maintainer), store texts and pictures in three languages, drafts for the data safety form, the health declaration and the target age.
 
 **Accepted when:**
 
