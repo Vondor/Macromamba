@@ -17,6 +17,13 @@ import '../data/store_exception.dart';
 class Cooking extends ChangeNotifier {
   Cooking(AppDatabase store) : _meals = OpenMealStore(store);
 
+  /// For [draft], the copy in which a recipe is changed. The meal of the tab
+  /// Cook has nothing to do with it.
+  Cooking.ofRecipe(AppDatabase store, OpenMeal draft)
+    : _meals = OpenMealStore(store),
+      _meal = draft,
+      _isLoaded = true;
+
   final OpenMealStore _meals;
   OpenMeal? _meal;
   OpenMeal? _earlier;
@@ -43,7 +50,7 @@ class Cooking extends ChangeNotifier {
   /// Why the meal could not be read.
   StoreProblem? get readProblem => _readProblem;
 
-  /// Null if none was begun. It can be without ingredients, after all of them
+  /// Null if none was begun, or it was handed over. It can be without ingredients, after all of them
   /// were taken out.
   OpenMeal? get meal => switch (_portions) {
     final portions? => _meal?.withPortions(portions),
@@ -69,7 +76,7 @@ class Cooking extends ChangeNotifier {
 
   /// Runs the changes strictly one after the other, so that each begins with
   /// what the one before has left. One that fails does not hold up the next.
-  Future<void> _inTurn(Future<void> Function() change) {
+  Future<T> _inTurn<T>(Future<T> Function() change) {
     final mine = _last.then((_) => change());
     _last = mine.then((_) {}, onError: (_) {});
     return mine;
@@ -118,6 +125,26 @@ class Cooking extends ChangeNotifier {
           _isReplacing = false;
         }
         notifyListeners();
+      });
+
+  /// Runs [action], after which the meal is no longer the open one, for example
+  /// because it became a recipe. It gets the meal's id, and the portions if they
+  /// are not stored yet.
+  Future<T> handOver<T>(Future<T> Function(String id, int? portions) action) =>
+      _inTurn(() async {
+        _isReplacing = true;
+        final T result;
+        try {
+          result = await action(_meal!.id, _portions);
+          _meal = null;
+          _forgetPortions();
+          _takenOut.clear();
+          _outdated = null;
+        } finally {
+          _isReplacing = false;
+        }
+        notifyListeners();
+        return result;
       });
 
   /// The new meal is stored already, so a failure here must not look like one

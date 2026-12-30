@@ -9,6 +9,7 @@ import 'package:macromamba/data/food_catalogue.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../tools/ci/store_check.dart';
+import 'store_helper.dart';
 
 /// The check that CI runs on real Androids, here with the SQLite of the tests,
 /// so that a new table or column without a value in it is noticed early.
@@ -98,6 +99,52 @@ void main() {
         ),
       ),
     );
+  });
+
+  testWidgets('1,000 recipes: the list opens within a second and scrolls to '
+      'the end', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('mm-many');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    databaseFactory = databaseFactoryFfi;
+    final store = (await tester.runAsync(() async {
+      await openFoodCatalogue('en');
+      await (await openStore(folder)).close();
+      await fillWithRecipes(storeFile(folder).path);
+      return openStore(folder);
+    }))!;
+    addTearDown(() => tester.runAsync(store.close));
+    // The store answers outside of the test's own time.
+    Future<void> frame([Duration pause = Duration.zero]) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1)),
+      );
+      await tester.pump(pause);
+    }
+
+    Future<String> check({
+      Duration opening = openingLimit,
+      Duration scrolling = _patient,
+    }) => checkRecipesPage(
+      store,
+      tester.pumpWidget,
+      frame,
+      opening: opening,
+      scrolling: scrolling,
+    );
+    // As on the emulators: slowness of the computer is no fault of the app.
+    expect(
+      await inTime(check),
+      matches(
+        RegExp(
+          r'^1000 recipes opened after \d+ ms, build and layout of \d{3,} '
+          r'frames while scrolling: typical \d+ ms, slowest \d+ ms$',
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    // Both times are judged.
+    await expectLater(check(opening: Duration.zero), throwsA(isA<TooSlow>()));
+    await expectLater(check(scrolling: Duration.zero), throwsA(isA<TooSlow>()));
   });
 }
 

@@ -11,16 +11,17 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | Component | Responsibility | Depends on |
 |---|---|---|
 | `lib/main.dart`, `lib/app.dart` | Start; look and language of the whole app | `lib/app/` |
-| `lib/app/` | `theme.dart`: every colour, size and text style. `settings.dart`: language and look, saved in the store. `cooking.dart`: the open meal as all pages see it. `start_page.dart`: opens the store, then shows `home_page.dart` with the tabs, or the page about a problem | `lib/data/`, `lib/screens/`, `lib/widgets/` |
-| `lib/screens/` | The pages, put together from the shared parts. `foods_gate.dart` opens the foods for a page that needs them, or says why not. `cook_page.dart` begins a meal and opens the pages for it one after the other: `search_page.dart`, `amount_page.dart`, `meal_page.dart`, `ingredient_page.dart`; from there `nutrients_page.dart` (everything in one portion), `finished_page.dart` (the weight after cooking) and `food_info_page.dart` (where the values come from). `saving.dart`: one change at a time, and the note if it could not be stored | `lib/widgets/`, `lib/app/`, `lib/data/` |
+| `lib/app/` | `theme.dart`: every colour, size and text style. `settings.dart`: language and look, saved in the store. `cooking.dart`: the open meal, or the recipe being changed, as all pages see it. `recipes.dart`: the saved recipes as all pages see them. `start_page.dart`: opens the store, then shows `home_page.dart` with the tabs, or the page about a problem | `lib/data/`, `lib/screens/`, `lib/widgets/` |
+| `lib/screens/` | The pages, put together from the shared parts. `foods_gate.dart` opens the foods for a page that needs them, or says why not. `cook_page.dart` and `recipes_page.dart` are tabs; `meal_pages.dart` is what both share, the way from the first food to the saved recipe: `search_page.dart`, `amount_page.dart`, `meal_page.dart`, `ingredient_page.dart`; from there `nutrients_page.dart` (everything in one portion), `finished_page.dart` (the weight after cooking) and `food_info_page.dart` (where the values come from). `save_recipe_page.dart` asks for a name, `recipe_page.dart` shows a recipe and its menu, `change_recipe_page.dart` is the page of the meal for a recipe, and the question about the changes. `saving.dart`: one change at a time, and the note if it could not be stored | `lib/widgets/`, `lib/app/`, `lib/data/` |
 | `lib/widgets/` | The shared parts: page frame, texts, rows, boxes, buttons, chips, switch, steppers, fields, meal bar, tabs, icons. `test/widgets/parts_page.dart` shows all of them | `lib/app/theme.dart`, `lib/l10n/` |
 | `lib/l10n/` | One file of texts per language (`app_*.arb`), `numbers.dart` for numbers and amounts, `nutrient_names.dart` for what the nutrients are called. The Dart code made from the texts is not in the repository | intl |
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
 | `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
 | `lib/domain/grams.dart` | The steps of the plus and minus buttons for grams, the least amount, and adding and comparing weights without the noise of binary numbers | Dart only |
+| `lib/domain/recipe_names.dart` | How recipe names are sorted and searched: without capitals and accents | Dart only |
 | `lib/domain/often_used.dart` | Which foods are offered before anything is typed | Dart only |
 | `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `Nutrient.all` is the one list of nutrients with units and rounding; `roundForDisplay` is the only rounding of amounts; `EnergyShares` splits the calories for the meal bar. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
-| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Language and look write to it, and `open_meal.dart` for the open meal. `food_uses.dart` reads how often a food is in the user's recipes | sqflite, `lib/platform/` |
+| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Language and look write to it, `open_meal.dart` for the open meal, and `recipe_store.dart` for the recipes. `food_uses.dart` reads how often a food is in the user's recipes | sqflite, `lib/platform/` |
 | `lib/data/basic_foods.dart`, `assets/foods/` | The basic foods, read-only and apart from the user's data: `openBasicFoods()` reads the file from the APK into memory once ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)). | `lib/domain/nutrition/` |
 | `lib/data/food_catalogue.dart`, `everyday_names.dart` | The basic foods in one language: what to call each, and the search. Pages use this, not the files. Another language makes a new one | `lib/domain/food_search.dart` |
 | `tools/make_foods.py`, `tools/foods/` | Make that file from the original; not needed to build the app | Python 3 |
@@ -29,7 +30,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
-`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)) and tries the store. `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there. `tools/update-test.sh` installs a newer test version over an older one with a weighed meal in it and compares the page of the meal; `tools/app-on-device.sh` is what these two share.
+`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)), tries the store, and opens and scrolls the page with 1,000 recipes of 10 foods each (1 second to open; while scrolling, the app's part of a typical frame 16 ms at most). `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there. `tools/update-test.sh` installs a newer test version over an older one with a weighed meal in it and compares the page of the meal; `tools/app-on-device.sh` is what these two share.
 
 Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
 
@@ -45,17 +46,29 @@ Calculations and rules go into `lib/domain/`, and whatever needs Android itself 
 
 ## The unfinished meal
 
-There is one open meal at most: the recipe of the kind `draft` that is not in the bin. **Every change is stored at once, each in one transaction** (`OpenMealStore`), and the screen shows it only then. So an app that is killed loses at most what is being typed. Only the number of portions counts before it is stored, so that quick taps add up. `Cooking` runs its changes strictly one after the other, and each takes the meal that is open when it starts. While a change is being stored, its page cannot be left.
+There is one open meal at most: the recipe of the kind `draft` that is not in the bin and has no `origin_id`. (With one, it holds the changes of a [saved recipe](#saved-recipes).) **Every change is stored at once, each in one transaction** (`OpenMealStore`), and the screen shows it only then. So an app that is killed loses at most what is being typed. Only the number of portions counts before it is stored, so that quick taps add up. `Cooking` runs its changes strictly one after the other, and each takes the meal that is open when it starts. While a change is being stored, its page cannot be left.
 
 Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 
 - **A new meal has 1 portion (D-018).** A guess such as 4 would give a wrong number that nobody notices; with 1 the page says "the whole pot".
-- **Beginning something new puts the open meal into the bin (D-019).** The first page and the page of the new meal offer the way back. It leads to the unfinished meal that went to the bin last and still has foods in it, read from the store, so it is there after a restart too, and an emptied meal neither hides nor replaces it. Older ones wait in the bin (page in M3.4).
+- **Beginning something new puts the open meal into the bin (D-019).** The first page and the page of the new meal offer the way back. It leads to the unfinished meal that went to the bin last and still has foods in it, read from the store, so it is there after a restart too, and an emptied meal neither hides nor replaces it. Older ones wait in the bin (page in M3.4). The page that searches the first food of the new meal says this before.
 - **A changed amount is kept when the page is left with back,** if it is a possible one. Only if it could not be stored, which the page then says, does the next back leave without it.
 - **The big number is one portion, the list is the whole pot.** The heading of the list says so and has the calories of the pot.
 - **What was taken out stays in its place in the list, with "Put it back",** until the page is left. A message that disappears after some seconds is too fast for some and would cover the button.
 - **An ingredient has at least 0.001 g;** there is no upper limit but that of the number field, and no comment on large amounts.
 - **Names follow the app's language** as long as the food file has the food; otherwise the stored name is shown.
+
+## Saved recipes
+
+`RecipeStore` writes them, `Recipes` holds the list. Chosen by Claude (claude-opus-5-6) in step M3.3 (D-022), open to change:
+
+- **Saving turns the open meal into the recipe:** the same row, now of the kind `saved` and with a name. Nothing is copied or calculated anew, so the numbers stay the same, and no meal is open afterwards.
+- **A recipe is changed in a copy,** a `draft` whose `origin_id` is the recipe, on the page of the meal. Every change is stored there at once. "Save" and "Keep them" let the recipe take it over in one transaction, which writes only the ingredients that differ; "Forget them" puts the copy into the bin. Leaving without a difference asks nothing. A food that was put in again with other values per 100 g is a difference too, although the finished weight still counts then. After a kill the list and the page of the recipe say that there are changes, and "Go on changing it" leads back to them.
+- **The open meal in Cook is never touched by it.** "New recipe" is the same as beginning a meal in Cook and goes on there.
+- **A copy is a recipe of its own at once,** with "(copy)" behind the name. Changes that nobody has kept yet are not in it.
+- **Names need not differ.** Without a name, a recipe is called after its first food and the number of others; the page says so before.
+- **The list reads names first and calories in blocks** of 60, shortly before their rows come into sight. A row without them yet says nothing, never 0. The number of portions is read with them, never taken from the list, which may be older. If they cannot be read, the page says so with "Try again" and asks for none until then. A recipe with unknown values says "unknown" or "at least".
+- **An emptied recipe cannot be kept,** because it would have no numbers. Forget the changes or go on.
 
 ## The finished weight
 
@@ -66,7 +79,7 @@ Chosen by Claude (claude-opus-5-6) in step M2.9, open to change:
 - **A change of the ingredients takes the weight away, in the same transaction (D-020).** The page of the meal says so and offers "Weigh again" and "Still 1,900 g". This offer lasts until the app is closed, another meal is opened or the pot is empty; the format has no place for a weight that does not count.
 - **If the same is in the pot again as at the weighing, the weight counts again by itself.** The same are the same foods with exactly the same amounts, also if one was taken out and searched for anew. `Cooking` remembers the last weighing and gives it to `OpenMealStore`, which compares and stores the weight in the transaction of the change. This too lasts only until the app is closed or another meal is opened.
 - **An impossible weight gets a hint, on its page and on that of the meal, and is taken nevertheless.** Impossible is one with which 100 g had more than 900 kcal or more than 100 g of fat, carbohydrates and protein (`Meal.canWeigh`). On its page the hint stands directly below the field in place of the numbers, which would be wrong too, and above the keyboard; the meal shows the weight without numbers per 100 g; in the largest text at least its beginning. Pure oil and sugar are exactly at these limits, and no food of the shipped list is above them.
-- **The page of the meal leads there** with one quiet row between the numbers and the ingredients, where the weight stands later. "Everything in it" has the button too.
+- **The page of the meal leads there** with one quiet row between the numbers and the ingredients, where the weight stands later. Without one it says what it is good for, and the page of the weight says above the field what one gets from it and that nobody has to. "Everything in it" has the button too.
 - **A new number is kept when the page is left with back,** as on the page of an ingredient.
 - **Why the weight differs is only called usual** ("usually water you added", "usually water that boiled away"), because the app cannot know it.
 - **The plate of 400 g is an example** and only there if the pot weighs that much. Weighing one's own plate comes with step M5.3.

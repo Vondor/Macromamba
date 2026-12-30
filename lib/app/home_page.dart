@@ -7,14 +7,16 @@ import '../data/app_database.dart';
 import '../data/food_catalogue.dart';
 import '../l10n/generated/app_texts.dart';
 import '../screens/cook_page.dart';
+import '../screens/meal_pages.dart';
 import '../screens/more_page.dart';
+import '../screens/recipes_page.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_tabs.dart';
 import 'settings.dart';
 
-/// The tabs. Steps M3.3 and M5.2 of docs/BUILD_PLAN.md add Recipes and My day
-/// between the two; until then nothing leads to a page that is not there. A page
-/// opened from one of them covers the tabs.
+/// The tabs. Step M5.2 of docs/BUILD_PLAN.md adds My day before More; until then
+/// nothing leads to a page that is not there. A page opened from one of them
+/// covers the tabs.
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
@@ -32,29 +34,64 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  var _selected = 0;
+  static const _cook = 0;
+  static const _recipes = 1;
+
+  var _selected = _cook;
+  late final _pages = MealPages(
+    store: widget.store,
+    openFoods: widget.openFoods,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // So that the way back leads to where the meal or the recipe is.
+    _pages
+      ..onBegun = (() => _select(_cook))
+      ..onSaved = () => _select(_recipes);
+  }
+
+  void _select(int index) {
+    if (mounted) setState(() => _selected = index);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     return PopScope(
       // Going back leads to the first tab, and from there out of the app.
-      canPop: _selected == 0,
+      canPop: _selected == _cook,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _selected = 0);
+        if (!didPop) _select(_cook);
       },
       child: Scaffold(
         body: IndexedStack(
           index: _selected,
           children: [
-            CookPage(store: widget.store, openFoods: widget.openFoods),
+            CookPage(
+              store: widget.store,
+              openFoods: widget.openFoods,
+              pages: _pages,
+            ),
+            RecipesPage(pages: _pages),
             MorePage(settings: widget.settings),
           ],
         ),
         bottomNavigationBar: AppTabs(
-          tabs: [(AppIcons.pot, texts.tabCook), (AppIcons.menu, texts.tabMore)],
+          tabs: [
+            (AppIcons.pot, texts.tabCook),
+            (AppIcons.book, texts.tabRecipes),
+            (AppIcons.menu, texts.tabMore),
+          ],
           selected: _selected,
-          onSelected: (index) => setState(() => _selected = index),
+          onSelected: _select,
         ),
       ),
     );

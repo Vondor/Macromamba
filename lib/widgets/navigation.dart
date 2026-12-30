@@ -28,6 +28,10 @@ void closeUntil(BuildContext context, String name) =>
     Navigator.of(context)
         .popUntil((route) => route.settings.name == name || route.isFirst);
 
+/// Closes all pages above the first one.
+void closeToFirst(BuildContext context) =>
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
 Route<void> _route(Widget page, String? name) => MaterialPageRoute<void>(
   settings: RouteSettings(name: name),
   builder: (_) => page,

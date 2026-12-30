@@ -419,10 +419,15 @@ void main() {
       expect(button(tester), 'Type in the grams');
       expect(find.textContaining('kcal'), findsNothing);
       expect(find.text('Remove the weight'), findsNothing);
+      // What it is good for stands above the field, where the keyboard leaves it
+      // in sight, and that nobody has to.
+      final why = find.textContaining('put any amount on your plate');
+      expect(tester.widget<Text>(why).data, startsWith('Only if you like'));
       expect(
-        find.textContaining('Water goes in or boils away'),
-        findsOneWidget,
+        tester.getBottomLeft(why).dy,
+        lessThan(tester.getTopLeft(find.byType(TextField)).dy),
       );
+      expect(find.textContaining('equal portions'), findsOneWidget);
 
       await app.type('1900');
       expect(find.text('100 g of it have'), findsOneWidget);
@@ -474,21 +479,21 @@ void main() {
       tester,
     ) async {
       final app = await withChili(tester);
-      await app.tapText('Weigh the finished meal');
+      await app.tapText('For portions that aren’t the same size');
       expect(find.byType(FinishedPage), findsOneWidget);
       await app.systemBack();
       expect(find.byType(MealPage), findsOneWidget);
-      await app.tapText('Weigh the finished meal');
+      await app.tapText('For portions that aren’t the same size');
       await app.type('1900');
       await app.tapText('Done');
       expect(find.text('1,900 g, 132 kcal per 100 g'), findsOneWidget);
-      expect(find.text('Weigh the finished meal'), findsNothing);
+      expect(find.text('For portions that aren’t the same size'), findsNothing);
       // An empty pot has nothing to weigh.
       await app.systemBack();
       await app.cook({'Onion': 160});
       await app.tapText('Onion');
       await app.tapText('Take it out');
-      expect(find.text('Weigh the finished meal'), findsNothing);
+      expect(find.text('For portions that aren’t the same size'), findsNothing);
     });
 
     for (final (size, text) in [
@@ -501,7 +506,7 @@ void main() {
         final app = CookingTester(tester);
         await app.start();
         await app.cook({'Oil': 169});
-        await app.tapText('Weigh the finished meal');
+        await app.tapText('For portions that aren’t the same size');
         const keyboard = 260.0;
         setScreen(tester, size: size, text: text);
         tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
@@ -600,7 +605,7 @@ void main() {
         await app.type(typed);
         // Nobody can take 400 g of 250.
         expect(
-          find.textContaining('on your plate'),
+          find.textContaining('on your plate?'),
           grams < 400 ? findsNothing : findsOneWidget,
         );
         await app.enter();
@@ -626,7 +631,10 @@ void main() {
       expect(find.text(row), findsOneWidget);
       await app.systemBack();
       await app.cook({'Onion': 160});
-      expect(find.text('Weigh the finished meal'), findsOneWidget);
+      expect(
+        find.text('For portions that aren’t the same size'),
+        findsOneWidget,
+      );
       expect(find.textContaining('after weighing'), findsNothing);
       await weigh(app, '120');
       // 48 / 1.2
@@ -656,14 +664,20 @@ void main() {
       await app.tapText('Finished weight');
       await app.tapText('Remove the weight');
       expect(find.byType(MealPage), findsOneWidget);
-      expect(find.text('Weigh the finished meal'), findsOneWidget);
+      expect(
+        find.text('For portions that aren’t the same size'),
+        findsOneWidget,
+      );
       expect(find.textContaining('per 100 g'), findsNothing);
       // It was the user's wish, so there is nothing to ask.
       expect(find.textContaining('after weighing'), findsNothing);
       expect(await storedWeights(app), [null]);
       await app.restart();
       await app.tapText('Go on with your meal');
-      expect(find.text('Weigh the finished meal'), findsOneWidget);
+      expect(
+        find.text('For portions that aren’t the same size'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('no longer counts after any change of the pot, and the page '
@@ -708,7 +722,10 @@ void main() {
       // Neither does a restart bring it back.
       await app.restart();
       await app.tapText('Go on with your meal');
-      expect(find.text('Weigh the finished meal'), findsOneWidget);
+      expect(
+        find.text('For portions that aren’t the same size'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('counts again by itself once the pot is as it was', (
@@ -842,7 +859,10 @@ void main() {
       expect(find.byType(NutrientsPage), findsOneWidget);
       expect(await storedWeights(app), [null]);
       await app.systemBack();
-      expect(find.text('Weigh the finished meal'), findsOneWidget);
+      expect(
+        find.text('For portions that aren’t the same size'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('gives no number where a value is missing', (tester) async {
@@ -867,7 +887,7 @@ void main() {
       await app.tapText('Finished weight');
       expect(find.text('100 g of it have'), findsOneWidget);
       expect(find.text('unknown'), findsWidgets);
-      expect(find.textContaining('on your plate'), findsNothing);
+      expect(find.textContaining('on your plate?'), findsNothing);
     });
 
     for (final text in [1.0, 2.0]) {

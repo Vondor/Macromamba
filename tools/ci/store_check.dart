@@ -22,7 +22,10 @@ import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/domain/often_used.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/platform/no_backup_folder.dart';
+import 'package:macromamba/screens/meal_pages.dart';
+import 'package:macromamba/screens/recipes_page.dart';
 import 'package:macromamba/screens/search_page.dart';
+import 'package:macromamba/widgets/app_text.dart';
 import 'package:sqflite/sqflite.dart';
 
 /// An app of its own that tries the basic foods, the search and the store on a
@@ -35,8 +38,8 @@ Future<void> main() async {
   runApp(const SizedBox());
   debugPrint(
     await storeCheck(show: runApp, frame: _frame).timeout(
-      const Duration(seconds: 50),
-      onTimeout: () => '$marker FAILED: not finished after 50 seconds',
+      const Duration(seconds: 80),
+      onTimeout: () => '$marker FAILED: not finished after 80 seconds',
     ),
   );
 }
@@ -63,10 +66,14 @@ Future<String> storeCheck({
         ? null
         : await inTime(() => checkSearchPage(show, frame, limit: limit));
     await _check();
+    final recipes = show == null || frame == null
+        ? null
+        : await _checkRecipes(show, frame);
     return '$marker OK, foods ready after ${foodsReady.inMilliseconds} ms, '
         'search ready after ${searchReady.inMilliseconds} ms more, '
         'slowest search ${search.inMilliseconds} ms'
-        '${page == null ? '' : ', $page'}';
+        '${page == null ? '' : ', $page'}'
+        '${recipes == null ? '' : ', $recipes'}';
   } catch (error) {
     // All data here are made up, so the cause may be shown.
     final cause = error is StoreException ? ' (${error.cause})' : '';
@@ -241,15 +248,8 @@ Future<String> _typeIntoPage(
   List<FrameTiming> drawn,
 ) async {
   await show(
-    MaterialApp(
-      theme: appTheme(AppColors.light),
-      locale: const Locale('en'),
-      supportedLocales: AppTexts.supportedLocales,
-      localizationsDelegates: const [
-        AppTexts.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      home: SearchPage(
+    _inApp(
+      SearchPage(
         openFoods: (_) => foods,
         oftenUsed: starterFoods,
         onPick: (_, _) {},
@@ -257,17 +257,9 @@ Future<String> _typeIntoPage(
     ),
   );
   EditableTextState? field;
-  void find(Element element) {
-    if (element is StatefulElement && element.state is EditableTextState) {
-      field = element.state as EditableTextState;
-    } else {
-      element.visitChildren(find);
-    }
-  }
-
   for (var i = 0; i < 20 && field == null; i++) {
     await frame();
-    WidgetsBinding.instance.rootElement!.visitChildren(find);
+    field = _find((state) => state is EditableTextState);
   }
   _expect(field != null, 'the search page has no field');
   await frame(const Duration(seconds: 2));
@@ -353,6 +345,187 @@ Duration _slower(Duration slowest, Duration time, Duration limit, String what) {
     '$what took ${time.inMilliseconds} ms, not ${limit.inMilliseconds}',
   );
   return time > slowest ? time : slowest;
+}
+
+/// How many recipes the list has to manage, and how long it may take to open
+/// (docs/BUILD_PLAN.md, step M3.3).
+const manyRecipes = 1000;
+const openingLimit = Duration(seconds: 1);
+
+/// The part of the app in a typical frame while the list scrolls. There are 60
+/// frames in a second.
+const frameLimit = Duration(milliseconds: 16);
+
+/// In a file of its own, so that the other checks know what is in theirs.
+Future<String> _checkRecipes(
+  FutureOr<void> Function(Widget page) show,
+  Frame frame,
+) async {
+  final folder = Directory('${await getDatabasesPath()}/many-recipes');
+  if (await folder.exists()) await folder.delete(recursive: true);
+  await folder.create(recursive: true);
+  final path = '${folder.path}/recipes.db';
+  Future<AppDatabase> open() => AppDatabase.open(
+    factory: databaseFactory,
+    path: path,
+    idFile: DeviceIdFile(folder),
+  );
+  await (await open()).close();
+  await fillWithRecipes(path);
+  final store = await open();
+  try {
+    return await inTime(() => checkRecipesPage(store, show, frame));
+  } finally {
+    await store.close();
+  }
+}
+
+/// Puts [manyRecipes] with 10 real foods each into the closed store at [path].
+/// Written with SQL: through the store it would take minutes on an emulator.
+Future<void> fillWithRecipes(String path) async {
+  final foods = (await openBasicFoods()).all.toList();
+  final db = await openDatabase(path, singleInstance: false);
+  await db.transaction((txn) async {
+    final batch = txn.batch();
+    for (var i = 0; i < manyRecipes; i++) {
+      final id = '$i'.padLeft(32, '0');
+      final synced = {'changed_by': 'a' * 32, 'change_no': 1, 'changed_at': 0};
+      batch.insert('recipe', {
+        ...synced,
+        'id': id,
+        'kind': 'saved',
+        'name': 'Recipe ${'$i'.padLeft(4, '0')}',
+        'portions': 4.0,
+        'edited_by': 'a' * 32,
+        'edited_no': 1,
+        'edited_at': 0,
+      });
+      for (var position = 0; position < 10; position++) {
+        final food = foods[(i * 10 + position) % foods.length];
+        batch.insert('recipe_ingredient', {
+          ...synced,
+          'id': '$i-$position'.padLeft(32, '0'),
+          'recipe_id': id,
+          'position': position,
+          'food_source': 'basic',
+          'food_key': food.code,
+          'food_name': food.originalName,
+          'nutrients': encodeAmounts(food.per100Grams),
+          'amount': 100.0,
+          'unit': 'g',
+          'grams': 100.0,
+        });
+      }
+    }
+    await batch.commit(noResult: true);
+  });
+  await db.close();
+}
+
+/// Opens the list of recipes and scrolls it from the first to the last one.
+Future<String> checkRecipesPage(
+  AppDatabase store,
+  FutureOr<void> Function(Widget page) show,
+  Frame frame, {
+  Duration opening = openingLimit,
+  Duration scrolling = frameLimit,
+}) async {
+  final foods = await openFoodCatalogue('en');
+  final watch = Stopwatch()..start();
+  // The app reads the list at its start already. Here that counts as well.
+  final pages = MealPages(store: store, openFoods: (_) => foods);
+  try {
+    await show(_inApp(RecipesPage(pages: pages)));
+    while (!_texts().any((text) => text.endsWith(' kcal per portion'))) {
+      _expect(
+        watch.elapsed < const Duration(seconds: 20),
+        'no calories in the list of recipes: ${_texts().take(20)}',
+      );
+      await frame();
+    }
+    final opened = watch.elapsed;
+    _expect(_texts().contains('Recipe 0000'), 'the first recipe is not there');
+    _expectInTime(
+      opened <= opening,
+      'the list of $manyRecipes recipes opened after ${opened.inMilliseconds} '
+      'ms, not ${opening.inMilliseconds}',
+    );
+
+    final place = _find<ScrollableState>(
+      (state) => state is ScrollableState && state.axisDirection.name == 'down',
+    )!.position;
+    final times = <Duration>[];
+    // A quick finger: a third of a screen in every frame.
+    while (place.pixels < place.maxScrollExtent) {
+      var begin = Duration.zero;
+      final frameWatch = Stopwatch()..start();
+      place.jumpTo(
+        (place.pixels + place.viewportDimension / 3).clamp(
+          0,
+          place.maxScrollExtent,
+        ),
+      );
+      SchedulerBinding.instance
+        ..scheduleFrameCallback((_) => begin = frameWatch.elapsed)
+        ..addPostFrameCallback((_) => times.add(frameWatch.elapsed - begin));
+      await frame();
+    }
+    _expect(_texts().contains('Recipe 0999'), 'the last recipe is not there');
+    times.sort();
+    final typical = times[times.length ~/ 2];
+    _expectInTime(
+      typical <= scrolling,
+      'a typical frame of the scrolling list took ${typical.inMicroseconds} '
+      'µs, not ${scrolling.inMicroseconds}',
+    );
+    return '$manyRecipes recipes opened after ${opened.inMilliseconds} ms, '
+        'build and layout of ${times.length} frames while scrolling: typical '
+        '${typical.inMilliseconds} ms, slowest ${times.last.inMilliseconds} ms';
+  } finally {
+    await show(const SizedBox());
+    pages.dispose();
+  }
+}
+
+Widget _inApp(Widget page) => MaterialApp(
+  theme: appTheme(AppColors.light),
+  locale: const Locale('en'),
+  supportedLocales: AppTexts.supportedLocales,
+  localizationsDelegates: const [
+    AppTexts.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  home: page,
+);
+
+/// The state on the screen that [fits], or null.
+T? _find<T extends State>(bool Function(State state) fits) {
+  T? found;
+  void look(Element element) {
+    if (element is StatefulElement && fits(element.state)) {
+      found = element.state as T;
+    } else if (found == null) {
+      element.visitChildren(look);
+    }
+  }
+
+  WidgetsBinding.instance.rootElement!.visitChildren(look);
+  return found;
+}
+
+/// All texts that are built, in and near the screen.
+List<String> _texts() {
+  final texts = <String>[];
+  void look(Element element) {
+    if (element.widget case final AppText text) {
+      texts.add(text.text);
+    } else {
+      element.visitChildren(look);
+    }
+  }
+
+  WidgetsBinding.instance.rootElement!.visitChildren(look);
+  return texts;
 }
 
 Future<void> _check() async {

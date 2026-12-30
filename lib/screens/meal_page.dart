@@ -9,36 +9,36 @@ import '../app/cooking.dart';
 import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
-import '../domain/nutrition/energy_shares.dart';
 import '../domain/nutrition/nutrient.dart';
-import '../domain/nutrition/rounding.dart';
 import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
-import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
-import '../widgets/calories_number.dart';
-import '../widgets/meal_bar.dart';
 import '../widgets/navigation.dart';
 import 'finished_page.dart';
 import 'foods_gate.dart';
 import 'ingredient_page.dart';
+import 'meal_parts.dart';
 import 'nutrients_page.dart';
 import 'saving.dart';
 
-/// The meal that is being cooked: what one portion has, how many portions, and
-/// what is in the pot.
+/// The meal that is being cooked, or the recipe that is being changed: what one
+/// portion has, how many portions, and what is in the pot.
 class MealPage extends StatefulWidget {
   const MealPage({
     super.key,
     required this.cooking,
     required this.openFoods,
     required this.onAdd,
+    this.store,
+    required this.onSave,
+    this.title,
+    this.onLeave,
   });
 
   /// The name of its route, for the way back to it.
@@ -50,6 +50,19 @@ class MealPage extends StatefulWidget {
   /// Gets the context of this page, to open the search from it.
   final void Function(BuildContext context, FoodCatalogue foods) onAdd;
 
+  /// What "Save" stores before [onSave], if there is nothing to ask. The
+  /// button is not there for an empty pot.
+  final Future<void> Function()? store;
+
+  /// What comes then. Gets the context of this page.
+  final void Function(BuildContext context) onSave;
+
+  /// "My meal" if there is none.
+  final String? title;
+
+  /// Takes the place of going back, and closes the page itself.
+  final void Function(BuildContext context)? onLeave;
+
   @override
   State<MealPage> createState() => _MealPageState();
 }
@@ -58,6 +71,13 @@ class _MealPageState extends State<MealPage> with Saving {
   /// The row or button that [saveProblem] is about.
   Object? _tried;
   static const _outdatedWeight = 'outdated weight';
+  static const _saveButton = 'save';
+
+  /// Stays on the page while it closes after the meal was handed over.
+  OpenMeal? _last;
+
+  /// One for each meal, whose number of portions begins anew.
+  final _portions = <String, GlobalKey<_PortionsState>>{};
 
   Cooking get _cooking => widget.cooking;
 
@@ -67,23 +87,49 @@ class _MealPageState extends State<MealPage> with Saving {
     super.dispose();
   }
 
-  Future<void> _change(Object what, Future<void> Function() change) {
+  Future<bool> _change(Object what, Future<void> Function() change) {
     _tried = what;
     return save(change);
   }
 
   @override
-  Widget build(BuildContext context) => stayWhileSaving(
-    FoodsGate(
+  Widget build(BuildContext context) => PopScope(
+    canPop: !isSaving && widget.onLeave == null,
+    onPopInvokedWithResult: (isClosed, _) {
+      if (!isClosed) _back();
+    },
+    child: FoodsGate(
       openFoods: widget.openFoods,
-      title: AppTexts.of(context).myMeal,
-      onBack: goBack,
+      title: _title,
+      onBack: _back,
       builder: (context, foods) => ListenableBuilder(
         listenable: _cooking,
         builder: (context, _) => _page(context, foods),
       ),
     ),
   );
+
+  String get _title => widget.title ?? AppTexts.of(context).myMeal;
+
+  void _back() {
+    if (widget.onLeave case final onLeave?) {
+      if (!isSaving) onLeave(context);
+    } else {
+      goBack();
+    }
+  }
+
+  Future<void> _save() async {
+    if (isSaving) return;
+    final portions = _portions[_cooking.meal?.id]?.currentState;
+    // Otherwise the number from before would be saved without a word.
+    if (portions != null && portions.isWrong) return portions.show();
+    if (widget.store case final store?) {
+      final isStored = await _change(_saveButton, store);
+      if (!isStored || !mounted) return;
+    }
+    widget.onSave(context);
+  }
 
   /// Nothing is opened for a meal that is just being changed or replaced.
   void _add(FoodCatalogue foods) {
@@ -121,30 +167,38 @@ class _MealPageState extends State<MealPage> with Saving {
 
   Widget _page(BuildContext context, FoodCatalogue foods) {
     final texts = AppTexts.of(context);
-    final meal = _cooking.meal!;
+    final meal = _last = _cooking.meal ?? _last!;
     final isEmpty = meal.ingredients.isEmpty;
+    final add = AppButton(
+      texts.addFood,
+      kind: ButtonKind.secondary,
+      onTap: () => _add(foods),
+    );
     return AppPage(
-      title: texts.myMeal,
-      onBack: goBack,
+      title: _title,
+      onBack: _back,
       action: IconAction(
         AppIcons.plus,
         label: texts.addAnotherFood,
         onTap: () => _add(foods),
       ),
       foot: [
-        AppButton(
-          texts.addFood,
-          kind: ButtonKind.secondary,
-          onTap: () => _add(foods),
-        ),
+        ?_problemOf(_saveButton),
+        if (isEmpty)
+          add
+        else
+          ButtonPair(
+            add,
+            AppButton(texts.save, onTap: () => unawaited(_save())),
+          ),
       ],
       children: [
         if (isEmpty)
           AppHeading(texts.potEmpty, style: AppTextStyle.pageTitle)
         else ...[
-          _PortionBox(meal),
+          PortionBox(meal),
           _Portions(
-            key: ValueKey(meal.id),
+            key: _portions[meal.id] ??= GlobalKey(),
             meal.portions,
             onChanged: (portions) => unawaited(_cooking.setPortions(portions)),
           ),
@@ -176,7 +230,7 @@ class _MealPageState extends State<MealPage> with Saving {
           else
             AppRow(
               texts.finishedWeight,
-              text: texts.weighFinished,
+              text: texts.whenToWeigh,
               isLast: true,
               onTap: _weigh,
             ),
@@ -185,7 +239,7 @@ class _MealPageState extends State<MealPage> with Saving {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (!isEmpty)
-              _PotTotal(texts.shownServing(meal.total, Nutrient.calories)),
+              PotTotal(texts.shownServing(meal.total, Nutrient.calories)),
             ..._rows(context, texts, foods, meal),
           ],
         ),
@@ -244,7 +298,7 @@ class _MealPageState extends State<MealPage> with Saving {
             ingredientName(foods, it),
             isLast: index == all.length - 1,
             hasArrow: true,
-            trailing: _AmountAndCalories(
+            trailing: AmountAndCalories(
               grams: texts.enteredGrams(it.grams),
               calories: texts.shownServing(
                 it.ingredient.nutrients,
@@ -266,48 +320,6 @@ class _MealPageState extends State<MealPage> with Saving {
     final problem? when _tried == what => NotSavedNote(problem),
     _ => null,
   };
-}
-
-/// What one portion has.
-class _PortionBox extends StatelessWidget {
-  const _PortionBox(this.meal);
-
-  final OpenMeal meal;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = AppTexts.of(context);
-    final color = context.colors.onHero;
-    final portion = meal.portion;
-    String shown(Nutrient nutrient) => texts.shownServing(portion, nutrient);
-    return AppBox(
-      isHero: true,
-      children: [
-        CaloriesNumber(
-          portion,
-          label: texts.portionHas(meal.portions),
-          shownFor: ShownFor.serving,
-          style: AppTextStyle.heroNumber,
-          labelColor: color,
-          color: color,
-        ),
-        MealBar(
-          EnergyShares.of(
-            carbs: portion[Nutrient.carbohydrates],
-            fat: portion[Nutrient.fat],
-            protein: portion[Nutrient.protein],
-          ),
-          onHero: true,
-        ),
-        MacroNumbers(
-          carbs: shown(Nutrient.carbohydrates),
-          fat: shown(Nutrient.fat),
-          protein: shown(Nutrient.protein),
-          onHero: true,
-        ),
-      ],
-    );
-  }
 }
 
 /// The number of portions, with the buttons or typed. What can't be a number of
@@ -335,6 +347,15 @@ class _PortionsState extends State<_Portions> {
       value.round(),
     _ => null,
   };
+
+  /// Whether the page says that the number in the field is none.
+  bool get isWrong => _typed == null && _controller.text.trim().isNotEmpty;
+
+  /// Leads back to the field and what is wrong with it.
+  void show() {
+    focusField(_focus);
+    unawaited(Scrollable.ensureVisible(context, alignment: 0.5));
+  }
 
   @override
   void initState() {
@@ -382,7 +403,6 @@ class _PortionsState extends State<_Portions> {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final isWrong = _typed == null && _controller.text.trim().isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.smallGap,
@@ -414,53 +434,4 @@ class _PortionsState extends State<_Portions> {
       ],
     );
   }
-}
-
-/// Stands above the ingredients. They are the whole pot, unlike the big number
-/// above, and this is what their calories add up to.
-class _PotTotal extends StatelessWidget {
-  const _PotTotal(this.calories);
-
-  final String calories;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      header: true,
-      child: Padding(
-        padding: const EdgeInsets.only(top: AppSizes.smallGap),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSizes.gap,
-          children: [
-            AppText(AppTexts.of(context).inThePot, AppTextStyle.sectionTitle),
-            AppText(calories, AppTextStyle.label),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// The right end of an ingredient's row.
-class _AmountAndCalories extends StatelessWidget {
-  const _AmountAndCalories({required this.grams, required this.calories});
-
-  final String grams;
-  final String calories;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    // Beside the name of the food it takes no more than this.
-    constraints: BoxConstraints(maxWidth: context.hasLargeText ? 1000 : 170),
-    child: Wrap(
-      alignment: context.hasLargeText ? WrapAlignment.start : WrapAlignment.end,
-      spacing: AppSizes.gap,
-      children: [
-        AppText(grams, AppTextStyle.label, color: context.colors.muted),
-        AppText(calories, AppTextStyle.label),
-      ],
-    ),
-  );
 }
