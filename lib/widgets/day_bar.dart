@@ -16,11 +16,13 @@ class DayBar extends StatelessWidget {
   final DayComparison comparison;
   final double height;
 
-  /// Grey for a limit and for calories, so that a full bar is no praise.
+  /// Grey for a limit, for what is only a size to compare with, and for what may
+  /// be too much, so that a full bar is no praise.
   static Color fillColor(AppColors colors, DayComparison comparison) =>
       comparison.isAboveUpperLevel
       ? colors.warning
-      : comparison.day.kind == DailyKind.goal
+      : comparison.day.kind == DailyKind.goal &&
+            !comparison.isMaybeAboveUpperLevel
       ? colors.accent
       : colors.muted;
 
@@ -78,7 +80,9 @@ class DayBarPainter extends CustomPainter {
       ..clipRRect(outline)
       ..drawRect(Rect.fromLTWH(0, 0, known, size.height), paint);
     if (isAtLeast && known < size.width) {
-      final end = math.min(size.width, known + math.max(24, size.width / 6));
+      // Always the same part of the bar, however narrow it is: nobody knows how
+      // much is missing, so the length says nothing and must not look like it.
+      final end = math.min(size.width, known + size.width / 8);
       canvas.clipRect(Rect.fromLTRB(known, 0, end, size.height));
       paint
         ..style = PaintingStyle.stroke

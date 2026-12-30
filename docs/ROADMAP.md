@@ -53,7 +53,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
 
-- A portion beside what a day needs ([`ARCHITECTURE.md`](ARCHITECTURE.md#a-portion-beside-a-day), D-027). Status: done for one portion; the day follows with the diary (M5). PR: -
+- A portion beside what a day needs ([`ARCHITECTURE.md`](ARCHITECTURE.md#a-portion-beside-a-day), D-027). Status: done for one portion; the day follows with the diary (M5). PR: #22
 
 ## M4
 

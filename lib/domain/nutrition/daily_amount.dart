@@ -60,6 +60,8 @@ final class DailyAmount {
     this.kind = DailyKind.goal,
     this.women,
     this.upperLevel,
+    this.animalUpperLevel,
+    this.isOwnLimit = false,
   });
 
   /// B1 and niacin are given per megajoule of food; this is our own choice of
@@ -88,11 +90,24 @@ final class DailyAmount {
       20,
       DailySource.euLabel,
       kind: DailyKind.limit,
+      isOwnLimit: true,
     ),
-    DailyAmount._(Nutrient.protein, 50, DailySource.euLabel),
+    // No goal: how much protein somebody needs depends on their weight.
+    DailyAmount._(
+      Nutrient.protein,
+      50,
+      DailySource.euLabel,
+      kind: DailyKind.reference,
+    ),
     DailyAmount._(Nutrient.fibre, 25, DailySource.efsa),
     DailyAmount._(Nutrient.salt, 5, DailySource.who, kind: DailyKind.limit),
-    DailyAmount._(Nutrient.vitaminA, 750, DailySource.efsa, women: 650),
+    DailyAmount._(
+      Nutrient.vitaminA,
+      750,
+      DailySource.efsa,
+      women: 650,
+      animalUpperLevel: 3000,
+    ),
     DailyAmount._(
       Nutrient.vitaminB1,
       _vitaminB1PerMegajoule * megajoules,
@@ -160,10 +175,19 @@ final class DailyAmount {
   final double? women;
 
   /// The most that is safe every day for a long time, EFSA. Only where it
-  /// counts all food and the same forms as the app's values. For vitamin A,
-  /// folate, niacin and magnesium it counts only some forms, so passing the
-  /// number would say nothing.
+  /// counts all food and the same forms as the app's values. For folate, niacin
+  /// and magnesium it counts only what is added to food, so passing the number
+  /// would say nothing. For vitamin A see [animalUpperLevel].
   final double? upperLevel;
+
+  /// EFSA's upper level for vitamin A. It counts only the form in foods from
+  /// animals, while the app's value counts the one from plants too. An amount
+  /// above it may therefore be too much or not.
+  final double? animalUpperLevel;
+
+  /// The source calls [value] a reference amount for labels. Treating it as a
+  /// limit is our own choice (docs/RESEARCH.md).
+  final bool isOwnLimit;
 }
 
 /// How much of a day an amount is. The steps are our own choice (D-027).
@@ -229,18 +253,54 @@ final class DayComparison {
   /// More than the day's [DailyAmount.value], which matters for a limit.
   bool get isOverDay => _isOver(value, day.value);
 
+  bool get isOverLimit => day.kind == DailyKind.limit && isOverDay;
+
   bool get isAboveUpperLevel => switch (day.upperLevel) {
     final level? => _isOver(value, level),
     null => false,
   };
 
-  /// For display: never 100 for less than all, never 0 for more than nothing
-  /// (then it is null), and rounded down for an "at least".
+  /// The amount beside it is rounded to the upper level itself, so that a mere
+  /// "above" would contradict it.
+  bool get isJustAboveUpperLevel =>
+      isAboveUpperLevel &&
+      switch (roundForDisplay(
+        isAtLeast ? Amount.atLeast(value) : Amount.known(value),
+        day.nutrient,
+        ShownFor.serving,
+      )) {
+        ShownNumber(:final value) => value <= day.upperLevel!,
+        _ => false,
+      };
+
+  /// See [DailyAmount.animalUpperLevel].
+  bool get isMaybeAboveUpperLevel => switch (day.animalUpperLevel) {
+    final level? => _isOver(value, level),
+    null => false,
+  };
+
+  /// Nothing to praise, however much of a day it is.
+  bool get hasWarning =>
+      isAboveUpperLevel || isMaybeAboveUpperLevel || isOverLimit;
+
+  /// For display. It never says more than [word] does: 14.5 % is "a little", so
+  /// it is shown as 14 and not as 15. Never 100 for less than all or for a
+  /// passed limit, never 0 for more than nothing (then it is null), and rounded
+  /// down for an "at least".
   int? get percent {
     final exact = share * 100;
     if (!exact.isFinite || exact > 1e9) return 1000000000;
     var rounded = isAtLeast ? (exact + _noise).floor() : exact.round();
-    if (rounded >= 100 && !isWholeDay) rounded = 99;
+    // Only a goal has the words; for the others just the whole day counts.
+    final next = day.kind == DailyKind.goal
+        ? DayWord.values.where((it) => it.index > word.index).firstOrNull
+        : isWholeDay
+        ? null
+        : DayWord.wholeDay;
+    if (next != null) {
+      rounded = math.min(rounded, (next.from * 100).round() - 1);
+    }
+    if (rounded == 100 && isOverLimit && !isAtLeast) rounded = 101;
     return rounded == 0 && value > 0 ? null : rounded;
   }
 
@@ -255,42 +315,73 @@ final class DayComparison {
 
 /// What a portion has much and little of, for people who read nothing else.
 final class DaySummary {
-  const DaySummary._(this.above, this.wholeDay, this.little);
+  const DaySummary._({
+    required this.above,
+    required this.overLimit,
+    required this.maybeAbove,
+    required this.wholeDay,
+    required this.little,
+  });
+
+  /// If there is little of more nutrients than this, [little] is empty: every
+  /// glass of water and every apple would have the same long list.
+  static const mostLittle = 10;
 
   factory DaySummary.of(Nutrients portion) {
     final above = <(Nutrient, double)>[];
+    final overLimit = <(Nutrient, double)>[];
+    final maybeAbove = <(Nutrient, double)>[];
     final wholeDay = <(Nutrient, double)>[];
     final little = <(Nutrient, double)>[];
     for (final day in DailyAmount.all) {
-      if (day.kind != DailyKind.goal) continue;
       final nutrient = day.nutrient;
       final amount = portion[nutrient];
       final it = DayComparison.of(nutrient, amount);
-      if (it == null) {
+      if (day.kind != DailyKind.goal) {
+        if (it != null && it.isOverLimit) overLimit.add((nutrient, -it.share));
+      } else if (it == null) {
         // Too little to measure is little.
         if (amount is TracesAmount) little.add((nutrient, 0));
       } else if (it.isAboveUpperLevel) {
         // Not among those with a day's worth: that would sound like praise.
         above.add((nutrient, -it.share));
+      } else if (it.isMaybeAboveUpperLevel) {
+        maybeAbove.add((nutrient, -it.share));
       } else if (it.word == DayWord.wholeDay) {
         wholeDay.add((nutrient, -it.share));
       } else if (it.isLittle) {
         little.add((nutrient, it.share));
       }
     }
-    return DaySummary._(_sorted(above), _sorted(wholeDay), _sorted(little));
+    return DaySummary._(
+      above: _sorted(above),
+      overLimit: _sorted(overLimit),
+      maybeAbove: _sorted(maybeAbove),
+      wholeDay: _sorted(wholeDay),
+      little: little.length > mostLittle ? const [] : _sorted(little),
+    );
   }
 
   /// Above the upper level.
   final List<Nutrient> above;
 
+  /// Limits that are passed.
+  final List<Nutrient> overLimit;
+
+  /// See [DayComparison.isMaybeAboveUpperLevel].
+  final List<Nutrient> maybeAbove;
+
   /// The most first.
   final List<Nutrient> wholeDay;
 
-  /// The least first. Nothing that is unknown or "at least".
+  /// The least first. Nothing that is unknown or "at least", and empty if there
+  /// are more than [mostLittle].
   final List<Nutrient> little;
 
-  bool get isEmpty => above.isEmpty && wholeDay.isEmpty && little.isEmpty;
+  bool get hasWarning =>
+      above.isNotEmpty || overLimit.isNotEmpty || maybeAbove.isNotEmpty;
+
+  bool get isEmpty => !hasWarning && wholeDay.isEmpty && little.isEmpty;
 
   /// The smallest second value first, otherwise in the order they came.
   static List<Nutrient> _sorted(List<(Nutrient, double)> found) {

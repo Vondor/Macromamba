@@ -12,7 +12,6 @@ import '../domain/nutrition/rounding.dart';
 import '../l10n/daily_words.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
-import '../l10n/nutrient_names.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
@@ -40,8 +39,7 @@ class NutrientDayPage extends StatelessWidget {
     final isUnknown = shown is ShownUnknown;
     final isIncomplete = isUnknown || amount is AtLeastAmount;
     final written = texts.shownAmount(shown, nutrient.unit);
-    final daily = texts.dailyNumber(day);
-    final isLimit = day.kind == DailyKind.limit;
+    final warning = comparison == null ? null : texts.dayWarning(comparison);
     final foods = {
       for (final it in meal.ingredients)
         if (it.ingredient.per100Grams[nutrient]
@@ -53,9 +51,7 @@ class NutrientDayPage extends StatelessWidget {
         AppText(text, AppTextStyle.note, color: colors.muted);
 
     return AppPage(
-      title: nutrient == Nutrient.saturatedFat
-          ? texts.saturatedFat
-          : texts.nutrientName(nutrient),
+      title: texts.nameAlone(nutrient),
       subtitle: texts.inOnePortion,
       onBack: () => closePage(context),
       children: [
@@ -65,26 +61,18 @@ class NutrientDayPage extends StatelessWidget {
           color: isIncomplete ? colors.warning : null,
         ),
         if (comparison != null) DayBar(comparison, height: 16),
-        AppText(switch (comparison) {
-          null => isLimit ? texts.dayLimitIs(daily) : texts.dayGoalIs(daily),
-          final it => switch (day.kind) {
-            DailyKind.goal => texts.dayOfGoal(texts.dayPercent(it), daily),
-            DailyKind.limit => texts.dayOfLimit(texts.dayPercent(it), daily),
-            DailyKind.reference => texts.dayPercentOf(
-              texts.dayPercent(it),
-              daily,
-            ),
-          },
-        }, AppTextStyle.label),
-        if (comparison != null && comparison.isAboveUpperLevel)
-          AppNote(
-            texts.dayWord(comparison),
-            icon: AppIcons.warning,
-            isWarning: true,
-          ),
+        AppText(texts.dayShare(day, comparison), AppTextStyle.label),
+        if (warning != null)
+          AppNote(warning, icon: AppIcons.warning, isWarning: true),
+        if (warning != null && meal.portions == 1) AppNote(texts.dayWholePot),
         if (texts.dayNote(day) case final text?) note(text),
         if (day.upperLevel case final level?)
-          note(texts.dayUpperIs(texts.dayNumber(nutrient, level))),
+          note(
+            [
+              texts.dayUpperIs(texts.dayNumber(nutrient, level)),
+              if (warning == null) texts.dayLongTime,
+            ].join(' '),
+          ),
         if (isIncomplete && foods.isNotEmpty)
           AppBox(
             children: [
@@ -98,15 +86,16 @@ class NutrientDayPage extends StatelessWidget {
         if (shown is ShownTraces) note(texts.whyTraces),
         for (final source in {
           day.source,
-          // Its note names what EFSA says.
-          if (nutrient == Nutrient.protein) DailySource.efsa,
+          // Their notes name what EFSA says.
+          if (nutrient == Nutrient.protein || nutrient == Nutrient.saturatedFat)
+            DailySource.efsa,
         })
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppText(texts.sourceName(source), AppTextStyle.label),
               note(source.document),
-              if (day.upperLevel != null)
+              if (day.upperLevel != null || day.animalUpperLevel != null)
                 if (source.upperLevels case final document?) note(document),
             ],
           ),

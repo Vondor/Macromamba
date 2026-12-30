@@ -75,7 +75,11 @@ void main() {
     expect(find.byType(NutrientDayPage), findsOneWidget);
   }
 
-  final mixed = mealOf({
+  const everyDay =
+      'This is about eating about that much every day for a long time, not '
+      'about a single meal.';
+
+  final mixedFoods = {
     'Stew': dayTimes(0.5, {
       Nutrient.vitaminC: Amount.known(86),
       Nutrient.vitaminD: Amount.known(0.74),
@@ -96,7 +100,8 @@ void main() {
       Nutrient.folate: const Amount.unknown(),
       Nutrient.iodine: const Amount.unknown(),
     }),
-  });
+  };
+  final mixed = mealOf(mixedFoods);
 
   testWidgets('each row is one sentence with the right words', (tester) async {
     await show(tester, mixed);
@@ -105,7 +110,7 @@ void main() {
       'Carbs, 5 g',
       'of which sugar, 5 g',
       'of which saturated, 25 g, more than the daily limit',
-      'Protein, 25 g, a good part of a day',
+      'Protein, 25 g, 50% of 50 g',
       'Salt, 2.3 g, 46% of the daily limit',
       'Vitamin C, 86 mg, a good part of a day',
       'Vitamin D, 0.74 µg, a little',
@@ -122,32 +127,107 @@ void main() {
     }
   });
 
-  testWidgets('the summary says two things at most, the notice first', (
-    tester,
-  ) async {
-    await show(tester, mixed);
-    expect(spoken(tester).sublist(3, 5), [
-      'Above the upper limit\nZinc',
+  /// What stands between the title and the first row.
+  List<String> summary(WidgetTester tester) {
+    final all = spoken(tester);
+    return all.sublist(3, all.indexWhere((it) => it.startsWith('Calories')));
+  }
+
+  testWidgets('the summary has every warning, and first', (tester) async {
+    await show(tester, mealOf(mixedFoods, portions: 2));
+    expect(summary(tester), [
+      'Above the upper limit\nZinc\n$everyDay',
+      'Little or none of\nVitamin E, Vitamin K, Vitamin D, Magnesium',
+    ]);
+
+    await show(
+      tester,
+      mealOf({
+        'Pizza': dayTimes(0.5, {
+          Nutrient.salt: Amount.known(9),
+          Nutrient.saturatedFat: Amount.known(21),
+          Nutrient.vitaminB12: Amount.known(5),
+          Nutrient.vitaminD: Amount.known(0),
+        }),
+      }, portions: 2),
+    );
+    // Half of it is below both limits.
+    expect(summary(tester), ['Little or none of\nVitamin D']);
+    await show(
+      tester,
+      mealOf({
+        'Pizza': dayTimes(0.5, {
+          Nutrient.salt: Amount.known(18),
+          Nutrient.saturatedFat: Amount.known(42),
+          Nutrient.vitaminB12: Amount.known(10),
+          Nutrient.vitaminD: Amount.known(0),
+        }),
+      }, portions: 2),
+    );
+    expect(summary(tester), [
+      'More than the daily limit\nSalt, Saturated fat\n$everyDay',
       'A day’s worth of\nVitamin B12',
     ]);
-    expect(find.text('Little or none of'), findsNothing);
 
-    await show(tester, mealOf({'Water': dayTimes(0.1)}));
-    // Of 22 nutrients that are goals.
+    await show(tester, mealOf({'Too much': dayTimes(18)}, portions: 2));
+    expect(summary(tester), [
+      'Above the upper limit\n'
+          'Vitamin B6, Vitamin D, Calcium and 2 more',
+      'More than the daily limit\nSaturated fat, Salt',
+      'Maybe above the upper limit\nVitamin A\n'
+          'It depends on how much of the vitamin A comes from liver or other '
+          'foods from animals.\n$everyDay',
+    ]);
+  });
+
+  testWidgets('much vitamin A gets a caution instead of a tick', (
+    tester,
+  ) async {
+    await show(tester, mealOf({'Liver': dayTimes(5)}, portions: 1));
     expect(
-      spoken(tester)[3],
-      'Little or none of\nProtein, Fibre, Vitamin A and 19 more',
+      row(tester, 'Vitamin A'),
+      'Vitamin A, 3,750 µg, maybe above the upper limit',
     );
+    await open(tester, 'Vitamin A');
+    final all = texts(tester).join('\n');
+    expect(all, contains('Maybe above the upper limit. It depends on'));
+    expect(all, contains('3,000 µg a day. It counts only the form'));
+    expect(all, contains('above all in liver'));
+    expect(all, contains('Overview on Tolerable Upper Intake Levels'));
+    // Without much of it there is still the note, but no warning.
+    await show(tester, mixed);
+    await open(tester, 'Vitamin A');
+    final less = texts(tester).join('\n');
+    expect(less, contains('It counts only the form'));
+    expect(less, isNot(contains('Maybe above')));
+  });
 
-    // Nothing to say, so no box.
+  testWidgets('a whole pot as one portion is explained', (tester) async {
+    const pot =
+        'This is the whole pot as one portion. Cooking for more? Set the '
+        'portions.';
+    await show(tester, mixed);
+    expect(spoken(tester)[3], pot);
+    await open(tester, 'Zinc');
+    expect(texts(tester), contains(pot));
+    await show(tester, mealOf(mixedFoods, portions: 2));
+    expect(find.text(pot), findsNothing);
+    await show(tester, mixed, isOn: false);
+    expect(find.text(pot), findsNothing);
+  });
+
+  testWidgets('without anything to say there is no summary', (tester) async {
     for (final foods in [
       {'Half': dayTimes(0.5)},
+      // Little of everything: a list of 21 would help nobody.
+      {'Water': dayTimes(0.1)},
       {'Mystery': Nutrients({})},
     ]) {
-      await show(tester, mealOf(foods));
+      await show(tester, mealOf(foods, portions: 1));
+      // Only the words about the whole pot.
+      expect(summary(tester), hasLength(1));
       expect(find.text('A day’s worth of'), findsNothing);
       expect(find.text('Little or none of'), findsNothing);
-      expect(spoken(tester)[3], startsWith('Calories'));
     }
   });
 
@@ -171,6 +251,9 @@ void main() {
       expect(fill(Nutrient.saturatedFat, 9), colors.muted);
       expect(fill(Nutrient.calories, 9000), colors.muted);
       expect(fill(Nutrient.zinc, 26), colors.warning);
+      expect(fill(Nutrient.protein, 90), colors.muted);
+      expect(fill(Nutrient.vitaminA, 1000), colors.accent);
+      expect(fill(Nutrient.vitaminA, 9000), colors.muted);
     }
     await show(tester, mixed);
     final over = tester.widget<AppText>(
@@ -183,13 +266,13 @@ void main() {
     tester,
   ) async {
     const fill = AppColors.light;
-    Future<(double, int)> drawn(Amount amount) async {
+    Future<(double, int)> drawn(Amount amount, {double width = 200}) async {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         inApp(
           Center(
             child: SizedBox(
-              width: 200,
+              width: width,
               child: DayBar(
                 DayComparison.of(Nutrient.biotin, amount)!,
                 height: 20,
@@ -230,6 +313,9 @@ void main() {
     final (solid, more) = await drawn(Amount.atLeast(20));
     expect(solid, closeTo(100, 3));
     expect(more, greaterThan(5));
+    // On a narrow bar the stripes take no larger part of it.
+    final (_, few) = await drawn(Amount.atLeast(20), width: 80);
+    expect(few, inInclusiveRange(2, 10));
   });
 
   testWidgets('after a tap: share, for whom, what is missing, source', (
@@ -261,8 +347,22 @@ void main() {
       'Protein',
       ['50% of 50 g', '0.83 g per kg', 'rules for food', 'EFSA, the'],
     ),
-    ('Salt', ['46% of 5 g, the limit', 'less than 5 g', 'World Health']),
-    ('of which saturated', ['Saturated fat', '125% of 20 g', 'food labels']),
+    (
+      'Salt',
+      ['46% of 5 g, the limit for a day', 'less than 5 g', 'World Health'],
+    ),
+    (
+      'of which saturated',
+      [
+        'Saturated fat',
+        '125% of 20 g, the EU’s reference amount for a day',
+        'More than the daily limit. $everyDay',
+        'food labels',
+        'our own choice',
+        'EFSA gives no number',
+        'Dietary Reference Values',
+      ],
+    ),
     (
       'Vitamin B1',
       ['50% of 1 mg', '0.1 mg per megajoule', '10 megajoules', '2,400 kcal'],
@@ -286,7 +386,7 @@ void main() {
       'Zinc',
       [
         '530% of 11.7 mg', 'Women need 9.3 mg', '600 mg of phytate', //
-        'above the upper limit of 25 mg', 'every day for a long time',
+        'Above the upper limit of 25 mg. $everyDay',
       ],
     ),
   ]) {
@@ -300,7 +400,7 @@ void main() {
         expect(all, contains(part));
       }
       expect(all, contains('not medical advice'));
-      if (name != 'Zinc') expect(all, isNot(contains('above the upper')));
+      if (name != 'Zinc') expect(all, isNot(contains('Above the upper')));
     });
   }
 
@@ -326,7 +426,7 @@ void main() {
     expect(end[2], contains('For vitamin B1 and niacin we calculated'));
     expect(end[3], contains('www.efsa.europa.eu'));
     expect(end[5], 'The limit for salt: less than 5 g a day.');
-    expect(end[8], 'Calories, protein and the limit for saturated fat.');
+    expect(end[8], contains('saturated fat as a limit is our own choice'));
     expect(end[9], contains('1169/2011'));
     expect(end.last, contains('under 15% of a day is “a little”'));
     // Each source is used for exactly what it says.
@@ -419,6 +519,31 @@ void main() {
     }
   });
 
+  test('Polish says it the natural way', () {
+    final pl = lookupAppTexts(const Locale('pl'));
+    String word(double value) =>
+        pl.dayWord(DayComparison.of(Nutrient.vitaminC, Amount.known(value))!);
+    expect(word(0), 'nie ma');
+    expect(word(50), 'spora część dziennej ilości');
+    expect(pl.daySummaryLittle, 'Mało lub nic');
+    expect(pl.dayStepsAreOurs('15%', '30%'), contains('„spora część”'));
+  });
+
+  testWidgets('the amount and “above” do not contradict each other', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      mealOf({
+        'Seeds': Nutrients({Nutrient.zinc: Amount.known(25.3)}),
+      }),
+    );
+    expect(
+      row(tester, 'Zinc'),
+      'Zinc, 25 mg, just above the upper limit of 25 mg',
+    );
+  });
+
   final states = {
     'mixed': mixed,
     'little': mealOf({'Water': dayTimes(0.1)}),
@@ -450,10 +575,11 @@ void main() {
             for (final nutrient in [
               Nutrient.zinc, Nutrient.iron, Nutrient.vitaminB1, //
               Nutrient.calcium, Nutrient.vitaminE, Nutrient.saturatedFat,
+              Nutrient.vitaminA, Nutrient.salt,
             ]) {
               await show(
                 tester,
-                mixed,
+                nutrient == Nutrient.vitaminA ? states['above']! : mixed,
                 language: language,
                 colors: colors,
                 size: const Size(320, 9000),

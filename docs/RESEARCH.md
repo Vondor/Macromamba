@@ -23,11 +23,11 @@ For healthy adults who are neither pregnant nor breastfeeding. Where women and m
 | Nutrient | A day | Women, if less | Upper level | Source, table |
 |---|---|---|---|---|
 | Calories | 2,000 kcal, only to compare | | | EU |
-| Protein | 50 g | | | EU; the 0.83 g per kg behind the tap: DRV 3 |
-| Saturated fat | limit 20 g | | | EU |
+| Protein | 50 g, only to compare | | | EU; the 0.83 g per kg behind the tap: DRV 3 |
+| Saturated fat | 20 g; the EU's reference amount, [used as a limit by our own choice](#our-own-choices-not-from-a-study) | | | EU; EFSA's advice behind the tap: DRV 2 and its text |
 | Salt | limit 5 g | | | WHO |
 | Fibre | 25 g | | | DRV 2 |
-| Vitamin A | 750 µg RE | 650 | not comparable | DRV 9, 11 |
+| Vitamin A | 750 µg RE | 650 | 3,000 µg RE, preformed only | DRV 9, 11; UL 3, note e |
 | Vitamin B1 | 1.0 mg | | none | DRV 9, 11: 0.1 mg per MJ, times 10 MJ |
 | Vitamin B2 | 1.6 mg | | none | DRV 9, 11 |
 | Niacin | 16 mg NE | | not comparable | DRV 9, 11: 1.6 mg per MJ, times 10 MJ |
@@ -52,7 +52,8 @@ What the numbers do not show:
 
 - **What one person needs.** They cover nearly everybody, so less is not a lack.
 - **Vitamin K:** EFSA means K1 only, the food file counts K1 and K2.
-- **Upper levels are about eating that much every day for a long time.** One meal above one proves nothing. "Not comparable" means that EFSA counts only some forms, such as those in supplements, while the app's value counts all.
+- **Upper levels are about eating that much every day for a long time.** One meal above one proves nothing. EFSA defines the level by the "total chronic daily intake" (UL, page 1), and every warning in the app says so. "Not comparable" means that EFSA counts only what is added to food or in supplements, while the app's value counts all.
+- **Vitamin A above 3,000 µg:** EFSA's level is for preformed vitamin A only, which is in foods from animals (DRV, section on vitamin A). The app's value adds the form from plants, so the app says "maybe above the upper limit" and why. That liver has by far the most is read in the app's food file: 19,775 µg in 100 g of raw minced beef liver (U080100). For the form from plants EFSA has no upper level, for lack of data; that does not mean that any amount is safe.
 - **Losses in cooking:** the values are those of the ingredients as they were put in.
 - **Carbohydrates, sugar, fat and alcohol are not compared:** there is no amount to reach, and the advice on sugar is about added and free sugars, which the food file does not tell apart.
 
@@ -60,6 +61,8 @@ What the numbers do not show:
 
 - **10 MJ (about 2,400 kcal) as the day for vitamin B1 and niacin.** EFSA's table 1 has 8.5 to 9.0 MJ for women and 10.5 to 11.2 MJ for men of 18 to 59 at medium activity.
 - **600 mg phytate as the step for zinc.** EFSA has four, from 300 to 1,200 mg.
+- **Saturated fat: 20 g as a limit.** The EU gives it as a reference amount for labels. EFSA sets no number, because it found no threshold; it advises "as low as is possible within the context of a nutritionally adequate diet" (DRV, section on saturated fatty acids). The app says that the limit is our choice.
+- **Salt: below 5 g** is the WHO's own recommendation, not our choice.
 - **The words:** under 15 % of a day "a little", from 15 % "some", from 30 % "a good part", from 100 % "a day's worth". 15 % and twice as much are borrowed from the EU's rules for labels, which mean them per 100 g and for their own daily values.
 
 - Calculating the calories for the **wanted** weight instead of today's.

@@ -28,8 +28,9 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | A little, some, a good part of a day, a day's worth | `DayWord` | How much of what a healthy adult needs in a day is in a portion: under 15 %, from 15 %, from 30 %, from 100 % |
 | Maybe more | `isAtLeast` | Beside an "at least" that is little so far: a value is missing, so nobody knows |
 | Amount for a day | `DailyAmount`, goal | What a healthy adult needs in a day, always the higher need of women and men |
-| Daily limit | `DailyAmount`, limit | What to stay below: salt and saturated fat. A full bar is no success |
+| Daily limit | `DailyAmount`, limit | What to stay below: salt and saturated fat (for the latter our own choice, `isOwnLimit`). A full bar is no success |
 | Upper limit | `upperLevel` | The most that EFSA calls safe every day for a long time. Only for six vitamins and minerals |
+| Maybe above the upper limit | `isMaybeAboveUpperLevel` | Much vitamin A: the upper limit counts only the form from animals, the app's value also the one from plants |
 | Compare with a day | `daily` | Switch in the settings: turns bars, words and summary off |
 | Traces | traces | There is some in it, but too little to measure |
 | Finished weight | `finished_weight_g` | What the whole pot weighs after cooking, without the pot itself; gives the values per 100 g of the finished meal |

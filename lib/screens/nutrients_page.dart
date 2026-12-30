@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
@@ -20,6 +22,7 @@ import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
+import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/day_bar.dart';
 import '../widgets/navigation.dart';
@@ -114,6 +117,7 @@ class NutrientsPage extends StatelessWidget {
           ),
       ],
       children: [
+        if (compares && meal.portions == 1) AppNote(texts.dayWholePot),
         if (compares && !DaySummary.of(portion).isEmpty)
           _Summary(DaySummary.of(portion)),
         for (final (heading, nutrients) in [
@@ -207,7 +211,8 @@ class NutrientsPage extends StatelessWidget {
   }
 }
 
-/// At most two statements, so that it stays a glance.
+/// Every warning, and first of all. What else there is to say comes only up to
+/// two statements, so that it stays a glance.
 class _Summary extends StatelessWidget {
   const _Summary(this.summary);
 
@@ -218,13 +223,22 @@ class _Summary extends StatelessWidget {
     final texts = AppTexts.of(context);
     final colors = context.colors;
     final lines = [
-      (AppIcons.warning, texts.daySummaryAbove, summary.above),
+      for (final it in [
+        (AppIcons.warning, texts.daySummaryAbove, summary.above),
+        (AppIcons.warning, texts.daySummaryOverLimit, summary.overLimit),
+        (AppIcons.warning, texts.daySummaryMaybeAbove, summary.maybeAbove),
+      ])
+        if (it.$3.isNotEmpty) it,
+    ];
+    final rest = [
       (AppIcons.check, texts.daySummaryWhole, summary.wholeDay),
       (AppIcons.minus, texts.daySummaryLittle, summary.little),
-    ].where((it) => it.$3.isNotEmpty).take(2);
+    ].where((it) => it.$3.isNotEmpty);
+    final warnings = lines.length;
+    lines.addAll(rest.take(math.max(0, 2 - warnings)));
     return AppBox(
       children: [
-        for (final (icon, title, nutrients) in lines)
+        for (final (i, (icon, title, nutrients)) in lines.indexed)
           MergeSemantics(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,6 +259,18 @@ class _Summary extends StatelessWidget {
                     children: [
                       AppText(title, AppTextStyle.rowText, color: colors.muted),
                       AppText(texts.someNames(nutrients), AppTextStyle.label),
+                      if (nutrients == summary.maybeAbove)
+                        AppText(
+                          texts.dayMaybeAboveText,
+                          AppTextStyle.note,
+                          color: colors.muted,
+                        ),
+                      if (i == warnings - 1)
+                        AppText(
+                          texts.dayLongTime,
+                          AppTextStyle.note,
+                          color: colors.muted,
+                        ),
                     ],
                   ),
                 ),
@@ -414,20 +440,17 @@ class _DayLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isAbove = comparison.isAboveUpperLevel;
-    final isOverLimit =
-        comparison.day.kind == DailyKind.limit && comparison.isOverDay;
     final text = AppText(
       word,
       AppTextStyle.rowText,
-      color: isAbove || isOverLimit
+      color: comparison.hasWarning
           ? colors.warning
           : comparison.day.kind == DailyKind.goal &&
                 comparison.word == DayWord.wholeDay
           ? colors.ink
           : colors.muted,
     );
-    final words = isAbove
+    final words = comparison.hasWarning
         ? Row(
             children: [
               AppIcon(

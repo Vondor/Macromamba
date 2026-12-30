@@ -147,7 +147,7 @@ void main() {
         'of which sugar', '6 g',
         'Fat', '24 g',
         'of which saturated', 'unknown',
-        'Protein', '36 g', 'a good part of a day',
+        'Protein', '36 g', '73% of 50 g', // 36.47
         'Fibre', '7 g', 'some',
         'Salt', '0.7 g', '15% of the daily limit',
         'Alcohol', 'unknown',
@@ -221,7 +221,7 @@ void main() {
         'of which sugar', '0 g',
         'Fat', '11 g', // 11.2
         'of which saturated', '2 g', '12% of the daily limit', // 2.398
-        'Protein', '20 g', 'a good part of a day', // 19.9
+        'Protein', '20 g', '40% of 50 g', // 19.9
         'Fibre', 'traces',
         'Salt', '0.1 g', '2% of the daily limit', // 0.0798
         'Vitamins',
@@ -1175,8 +1175,10 @@ void main() {
 }
 
 const _advice =
-    'Compared with what a healthy adult needs in a day. Other amounts apply if '
-    'you’re under 18, pregnant or breastfeeding. This is not medical advice.';
+    'Compared with daily amounts for healthy adults. Salt and saturated fat are '
+    'compared with a limit; the one for saturated fat is our own choice. Other '
+    'amounts apply if you’re under 18, pregnant or breastfeeding. This is not '
+    'medical advice.';
 
 const _sources = [
   'Where the daily amounts come from',
@@ -1190,7 +1192,8 @@ const _sources = [
   'The limit for salt: less than 5 g a day.',
   'Sodium reduction\nwww.who.int',
   'The EU’s rules for food labels',
-  'Calories, protein and the limit for saturated fat.',
+  'Reference amounts for calories, protein and saturated fat. Treating the one '
+      'for saturated fat as a limit is our own choice.',
   'Regulation (EU) 1169/2011, Annex XIII\neur-lex.europa.eu',
   'The words are our own choice: under 15% of a day is “a little”, from 15% '
       '“some”, from 30% “a good part”.',

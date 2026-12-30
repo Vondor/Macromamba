@@ -18,7 +18,7 @@ const _eu = DailySource.euLabel;
 const _table = <(Nutrient, double, DailyKind, DailySource, double?, double?)>[
   // Regulation (EU) 1169/2011, Annex XIII, part B.
   (Nutrient.calories, 2000, DailyKind.reference, _eu, null, null),
-  (Nutrient.protein, 50, _goal, _eu, null, null),
+  (Nutrient.protein, 50, DailyKind.reference, _eu, null, null),
   (Nutrient.saturatedFat, 20, _limit, _eu, null, null),
   // WHO, sodium reduction.
   (Nutrient.salt, 5, _limit, DailySource.who, null, null),
@@ -67,6 +67,13 @@ void main() {
       expect(day.women, women, reason: '$nutrient');
       expect(day.upperLevel, upper, reason: '$nutrient');
     }
+    // UL 3, footnote e: only preformed vitamin A.
+    expect(DailyAmount.of(Nutrient.vitaminA)!.animalUpperLevel, 3000);
+    // The EU has it as a reference amount only.
+    expect(
+      DailyAmount.all.where((it) => it.isOwnLimit).map((it) => it.nutrient),
+      [Nutrient.saturatedFat],
+    );
     expect(DailyAmount.calciumFrom25, 950); // DRV 5, 7
     expect(DailyAmount.ironOfOthers, 11); // DRV 5, 7
     expect(DailyAmount.proteinPerKilogram, 0.83); // DRV 3
@@ -161,6 +168,42 @@ void main() {
     expect(_known(Nutrient.salt, double.maxFinite).percent, isNotNull);
   });
 
+  test('the percentage never belongs to a higher word', () {
+    for (final (share, percent) in [
+      (14.4, 14), (14.5, 14), (14.99, 14), (15.0, 15), (15.6, 16), //
+      (29.5, 29), (29.99, 29), (30.0, 30), (99.6, 99), (100.0, 100),
+    ]) {
+      final it = _known(Nutrient.vitaminC, 110 * share / 100);
+      expect(it.percent, percent, reason: '$share');
+      final shown = _known(Nutrient.vitaminC, 110 * it.percent! / 100);
+      expect(shown.word, it.word, reason: '$share');
+    }
+    // A passed limit is not at 100 %.
+    expect(_known(Nutrient.saturatedFat, 20).percent, 100);
+    expect(_known(Nutrient.saturatedFat, 20.05).percent, 101);
+    // Without words there is no step to keep to.
+    expect(_known(Nutrient.salt, 0.73).percent, 15);
+  });
+
+  test('vitamin A above 3,000 µg may be too much, never surely', () {
+    expect(_known(Nutrient.vitaminA, 3000).isMaybeAboveUpperLevel, isFalse);
+    final much = _known(Nutrient.vitaminA, 3001);
+    expect(much.isMaybeAboveUpperLevel, isTrue);
+    expect(much.isAboveUpperLevel, isFalse);
+    expect(much.hasWarning, isTrue);
+    expect(
+      DailyAmount.all.where((it) => it.animalUpperLevel != null),
+      hasLength(1),
+    );
+  });
+
+  test('an amount that is shown as the upper level is just above it', () {
+    expect(_known(Nutrient.zinc, 25).isJustAboveUpperLevel, isFalse);
+    expect(_known(Nutrient.zinc, 25.3).isJustAboveUpperLevel, isTrue);
+    expect(_atLeast(Nutrient.zinc, 25.9).isJustAboveUpperLevel, isTrue);
+    expect(_known(Nutrient.zinc, 25.6).isJustAboveUpperLevel, isFalse);
+  });
+
   test('a limit is passed above it, not at it', () {
     for (final nutrient in [Nutrient.salt, Nutrient.saturatedFat]) {
       final limit = DailyAmount.of(nutrient)!.value;
@@ -202,10 +245,11 @@ void main() {
   });
 
   group('the summary', () {
-    test('names what a portion has much and little of, and only goals', () {
+    test('names what a portion has much and little of', () {
       final it = DaySummary.of(
         Nutrients({
           Nutrient.calories: Amount.known(5000),
+          Nutrient.protein: Amount.known(80),
           Nutrient.salt: Amount.known(9),
           Nutrient.saturatedFat: Amount.known(0),
           Nutrient.sugar: Amount.known(0),
@@ -225,6 +269,8 @@ void main() {
         }),
       );
       expect(it.above, [Nutrient.zinc]);
+      expect(it.overLimit, [Nutrient.salt]);
+      expect(it.maybeAbove, isEmpty);
       expect(it.wholeDay, [
         Nutrient.vitaminB12, Nutrient.potassium, Nutrient.niacin, //
       ]);
@@ -232,6 +278,30 @@ void main() {
         Nutrient.vitaminA, Nutrient.vitaminK, //
         Nutrient.vitaminD, Nutrient.calcium,
       ]);
+    });
+
+    test('warns of much vitamin A instead of praising it', () {
+      final it = DaySummary.of(
+        Nutrients({
+          Nutrient.vitaminA: Amount.known(9000),
+          Nutrient.vitaminC: Amount.known(120),
+        }),
+      );
+      expect(it.maybeAbove, [Nutrient.vitaminA]);
+      expect(it.wholeDay, [Nutrient.vitaminC]);
+    });
+
+    test('leaves out a long list of what there is little of', () {
+      final goals = [
+        for (final it in DailyAmount.all)
+          if (it.kind == _goal) it.nutrient,
+      ];
+      DaySummary little(int count) => DaySummary.of(
+        Nutrients({for (final it in goals.take(count)) it: Amount.known(0)}),
+      );
+      expect(little(10).little, hasLength(10));
+      expect(little(11).little, isEmpty);
+      expect(little(11).isEmpty, isTrue);
     });
 
     test('of a portion of which nothing is known is empty', () {

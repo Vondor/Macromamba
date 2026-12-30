@@ -665,7 +665,7 @@
   },
   "dayPercentOf": "{percent} of {amount}",
   "@dayPercentOf": {
-    "description": "Below the calories. {percent} is like \"23%\", {amount} like \"2,000 kcal\"",
+    "description": "Below calories and protein. {percent} is like \"23%\", {amount} like \"2,000 kcal\"",
     "placeholders": {
       "percent": {
         "type": "String"
@@ -697,9 +697,38 @@
       }
     }
   },
+  "dayJustAboveUpper": "just above the upper limit of {amount}",
+  "@dayJustAboveUpper": {
+    "description": "Instead of dayAboveUpper if the amount, as it is rounded beside it, equals {amount}",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMaybeAboveUpper": "maybe above the upper limit",
+  "@dayMaybeAboveUpper": {
+    "description": "Beside a very high amount of vitamin A. The upper limit counts only the form in foods from animals, and the app does not know how much of the amount that is"
+  },
   "daySummaryAbove": "Above the upper limit",
   "@daySummaryAbove": {
     "description": "At the top of the list of nutrients, names below it"
+  },
+  "daySummaryOverLimit": "More than the daily limit",
+  "@daySummaryOverLimit": {
+    "description": "Like daySummaryAbove, for salt and saturated fat"
+  },
+  "daySummaryMaybeAbove": "Maybe above the upper limit",
+  "@daySummaryMaybeAbove": {
+    "description": "Like daySummaryAbove, for vitamin A. The words of dayMaybeAboveUpper"
+  },
+  "dayLongTime": "This is about eating about that much every day for a long time, not about a single meal.",
+  "@dayLongTime": {
+    "description": "Beside every warning about too much, and behind dayUpperIs"
+  },
+  "dayWholePot": "This is the whole pot as one portion. Cooking for more? Set the portions.",
+  "@dayWholePot": {
+    "description": "Above the list of nutrients, if the meal is one portion"
   },
   "daySummaryWhole": "A day’s worth of",
   "@daySummaryWhole": {
@@ -744,7 +773,19 @@
   },
   "dayOfLimit": "{percent} of {amount}, the limit for a day",
   "@dayOfLimit": {
-    "description": "Like dayOfGoal, for salt and saturated fat",
+    "description": "Like dayOfGoal, for salt",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOfReference": "{percent} of {amount}, the EU’s reference amount for a day",
+  "@dayOfReference": {
+    "description": "Like dayOfGoal, for saturated fat. The EU does not call it a limit; that is our choice",
     "placeholders": {
       "percent": {
         "type": "String"
@@ -765,16 +806,25 @@
   },
   "dayLimitIs": "Limit for a day: {amount}",
   "@dayLimitIs": {
-    "description": "Instead of dayOfLimit if there is no number to compare",
+    "description": "Like dayGoalIs, for salt",
     "placeholders": {
       "amount": {
         "type": "String"
       }
     }
   },
-  "dayUpperIs": "Upper limit: {amount} a day. It is about eating that much every day for a long time.",
+  "dayReferenceIs": "The EU’s reference amount for a day: {amount}",
+  "@dayReferenceIs": {
+    "description": "Instead of dayGoalIs for calories, protein and saturated fat",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayUpperIs": "Upper limit: {amount} a day.",
   "@dayUpperIs": {
-    "description": "On the page about one nutrient. No alarm: one meal above it is nothing bad",
+    "description": "On the page about one nutrient. dayLongTime stands behind it or in the warning above",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -792,6 +842,19 @@
         "type": "String"
       }
     }
+  },
+  "dayNoteVitaminA": "EFSA’s upper limit is {amount} a day. It counts only the form of vitamin A that is in foods from animals, above all in liver. The amount here also counts the form from plants, so it can’t tell you whether you’re above the limit.",
+  "@dayNoteVitaminA": {
+    "description": "On the page about vitamin A",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMaybeAboveText": "It depends on how much of the vitamin A comes from liver or other foods from animals.",
+  "@dayMaybeAboveText": {
+    "description": "Behind dayMaybeAboveUpper"
   },
   "dayNoteIron": "Women need {amount} until menopause. After it, and for men, {less} is enough.",
   "@dayNoteIron": {
@@ -874,6 +937,15 @@
       }
     }
   },
+  "dayNoteSaturatedFat": "{amount} is the EU’s reference amount for food labels. Treating it as a limit is our own choice. EFSA gives no number: it advises as little as possible in a diet that has everything you need.",
+  "@dayNoteSaturatedFat": {
+    "description": "On the page about saturated fat",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "whyAtLeastTitle": "Why “at least”?",
   "@whyAtLeastTitle": {
     "description": "Above valueMissingFor. The word is that of atLeast"
@@ -891,7 +963,7 @@
       }
     }
   },
-  "dayAdvice": "Compared with what a healthy adult needs in a day. Other amounts apply if you’re under 18, pregnant or breastfeeding. This is not medical advice.",
+  "dayAdvice": "Compared with daily amounts for healthy adults. Salt and saturated fat are compared with a limit; the one for saturated fat is our own choice. Other amounts apply if you’re under 18, pregnant or breastfeeding. This is not medical advice.",
   "@dayAdvice": {
     "description": "Below the list of nutrients"
   },
@@ -915,7 +987,7 @@
     }
   },
   "sourceEuLabel": "The EU’s rules for food labels",
-  "sourceEuLabelFor": "Calories, protein and the limit for saturated fat.",
+  "sourceEuLabelFor": "Reference amounts for calories, protein and saturated fat. Treating the one for saturated fat as a limit is our own choice.",
   "@sourceEuLabelFor": {
     "description": "What the numbers of sourceEuLabel are used for"
   },

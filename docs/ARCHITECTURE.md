@@ -123,13 +123,15 @@ Chosen by Claude (claude-opus-5-6) in step M2.9, open to change:
 
 On `nutrients_page.dart`, for the open meal and for recipes (D-027). A single food's page does not have it.
 
-- **`daily_amount.dart`** (domain, without screen code) holds the numbers, their sources and the rules: `DayComparison` for one amount, `DaySummary` for the two lines at the top. Every number stands with its table in [`RESEARCH.md`](RESEARCH.md#how-much-of-a-day-a-portion-is-d-027).
-- **The word comes from the exact value** and is never rounded up; 99.6 % is "a good part of a day", and its bar is not full. A step counts as reached within a billionth, because of binary numbers.
+- **`daily_amount.dart`** (domain, without screen code) holds the numbers, their sources and the rules: `DayComparison` for one amount, `DaySummary` for the lines at the top. Every number stands with its table in [`RESEARCH.md`](RESEARCH.md#how-much-of-a-day-a-portion-is-d-027).
+- **The word comes from the exact value** and is never rounded up; 99.6 % is "a good part of a day", and its bar is not full. The percentage behind a tap never reaches a step before the word does: 14.5 % is shown as 14 %, and a passed limit as 101 % or more. A step counts as reached within a billionth, because of binary numbers.
 - **Unknown and traces have no bar and no word.** "At least" has a bar with a striped end; under 15 % it says "maybe more" and is not in the summary. Traces and a true 0 are, under "Little or none of".
-- **Limits and calories have a grey bar** and a percentage. Passing a limit says so in the warning colour.
-- **An upper level** is there only for the six nutrients for which it counts all food. One above it stands first in the summary and not under "A day's worth of", which would sound like praise.
-- **The summary** has at most two statements with three names each and "and 5 more" (four names if there are exactly four). The largest or the least shares come first.
+- **Incomplete sums:** if a food in the pot has no value for a nutrient, the sum of the others is a lower bound, shown as "at least" and rounded down. Its solid bar and its word count only what is known. The stripes always take an eighth of the bar's width and mean only "there may be more"; nobody knows how much, so their length says nothing.
+- **Limits, calories and protein have a grey bar** and a percentage without praise. Protein gets no word because how much somebody needs depends on their weight; their own target comes with M5. Passing a limit says so in the warning colour.
+- **An upper level** is there only for the six nutrients for which it counts all food. One above it stands first in the summary and not under "A day's worth of", which would sound like praise. Vitamin A above 3,000 µg stands there as "maybe above the upper limit" with the reason, because EFSA counts only the form from animals and the app's value counts both.
+- **The summary** has every warning, first of all, with the sentence that it is about eating that much every day for a long time. Other statements fill it up to two. It leaves out "Little or none of" if that would be more than ten nutrients. A statement has three names and "and 5 more" (four names if there are exactly four). The largest or the least shares come first.
 - **A tap on a row** opens `nutrient_day_page.dart`: percentage, for whom the amount is, which foods lack a value, source.
+- **If the meal is one portion**, a line above the summary says that this is the whole pot and that the portions can be set. The page behind a tap repeats it below a warning.
 - **The switch in the settings** is the stored setting `daily`; `DailyComparison` hands it to the pages like `MealChartChoice`.
 
 ## Files of the app
