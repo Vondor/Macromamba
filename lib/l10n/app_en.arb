@@ -1971,5 +1971,221 @@
   "goOnCooking": "Go on cooking",
   "@goOnCooking": {
     "description": "Button: back to the page of the meal"
+  },
+  "saveOrGetData": "Save or get data",
+  "@saveOrGetData": {
+    "description": "Row on the page More, and title of its page"
+  },
+  "withAFile": "With a file, for example for a new phone",
+  "@withAFile": {
+    "description": "Below saveOrGetData on the page More"
+  },
+  "saveFileHead": "For a new phone, or just to be safe",
+  "@saveFileHead": {
+    "description": "Heading of the page saveOrGetData, for saving"
+  },
+  "saveFileText": "The file has all your recipes and your own foods in it. You choose where it goes.",
+  "@saveFileText": {
+    "description": "Below saveFileHead"
+  },
+  "anyoneCanRead": "Anyone who gets the file can read it.",
+  "@anyoneCanRead": {
+    "description": "The file has no password"
+  },
+  "openMealNotInFile": "The meal you’re cooking isn’t in the file. To take it along, save it as a recipe first.",
+  "@openMealNotInFile": {
+    "description": "Only if there is an unfinished meal"
+  },
+  "changesNotInFile": "You began to change a recipe. The file has it without the changes until you save them.",
+  "@changesNotInFile": {
+    "description": "Only if there are changes that were not saved"
+  },
+  "saveTheFile": "Save the file",
+  "@saveTheFile": {
+    "description": "Button: opens the phone's window that asks where to put the file"
+  },
+  "getFromFile": "Get data from a file",
+  "@getFromFile": {
+    "description": "Button: opens the phone's window to pick a file"
+  },
+  "nothingToSave": "There’s nothing to save yet",
+  "@nothingToSave": {
+    "description": "Heading instead of saveFileHead, if there are neither recipes nor own foods"
+  },
+  "nothingToSaveText": "Did you save a file on another phone or in another Macromamba? Then get your recipes and foods from it here.",
+  "@nothingToSaveText": {
+    "description": "Below nothingToSave. Another Macromamba is for example the test version on the same phone"
+  },
+  "openMealFirst": "To take along the meal you’re cooking, save it as a recipe first.",
+  "@openMealFirst": {
+    "description": "Below nothingToSaveText, only if there is an unfinished meal"
+  },
+  "noFileWindow": "We couldn’t open your phone’s window for files. Try again. If that doesn’t help, restart your phone.",
+  "@noFileWindow": {
+    "description": "Beside the buttons"
+  },
+  "fileNotSaved": "We couldn’t save the file there. Try again, or pick another place.",
+  "@fileNotSaved": {
+    "description": "Beside the button saveTheFile"
+  },
+  "fileNotSavedFull": "There’s no room left there, so we couldn’t save the file. Free up some space or pick another place.",
+  "@fileNotSavedFull": {
+    "description": "Like fileNotSaved"
+  },
+  "oldFileLost": "What was in the old file there is lost.",
+  "@oldFileLost": {
+    "description": "Behind fileNotSaved and the like, if the user picked a file that was there already"
+  },
+  "fileNotMade": "We couldn’t put your data into the file. Try again. If that doesn’t help, close the app and open it again.",
+  "@fileNotMade": {
+    "description": "Like fileNotSaved, but the data on the phone could not be read"
+  },
+  "fileNotWhole": "If there’s a new file there now, don’t use it: it isn’t complete.",
+  "@fileNotWhole": {
+    "description": "Behind fileNotSaved and the like"
+  },
+  "fileSaved": "The file is saved",
+  "@fileSaved": {
+    "description": "Heading"
+  },
+  "inTheFile": "In it: {what}.",
+  "@inTheFile": {
+    "description": "Below fileSaved. {what} is for example \"22 recipes and 4 own foods\"",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "fileSavedNext": "To get it into another Macromamba, open “More” there, then “Save or get data”, and tap “Get data from a file”.",
+  "@fileSavedNext": {
+    "description": "Below inTheFile. The names are those of tabMore, saveOrGetData and getFromFile"
+  },
+  "fileSavedKeep": "Keep the old app until everything is there.",
+  "@fileSavedKeep": {
+    "description": "Below fileSavedNext"
+  },
+  "ok": "OK",
+  "@ok": {
+    "description": "Button: closes a page that only says something"
+  },
+  "fromFile": "From a file",
+  "@fromFile": {
+    "description": "Title of the page after a file was picked"
+  },
+  "fileFrom": "Macromamba, {day}",
+  "@fileFrom": {
+    "description": "What file it is. {day} is the day it was saved, for example 27 December 2026",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "fileIsEmpty": "There’s nothing in this file",
+  "@fileIsEmpty": {
+    "description": "Below fileFrom, instead of the numbers"
+  },
+  "addQuestion": "Add it to what’s on this phone?",
+  "@addQuestion": {
+    "description": "Heading below the numbers of the file"
+  },
+  "addText": "Everything you have here stays as it is. What’s already here isn’t added again.",
+  "@addText": {
+    "description": "Below addQuestion"
+  },
+  "addIt": "Add it",
+  "@addIt": {
+    "description": "Button below addQuestion"
+  },
+  "addedNew": "New: {what}.",
+  "@addedNew": {
+    "description": "Below done. {what} as in inTheFile",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "addedKnown": "Already here, so not added again: {what}.",
+  "@addedKnown": {
+    "description": "Below addedNew",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "addedNumbered": "If something here already had the same name, the one from the file got a number, like “Chili (2)”.",
+  "@addedNumbered": {
+    "description": "Only if that has happened"
+  },
+  "nothingNew": "Everything was already here",
+  "@nothingNew": {
+    "description": "Heading instead of done"
+  },
+  "nothingNewText": "So nothing was added.",
+  "@nothingNewText": {
+    "description": "Below nothingNew"
+  },
+  "showRecipes": "Show my recipes",
+  "@showRecipes": {
+    "description": "Button: to the tab with the recipes"
+  },
+  "badFileTitle": "We can’t read this file",
+  "@badFileTitle": {
+    "description": "Heading"
+  },
+  "badFileText": "It’s damaged or isn’t from Macromamba. Pick another one, or save it again where it came from.",
+  "@badFileText": {
+    "description": "Below badFileTitle"
+  },
+  "newerFileTitle": "This file needs a newer Macromamba",
+  "@newerFileTitle": {
+    "description": "Heading"
+  },
+  "newerFileText": "Update the app, then open the file again.",
+  "@newerFileText": {
+    "description": "Below newerFileTitle"
+  },
+  "fileNotOpened": "We can’t open this file",
+  "@fileNotOpened": {
+    "description": "Heading. The phone did not give it to the app"
+  },
+  "fileNotOpenedText": "Try again. If the file is in the cloud, download it to your phone first.",
+  "@fileNotOpenedText": {
+    "description": "Below fileNotOpened"
+  },
+  "recipeCount": "{count, plural, one{{count} recipe} other{{count} recipes}}",
+  "@recipeCount": {
+    "description": "Part of inTheFile and the like",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ownFoodCount": "{count, plural, one{{count} own food} other{{count} own foods}}",
+  "@ownFoodCount": {
+    "description": "Like recipeCount: foods the user typed in or copied",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "bothOf": "{recipes} and {foods}",
+  "@bothOf": {
+    "description": "recipeCount and ownFoodCount in one line",
+    "placeholders": {
+      "recipes": {
+        "type": "String"
+      },
+      "foods": {
+        "type": "String"
+      }
+    }
   }
 }

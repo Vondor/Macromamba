@@ -10,6 +10,8 @@ import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/app_store.dart';
 import 'package:macromamba/data/basic_foods.dart';
+import 'package:macromamba/data/data_file.dart';
+import 'package:macromamba/data/data_file_store.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/food_catalogue.dart';
@@ -17,6 +19,7 @@ import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
+import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
@@ -619,6 +622,53 @@ Future<void> _checkOwnFoods(AppDatabase db) async {
   );
 }
 
+/// The recipe and its own food go through a file into another store, once, and
+/// come out of it the same.
+Future<void> _checkDataFile(AppDatabase db) async {
+  final meal = (await OpenMealStore(db).read())!;
+  await RecipeStore(db).save(meal.id, 'Example meal');
+  await OwnFoodStore(db).add(
+    'Example skyr',
+    Nutrients({
+      Nutrient.calories: Amount.known(62.7),
+      Nutrient.fat: const Amount.traces(),
+    }),
+  );
+  final day = DateTime(2024, 2, 29);
+  Future<String> content(AppDatabase store) async => String.fromCharCodes(
+    encodeDataFile(await DataFileStore(store).readAll(today: day)),
+  );
+  final bytes = encodeDataFile(await DataFileStore(db).readAll(today: day));
+  final file = decodeDataFile(bytes);
+  final counts = (recipes: file.recipes.length, foods: file.foods.length);
+  _expect(counts.recipes == 1 && counts.foods == 1, 'the file has $counts');
+
+  final folder = Directory('${await getDatabasesPath()}/data-file');
+  if (await folder.exists()) await folder.delete(recursive: true);
+  await folder.create(recursive: true);
+  final other = await AppDatabase.open(
+    factory: databaseFactory,
+    path: '${folder.path}/other.db',
+    idFile: DeviceIdFile(folder),
+  );
+  try {
+    for (final (store, expected) in [
+      (db, (recipes: 0, foods: 0)),
+      (other, counts),
+      (other, (recipes: 0, foods: 0)),
+    ]) {
+      final added = (await DataFileStore(store).add(file)).added;
+      _expect(added == expected, 'the file added $added, not $expected');
+      _expect(
+        await content(store) == String.fromCharCodes(bytes),
+        'what came out of the file is not what went in',
+      );
+    }
+  } finally {
+    await other.close();
+  }
+}
+
 Future<void> _check() async {
   final path = '${await getDatabasesPath()}/macromamba.db';
   final idFile = DeviceIdFile(await noBackupFolder());
@@ -691,7 +741,10 @@ Future<void> _check() async {
     db = await reopen([], way);
     final found = await db.select('SELECT id FROM food');
     _expect(found.length == foods, '${way.name}: ${found.length} foods');
-    if (way == WhenLost.startEmpty) await _checkOwnFoods(db);
+    if (way == WhenLost.startEmpty) {
+      await _checkOwnFoods(db);
+      await _checkDataFile(db);
+    }
     await db.close();
   }
   final aside = [

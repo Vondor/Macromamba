@@ -12,6 +12,7 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/foods_credit.dart';
+import 'data_file_pages.dart';
 import 'own_food_pages.dart';
 import 'settings_page.dart';
 
@@ -26,11 +27,13 @@ class MorePage extends StatelessWidget {
     super.key,
     required this.settings,
     this.ownFoods,
+    this.dataFiles,
     this.version = _builtVersion,
   });
 
   final AppSettings settings;
   final OwnFoodPages? ownFoods;
+  final DataFilePages? dataFiles;
 
   /// Such as "0.261229.4".
   final String version;
@@ -52,6 +55,13 @@ class MorePage extends StatelessWidget {
                   : texts.number(pages.foods.count),
               onTap: () => pages.openList(context),
             ),
+          ),
+        if (dataFiles case final pages?)
+          AppRow(
+            texts.saveOrGetData,
+            text: texts.withAFile,
+            icon: AppIcons.share,
+            onTap: () => pages.openSave(context),
           ),
         AppRow(
           texts.settingsTitle,

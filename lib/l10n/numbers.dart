@@ -50,6 +50,13 @@ extension Numbers on AppTexts {
     return grams(decimals.isEmpty ? whole : '$whole$_decimalMark$decimals');
   }
 
+  /// Such as "27 December 2026", with the name of the month as it stands in a
+  /// date.
+  String day(DateTime day) => DateFormat(
+    localeName == 'de' ? 'd. MMMM y' : 'd MMMM y',
+    localeName,
+  ).format(day);
+
   /// How much of [nutrient] an amount of food, a pot or a portion has.
   String shownServing(Nutrients nutrients, Nutrient nutrient) => shownAmount(
     roundForDisplay(nutrients[nutrient], nutrient, ShownFor.serving),

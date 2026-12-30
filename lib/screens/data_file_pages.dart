@@ -1,0 +1,482 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../app/data_moving.dart';
+import '../app/theme.dart';
+import '../data/data_file.dart';
+import '../data/data_file_store.dart';
+import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
+import '../platform/user_files.dart';
+import '../widgets/app_box.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/app_page.dart';
+import '../widgets/app_rows.dart';
+import '../widgets/app_text.dart';
+import '../widgets/navigation.dart';
+import '../widgets/waiting_page.dart';
+import 'meal_pages.dart';
+import 'saving.dart';
+
+/// Opens the pages that take recipes and own foods out of the app and back in
+/// (D-029).
+final class DataFilePages {
+  const DataFilePages({
+    required this.meals,
+    required this.moving,
+    required this.onShowRecipes,
+  });
+
+  final MealPages meals;
+  final DataMoving moving;
+
+  /// Closes all pages and shows the tab with the recipes.
+  final VoidCallback onShowRecipes;
+
+  void openSave(BuildContext from) => openPage(from, SaveFilePage(pages: this));
+
+  /// Goes on with a file that was picked before Android closed the app behind
+  /// the window.
+  void goOn(BuildContext from, PickedFile picked) => openPage(
+    from,
+    picked.isNew
+        ? SaveFilePage(pages: this, place: picked.place)
+        : FromFilePage(pages: this, place: picked.place),
+  );
+}
+
+/// Saves everything as a file, and leads to getting it back from one.
+class SaveFilePage extends StatefulWidget {
+  const SaveFilePage({super.key, required this.pages, this.place});
+
+  final DataFilePages pages;
+
+  /// Picked already: then the file is written at once.
+  final FilePlace? place;
+
+  @override
+  State<SaveFilePage> createState() => _SaveFilePageState();
+}
+
+class _SaveFilePageState extends State<SaveFilePage> {
+  DataCounts? _here;
+  var _isUnread = false;
+
+  var _isBusy = false;
+  var _isWriting = false;
+  DataCounts? _saved;
+
+  /// What did not work, in the words of the page.
+  List<String> Function(AppTexts texts)? _problem;
+
+  DataMoving get _moving => widget.pages.moving;
+  late final _data = Listenable.merge([
+    widget.pages.meals.recipes,
+    widget.pages.meals.ownFoods.foods,
+  ]);
+
+  @override
+  void initState() {
+    super.initState();
+    // The page below shows other numbers after something was added.
+    _data.addListener(_count);
+    unawaited(_count());
+    if (widget.place case final place?) unawaited(_saveTo(place));
+  }
+
+  @override
+  void dispose() {
+    _data.removeListener(_count);
+    super.dispose();
+  }
+
+  Future<void> _count() async {
+    DataCounts? counts;
+    try {
+      counts = await _moving.count();
+    } catch (_) {
+      // Said below.
+    }
+    if (!mounted) return;
+    setState(() {
+      _here = counts ?? _here;
+      _isUnread = counts == null;
+    });
+  }
+
+  /// Null if the user closed the window or it did not open.
+  Future<FilePlace?> _pick(Future<FilePlace?> Function() window) async {
+    try {
+      return await window();
+    } catch (_) {
+      if (mounted) setState(() => _problem = (texts) => [texts.noFileWindow]);
+      return null;
+    }
+  }
+
+  /// One thing at a time: the second of two quick taps does nothing.
+  Future<void> _once(Future<void> Function() action) async {
+    if (_isBusy) return;
+    _isBusy = true;
+    setState(() => _problem = null);
+    try {
+      await action();
+    } finally {
+      _isBusy = false;
+    }
+  }
+
+  /// Null if it did not work.
+  Future<PreparedFile?> _prepare({bool isPicked = false}) async {
+    try {
+      return await _moving.prepare();
+    } catch (_) {
+      if (!mounted) return null;
+      setState(
+        () => _problem = (texts) => [
+          texts.fileNotMade,
+          // Android has made the empty file already.
+          if (isPicked) texts.fileNotWhole,
+        ],
+      );
+      return null;
+    }
+  }
+
+  /// Everything is ready before Android makes the file, so that no empty one
+  /// stays behind.
+  Future<void> _save() => _once(() async {
+    final file = await _prepare();
+    if (file == null || !mounted) return;
+    final place = await _pick(() => pickNewFile(_moving.newFileName));
+    if (place != null && mounted) await _write(place, file);
+  });
+
+  Future<void> _saveTo(FilePlace place) => _once(() async {
+    final file = await _prepare(isPicked: true);
+    if (file != null && mounted) await _write(place, file);
+  });
+
+  Future<void> _write(FilePlace place, PreparedFile file) async {
+    setState(() => _isWriting = true);
+    UserFileException? error;
+    try {
+      await _moving.write(place, file);
+    } on UserFileException catch (caught) {
+      error = caught;
+    }
+    if (!mounted) return;
+    setState(() {
+      _isWriting = false;
+      if (error == null) {
+        _saved = file.counts;
+      } else {
+        final UserFileException(:problem, :isLeft, :isOldLost) = error;
+        _problem = (texts) => [
+          problem == UserFileProblem.full
+              ? texts.fileNotSavedFull
+              : texts.fileNotSaved,
+          if (isOldLost) texts.oldFileLost,
+          if (isLeft) texts.fileNotWhole,
+        ];
+      }
+    });
+  }
+
+  Future<void> _get() => _once(() async {
+    final place = await _pick(pickFile);
+    if (place == null || !mounted) return;
+    openPage(context, FromFilePage(pages: widget.pages, place: place));
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    if (_isWriting) {
+      return PopScope(
+        canPop: false,
+        child: WaitingPage(title: texts.saveOrGetData),
+      );
+    }
+    if (_saved case final saved?) return _savedPage(texts, saved);
+    final here = _here;
+    if (here == null && !_isUnread) {
+      return WaitingPage(
+        title: texts.saveOrGetData,
+        onBack: () => closePage(context),
+      );
+    }
+    final isEmpty = here != null && here.recipes == 0 && here.foods == 0;
+    final meals = widget.pages.meals;
+    return AppPage(
+      title: texts.saveOrGetData,
+      onBack: () => closePage(context),
+      foot: [
+        if (_problem case final problem?)
+          Semantics(
+            liveRegion: true,
+            child: AppNote(
+              problem(texts).join(' '),
+              icon: AppIcons.warning,
+              isWarning: true,
+            ),
+          ),
+        if (!isEmpty && !_isUnread)
+          AppButton(texts.saveTheFile, onTap: () => unawaited(_save())),
+        AppButton(
+          texts.getFromFile,
+          kind: isEmpty ? ButtonKind.primary : ButtonKind.secondary,
+          onTap: () => unawaited(_get()),
+        ),
+      ],
+      children: [
+        if (_isUnread) ...[
+          AppNote(texts.recipesUnread, icon: AppIcons.warning, isWarning: true),
+          AppButton(
+            texts.tryAgain,
+            kind: ButtonKind.secondary,
+            onTap: () => unawaited(_count()),
+          ),
+        ] else if (isEmpty) ...[
+          AppHeading(texts.nothingToSave),
+          AppText(texts.nothingToSaveText, AppTextStyle.lead),
+          if (meals.hasMeal) AppNote(texts.openMealFirst),
+        ] else ...[
+          AppHeading(texts.saveFileHead),
+          AppText(texts.saveFileText, AppTextStyle.lead),
+          Column(
+            children: [
+              AppRow(texts.tabRecipes, value: texts.number(here!.recipes)),
+              AppRow(
+                texts.myFoods,
+                value: texts.number(here.foods),
+                isLast: true,
+              ),
+            ],
+          ),
+          AppNote(texts.anyoneCanRead),
+          if (meals.hasMeal) AppNote(texts.openMealNotInFile),
+          if (meals.recipes.find('').any((it) => it.isChanged))
+            AppNote(texts.changesNotInFile),
+        ],
+      ],
+    );
+  }
+
+  Widget _savedPage(AppTexts texts, DataCounts saved) => _Statement(
+    title: texts.saveOrGetData,
+    icon: AppIcons.check,
+    heading: texts.fileSaved,
+    lines: [texts.inTheFile(texts.dataCounts(saved)), texts.fileSavedNext],
+    note: texts.fileSavedKeep,
+    foot: [AppButton(texts.ok, onTap: () => closePage(context))],
+  );
+}
+
+/// Shows what is in a file, and adds it if the user wants that.
+class FromFilePage extends StatefulWidget {
+  const FromFilePage({super.key, required this.pages, required this.place});
+
+  final DataFilePages pages;
+  final FilePlace place;
+
+  @override
+  State<FromFilePage> createState() => _FromFilePageState();
+}
+
+class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
+  DataFile? _file;
+
+  /// Why there is no [_file]. Null in it: it could not be opened.
+  (FileProblem?,)? _problem;
+  AddedData? _added;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    DataFile? file;
+    (FileProblem?,)? problem;
+    try {
+      file = await widget.pages.moving.read(widget.place);
+    } on DataFileException catch (error) {
+      problem = (error.problem,);
+    } catch (_) {
+      problem = (null,);
+    }
+    if (!mounted) return;
+    setState(() {
+      _file = file;
+      _problem = problem;
+    });
+  }
+
+  void _readAgain() {
+    setState(() => _problem = null);
+    unawaited(_read());
+  }
+
+  Future<void> _add(DataFile file) => save(() async {
+    _added = await widget.pages.moving.add(file);
+    // It is stored: what can't be read again now is a matter of those pages.
+    await widget.pages.meals.readAdded();
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return stayWhileSaving(switch ((_file, _problem, _added)) {
+      _ when isSaving => WaitingPage(title: texts.fromFile),
+      (final file?, _, final added?) => _donePage(texts, file, added),
+      (final file?, _, _) => _questionPage(texts, file),
+      (_, (final problem,), _) => _problemPage(texts, problem),
+      _ => WaitingPage(title: texts.fromFile, onBack: goBack),
+    });
+  }
+
+  Widget _questionPage(AppTexts texts, DataFile file) {
+    final counts = countsOf(file);
+    final isEmpty = counts.recipes == 0 && counts.foods == 0;
+    return AppPage(
+      title: texts.fromFile,
+      onBack: goBack,
+      foot: [
+        if (saveProblem case final problem?) NotSavedNote(problem),
+        if (isEmpty)
+          AppButton(texts.ok, onTap: goBack)
+        else ...[
+          AppButton(texts.addIt, onTap: () => unawaited(_add(file))),
+          AppButton(texts.cancel, kind: ButtonKind.secondary, onTap: goBack),
+        ],
+      ],
+      children: [
+        AppBox(
+          children: [
+            AppText(
+              texts.fileFrom(texts.day(file.savedOn)),
+              AppTextStyle.sectionTitle,
+            ),
+            AppText(
+              isEmpty ? texts.fileIsEmpty : texts.dataCounts(counts),
+              AppTextStyle.lead,
+            ),
+          ],
+        ),
+        if (!isEmpty) ...[
+          AppHeading(texts.addQuestion),
+          AppText(texts.addText, AppTextStyle.lead),
+        ],
+      ],
+    );
+  }
+
+  Widget _donePage(AppTexts texts, DataFile file, AddedData result) {
+    bool isAny(DataCounts counts) => counts.recipes > 0 || counts.foods > 0;
+    final hasNew = isAny(result.added);
+    return _Statement(
+      title: texts.fromFile,
+      icon: AppIcons.check,
+      heading: hasNew ? texts.done : texts.nothingNew,
+      lines: [
+        if (hasNew) texts.addedNew(texts.dataCounts(result.added)),
+        if (hasNew && isAny(result.known))
+          texts.addedKnown(texts.dataCounts(result.known)),
+        if (!hasNew) texts.nothingNewText,
+      ],
+      note: result.hasNumbered ? texts.addedNumbered : null,
+      foot: [
+        if (file.recipes.isEmpty)
+          AppButton(texts.ok, onTap: () => closeToFirst(context))
+        else
+          AppButton(texts.showRecipes, onTap: widget.pages.onShowRecipes),
+      ],
+    );
+  }
+
+  Widget _problemPage(AppTexts texts, FileProblem? problem) {
+    final (heading, text) = switch (problem) {
+      FileProblem.newerApp => (texts.newerFileTitle, texts.newerFileText),
+      null => (texts.fileNotOpened, texts.fileNotOpenedText),
+      _ => (texts.badFileTitle, texts.badFileText),
+    };
+    return _Statement(
+      title: texts.fromFile,
+      icon: problem == FileProblem.newerApp ? AppIcons.info : AppIcons.warning,
+      isWarning: problem != FileProblem.newerApp,
+      heading: heading,
+      lines: [text],
+      note: texts.nothingChanged,
+      foot: [
+        if (problem == null) AppButton(texts.tryAgain, onTap: _readAgain),
+        AppButton(
+          texts.ok,
+          kind: problem == null ? ButtonKind.secondary : ButtonKind.primary,
+          onTap: goBack,
+        ),
+      ],
+    );
+  }
+}
+
+/// A page that says how it went. It takes the place of the one before, so the
+/// screen reader is told by the heading.
+class _Statement extends StatelessWidget {
+  const _Statement({
+    required this.title,
+    required this.icon,
+    this.isWarning = false,
+    required this.heading,
+    required this.lines,
+    this.note,
+    required this.foot,
+  });
+
+  final String title;
+  final AppIcons icon;
+  final bool isWarning;
+  final String heading;
+  final List<String> lines;
+  final String? note;
+  final List<Widget> foot;
+
+  @override
+  Widget build(BuildContext context) => AppPage(
+    title: title,
+    isCentered: true,
+    foot: foot,
+    children: [
+      AppIcon(
+        icon,
+        size: AppSizes.bigIcon,
+        color: isWarning ? context.colors.warning : context.colors.accent,
+      ),
+      Semantics(
+        liveRegion: true,
+        child: AppHeading(heading, style: AppTextStyle.title),
+      ),
+      for (final line in lines) AppText(line, AppTextStyle.lead),
+      if (note case final note?)
+        AppText(note, AppTextStyle.body, color: context.colors.muted),
+    ],
+  );
+}
+
+extension on AppTexts {
+  /// Such as "22 recipes and 4 own foods". What there is none of is left out.
+  String dataCounts(DataCounts counts) => switch (counts) {
+    (:final recipes, foods: 0) => recipeCount(recipes),
+    (recipes: 0, :final foods) => ownFoodCount(foods),
+    (:final recipes, :final foods) => bothOf(
+      recipeCount(recipes),
+      ownFoodCount(foods),
+    ),
+  };
+}

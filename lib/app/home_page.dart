@@ -1,17 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
 import '../data/food_catalogue.dart';
 import '../l10n/generated/app_texts.dart';
 import '../screens/cook_page.dart';
+import '../platform/user_files.dart';
+import '../screens/data_file_pages.dart';
 import '../screens/meal_pages.dart';
 import '../screens/more_page.dart';
 import '../screens/recipes_page.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_tabs.dart';
+import '../widgets/navigation.dart';
+import 'data_moving.dart';
 import 'settings.dart';
 
 /// The tabs. Step M5.2 of docs/BUILD_PLAN.md adds My day before More; until then
@@ -36,11 +42,20 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   static const _cook = 0;
   static const _recipes = 1;
+  static const _more = 2;
 
   var _selected = _cook;
   late final _pages = MealPages(
     store: widget.store,
     openFoods: widget.openFoods,
+  );
+  late final _dataFiles = DataFilePages(
+    meals: _pages,
+    moving: DataMoving(widget.store),
+    onShowRecipes: () {
+      _select(_recipes);
+      closeToFirst(context);
+    },
   );
 
   @override
@@ -50,6 +65,20 @@ class _HomePageState extends State<HomePage> {
     _pages
       ..onBegun = (() => _select(_cook))
       ..onSaved = () => _select(_recipes);
+    unawaited(_goOnWithFile());
+  }
+
+  /// Android may close the app while somebody picks a file in its window.
+  Future<void> _goOnWithFile() async {
+    final PickedFile? picked;
+    try {
+      picked = await takePicked();
+    } on UserFileException {
+      return;
+    }
+    if (picked == null || !mounted) return;
+    _select(_more);
+    _dataFiles.goOn(context, picked);
   }
 
   void _select(int index) {
@@ -81,7 +110,11 @@ class _HomePageState extends State<HomePage> {
               pages: _pages,
             ),
             RecipesPage(pages: _pages),
-            MorePage(settings: widget.settings, ownFoods: _pages.ownFoods),
+            MorePage(
+              settings: widget.settings,
+              ownFoods: _pages.ownFoods,
+              dataFiles: _dataFiles,
+            ),
           ],
         ),
         bottomNavigationBar: AppTabs(

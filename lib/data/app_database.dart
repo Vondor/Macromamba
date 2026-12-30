@@ -216,6 +216,39 @@ class Change {
     return id;
   }
 
+  /// Adds a row under the [id] that it has elsewhere, together with its
+  /// [parts], rows of [partTable]. For many at once: they count as one change
+  /// of this phone. A row with that id, also in the bin, is an error.
+  Future<void> insertWhole(
+    SyncedTable table,
+    String id,
+    Map<String, Object?> values, {
+    SyncedTable? partTable,
+    Iterable<Map<String, Object?>> parts = const [],
+  }) => _asOne(() async {
+    if (table.keyColumns.isNotEmpty || table.partOf != null || !isId(id)) {
+      throw ArgumentError('not for this table or id');
+    }
+    final batch = _txn.batch()
+      ..insert(table.sqlName, {
+        ...storedValues(values),
+        'id': id,
+        ...await _stamp(table),
+      });
+    if (partTable != null) {
+      final stamp = await _stamp(partTable);
+      for (final part in parts) {
+        batch.insert(partTable.sqlName, {
+          ...storedValues(part),
+          partTable.parentColumn!: id,
+          'id': newId(),
+          ...stamp,
+        });
+      }
+    }
+    await batch.commit(noResult: true);
+  });
+
   Future<void> update(
     SyncedTable table,
     String id,

@@ -46,8 +46,11 @@ String encodeNutrients(Map<String, NutrientValue> values) =>
 
 /// Throws a [FormatException] if [text] is not what [encodeNutrients] writes.
 /// A code that is not in the result is unknown too.
-Map<String, NutrientValue> decodeNutrients(String text) {
-  final json = jsonDecode(text);
+Map<String, NutrientValue> decodeNutrients(String text) =>
+    nutrientsFromJson(jsonDecode(text));
+
+/// Like [decodeNutrients], for a text that was decoded already.
+Map<String, NutrientValue> nutrientsFromJson(Object? json) {
   if (json is! Map<String, Object?>) {
     throw const FormatException('nutrients are not an object');
   }

@@ -61,6 +61,10 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done, without correcting scanned products (M4.1, M4.2). PR: #20
 
+- M4.6, early part: "Save the file" for recipes and own foods ([`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-take-along), D-029). Status: done; the diary, targets and settings in the file and everything else of the step are open.
+
+- M4.7, early part: "Get data from a file", which only adds ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-file-to-take-along), D-029). Status: done; replacing what is on the phone, going back afterwards and everything else of the step are open. Not tried on a real phone yet.
+
 ## M8: tests and store release
 
 - M8.6, only Google Play's internal test, brought forward ([`google-play.md`](google-play.md), D-028). Status: build, signing and checks are done; the maintainer's steps in GitHub and Play Console are open. PR: #24

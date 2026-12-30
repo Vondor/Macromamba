@@ -13,6 +13,10 @@ String plainName(String name) => name
 /// Whether there is something to see in [name], if only a sign or an emoji.
 bool hasVisible(String name) => _visible.hasMatch(name);
 
+/// What there is to see in [name], without anything between.
+String visiblePart(String name) =>
+    [for (final it in _visible.allMatches(name)) it[0]].join();
+
 /// [name] without spaces around it, also those that have no width.
 String trimmedName(String name) => name.replaceAll(_around, '');
 

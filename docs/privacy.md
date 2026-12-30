@@ -8,9 +8,11 @@ Macromamba (`de.serpentsoftware.macromamba`) calculates what is in the meals you
 
 **What the app keeps on your phone:** the meals, recipes and own foods you enter, your settings, and a random number that the app makes up for itself. It lies in the app's private storage, where other apps can't read it.
 
+**Files you save:** you can save your recipes and own foods as a file. It stays where you put it, also after you remove the app, and it is not encrypted: anyone who gets it can read it. If you put it into a cloud, whoever runs that cloud has it too.
+
 **Backups:** Android's cloud backup is switched off for the app. If you set up a new phone and copy everything directly from the old one, Android may take the app's data along to your new phone.
 
-**Deleting:** what you delete in the app disappears from its lists, but for now it stays in the app's storage on your phone. To delete everything, remove the app, or clear its storage in the phone's settings. We have no copy, so nobody can bring it back.
+**Deleting:** what you delete in the app disappears from its lists, but for now it stays in the app's storage on your phone. To delete everything, remove the app, or clear its storage in the phone's settings, and delete the files you saved. We have no copy, so nobody can bring it back.
 
 **Permissions:** none.
 
@@ -34,9 +36,11 @@ Macromamba (`de.serpentsoftware.macromamba`) berechnet, was in deinen selbst gek
 
 **Was die App auf deinem Handy speichert:** die Mahlzeiten, Rezepte und eigenen Lebensmittel, die du eingibst, deine Einstellungen und eine zufällige Nummer, die sich die App selbst ausdenkt. Das liegt im privaten Speicher der App, den andere Apps nicht lesen können.
 
+**Dateien, die du speicherst:** Du kannst deine Rezepte und eigenen Lebensmittel als Datei speichern. Sie bleibt dort, wo du sie hinlegst, auch wenn du die App entfernst, und sie ist nicht verschlüsselt: Wer sie bekommt, kann sie lesen. Legst du sie in eine Cloud, hat sie auch deren Anbieter.
+
 **Sicherungen:** Die Cloud-Sicherung von Android ist für die App ausgeschaltet. Wenn du ein neues Handy einrichtest und alles direkt vom alten kopierst, kann Android die Daten der App auf dein neues Handy mitnehmen.
 
-**Löschen:** Was du in der App löschst, verschwindet aus den Listen, bleibt aber vorerst im Speicher der App auf deinem Handy. Um alles zu löschen, entferne die App oder lösche ihren Speicher in den Einstellungen des Handys. Wir haben keine Kopie, deshalb kann es niemand zurückholen.
+**Löschen:** Was du in der App löschst, verschwindet aus den Listen, bleibt aber vorerst im Speicher der App auf deinem Handy. Um alles zu löschen, entferne die App oder lösche ihren Speicher in den Einstellungen des Handys, und lösche die Dateien, die du gespeichert hast. Wir haben keine Kopie, deshalb kann es niemand zurückholen.
 
 **Berechtigungen:** keine.
 
