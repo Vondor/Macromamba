@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -109,8 +110,9 @@ class RecipeNamePage<T> extends StatefulWidget {
 class _RecipeNamePageState<T> extends State<RecipeNamePage<T>> with Saving {
   late final _controller = TextEditingController(text: widget.initialName);
 
-  /// Longer than anybody needs, but a pasted page is no name.
-  static const _mostLetters = 100;
+  /// Longer than anybody needs, but a pasted page is no name. The present name
+  /// can be longer, for example that of a copy, and is not cut off.
+  late final _mostLetters = math.max(100, widget.initialName.characters.length);
 
   @override
   void dispose() {

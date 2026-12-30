@@ -5,7 +5,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/food_catalogue.dart';
+import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/screens/change_recipe_page.dart';
 import 'package:macromamba/screens/cook_page.dart';
 import 'package:macromamba/screens/meal_page.dart';
@@ -292,6 +297,67 @@ void main() {
     });
   });
 
+  testWidgets('a long name of a copy is not cut off by changing it', (
+    tester,
+  ) async {
+    final app = CookingTester(tester);
+    await app.start();
+    final long = 'Soup ' * 19 + 'Soups';
+    expect(long, hasLength(100));
+    await save(app, long, foods: {'Onion': 160});
+    await app.tapLabel('More for this recipe');
+    await app.tapText('Make a copy');
+    await app.tapLabel('More for this recipe');
+    await app.tapText('Rename');
+    final other = '$long (Copy)';
+    await app.type(other);
+    await app.tapText('Save');
+    expect(find.text(other), findsOneWidget);
+    // It gets no longer than that.
+    await app.tapLabel('More for this recipe');
+    await app.tapText('Rename');
+    await app.type('$other!');
+    expect(find.widgetWithText(TextField, other), findsOneWidget);
+  });
+
+  testWidgets('a food with corrected values is a change, and the question says '
+      'so', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await save(app, 'Onions', foods: {'Onion': 160}, portions: 1);
+    // As if the food had other values when the recipe was made.
+    await tester.runAsync(
+      () => app.store.real.write((change) async {
+        final rows = await change.select('SELECT id FROM recipe_ingredient');
+        await change.update(
+          SyncedTable.recipeIngredient,
+          rows.single['id']! as String,
+          {
+            'nutrients': encodeAmounts(
+              Nutrients({Nutrient.calories: Amount.known(100)}),
+            ),
+          },
+        );
+      }),
+    );
+    await app.restart();
+    await openRecipes(app);
+    expect(find.text('160 kcal per portion'), findsOneWidget);
+    await app.tapText('Onions');
+    await app.tapText('Change');
+    await app.tapText('Onion');
+    await app.tapText('Take it out');
+    await app.tapText('Add a food');
+    await app.pick('Onion', 160);
+    await app.systemBack();
+    expect(find.text('Keep your changes?'), findsOneWidget);
+    expect(find.text('Other values per 100 g: Onion'), findsOneWidget);
+    expect(find.textContaining('Another amount'), findsNothing);
+    await app.tapText('Go on cooking');
+    await app.tapText('Save');
+    expect(find.text('48'), findsOneWidget);
+  });
+
   testWidgets('changing a copy leaves the original alone, and the other way '
       'round', (tester) async {
     final app = CookingTester(tester);
@@ -476,6 +542,45 @@ void main() {
       expect(find.text('339'), findsOneWidget);
       expect(find.textContaining('without your changes'), findsNothing);
     });
+  });
+
+  testWidgets('a number of portions that is none is not saved as another one', (
+    tester,
+  ) async {
+    final app = CookingTester(tester);
+    await app.start(size: smallScreen);
+    await app.cook(chili);
+    const wrong = 'Any whole number from 1 to 999';
+    Future<void> saveWrong() async {
+      await app.setPortions(4);
+      await app.setPortions(1000);
+      await app.tapText('Save');
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(find.text(wrong).hitTestable(), findsOneWidget);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, '1000');
+      expect(field.focusNode!.hasFocus, isTrue);
+    }
+
+    await saveWrong();
+    // Also from the end of the page, where the field is out of sight.
+    await tester.ensureVisible(find.text('Rice, dry'));
+    await tester.pumpAndSettle();
+    expect(find.text(wrong).hitTestable(), findsNothing);
+    await tester.tap(find.text('Save'));
+    await app.finish();
+    expect(find.text(wrong).hitTestable(), findsOneWidget);
+    await app.setPortions(5);
+    await app.tapText('Save');
+    await app.type('Chili');
+    await app.tapText('Save');
+    expect(find.text('One of 5 portions has'), findsOneWidget);
+    // The same in a recipe that is being changed.
+    await app.tapText('Change');
+    await saveWrong();
+    await app.setPortions(2);
+    await app.tapText('Save');
+    expect(find.text('One of 2 portions has'), findsOneWidget);
   });
 
   testWidgets('changing a recipe does not touch the open meal', (tester) async {

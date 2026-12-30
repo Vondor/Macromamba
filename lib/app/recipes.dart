@@ -32,7 +32,8 @@ class Recipes extends ChangeNotifier {
   /// Whether it is known which recipes there are.
   bool get isLoaded => _isLoaded;
 
-  /// Why they could not be read. The list from before is still there.
+  /// Why they, or the calories of some, could not be read. The list from before
+  /// is still there. [load] tries again.
   StoreProblem? get problem => _problem;
 
   bool get isEmpty => _all.isEmpty;
@@ -91,10 +92,12 @@ class Recipes extends ChangeNotifier {
 
   /// The calories in a portion of [shown] at [index], or null if they are not
   /// read yet. Then they come soon, as those of the next ones: with many
-  /// recipes it would take too long to read all of them for the first page.
+  /// recipes it would take too long to read all of them for the first page. If
+  /// they can't be read, [problem] says so, and none are asked for until [load]:
+  /// asking again at once would never end.
   Amount? caloriesAt(List<ListedRecipe> shown, int index) {
     final ahead = shown.skip(index).take(_ahead);
-    if (ahead.any((it) => _isMissing(it.id))) {
+    if (_problem == null && ahead.any((it) => _isMissing(it.id))) {
       final next = [
         for (final it in shown.skip(index).take(_block))
           if (_isMissing(it.id)) it,
@@ -110,17 +113,16 @@ class Recipes extends ChangeNotifier {
 
   Future<void> _readCalories(List<ListedRecipe> recipes) async {
     final version = _version;
-    var found = const <String, Amount>{};
     try {
-      found = await _recipes.readCalories(recipes);
-    } catch (_) {
-      // Asked again when the row is built the next time. The row says nothing
-      // until then, never a wrong number.
+      final found = await _recipes.readCalories(recipes);
+      // Something may have changed in the meantime.
+      if (version == _version) _calories.addAll(found);
+    } catch (error) {
+      if (version == _version) _problem = asStoreException(error).problem;
     }
     _asked.removeAll(recipes.map((it) => it.id));
-    // Something may have changed in the meantime.
-    if (version == _version) _calories.addAll(found);
-    if (found.isNotEmpty) notifyListeners();
+    // Also without an answer that counts, so that the rows ask again.
+    notifyListeners();
   }
 
   Future<SavedRecipe> read(String id) => _recipes.read(id);

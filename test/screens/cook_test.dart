@@ -239,7 +239,9 @@ void main() {
       final weigh = find.bySemanticsLabel(RegExp('^Weigh the finished meal'));
       expect(weigh, findsNothing);
       expect(
-        find.bySemanticsLabel('Finished weight\nWeigh the finished meal'),
+        find.bySemanticsLabel(
+          'Finished weight\nFor portions that aren’t the same size',
+        ),
         findsOneWidget,
       );
       await app.tapLabel('See all values');
@@ -291,7 +293,7 @@ void main() {
         'How many portions?',
         'See all values',
         'Finished weight',
-        'Weigh the finished meal',
+        'For portions that aren’t the same size',
         'In the pot',
         '48 kcal',
         'Onion',
@@ -1125,11 +1127,20 @@ void main() {
     await app.tapText('Add a food');
     expect(find.text('Add a food'), findsOneWidget);
     expect(find.text('Start a new meal'), findsNothing);
+    const stays =
+        'Your open meal stays. You can go back to it until you start another '
+        'one after this.';
+    expect(find.text(stays), findsNothing);
     await app.systemBack();
     await app.systemBack();
     await app.tapLabel('Search for a food');
     expect(find.text('Start a new meal'), findsOneWidget);
     expect(find.text('Add a food'), findsNothing);
+    expect(find.text(stays), findsOneWidget);
+    // It makes room for what is found.
+    await app.type('Oil');
+    expect(find.text(stays), findsNothing);
+    await app.type('');
     setPhoneLanguages(tester, [const Locale('de')]);
     await app.finish();
     expect(find.text('Neues Essen anfangen'), findsOneWidget);

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter/foundation.dart' show setEquals;
+
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
@@ -19,14 +21,12 @@ typedef ListedRecipe = ({String id, String name, int portions, bool isChanged});
 typedef SavedRecipe = ({String name, OpenMeal meal, bool isChanged});
 
 /// What was changed in a recipe, food by food. Nothing counts as changed that
-/// was put back, whatever happened in between.
+/// was put back, whatever happened in between. A food that was put back with
+/// other values per 100 g is another one than before: the recipe has a copy of
+/// the values, and the food may have been corrected since.
 final class RecipeChanges {
   RecipeChanges({required OpenMeal from, required OpenMeal to})
-    : isEmpty =
-          from.pot == to.pot &&
-          from.portions == to.portions &&
-          from.finishedGrams == to.finishedGrams,
-      portions = from.portions == to.portions
+    : portions = from.portions == to.portions
           ? null
           : (before: from.portions, now: to.portions),
       finishedGrams = from.finishedGrams == to.finishedGrams
@@ -38,8 +38,14 @@ final class RecipeChanges {
       final old = before[food];
       if (old == null) {
         added.add(its.first);
-      } else if (_amounts(old) != _amounts(its)) {
-        otherAmounts.add(its.first);
+      } else {
+        final hasOtherAmounts = _amounts(old) != _amounts(its);
+        if (hasOtherAmounts) otherAmounts.add(its.first);
+        if (!setEquals(_values(old), _values(its)) ||
+            // The same amounts and values, but no longer together.
+            (!hasOtherAmounts && _both(old) != _both(its))) {
+          otherValues.add(its.first);
+        }
       }
     }
     for (final MapEntry(key: food, value: its) in before.entries) {
@@ -47,10 +53,21 @@ final class RecipeChanges {
     }
   }
 
-  final bool isEmpty;
+  /// If not, at least one of the others says what is different.
+  bool get isEmpty =>
+      added.isEmpty &&
+      takenOut.isEmpty &&
+      otherAmounts.isEmpty &&
+      otherValues.isEmpty &&
+      portions == null &&
+      finishedGrams == null;
+
   final added = <OpenIngredient>[];
   final takenOut = <OpenIngredient>[];
   final otherAmounts = <OpenIngredient>[];
+
+  /// Foods that have other values per 100 g now.
+  final otherValues = <OpenIngredient>[];
 
   /// Null if they are the same.
   final ({int before, int now})? portions;
@@ -68,6 +85,17 @@ final class RecipeChanges {
 
   static String _amounts(List<OpenIngredient> its) =>
       ([for (final it in its) it.grams]..sort()).join(' ');
+
+  static Set<String> _values(List<OpenIngredient> its) => {
+    for (final it in its) _valuesOf(it),
+  };
+
+  static String _both(List<OpenIngredient> its) =>
+      ([for (final it in its) '${it.grams} ${_valuesOf(it)}']..sort()).join();
+
+  /// One that is missing is the same as one that is unknown.
+  static String _valuesOf(OpenIngredient it) =>
+      '${[for (final nutrient in Nutrient.all) it.ingredient.per100Grams[nutrient]]}';
 }
 
 /// Reads and writes the saved recipes. As in [OpenMealStore] all of a change
@@ -110,19 +138,27 @@ SELECT id, name, portions FROM recipe
   }
 
   /// The calories of one portion of each of [recipes]. For some at a time: the
-  /// values of all ingredients are read for it.
+  /// values of all ingredients are read for it. The number of portions is read
+  /// together with them, because that of the list may be an older one.
   Future<Map<String, Amount>> readCalories(List<ListedRecipe> recipes) async {
     final rows = await _store.select(
       '''
-SELECT recipe_id, nutrients, grams FROM recipe_ingredient
-  WHERE deleted_at IS NULL
-    AND recipe_id IN (${recipes.map((_) => '?').join(', ')})
-  ORDER BY position, id''',
+SELECT r.id, r.portions, i.nutrients, i.grams
+  FROM recipe r LEFT JOIN recipe_ingredient i
+    ON i.recipe_id = r.id AND i.deleted_at IS NULL
+  WHERE r.id IN (${recipes.map((_) => '?').join(', ')})
+  ORDER BY i.position, i.id''',
       [for (final it in recipes) it.id],
     );
     final ingredients = <String, List<Ingredient>>{};
+    final portions = <String, int>{};
     for (final row in rows) {
-      (ingredients[row['recipe_id']! as String] ??= []).add(
+      final id = row['id']! as String;
+      portions[id] = shownPortions(row['portions']! as num);
+      final its = ingredients[id] ??= [];
+      // An empty recipe has one row without an ingredient.
+      if (row['nutrients'] == null) continue;
+      its.add(
         Ingredient(
           per100Grams: decodeAmounts(row['nutrients']! as String),
           grams: (row['grams']! as num).toDouble(),
@@ -130,9 +166,10 @@ SELECT recipe_id, nutrients, grams FROM recipe_ingredient
       );
     }
     return {
+      // Also for one that is gone, or it would be asked for again and again.
       for (final it in recipes)
         it.id: Meal(ingredients[it.id] ?? const [])
-            .portion(it.portions)[Nutrient.calories],
+            .portion(portions[it.id] ?? leastPortions)[Nutrient.calories],
     };
   }
 

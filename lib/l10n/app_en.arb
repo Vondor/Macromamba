@@ -242,6 +242,10 @@
   "@newMeal": {
     "description": "Title of the page that searches the first food of a new meal, if another meal is open"
   },
+  "openMealStays": "Your open meal stays. You can go back to it until you start another one after this.",
+  "@openMealStays": {
+    "description": "On the page newMeal. The button is earlierMeal, and only the last meal can be reached that way."
+  },
   "oftenUsed": "Often used",
   "@oftenUsed": {
     "description": "Above foods to pick without typing"
@@ -541,13 +545,13 @@
   },
   "weighFinished": "Weigh the finished meal",
   "@weighFinished": {
-    "description": "Button, opens finishedMeal. On the page of the meal it stands below finishedWeight, as long as there is none."
+    "description": "Button, opens finishedMeal"
   },
   "finishedMeal": "Finished meal",
   "@finishedMeal": {
     "description": "Title of the page for the weight after cooking"
   },
-  "finishedMealHint": "Weigh the whole pot after cooking, without the pot itself.",
+  "finishedMealHint": "Only if you like: weigh the finished meal, without the pot. Then you can put any amount on your plate, weigh it and know its calories.",
   "weightInGrams": "Weight in g",
   "@weightInGrams": {
     "description": "Above a field"
@@ -574,9 +578,9 @@
       }
     }
   },
-  "whyWeigh": "Water goes in or boils away, the calories stay the same. That’s why the finished weight counts.",
+  "whyWeigh": "Without the weight, just split the meal into equal portions. That works too.",
   "@whyWeigh": {
-    "description": "As long as no weight is typed in"
+    "description": "Below the field, as long as no weight is typed in: the weight is not needed"
   },
   "potHeavier": "The ingredients weigh {ingredients}, the finished meal {difference} more. That’s usually water you added. The calories stay the same, but are spread over more weight.",
   "@potHeavier": {
@@ -620,7 +624,11 @@
   },
   "finishedWeight": "Finished weight",
   "@finishedWeight": {
-    "description": "On the page of the meal, with the weight and the calories per 100 g below it, or weighFinished"
+    "description": "On the page of the meal, with the weight and the calories per 100 g below it, or whenToWeigh"
+  },
+  "whenToWeigh": "For portions that aren’t the same size",
+  "@whenToWeigh": {
+    "description": "Below finishedWeight on the page of the meal, as long as there is none: when it is worth weighing the finished meal"
   },
   "weightOutdated": "You changed the pot after weighing it, so the {weight} no longer count.",
   "@weightOutdated": {
@@ -865,6 +873,15 @@
   "otherAmounts": "Another amount: {foods}",
   "@otherAmounts": {
     "description": "Below keepChanges",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "otherValues": "Other values per 100 g: {foods}",
+  "@otherValues": {
+    "description": "Below keepChanges: foods that were put in again and have other values than before",
     "placeholders": {
       "foods": {
         "type": "String"

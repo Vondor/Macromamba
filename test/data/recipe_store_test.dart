@@ -313,6 +313,28 @@ void main() {
       expect(names(changes.otherAmounts), 'onion');
       expect(changes.portions, (before: 4, now: 5));
       expect(changes.finishedGrams, (now: null));
+      expect(changes.otherValues, isEmpty);
+
+      final corrected = _new('onion', example.oil, 0);
+      changes = RecipeChanges(
+        from: before,
+        to: meal([
+          of(_beef, 500, 0),
+          of(_onion, 100, 1),
+          of(corrected, 50, 3),
+        ], finishedGrams: 600),
+      );
+      expect(changes.isEmpty, isFalse);
+      expect(names(changes.otherValues), 'onion');
+      expect(changes.otherAmounts, isEmpty);
+
+      // The same amounts and the same values, but the other way round.
+      changes = RecipeChanges(
+        from: meal([of(_onion, 100, 1), of(corrected, 50, 2)]),
+        to: meal([of(_onion, 50, 1), of(corrected, 100, 2)]),
+      );
+      expect(changes.isEmpty, isFalse);
+      expect(names(changes.otherValues), 'onion');
     });
   });
 

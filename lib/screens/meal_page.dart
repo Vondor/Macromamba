@@ -76,6 +76,9 @@ class _MealPageState extends State<MealPage> with Saving {
   /// Stays on the page while it closes after the meal was handed over.
   OpenMeal? _last;
 
+  /// One for each meal, whose number of portions begins anew.
+  final _portions = <String, GlobalKey<_PortionsState>>{};
+
   Cooking get _cooking => widget.cooking;
 
   @override
@@ -118,6 +121,9 @@ class _MealPageState extends State<MealPage> with Saving {
 
   Future<void> _save() async {
     if (isSaving) return;
+    final portions = _portions[_cooking.meal?.id]?.currentState;
+    // Otherwise the number from before would be saved without a word.
+    if (portions != null && portions.isWrong) return portions.show();
     if (widget.store case final store?) {
       final isStored = await _change(_saveButton, store);
       if (!isStored || !mounted) return;
@@ -192,7 +198,7 @@ class _MealPageState extends State<MealPage> with Saving {
         else ...[
           PortionBox(meal),
           _Portions(
-            key: ValueKey(meal.id),
+            key: _portions[meal.id] ??= GlobalKey(),
             meal.portions,
             onChanged: (portions) => unawaited(_cooking.setPortions(portions)),
           ),
@@ -224,7 +230,7 @@ class _MealPageState extends State<MealPage> with Saving {
           else
             AppRow(
               texts.finishedWeight,
-              text: texts.weighFinished,
+              text: texts.whenToWeigh,
               isLast: true,
               onTap: _weigh,
             ),
@@ -342,6 +348,15 @@ class _PortionsState extends State<_Portions> {
     _ => null,
   };
 
+  /// Whether the page says that the number in the field is none.
+  bool get isWrong => _typed == null && _controller.text.trim().isNotEmpty;
+
+  /// Leads back to the field and what is wrong with it.
+  void show() {
+    focusField(_focus);
+    unawaited(Scrollable.ensureVisible(context, alignment: 0.5));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -388,7 +403,6 @@ class _PortionsState extends State<_Portions> {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final isWrong = _typed == null && _controller.text.trim().isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.smallGap,

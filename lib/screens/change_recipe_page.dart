@@ -209,6 +209,8 @@ class _KeepChangesPageState extends State<KeepChangesPage> with Saving {
         texts.takenOutFoods(names(changes.takenOut)),
       if (changes.otherAmounts.isNotEmpty)
         texts.otherAmounts(names(changes.otherAmounts)),
+      if (changes.otherValues.isNotEmpty)
+        texts.otherValues(names(changes.otherValues)),
       if (changes.portions case (:final before, :final now))
         texts.otherPortions(now, before),
       if (changes.finishedGrams case (:final now))
