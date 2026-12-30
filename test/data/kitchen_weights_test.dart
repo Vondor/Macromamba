@@ -27,11 +27,26 @@ const _plausible = <String, (double, double)>{
 /// The units that are a volume, in ml.
 const _millilitres = {'teaspoon': 5, 'tablespoon': 15, 'cup': 250};
 
+/// How often the smaller unit goes into the larger one. By volume it is 3 and
+/// 16.7; rounding and loosely filled cups need some room.
+const _ratios = {
+  ('tablespoon', 'teaspoon'): (2.5, 3.5),
+  ('cup', 'tablespoon'): (14, 19.5),
+};
+
+/// Nothing in a kitchen is denser, in g per ml: honey and syrup have 1.4.
+const _densest = 1.45;
+
+/// The source of every liquid oil, so that all of them have the same spoons.
+const _liquidOil = 'fdc:171413';
+
 /// The weights written into docs/BUILD_PLAN.md and shown in its pictures.
 const _agreed = {
-  ('Q120000', 'tablespoon'): '10', // olive oil
-  ('Q180000', 'tablespoon'): '10', // rapeseed oil
-  ('Q611000', 'tablespoon'): '10', // butter
+  ('Q120000', 'tablespoon'): '13.5', // olive oil
+  ('Q180000', 'tablespoon'): '13.5', // rapeseed oil
+  ('Q180000', 'teaspoon'): '4.5',
+  ('Q611000', 'tablespoon'): '14', // butter
+  ('Q611000', 'teaspoon'): '5',
   ('Q611000', 'some'): '20',
   ('G480100', 'piece'): '80', // onion
   ('H742902', 'can'): '255', // kidney beans
@@ -58,10 +73,12 @@ class _Row {
 }
 
 /// Below 2 g to 0.1, below 10 g to 0.5, below 100 g to 1, from there on to 5.
-String _rounded(double grams) {
+/// A tablespoon of [liquidOil] is rounded to 0.5: no food has more calories.
+String _rounded(double grams, {required bool liquidOil}) {
   final step = switch (grams) {
     < 2 => 0.1,
     < 10 => 0.5,
+    < 20 when liquidOil => 0.5,
     < 100 => 1.0,
     _ => 5.0,
   };
@@ -89,7 +106,7 @@ void main() {
 
   test('the file has its form and names the source', () {
     final head = lines.first.split('\t');
-    expect(head.take(3), ['macromamba-kitchen-weights', '1', '546']);
+    expect(head.take(3), ['macromamba-kitchen-weights', '1', '563']);
     expect(head[3], contains('U.S. Department of Agriculture'));
     expect(head[3], contains('FoodData Central'));
     expect(lines[1], _columns);
@@ -124,6 +141,14 @@ void main() {
     }
   });
 
+  test('every weight is a plain number above 0', () {
+    for (final row in rows) {
+      // No sign, no exponent, no "NaN" or "Infinity", which Dart would read.
+      expect(row.grams, matches(r'^\d{1,4}(\.\d)?$'), reason: row.line);
+      expect(double.parse(row.grams), greaterThan(0), reason: row.line);
+    }
+  });
+
   test('every weight names its origin and follows from it', () {
     for (final row in rows) {
       if (row.origin == 'own') {
@@ -136,16 +161,40 @@ void main() {
       final portion = double.parse(row.source[2]);
       final holds = double.parse(row.source[3]);
       final grams = portion / holds * (_millilitres[row.unit] ?? 1);
-      expect(row.grams, _rounded(grams), reason: row.line);
+      expect(
+        row.grams,
+        _rounded(grams, liquidOil: row.origin == _liquidOil),
+        reason: row.line,
+      );
     }
   });
 
-  test('a weight outside the plausible range is confirmed by a note', () {
+  test('a weight that is not plausible is confirmed by a note', () {
+    final gramsOf = {
+      for (final row in rows) (row.code, row.unit): double.parse(row.grams),
+    };
+
+    // The larger unit of a pair that does not fit carries the note.
+    bool fitsSmallerUnits(_Row row) => _ratios.entries.every((entry) {
+      final (larger, smaller) = entry.key;
+      final (least, most) = entry.value;
+      final part = gramsOf[(row.code, smaller)];
+      if (row.unit != larger || part == null) return true;
+      final ratio = double.parse(row.grams) / part;
+      return ratio >= least && ratio <= most;
+    });
+
     final confirmed = <String>[];
     for (final row in rows) {
       final (least, most) = _plausible[row.unit]!;
       final grams = double.parse(row.grams);
-      if (grams < least || grams > most) {
+      final volume = _millilitres[row.unit];
+      final plausible =
+          grams >= least &&
+          grams <= most &&
+          (volume == null || grams / volume <= _densest) &&
+          fitsSmallerUnits(row);
+      if (!plausible) {
         expect(row.note, matches(r'^confirmed: .+'), reason: row.line);
         confirmed.add('${row.code} ${row.unit} ${row.grams} g, ${row.note}');
       } else {
@@ -154,7 +203,7 @@ void main() {
       }
     }
     printOnFailure(confirmed.join('\n'));
-    expect(confirmed, hasLength(31));
+    expect(confirmed, hasLength(35));
   });
 
   test('the agreed weights are in it', () {
@@ -162,12 +211,18 @@ void main() {
     _agreed.forEach((key, value) => expect(grams[key], value, reason: '$key'));
   });
 
-  test('all oils and solid fats have the same spoons', () {
-    const spreads = {'Q901000', 'Q991000', 'Q999000'}; // tahini, mayonnaise ...
+  test('all liquid oils have the same spoons, and no fat has a small one', () {
     for (final row in rows) {
-      if (!row.code.startsWith('Q') || spreads.contains(row.code)) continue;
-      if (row.unit == 'tablespoon') expect(row.grams, '10', reason: row.line);
-      if (row.unit == 'teaspoon') expect(row.grams, '3.5', reason: row.line);
+      if (!row.code.startsWith('Q')) continue;
+      final name = foods[row.code]!.originalName;
+      final liquid = name.contains('öl') && row.code != 'Q550000'; // coconut
+      final spoon = row.unit == 'tablespoon' || row.unit == 'teaspoon';
+      expect(row.origin == _liquidOil, liquid && spoon, reason: row.line);
+      // Too light a spoon of fat hides the most calories, so none is a guess.
+      if (spoon) expect(row.origin, startsWith('fdc:'), reason: row.line);
+      if (row.unit == 'tablespoon') {
+        expect(double.parse(row.grams), inInclusiveRange(13, 15));
+      }
     }
   });
 
