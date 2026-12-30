@@ -1,0 +1,49 @@
+# Privacy policy: Macromamba
+
+Last updated: 30 December 2026 · [Deutsch](#datenschutz-macromamba)
+
+Macromamba (`de.serpentsoftware.macromamba`) calculates what is in the meals you cook. This also holds for Macromamba Test, its test version.
+
+**What we collect:** nothing. The app has no account, no advertising, no analytics and no crash reports. It has no permission to use the internet and sends nothing to us or to anybody else.
+
+**What the app keeps on your phone:** the meals, recipes and own foods you enter, your settings, and a random number that the app makes up for itself. It lies in the app's private storage, where other apps can't read it.
+
+**Backups:** Android's cloud backup is switched off for the app. If you set up a new phone and copy everything directly from the old one, Android may take the app's data along to your new phone.
+
+**Deleting:** what you delete in the app disappears from its lists, but for now it stays in the app's storage on your phone. To delete everything, remove the app, or clear its storage in the phone's settings. We have no copy, so nobody can bring it back.
+
+**Permissions:** none.
+
+**Google Play:** if you install the app from the Play Store, Google handles data about that under [its own privacy policy](https://policies.google.com/privacy). Google may show us figures and crash reports from phones whose owners have allowed that in Android's settings. The app adds nothing to them.
+
+**Children:** the app collects no data from anybody, children included.
+
+**Changes:** if a later version sends or stores something else, this page changes with it. [Its history](https://github.com/Vondor/Macromamba/commits/main/docs/privacy.md) is public.
+
+**Contact:** Vondor, the maintainer, through [an issue on GitHub](https://github.com/Vondor/Macromamba/issues), which everybody can read. Please write nothing personal there.
+
+---
+
+# Datenschutz: Macromamba
+
+Stand: 30. Dezember 2026 · [English](#privacy-policy-macromamba)
+
+Macromamba (`de.serpentsoftware.macromamba`) berechnet, was in deinen selbst gekochten Mahlzeiten steckt. Das hier gilt auch für die Testversion Macromamba Test.
+
+**Was wir sammeln:** nichts. Die App hat kein Konto, keine Werbung, keine Auswertung deiner Nutzung und keine Absturzberichte. Sie darf das Internet nicht benutzen und sendet nichts an uns oder an andere.
+
+**Was die App auf deinem Handy speichert:** die Mahlzeiten, Rezepte und eigenen Lebensmittel, die du eingibst, deine Einstellungen und eine zufällige Nummer, die sich die App selbst ausdenkt. Das liegt im privaten Speicher der App, den andere Apps nicht lesen können.
+
+**Sicherungen:** Die Cloud-Sicherung von Android ist für die App ausgeschaltet. Wenn du ein neues Handy einrichtest und alles direkt vom alten kopierst, kann Android die Daten der App auf dein neues Handy mitnehmen.
+
+**Löschen:** Was du in der App löschst, verschwindet aus den Listen, bleibt aber vorerst im Speicher der App auf deinem Handy. Um alles zu löschen, entferne die App oder lösche ihren Speicher in den Einstellungen des Handys. Wir haben keine Kopie, deshalb kann es niemand zurückholen.
+
+**Berechtigungen:** keine.
+
+**Google Play:** Wenn du die App aus dem Play Store installierst, verarbeitet Google dabei Daten nach [seiner eigenen Datenschutzerklärung](https://policies.google.com/privacy). Google kann uns Zahlen und Absturzberichte von Handys zeigen, deren Besitzer das in den Einstellungen von Android erlaubt haben. Die App trägt dazu nichts bei.
+
+**Kinder:** Die App sammelt von niemandem Daten, auch nicht von Kindern.
+
+**Änderungen:** Wenn eine spätere Version etwas anderes sendet oder speichert, ändert sich diese Seite mit. [Ihr Verlauf](https://github.com/Vondor/Macromamba/commits/main/docs/privacy.md) ist öffentlich.
+
+**Kontakt:** Vondor, der Betreuer der App, über [ein Issue auf GitHub](https://github.com/Vondor/Macromamba/issues), das alle lesen können. Schreib dort bitte nichts Persönliches hinein.
