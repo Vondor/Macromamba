@@ -96,7 +96,8 @@ class _DatabaseFile {
       await File(_path).parent.create(recursive: true);
       final problem = await _findProblem(hadData: hadData);
       if (problem != null) await _replace(problem, whenLost);
-      db = await _openForWriting(_path);
+      // On Android opening alone can already meet the lock of another.
+      db = await whenFree<Database>(() => _openForWriting(_path));
       await _migrate(db);
       await _tidyUp(clockIsBelieved: await isClockBelieved(db, now), now: now);
       await db.execute('PRAGMA synchronous = FULL');

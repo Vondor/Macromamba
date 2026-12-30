@@ -778,6 +778,36 @@ void main() {
     expect(inUse.existsSync(), isTrue);
   });
 
+  test('opening waits if the lock is met by opening itself, as on Android, and '
+      'the log says what was wrong', () async {
+    await (await openStore(folder)).close();
+    final holder = await plain();
+    final blocked = await plain();
+    await blocked.execute('PRAGMA busy_timeout = 0');
+    var tries = 0;
+    final db = await openStore(
+      folder,
+      factory: WatchedFactory((path, forWriting) async {
+        if (!forWriting) return;
+        await holder.execute(++tries == 1 ? 'BEGIN EXCLUSIVE' : 'ROLLBACK');
+        try {
+          await blocked.rawQuery("SELECT 'my secret' FROM recipe");
+        } on DatabaseException catch (error) {
+          expect(isBusy(error), isTrue);
+          expect(
+            '${asStoreException(error)}',
+            'StoreException: other, SQLite 5',
+          );
+          rethrow;
+        }
+      }),
+    );
+    expect(tries, 2);
+    await db.close();
+    await blocked.close();
+    await holder.close();
+  });
+
   group('reading', () {
     test('waits while another opening writes', () async {
       final db = await openStore(folder);
