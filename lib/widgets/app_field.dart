@@ -132,6 +132,7 @@ class NumberField extends StatefulWidget {
     this.initialValue,
     this.hint,
     this.unit,
+    this.most = double.infinity,
     this.focus,
     this.hasFocusAtFirst = false,
     this.onDone,
@@ -147,6 +148,9 @@ class NumberField extends StatefulWidget {
 
   /// May be typed behind the number, such as "g".
   final String? unit;
+
+  /// A larger number is too long.
+  final double most;
   final FocusNode? focus;
   final bool hasFocusAtFirst;
   final VoidCallback? onDone;
@@ -163,7 +167,7 @@ class _NumberFieldState extends State<NumberField> {
   TextEditingController? _controller;
 
   TypedNumber get _typed =>
-      TypedNumber.read(_controller!.text, unit: widget.unit);
+      TypedNumber.read(_controller!.text, unit: widget.unit).upTo(widget.most);
 
   @override
   void didChangeDependencies() {

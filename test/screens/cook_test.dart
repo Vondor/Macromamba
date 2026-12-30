@@ -188,7 +188,11 @@ void main() {
       // A chip leads straight to the amount.
       await app.tapLabel('Onion');
       expect(find.byType(AmountPage), findsOneWidget);
+      // Older versions show this too, and then the field for the grams at once.
+      expect(find.bySemanticsLabel('How much?'), findsOneWidget);
+      await app.tapLabel('Grams');
       expect(find.bySemanticsLabel('Type in the grams'), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isTrue);
       await app.type('160');
       await app.tapLabel('Put it in the pot');
       // 34 kcal per 100 g in the file.
@@ -235,6 +239,7 @@ void main() {
       ))!;
       await app.start(openFoods: (_) => foods);
       await app.tapLabel('Onion');
+      await app.tapLabel('Grams');
       await app.type('160');
       await app.tapLabel('Put it in the pot');
       await app.tapLabel('Portions: more');
@@ -335,6 +340,8 @@ void main() {
         'In the pot',
         'g',
         '48 kcal',
+        // This food list has no weight of a piece.
+        'Use pieces, spoons or cups',
         'Take it out',
         'Save',
       ]);

@@ -134,7 +134,7 @@ void main() {
           await other.tapText(texts.ok);
           files.files[_place] = Uint8List.fromList(
             String.fromCharCodes(file)
-                .replaceFirst('"version":1', '"version":2')
+                .replaceFirst('"version":1', '"version":3')
                 .codeUnits,
           );
           await other.tapAndWait(texts.getFromFile, texts.newerFileTitle);

@@ -4,6 +4,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../data/basic_foods.dart';
+import '../data/kitchen_weights.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../l10n/generated/app_texts.dart';
 import 'app_rows.dart';
@@ -29,6 +30,27 @@ class FoodsCredit extends StatelessWidget {
           text: texts.whatWeChangedText('${Nutrient.all.length}', '138'),
           isLast: true,
         ),
+      ],
+    );
+  }
+}
+
+/// How the source of the kitchen weights asks to be named, and that not all of
+/// them come from there (docs/THIRD_PARTY.md).
+class WeightsCredit extends StatelessWidget {
+  const WeightsCredit({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppRow(
+          texts.weightsFrom,
+          text: '${texts.weightsFromText}\n${texts.spoonsAreLevel}',
+        ),
+        AppRow(texts.weightsCitation, text: kitchenWeightsCredit, isLast: true),
       ],
     );
   }

@@ -7,16 +7,17 @@ import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
 import '../app/theme.dart';
+import '../app/unit_weights.dart';
 import '../data/basic_foods.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
 import '../data/store_exception.dart';
+import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
-import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
@@ -25,8 +26,8 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
-import '../widgets/grams_input.dart';
 import '../widgets/navigation.dart';
+import 'amount_entry.dart';
 import 'foods_gate.dart';
 import 'own_food_pages.dart';
 import 'saving.dart';
@@ -54,10 +55,16 @@ class IngredientPage extends StatefulWidget {
 
 class _IngredientPageState extends State<IngredientPage> with Saving {
   final _focus = FocusNode();
+  final _weightFocus = FocusNode();
 
-  /// Null until the amount is touched.
-  TypedNumber? _typed;
-  double? _notSaved;
+  /// Begins with what is stored, and is that as long as nobody touches it.
+  late final _entry = AmountEntry(
+    grams: widget.ingredient.grams,
+    entered: widget.ingredient.entered,
+  );
+
+  /// The amount that could not be stored.
+  (double, Entered?)? _notSaved;
 
   /// A food the user has made of this one, which is stored but could not take
   /// its place in the pot yet.
@@ -72,36 +79,51 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
       _last;
   late OpenIngredient _last = widget.ingredient;
 
-  double? get _grams => switch (_typed) {
-    null => _ingredient.grams,
-    final typed => gramsOf(typed),
-  };
+  UnitWeights? get _weights => widget.ownFoods?.foods.weights;
+
+  @override
+  void initState() {
+    super.initState();
+    final weights = _weights;
+    if (weights?.problem != null) unawaited(weights!.load());
+  }
 
   @override
   void dispose() {
     _focus.dispose();
+    _weightFocus.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    final grams = _grams;
-    if (grams == null) return focusField(_focus);
+    final grams = _entry.wholeGrams;
+    if (grams == null) {
+      return focusField(
+        _entry.missingField(focus: _focus, weightFocus: _weightFocus),
+      );
+    }
+    final entered = _entry.enteredNow;
+    final newWeight = _entry.newWeight;
     // Looking at an ingredient is no change of the meal.
     final isSaved = await save(() async {
       await _putWaiting();
-      if (grams != _ingredient.grams) {
-        await widget.cooking.setGrams(_ingredient, grams);
+      if (newWeight.isNotEmpty) {
+        await _weights?.set(_UsedFood(_ingredient), newWeight);
+      }
+      if (_entry.isChanged) {
+        await widget.cooking.setGrams(_ingredient, grams, entered: entered);
       }
     });
     if (!mounted) return;
     if (isSaved) return closePage(context);
-    if (saveProblem != null) setState(() => _notSaved = grams);
+    if (saveProblem != null) setState(() => _notSaved = (grams, entered));
   }
 
-  /// A new number that can go into the meal and is not stored yet. One that
+  /// A new amount that can go into the meal and is not stored yet. One that
   /// could not be stored, which the page has said, holds nobody back.
   bool get _hasNewNumber =>
-      _grams != null && _grams != _ingredient.grams && _grams != _notSaved;
+      (_entry.isChanged || _entry.newWeight.isNotEmpty) &&
+      (_entry.wholeGrams, _entry.enteredNow) != _notSaved;
 
   /// Keeps the new number, as the button does.
   void _back() {
@@ -136,14 +158,12 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.cooking,
+    listenable: Listenable.merge([widget.cooking, _weights]),
     builder: (context, _) => _page(context),
   );
 
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
-    final grams = _grams;
-    final typed = _typed;
     return PopScope(
       canPop: !isSaving && !_hasNewNumber,
       onPopInvokedWithResult: (isClosed, _) {
@@ -155,8 +175,17 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
         onBack: _back,
         builder: (context, foods) {
           final food = _waiting ?? _foodOf(foods, _ingredient);
+          final name = ingredientName(foods, _ingredient);
+          final weights =
+              _weights?.of(
+                foods,
+                foodCode(_ingredient.foodSource, _ingredient.foodKey),
+              ) ??
+              const <KitchenUnit, UnitWeight>{};
+          _entry.use(weights);
+          final grams = _entry.wholeGrams;
           return AppPage(
-            title: ingredientName(foods, _ingredient),
+            title: name,
             onBack: _back,
             action: switch (food) {
               final food? => widget.ownFoods?.infoAction(
@@ -165,7 +194,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                 food: food,
                 per100Grams:
                     _waiting?.per100Grams ?? _ingredient.ingredient.per100Grams,
-                name: _waiting?.name ?? ingredientName(foods, _ingredient),
+                name: _waiting?.name ?? name,
                 isSaving: () => isSaving,
                 onOther: (food) => unawaited(_useCopy(food)),
               ),
@@ -187,36 +216,61 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                 else
                   NotSavedNote(problem),
               AppButton(
-                typed == null
-                    ? texts.save
-                    : gramsButton(texts, typed, texts.save),
-                onTap: () => unawaited(_save()),
+                _entry.button(texts, texts.save),
+                onTap: () {
+                  if (!isHasty) unawaited(_save());
+                },
               ),
             ],
             children: [
               const SizedBox(height: AppSizes.gap),
-              GramsInput(
-                texts.inThePot,
-                initialGrams: _ingredient.grams,
+              AmountInput(
+                _entry,
+                foodName: name,
+                gramsLabel: texts.inThePot,
                 focus: _focus,
-                onChanged: (typed) => setState(() => _typed = typed),
+                weightFocus: _weightFocus,
+                isHasty: () => isHasty || isSaving,
+                onChanged: () => setState(() {}),
                 onDone: () => unawaited(_save()),
               ),
+              if (weights.isNotEmpty && _weights?.problem != null)
+                const OwnWeightsUnread(),
               if (grams != null)
                 Semantics(
                   container: true,
                   liveRegion: true,
-                  child: AppText(
-                    texts.shownServing(
-                      Ingredient(
-                        per100Grams: _ingredient.ingredient.per100Grams,
-                        grams: grams,
-                      ).nutrients,
-                      Nutrient.calories,
-                    ),
-                    AppTextStyle.smallStepperNumber,
-                    align: TextAlign.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppText(
+                        texts.shownServing(
+                          Ingredient(
+                            per100Grams: _ingredient.ingredient.per100Grams,
+                            grams: grams,
+                          ).nutrients,
+                          Nutrient.calories,
+                        ),
+                        AppTextStyle.smallStepperNumber,
+                        align: TextAlign.center,
+                      ),
+                      if (_entry.enteredNow?.count != null)
+                        AppText(
+                          texts.enteredGrams(grams),
+                          AppTextStyle.unit,
+                          color: context.colors.muted,
+                          align: TextAlign.center,
+                        ),
+                    ],
                   ),
+                ),
+              if (weights.isEmpty && food != null)
+                ?widget.ownFoods?.usePieces(
+                  context,
+                  foods,
+                  food: food,
+                  name: name,
+                  isSaving: () => isSaving || isHasty,
                 ),
               if (food != null)
                 ?widget.ownFoods?.missingCalories(
@@ -231,7 +285,9 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                 kind: ButtonKind.secondary,
                 icon: AppIcons.bin,
                 isWarning: true,
-                onTap: () => unawaited(_takeOut()),
+                onTap: () {
+                  if (!isHasty) unawaited(_takeOut());
+                },
               ),
             ],
           );

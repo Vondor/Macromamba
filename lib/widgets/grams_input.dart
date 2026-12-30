@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
 import '../domain/grams.dart';
+import '../domain/kitchen_unit.dart';
 import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -14,7 +15,7 @@ import 'app_stepper.dart';
 
 /// The amount of a food in grams, typed or with the buttons. It explains itself
 /// if the number can't be read.
-class GramsInput extends StatefulWidget {
+class GramsInput extends StatelessWidget {
   const GramsInput(
     this.label, {
     super.key,
@@ -23,6 +24,8 @@ class GramsInput extends StatefulWidget {
     required this.onChanged,
     required this.onDone,
     this.hasFocusAtFirst = false,
+    this.isIgnoring,
+    this.most = double.infinity,
   });
 
   final String label;
@@ -34,21 +37,120 @@ class GramsInput extends StatefulWidget {
   final VoidCallback onDone;
   final bool hasFocusAtFirst;
 
+  /// Whether the two buttons do nothing now.
+  final ValueGetter<bool>? isIgnoring;
+
+  /// A larger number is too long.
+  final double most;
+
   @override
-  State<GramsInput> createState() => _GramsInputState();
+  Widget build(BuildContext context) => _NumberInput(
+    label,
+    unit: 'g',
+    initial: (texts) => switch (initialGrams) {
+      null => '',
+      final grams => texts.fieldNumber(grams),
+    },
+    read: (text) => TypedNumber.read(text, unit: 'g').upTo(most),
+    less: (texts, grams) =>
+        grams == 0 ? null : texts.fieldNumber(lessGrams(grams)),
+    more: (texts, grams) => texts.fieldNumber(moreGrams(grams)),
+    focus: focus,
+    onChanged: onChanged,
+    onDone: onDone,
+    hasFocusAtFirst: hasFocusAtFirst,
+    isIgnoring: isIgnoring,
+  );
 }
 
-class _GramsInputState extends State<GramsInput> {
+/// How many pieces or spoons, also half of one.
+class CountInput extends StatelessWidget {
+  const CountInput(
+    this.label, {
+    super.key,
+    required this.initialCount,
+    required this.focus,
+    required this.onChanged,
+    required this.onDone,
+    this.isIgnoring,
+  });
+
+  final String label;
+  final KitchenCount initialCount;
+  final FocusNode focus;
+  final ValueChanged<TypedNumber> onChanged;
+  final VoidCallback onDone;
+  final ValueGetter<bool>? isIgnoring;
+
+  static String? _step(
+    AppTexts texts,
+    double value,
+    KitchenCount Function(KitchenCount count) next,
+  ) => switch (KitchenCount.of(value)) {
+    final count? => texts.fieldCount(next(count)),
+    null => null,
+  };
+
+  @override
+  Widget build(BuildContext context) => _NumberInput(
+    label,
+    initial: (texts) => texts.fieldCount(initialCount),
+    read: KitchenCount.read,
+    less: (texts, value) => _step(texts, value, (count) => count.less),
+    more: (texts, value) => value == 0
+        ? texts.fieldCount(KitchenCount.one)
+        : _step(texts, value, (count) => count.more),
+    focus: focus,
+    onChanged: onChanged,
+    onDone: onDone,
+    isIgnoring: isIgnoring,
+  );
+}
+
+class _NumberInput extends StatefulWidget {
+  const _NumberInput(
+    this.label, {
+    this.unit,
+    required this.initial,
+    required this.read,
+    required this.less,
+    required this.more,
+    required this.focus,
+    required this.onChanged,
+    required this.onDone,
+    this.hasFocusAtFirst = false,
+    this.isIgnoring,
+  });
+
+  final String label;
+  final String? unit;
+  final String Function(AppTexts texts) initial;
+  final TypedNumber Function(String text) read;
+
+  /// The text one step from a number, 0 for an empty field. Null if there is
+  /// none.
+  final String? Function(AppTexts texts, double value) less;
+  final String? Function(AppTexts texts, double value) more;
+  final FocusNode focus;
+  final ValueChanged<TypedNumber> onChanged;
+  final VoidCallback onDone;
+  final bool hasFocusAtFirst;
+  final ValueGetter<bool>? isIgnoring;
+
+  @override
+  State<_NumberInput> createState() => _NumberInputState();
+}
+
+class _NumberInputState extends State<_NumberInput> {
   TextEditingController? _controller;
 
-  TypedNumber get _typed => TypedNumber.read(_controller!.text, unit: 'g');
+  TypedNumber get _typed => widget.read(_controller!.text);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final grams = widget.initialGrams;
     _controller ??= TextEditingController(
-      text: grams == null ? '' : AppTexts.of(context).fieldNumber(grams),
+      text: widget.initial(AppTexts.of(context)),
     );
   }
 
@@ -63,16 +165,16 @@ class _GramsInputState extends State<GramsInput> {
     widget.onChanged(_typed);
   }
 
-  void _step(double Function(double grams) next) {
-    final grams = switch (_typed) {
+  void _step(String? Function(AppTexts texts, double value) next) {
+    if (widget.isIgnoring?.call() ?? false) return;
+    final value = switch (_typed) {
       NumberTyped(:final value) => value,
       NothingTyped() => 0.0,
       // What was typed is not thrown away; the page says what is wrong with it.
       _ => null,
     };
-    // Below nothing there is nothing.
-    if (grams == null || (grams == 0 && next == lessGrams)) return;
-    final text = AppTexts.of(context).fieldNumber(next(grams));
+    final text = value == null ? null : next(AppTexts.of(context), value);
+    if (text == null) return;
     _controller!.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -83,6 +185,7 @@ class _GramsInputState extends State<GramsInput> {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    final unit = widget.unit;
     final problem = texts.numberProblem(_typed);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -91,9 +194,9 @@ class _GramsInputState extends State<GramsInput> {
         AppStepper(
           widget.label,
           value: _controller!.text,
-          unit: 'g',
+          unit: unit,
           field: StepperField(
-            name: '${widget.label}, g',
+            name: unit == null ? widget.label : '${widget.label}, $unit',
             controller: _controller!,
             focus: widget.focus,
             hasDecimals: true,
@@ -101,8 +204,8 @@ class _GramsInputState extends State<GramsInput> {
             onChanged: (_) => _changed(),
             onDone: widget.onDone,
           ),
-          onLess: () => _step(lessGrams),
-          onMore: () => _step(moreGrams),
+          onLess: () => _step(widget.less),
+          onMore: () => _step(widget.more),
         ),
         if (problem != null)
           Semantics(

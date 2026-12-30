@@ -20,6 +20,12 @@ start
 # test/screens/cook_test.dart checks these texts and numbers, "the texts that
 # tools/meal-test.sh waits for".
 tap 'Onion"'
+# Since step M3.2 an onion can also come in pieces. tools/update-test.sh runs
+# this with older versions too, which ask for the grams at once.
+wait_for 'How much?"'
+if grep -qF 'content-desc="Grams"' "$screen"; then
+    tap 'Grams"'
+fi
 wait_for 'Type in the grams"'
 adb shell input text 160
 tap 'Put it in the pot"'

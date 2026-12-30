@@ -950,6 +950,8 @@ void main() {
         '100 g of what you eat, without waste such as peel or bones',
         'Values from',
         'German food database (BLS), version 4.0, Max Rubner-Institut',
+        'What a piece or spoon weighs',
+        'Not known yet',
         'Name in the database',
         'Zwiebel',
         'Source',

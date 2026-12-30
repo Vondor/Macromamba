@@ -385,12 +385,15 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
     return _Statement(
       title: texts.fromFile,
       icon: AppIcons.check,
-      heading: hasNew ? texts.done : texts.nothingNew,
+      heading: hasNew || result.weights > 0 ? texts.done : texts.nothingNew,
       lines: [
         if (hasNew) texts.addedNew(texts.dataCounts(result.added)),
         if (hasNew && isAny(result.known))
           texts.addedKnown(texts.dataCounts(result.known)),
-        if (!hasNew) texts.nothingNewText,
+        if (result.weights > 0)
+          texts.addedWeights
+        else if (!hasNew)
+          texts.nothingNewText,
       ],
       note: result.hasNumbered ? texts.addedNumbered : null,
       foot: [

@@ -364,9 +364,11 @@ class CookingTester {
     await tap(find.text(food).last);
   }
 
-  /// From an open search page to the meal.
+  /// From an open search page to the meal, weighed.
   Future<void> pick(String food, num grams) async {
     await choose(food);
+    // A food with kitchen weights may open with something else.
+    if (find.text('Grams').evaluate().isNotEmpty) await tapText('Grams');
     await type('$grams');
     await tapText('Put it in the pot');
   }

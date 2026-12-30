@@ -20,12 +20,16 @@ import '../widgets/navigation.dart';
 import 'food_info_page.dart';
 import 'my_foods_page.dart';
 import 'own_food_form.dart';
+import 'unit_weights_page.dart';
 
 /// Opens the pages about the user's own foods, for whatever page leads there.
 final class OwnFoodPages {
-  const OwnFoodPages(this.foods);
+  const OwnFoodPages(this.foods, {this.openFoods});
 
   final OwnFoods foods;
+
+  /// For the weights of a food that is a copy of a basic one.
+  final OpenFoods? openFoods;
 
   /// The list. With [onPick] a tap picks a food for a meal, otherwise it opens
   /// the food to change or delete it.
@@ -67,6 +71,10 @@ final class OwnFoodPages {
       initialName: food.name,
       initial: food.per100Grams,
       startsAtCalories: startsAtCalories,
+      onWeights: switch (openFoods) {
+        final open? => (form) => openWeights(form, open, food, food.name),
+        null => null,
+      },
       onSaved: onSaved ?? (form, _) => closePage(form),
       onDeleted: onDeleted == null
           ? null
@@ -111,6 +119,32 @@ final class OwnFoodPages {
     );
   }
 
+  /// Asks what one piece or spoon of [food] weighs.
+  void openWeights(
+    BuildContext from,
+    OpenFoods openFoods,
+    Food food,
+    String name,
+  ) => openPage(
+    from,
+    UnitWeightsPage(foods: foods, openFoods: openFoods, food: food, name: name),
+  );
+
+  /// Leads there from a page that knows only grams of [food].
+  Widget usePieces(
+    BuildContext context,
+    FoodCatalogue basic, {
+    required Food food,
+    required String name,
+    required bool Function() isSaving,
+  }) => AppButton(
+    AppTexts.of(context).usePieces,
+    kind: ButtonKind.quiet,
+    onTap: () {
+      if (!isSaving()) openWeights(context, (_) => basic, food, name);
+    },
+  );
+
   /// The i at the top of a page that is about [food]. [per100Grams] are the
   /// values that count there. If the user makes another food out of it, all
   /// pages above that one close and [onOther] gets the new one.
@@ -143,6 +177,7 @@ final class OwnFoodPages {
                   translation: basic.translationOf(food),
                   food: food,
                   per100Grams: per100Grams,
+                  weights: FoodWeights(foods, basic, food, name),
                   onCopy: (from) => openPage(
                     from,
                     OwnFoodForm(
@@ -161,6 +196,9 @@ final class OwnFoodPages {
                     return OwnFoodInfoPage(
                       name: now?.name ?? name,
                       per100Grams: now?.per100Grams ?? per100Grams,
+                      weights: now == null
+                          ? null
+                          : FoodWeights(foods, basic, now, now.name),
                       origin: now == null ? null : _originOf(basic, now),
                       isFromBasicFood: now != null && _comesFromBasic(now),
                       onChange: now == null

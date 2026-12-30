@@ -89,7 +89,9 @@ void main() {
     // It is not in the pot yet: the next page asks how much.
     expect(find.text('Butter'), findsOneWidget);
     expect(find.text('How much?'), findsOneWidget);
-    expect(find.text('747 kcal per 100 g'), findsOneWidget);
+    // Whatever our list takes for "some".
+    expect(find.text('We take “some” as'), findsOneWidget);
+    expect(find.text('That adds'), findsOneWidget);
   });
 
   testWidgets('the page hands over the food that was picked', (tester) async {
