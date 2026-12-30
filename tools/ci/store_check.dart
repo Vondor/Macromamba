@@ -640,7 +640,11 @@ Future<void> _checkDataFile(AppDatabase db) async {
   );
   final bytes = encodeDataFile(await DataFileStore(db).readAll(today: day));
   final file = decodeDataFile(bytes);
-  final counts = (recipes: file.recipes.length, foods: file.foods.length);
+  final counts = (
+    recipes: file.recipes.length,
+    foods: file.foods.length,
+    weights: file.weights.length,
+  );
   _expect(counts.recipes == 1 && counts.foods == 1, 'the file has $counts');
 
   final folder = Directory('${await getDatabasesPath()}/data-file');
