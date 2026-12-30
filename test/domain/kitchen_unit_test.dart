@@ -51,6 +51,25 @@ void main() {
     }
   });
 
+  test('a number that looks like grams is told from a large pot', () {
+    bool of(KitchenUnit unit, num n, double one) =>
+        isMeantAsGrams(unit, count(n), gramsOfCount(count(n), one));
+    expect(of(KitchenUnit.piece, 160, 80), isTrue); // onions
+    expect(of(KitchenUnit.tablespoon, 20, 13.5), isTrue);
+    expect(of(KitchenUnit.clove, 20, 3), isTrue);
+    expect(of(KitchenUnit.can, 400, 400), isTrue);
+    for (final (unit, n, one) in [
+      (KitchenUnit.piece, 20, 100.0), // potatoes for a party: just 2 kg
+      (KitchenUnit.piece, 60, 5.0), // mussels
+      (KitchenUnit.piece, 12, 910.0), // cabbages, but nobody types 12 g
+      (KitchenUnit.slice, 40, 45.0),
+      (KitchenUnit.tablespoon, 19, 13.5),
+      (KitchenUnit.cup, 19, 250.0),
+    ]) {
+      expect(of(unit, n, one), isFalse, reason: '$n ${unit.name}');
+    }
+  });
+
   test('grams are exact to the thousandth, without the noise of decimals', () {
     for (final (of, one, all) in [
       (2, 13.5, 27.0),

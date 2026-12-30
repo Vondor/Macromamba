@@ -61,7 +61,7 @@ void main() {
       expect(field(tester), '1');
       await app.tapLabel('Tablespoons: more');
       expect(field(tester), '2');
-      expect(find.text('That adds\n27 g'), findsOneWidget);
+      expect(find.text('That adds\n2 tablespoons = 27 g'), findsOneWidget);
       expect(find.text('239 kcal'), findsOneWidget);
       await app.tapText('Put it in the pot');
       expect(find.byType(MealPage), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
       await app.tapLabel('Pieces: less');
       expect(field(tester), '½');
       expect(find.text('12 kcal'), findsOneWidget);
-      expect(find.text('40 g'), findsOneWidget);
+      expect(find.text('½ piece = 40 g'), findsOneWidget);
       await app.tapText('Save');
       expect(find.text('½ piece'), findsOneWidget);
       expect(await app.storedAmounts(), ['Onion: 0.5 piece = 40.0 g']);
@@ -129,6 +129,100 @@ void main() {
       expect(find.text('119 kcal'), findsOneWidget);
       await app.tapText('Put it in the pot');
       expect(await app.storedAmounts(), ['Oil: 1.0 tablespoon = 13.5 g']);
+    });
+  });
+
+  group('what one of it is', () {
+    Future<CookingTester> openNoted(WidgetTester tester, String food) async {
+      final app = CookingTester(tester);
+      await app.start(openFoods: notedFoods);
+      await app.tapLabel('Search for a food');
+      await app.choose(food);
+      return app;
+    }
+
+    testWidgets('stands beside its weight, and a small one names the large', (
+      tester,
+    ) async {
+      final app = await openNoted(tester, 'Rice, dry');
+      expect(find.text('1 piece = 80 g'), findsOneWidget);
+      expect(
+        find.text(
+          'Small, such as a pita. For a large one, choose “1\u00a0pack”\n'
+          'Our own estimate',
+        ),
+        findsOneWidget,
+      );
+      await app.tapText('1 pack');
+      expect(find.text('1 pack = 400 g'), findsOneWidget);
+      expect(find.text('One large loaf\nOur own estimate'), findsOneWidget);
+      await app.tapText('Put it in the pot');
+      expect(await app.storedAmounts(), ['Rice, dry: 1.0 pack = 400.0 g']);
+    });
+
+    testWidgets('is said also while its weight is typed, and for an own one', (
+      tester,
+    ) async {
+      final app = await openNoted(tester, 'Onion');
+      expect(
+        find.text('Whole, without peel\nOur own estimate'),
+        findsOneWidget,
+      );
+      await app.tapText('1 piece = 1,000 g');
+      expect(find.textContaining('Without peel\nFrom now on'), findsOneWidget);
+      await app.type('700', into: find.byType(TextField).last);
+      await app.tapText('Put it in the pot');
+      await app.tapText('Onion');
+      expect(find.text('Without peel\nYour own weight'), findsOneWidget);
+      await app.tapLabel('Where the values come from');
+      await app.tapText('1 piece');
+      expect(find.text('1 piece: Whole, without peel'), findsOneWidget);
+    });
+
+    testWidgets('and the unit that comes first can differ from food to food', (
+      tester,
+    ) async {
+      final app = await openNoted(tester, 'Minced beef');
+      expect(chosen(tester), '1 pack');
+      await app.tapText('1 piece');
+      expect(
+        find.text('Enough for one burger\nOur own estimate'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('grams typed as pieces', () {
+    const question = 'That’s 160 pieces, 12,800 g in all. Did you mean 160 g?';
+
+    testWidgets('are asked about, and one tap makes them grams', (
+      tester,
+    ) async {
+      final app = await open(tester, 'Onion');
+      await app.type('16');
+      expect(find.textContaining('Did you mean'), findsNothing);
+      await app.type('160');
+      expect(find.text(question), findsOneWidget);
+      expect(button(tester), 'Put it in the pot');
+      await app.tapText('Use 160 g');
+      expect(find.textContaining('Did you mean'), findsNothing);
+      expect(chosen(tester), 'Grams');
+      expect(field(tester), '160');
+      await app.tapText('Put it in the pot');
+      expect(await app.storedAmounts(), ['Onion: 160.0 g = 160.0 g']);
+    });
+
+    testWidgets('go into the pot as pieces if that is meant, and are not '
+        'asked about again', (tester) async {
+      final app = await open(tester, 'Onion');
+      await app.type('160');
+      await app.tapText('Put it in the pot');
+      expect(await app.storedAmounts(), ['Onion: 160.0 piece = 12800.0 g']);
+      await app.tapText('Onion');
+      expect(find.text('160 pieces = 12,800 g'), findsOneWidget);
+      expect(find.textContaining('Did you mean'), findsNothing);
+      await app.type('170');
+      expect(find.textContaining('Did you mean 170 g?'), findsOneWidget);
     });
   });
 
@@ -404,7 +498,7 @@ void main() {
       await app.tapText('1 tablespoon');
       expect(field(tester), '2½');
       expect(find.text('12'), findsOneWidget);
-      expect(find.text('That adds\n30 g'), findsOneWidget);
+      expect(find.text('That adds\n2½ tablespoons = 30 g'), findsOneWidget);
       await app.tapText('1 teaspoon');
       expect(field(tester), 'x');
       expect(button(tester), 'Check the numbers');

@@ -250,6 +250,15 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
               ),
           AppText(texts.unitWeightsEmpty, AppTextStyle.body, color: muted),
           AppText(texts.spoonsAreLevel, AppTextStyle.body, color: muted),
+          for (final unit in shown)
+            if (_others[unit]?.size ?? const [] case final size
+                when size.isNotEmpty)
+              AppText(
+                '${texts.counted(KitchenCount.one, unit)}: '
+                '${texts.sizeOf(unit, size)}',
+                AppTextStyle.body,
+                color: muted,
+              ),
           if (hidden.isNotEmpty)
             AppRow(
               texts.moreUnits,
@@ -352,7 +361,7 @@ class FoodWeights extends StatelessWidget {
               texts.counted(KitchenCount.one, unit),
               text:
                   '${texts.enteredGrams(it.grams)}\n'
-                  '${texts.aboutWeight(unit, it.origin)}',
+                  '${texts.aboutWeight(unit, it)}',
               changeLabel: isUnread ? null : texts.change,
               onTap: isUnread ? null : change,
             ),

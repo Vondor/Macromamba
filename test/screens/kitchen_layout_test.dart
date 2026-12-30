@@ -86,6 +86,10 @@ void main() {
           await app.tapText(one(KitchenUnit.piece));
           await app.type('2');
           await check('09-pieces');
+          await app.type('160');
+          expect(find.text(texts.takeGrams(texts.enteredGrams(160))), findsOne);
+          await check('30-meant-grams');
+          await app.type('2');
           await app.tapLabel(texts.whereFrom);
           await check('10-info-estimates');
           await app.systemBack();
@@ -200,6 +204,31 @@ void main() {
           await app.tapText(texts.usePieces);
           expect(find.text(texts.ownWeightsGone), findsOneWidget);
           await check('29-own-weights-unread');
+
+          // What one of it is.
+          await app.restart(
+            openFoods: notedFoods,
+            size: smallScreen,
+            text: text,
+            language: language,
+          );
+          await app.tapLabel(texts.searchLabel);
+          final (rice, piece) = (
+            {'de': 'Reis', 'pl': 'Ryż'}[language] ?? 'Rice',
+            one(KitchenUnit.piece),
+          );
+          await openAmount(rice);
+          await check('31-small-piece');
+          await app.tapText(one(KitchenUnit.pack));
+          await check('32-large-one');
+          await app.systemBack();
+          await openAmount(onion);
+          await app.tapText(texts.oneWeighs(piece, texts.enteredGrams(1000)));
+          await check('33-weight-without-peel');
+          await app.tapLabel(texts.whereFrom);
+          await check('34-info-size');
+          await app.tapText(piece);
+          await check('35-weights-size');
         });
       }
     }

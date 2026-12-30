@@ -262,7 +262,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                       ),
                       if (_entry.enteredNow != null)
                         AppText(
-                          texts.enteredGrams(grams),
+                          texts.amountInGrams(grams, _entry.enteredNow),
                           AppTextStyle.unit,
                           color: context.colors.muted,
                           align: TextAlign.center,

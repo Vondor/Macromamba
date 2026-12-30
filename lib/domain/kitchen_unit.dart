@@ -30,6 +30,46 @@ enum KitchenUnit {
   ].where(units.contains).firstOrNull;
 }
 
+/// What one of a unit is, where its name leaves that open: a "piece" of melon is
+/// a whole one, without its peel. The names stand in the list of kitchen
+/// weights (docs/FOOD_DATA.md).
+enum SizeNote {
+  whole,
+  stalk,
+  leaf,
+  scoop,
+  square,
+  forOneBurger,
+  likeFrozen,
+  eighth,
+  likePita,
+  largeLoaf,
+  noPeel(isOfFood: true),
+  noShell(isOfFood: true),
+  noStone(isOfFood: true),
+  noBones(isOfFood: true),
+  noCob(isOfFood: true);
+
+  const SizeNote({this.isOfFood = false});
+
+  /// Whether it says what is weighed, so that it holds for the user's own
+  /// weight too. The others describe the size that we have in mind.
+  final bool isOfFood;
+}
+
+/// Whether [count] of a [unit], [grams] together, are more than a kitchen
+/// takes, so that somebody most likely typed grams: 20 spoons or cloves, or 20
+/// of anything else that weigh more than 2 kg. The limit is our own choice.
+bool isMeantAsGrams(KitchenUnit unit, KitchenCount count, double grams) =>
+    count.thousandths >= 20 * 1000 &&
+    (switch (unit) {
+          KitchenUnit.teaspoon ||
+          KitchenUnit.tablespoon ||
+          KitchenUnit.clove => true,
+          _ => false,
+        } ||
+        grams > 2000);
+
 /// How many pieces or spoons, to a thousandth. Counted in whole thousandths, so
 /// that half an onion is exactly half of one.
 extension type const KitchenCount._(int thousandths) {

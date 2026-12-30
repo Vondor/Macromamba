@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 
 import '../app/theme.dart';
 import '../app/unit_weights.dart';
@@ -81,7 +82,11 @@ final class AmountEntry {
         if (stored != null && unit == stored.$1)
           unit: same?.grams == stored.$2
               ? same!
-              : (grams: stored.$2, origin: WeightOrigin.asPutIn)
+              : (
+                  grams: stored.$2,
+                  origin: WeightOrigin.asPutIn,
+                  size: sizeOfAny(weights[unit]?.size),
+                )
         else
           unit: ?weights[unit],
     };
@@ -186,11 +191,27 @@ final class AmountEntry {
 
   /// Our weight of one, if the user's own counts and is another one.
   double? get _wayBack => switch ((_now[unit], _ours[unit])) {
-    ((:final grams, origin: WeightOrigin.own), final ours?)
+    ((:final grams, origin: WeightOrigin.own, size: _), final ours?)
         when grams != ours.grams && !_draft.isOurs =>
       ours.grams,
     _ => null,
   };
+
+  /// The number that was typed for the pieces or spoons, if it most likely
+  /// means grams.
+  double? get _meantGrams => switch ((unit, _count, wholeGrams)) {
+    (final unit?, final count?, final all?)
+        when _draft.count != null && isMeantAsGrams(unit, count, all) =>
+      count.number.toDouble(),
+    _ => null,
+  };
+
+  void _takeAsGrams(String text) {
+    _unit = null;
+    _draft
+      ..count = TypedNumber.read(text)
+      ..countText.text = text;
+  }
 
   void _goBackToOurs() {
     _draft
@@ -324,6 +345,7 @@ class AmountInput extends StatelessWidget {
             onDone: onDone,
           ),
         },
+        if (entry._meantGrams case final grams?) ..._question(texts, grams),
         if (unit != null) ..._weightOfOne(texts, unit),
       ],
     );
@@ -337,6 +359,33 @@ class AmountInput extends StatelessWidget {
   Widget _chip(KitchenUnit? unit, String text) =>
       AppChip(text, isSelected: entry.unit == unit, onTap: () => _choose(unit));
 
+  /// Asks once, and takes the number as it is all the same.
+  List<Widget> _question(AppTexts texts, double grams) {
+    final meant = texts.enteredGrams(grams);
+    return [
+      Semantics(
+        liveRegion: true,
+        child: AppNote(
+          texts.meantGrams(
+            texts.enteredAmount(entry.wholeGrams!, entry.enteredNow),
+            texts.enteredGrams(entry.wholeGrams!),
+            meant,
+          ),
+        ),
+      ),
+      AppButton(
+        texts.takeGrams(meant),
+        kind: ButtonKind.link,
+        onTap: () {
+          if (isHasty()) return;
+          entry._takeAsGrams(texts.fieldNumber(grams));
+          focus.unfocus();
+          onChanged();
+        },
+      ),
+    ];
+  }
+
   List<Widget> _weightOfOne(AppTexts texts, KitchenUnit unit) {
     final weight = entry._shownWeight!;
     final draft = entry._draft;
@@ -345,7 +394,7 @@ class AmountInput extends StatelessWidget {
       return [
         AppRow(
           texts.oneWeighs(one, texts.enteredGrams(weight.grams)),
-          text: texts.aboutWeight(unit, weight.origin),
+          text: texts.aboutWeight(unit, weight),
           changeLabel: canChangeWeight ? texts.change : null,
           isLast: true,
           onTap: !canChangeWeight
@@ -388,7 +437,13 @@ class AmountInput extends StatelessWidget {
             onChanged();
           },
         ),
-      AppNote(texts.weightCounts(foodName)),
+      AppNote(
+        [
+          // The row that says so has made room for the field.
+          ?texts.sizeOf(unit, sizeOfAny(weight.size)),
+          texts.weightCounts(foodName),
+        ].join('\n'),
+      ),
     ];
   }
 }
@@ -410,15 +465,41 @@ class OwnWeightsUnread extends StatelessWidget {
 }
 
 extension WeightTexts on AppTexts {
-  /// Where a weight comes from, and how a spoon or cup is meant.
-  String aboutWeight(KitchenUnit unit, WeightOrigin origin) => [
-    ?switch (unit) {
-      KitchenUnit.teaspoon => levelSpoon('5'),
-      KitchenUnit.tablespoon => levelSpoon('15'),
-      KitchenUnit.cup => cupHolds('250'),
-      _ => null,
-    },
-    switch (origin) {
+  /// What one of a [unit] is, beginning with a capital: "Level, 15 ml" or
+  /// "Whole, without peel". Null if its name says it all.
+  String? sizeOf(KitchenUnit unit, List<SizeNote> size) => switch (unit) {
+    KitchenUnit.teaspoon => levelSpoon('5'),
+    KitchenUnit.tablespoon => levelSpoon('15'),
+    KitchenUnit.cup => cupHolds('250'),
+    _ when size.isEmpty => null,
+    _ => toBeginningOfSentenceCase(size.map(_sizeNote).join(', ')),
+  };
+
+  String _sizeNote(SizeNote note) => switch (note) {
+    SizeNote.whole => sizeWhole,
+    SizeNote.stalk => sizeStalk,
+    SizeNote.leaf => sizeLeaf,
+    SizeNote.scoop => sizeScoop,
+    SizeNote.square => sizeSquare,
+    SizeNote.forOneBurger => sizeForOneBurger,
+    SizeNote.likeFrozen => sizeLikeFrozen,
+    SizeNote.eighth => sizeEighth,
+    SizeNote.likePita => sizeLikePita(
+      // On one line, or "1" stands alone at the end of one.
+      counted(KitchenCount.one, KitchenUnit.pack).replaceAll(' ', '\u00a0'),
+    ),
+    SizeNote.largeLoaf => sizeLargeLoaf,
+    SizeNote.noPeel => sizeNoPeel,
+    SizeNote.noShell => sizeNoShell,
+    SizeNote.noStone => sizeNoStone,
+    SizeNote.noBones => sizeNoBones,
+    SizeNote.noCob => sizeNoCob,
+  };
+
+  /// What one of a [unit] is, and where its weight comes from.
+  String aboutWeight(KitchenUnit unit, UnitWeight weight) => [
+    ?sizeOf(unit, weight.size),
+    switch (weight.origin) {
       WeightOrigin.source => weightFromSource,
       WeightOrigin.estimate => weightEstimate,
       WeightOrigin.own => weightYours,

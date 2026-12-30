@@ -147,6 +147,26 @@ Future<FoodCatalogue> kitchenFoodsWith(String language, {num onion = 80}) =>
       ),
     );
 
+/// Foods whose list says more about them: which unit comes first, and what one
+/// of it is.
+Future<FoodCatalogue> notedFoods(String language) => exampleFoods(
+  language,
+  weights: KitchenWeights.parse(
+    [
+      'macromamba-kitchen-weights\t1\t3\tmade up',
+      'code\tunit\tgrams\torigin\t-\t-\t-\t-\tnote',
+      for (final (code, unit, grams, note) in const [
+        ('X000000', 'piece', 125, 'shows: forOneBurger'),
+        ('X000000', 'pack', 500, 'first'),
+        ('X000003', 'piece', 1000, 'shows: whole, noPeel'),
+        ('X000005', 'piece', 80, 'shows: likePita'),
+        ('X000005', 'pack', 400, 'shows: largeLoaf'),
+      ])
+        '$code\t$unit\t$grams\town\t-\t-\t-\t-\t$note',
+    ].join('\n'),
+  ),
+);
+
 final butter = Nutrients({
   Nutrient.calories: Amount.known(741),
   Nutrient.protein: Amount.known(0.7),

@@ -249,7 +249,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
                 // Typed grams stand in the field already.
                 entry.enteredNow == null
                     ? texts.thatAdds
-                    : '${texts.thatAdds}\n${texts.enteredGrams(grams)}',
+                    : '${texts.thatAdds}\n${texts.amountInGrams(grams, entry.enteredNow)}',
                 AppTextStyle.unit,
                 color: context.colors.muted,
               ),

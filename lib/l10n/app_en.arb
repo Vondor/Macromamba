@@ -681,6 +681,95 @@
       }
     }
   },
+  "meantGrams": "That’s {amount}, {grams} in all. Did you mean {meant}?",
+  "@meantGrams": {
+    "description": "Asked calmly below the number if somebody has typed many pieces or spoons, such as 160 pieces, 12,800 g and 160 g",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "String"
+      },
+      "meant": {
+        "type": "String"
+      }
+    }
+  },
+  "takeGrams": "Use {grams}",
+  "@takeGrams": {
+    "description": "Button below meantGrams: takes the typed number as grams",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeWhole": "whole",
+  "@sizeWhole": {
+    "description": "What one piece is. All texts that begin with size are joined with commas, such as 'Whole, without peel'"
+  },
+  "sizeStalk": "one stalk",
+  "@sizeStalk": {
+    "description": "What one piece is: of celery"
+  },
+  "sizeLeaf": "one leaf",
+  "@sizeLeaf": {
+    "description": "What one piece is: of chard or basil"
+  },
+  "sizeScoop": "one scoop",
+  "@sizeScoop": {
+    "description": "What one piece is: of ice cream"
+  },
+  "sizeSquare": "one square of a bar",
+  "@sizeSquare": {
+    "description": "What one piece is: of chocolate"
+  },
+  "sizeForOneBurger": "enough for one burger",
+  "@sizeForOneBurger": {
+    "description": "What one piece is: of minced meat"
+  },
+  "sizeLikeFrozen": "the size of a frozen one",
+  "@sizeLikeFrozen": {
+    "description": "What one piece is: a pizza"
+  },
+  "sizeEighth": "an eighth of a large one",
+  "@sizeEighth": {
+    "description": "What one slice is: of a pizza"
+  },
+  "sizeLikePita": "small, such as a pita. For a large one, choose “{pack}”",
+  "@sizeLikePita": {
+    "description": "What one piece is: of flatbread. pack is the name of the choice, such as 1 pack",
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeLargeLoaf": "one large loaf",
+  "@sizeLargeLoaf": {
+    "description": "What one pack is: of flatbread"
+  },
+  "sizeNoPeel": "without peel",
+  "@sizeNoPeel": {
+    "description": "What is weighed: a banana without its peel"
+  },
+  "sizeNoShell": "without shell",
+  "@sizeNoShell": {
+    "description": "What is weighed: an egg, a walnut or a mussel without its shell"
+  },
+  "sizeNoStone": "without stone",
+  "@sizeNoStone": {
+    "description": "What is weighed: a peach without its stone"
+  },
+  "sizeNoBones": "without bones",
+  "@sizeNoBones": {
+    "description": "What is weighed: a chicken leg without its bones"
+  },
+  "sizeNoCob": "without the cob",
+  "@sizeNoCob": {
+    "description": "What is weighed: the kernels of sweetcorn"
+  },
   "howManyMissing": "Type in how many",
   "@howManyMissing": {
     "description": "On the button while no number of pieces or spoons is there"

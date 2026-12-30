@@ -20,7 +20,7 @@ import 'package:macromamba/data/unit_weight_store.dart';
 import 'package:macromamba/domain/kitchen_unit.dart';
 
 import '../domain/nutrition/example_foods.dart' as example;
-import '../screens/cook_harness.dart' show TestStore, kitchenFoods;
+import '../screens/cook_harness.dart' show TestStore, kitchenFoods, notedFoods;
 import 'data_file_test.dart' show counts, throwsFile;
 import 'store_helper.dart';
 
@@ -98,16 +98,15 @@ void main() {
     final own = OwnFoods(store);
     await own.load();
     Map<KitchenUnit, UnitWeight> its() => own.weights.of(foods, onion);
-    expect(its()[KitchenUnit.piece], (
-      grams: 80.0,
-      origin: WeightOrigin.estimate,
-    ));
+    (double, WeightOrigin) piece() {
+      final it = its()[KitchenUnit.piece]!;
+      return (it.grams, it.origin);
+    }
+
+    expect(piece(), (80.0, WeightOrigin.estimate));
     for (final grams in [100.0, 95.5]) {
       await own.weights.set(food, {KitchenUnit.piece: grams});
-      expect(its()[KitchenUnit.piece], (
-        grams: grams,
-        origin: WeightOrigin.own,
-      ));
+      expect(piece(), (grams, WeightOrigin.own));
       expect(await weightsOf(store), ['$onion piece $grams']);
     }
     await own.weights.set(food, {KitchenUnit.piece: null, KitchenUnit.pack: 9});
@@ -118,6 +117,28 @@ void main() {
     expect(its()[KitchenUnit.piece]!.grams, 70);
     // No other food has it.
     expect(own.weights.ownOf(oil), isEmpty);
+  });
+
+  test('what is weighed holds for an own weight too, our size does not, and a '
+      'copy opens as its food', () async {
+    final store = await openPhone();
+    final foods = await notedFoods('en');
+    final own = OwnFoods(store);
+    await own.load();
+    final melon = foods.foods[onion]!;
+    final copy = await own.add('My melon', example.onion, copyOf: melon);
+    List<SizeNote> sizeOf(Food food) =>
+        own.weights.of(foods, food.code)[KitchenUnit.piece]!.size;
+    for (final it in [copy, melon]) {
+      expect(sizeOf(it), [SizeNote.whole, SizeNote.noPeel]);
+      await own.weights.set(it, {KitchenUnit.piece: 700});
+      expect(sizeOf(it), [SizeNote.noPeel]);
+    }
+    final mince = foods.foods['X000000']!;
+    final burger = await own.add('My mince', example.beef, copyOf: mince);
+    for (final it in [mince, burger]) {
+      expect(own.weights.firstUnit(foods, it.code), KitchenUnit.pack);
+    }
   });
 
   test('a copy, also one of a copy, is as heavy as its food, until it has a '

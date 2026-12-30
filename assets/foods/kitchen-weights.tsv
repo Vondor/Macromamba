@@ -8,8 +8,10 @@
 # Rounded to 0.1 g below 2 g, 0.5 g below 10 g, 1 g below 100 g, then 5 g; a
 # tablespoon of liquid oil to 0.5 g.
 # A weight outside the usual range of its unit needs a note "confirmed: ...".
+# Other notes, separated by "; ": "first" if a food opens with this unit against
+# the usual order, "shows: ..." for what the app says about its size.
 # See docs/FOOD_DATA.md.
-macromamba-kitchen-weights	1	561	U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. [Internet]. [cited 2026-12-30]. Available from https://fdc.nal.usda.gov/.
+macromamba-kitchen-weights	1	556	U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. [Internet]. [cited 2026-12-30]. Available from https://fdc.nal.usda.gov/.
 code	unit	grams	origin	source_food	portion	portion_g	holds	note
 B101000	slice	50	own	-	-	-	-	-
 B101000	pack	500	own	-	-	-	-	-
@@ -26,14 +28,15 @@ B6A2000	piece	10	fdc:172739	Crackers, crispbread, rye	1 crispbread	10	1	-
 B710500	slice	45	own	-	-	-	-	-
 B723000	piece	80	own	-	-	-	-	-
 B780500	slice	40	own	-	-	-	-	-
-B781200	piece	250	own	-	-	-	-	-
+B781200	piece	250	own	-	-	-	-	shows: whole
 B781200	slice	15	own	-	-	-	-	-
-B782100	piece	80	own	-	-	-	-	-
+B782100	piece	80	own	-	-	-	-	shows: likePita
+B782100	pack	400	own	-	-	-	-	shows: largeLoaf
 B783012	piece	60	own	-	-	-	-	-
-B821000	tablespoon	7	fdc:174928	Bread, crumbs, dry, grated, plain	1 cup	108	236.6	-
+B821000	tablespoon	7	fdc:174928	Bread, crumbs, dry, grated, plain	1 cup	108	236.6	first
 B821000	cup	115	fdc:174928	Bread, crumbs, dry, grated, plain	1 cup	108	236.6	-
 B881100	slice	50	own	-	-	-	-	-
-C114000	tablespoon	7.5	fdc:168892	Wheat germ, crude	1 cup	115	236.6	-
+C114000	tablespoon	7.5	fdc:168892	Wheat germ, crude	1 cup	115	236.6	first
 C114000	cup	120	fdc:168892	Wheat germ, crude	1 cup	115	236.6	-
 C118000	tablespoon	11	fdc:168874	Quinoa, uncooked	1 cup	170	236.6	-
 C118000	cup	180	fdc:168874	Quinoa, uncooked	1 cup	170	236.6	-
@@ -45,11 +48,11 @@ C119200	tablespoon	11	fdc:169699	Couscous, dry	1 cup	173	236.6	-
 C119200	cup	185	fdc:169699	Couscous, dry	1 cup	173	236.6	-
 C133000	tablespoon	5	fdc:173904	Cereals, oats, regular and quick, not fortified, dry	1 cup	81	236.6	-
 C133000	cup	86	fdc:173904	Cereals, oats, regular and quick, not fortified, dry	1 cup	81	236.6	-
-C138000	tablespoon	6	fdc:168872	Oat bran, raw	1 cup	94	236.6	-
+C138000	tablespoon	6	fdc:168872	Oat bran, raw	1 cup	94	236.6	first
 C138000	cup	99	fdc:168872	Oat bran, raw	1 cup	94	236.6	-
 C148000	tablespoon	13	fdc:170284	Barley, pearled, raw	1 cup	200	236.6	-
 C148000	cup	210	fdc:170284	Barley, pearled, raw	1 cup	200	236.6	-
-C211000	tablespoon	7.5	fdc:168893	Wheat flour, whole-grain	1 cup	120	236.6	-
+C211000	tablespoon	7.5	fdc:168893	Wheat flour, whole-grain	1 cup	120	236.6	first
 C211000	cup	125	fdc:168893	Wheat flour, whole-grain	1 cup	120	236.6	-
 C214100	teaspoon	2.5	fdc:168894	Wheat flour, white, all-purpose, enriched, bleached	1 cup	125	236.6	-
 C214100	tablespoon	8	fdc:168894	Wheat flour, white, all-purpose, enriched, bleached	1 cup	125	236.6	-
@@ -57,13 +60,13 @@ C214100	cup	130	fdc:168894	Wheat flour, white, all-purpose, enriched, bleached	1
 C214200	teaspoon	2.5	fdc:168894	Wheat flour, white, all-purpose, enriched, bleached	1 cup	125	236.6	-
 C214200	tablespoon	8	fdc:168894	Wheat flour, white, all-purpose, enriched, bleached	1 cup	125	236.6	-
 C214200	cup	130	fdc:168894	Wheat flour, white, all-purpose, enriched, bleached	1 cup	125	236.6	-
-C217000	tablespoon	3.5	fdc:169722	Wheat bran, crude	1 cup	58	236.6	-
+C217000	tablespoon	3.5	fdc:169722	Wheat bran, crude	1 cup	58	236.6	first
 C217000	cup	61	fdc:169722	Wheat bran, crude	1 cup	58	236.6	-
 C218000	tablespoon	11	fdc:169715	Semolina, enriched	1 cup	167	236.6	-
 C218000	cup	175	fdc:169715	Semolina, enriched	1 cup	167	236.6	-
 C219300	tablespoon	11	fdc:169715	Semolina, enriched	1 cup	167	236.6	-
 C219300	cup	175	fdc:169715	Semolina, enriched	1 cup	167	236.6	-
-C223100	tablespoon	6.5	fdc:168886	Rye flour, medium	1 cup	102	236.6	-
+C223100	tablespoon	6.5	fdc:168886	Rye flour, medium	1 cup	102	236.6	first
 C223100	cup	110	fdc:168886	Rye flour, medium	1 cup	102	236.6	-
 C234000	teaspoon	2.5	fdc:168894	Wheat flour, white, all-purpose, enriched, bleached	1 cup	125	236.6	-
 C234000	tablespoon	8	fdc:168894	Wheat flour, white, all-purpose, enriched, bleached	1 cup	125	236.6	-
@@ -88,11 +91,11 @@ C353100	tablespoon	10	fdc:169726	Wild rice, raw	1 cup	160	236.6	-
 C353100	cup	170	fdc:169726	Wild rice, raw	1 cup	160	236.6	-
 C359000	tablespoon	12	fdc:169707	Rice, white, long-grain, parboiled, enriched, dry	1 cup	185	236.6	-
 C359000	cup	195	fdc:169707	Rice, white, long-grain, parboiled, enriched, dry	1 cup	185	236.6	-
-C443000	tablespoon	7.5	fdc:169697	Cornmeal, whole-grain, yellow	1 cup	122	236.6	-
+C443000	tablespoon	7.5	fdc:169697	Cornmeal, whole-grain, yellow	1 cup	122	236.6	first
 C443000	cup	130	fdc:169697	Cornmeal, whole-grain, yellow	1 cup	122	236.6	-
 C446000	teaspoon	2.5	fdc:169698	Cornstarch	1 cup	128	236.6	-
 C446000	tablespoon	8	fdc:169698	Cornstarch	1 cup	128	236.6	-
-C453000	tablespoon	10	fdc:168898	Rice flour, brown	1 cup	158	236.6	-
+C453000	tablespoon	10	fdc:168898	Rice flour, brown	1 cup	158	236.6	first
 C453000	cup	165	fdc:168898	Rice flour, brown	1 cup	158	236.6	-
 C512000	tablespoon	7	own	-	-	-	-	-
 C512000	cup	120	own	-	-	-	-	-
@@ -102,7 +105,6 @@ C518000	cup	12	fdc:167549	Snacks, popcorn, oil-popped, microwave, regular flavor
 C526000	cup	250	own	-	-	-	-	-
 C532700	piece	7.5	own	-	-	-	-	-
 C532800	piece	7.5	own	-	-	-	-	-
-C546000	piece	1.8	fdc:168116	Snacks, tortilla chips, unsalted, white corn	10 chips	18	10	-
 C558000	slice	25	own	-	-	-	-	-
 C558000	pack	200	own	-	-	-	-	-
 C559000	pack	250	own	-	-	-	-	-
@@ -112,7 +114,6 @@ C660000	tablespoon	15	fdc:2705412	Oat milk	1 cup	244	236.6	-
 C660000	cup	260	fdc:2705412	Oat milk	1 cup	244	236.6	-
 D038000	piece	10	fdc:174981	Crackers, rusk toast	1 rusk	10	1	-
 D050000	piece	4	fdc:174982	Crackers, standard snack-type, regular	1 cracker, rectangular	4	1	-
-D064000	piece	1	own	-	-	-	-	-
 D072000	pack	275	own	-	-	-	-	-
 D079000	pack	400	own	-	-	-	-	-
 D131200	slice	120	own	-	-	-	-	confirmed: a slice of cake is thicker than a slice of bread
@@ -124,8 +125,8 @@ D630400	piece	5	fdc:174950	Cookies, butter, commercially prepared, enriched	1 co
 D741600	piece	60	fdc:175062	Doughnuts, yeast-leavened, glazed, unenriched (includes honey buns)	1 doughnut, medium (3-1/4" dia)	60	1	-
 D771600	piece	57	fdc:174987	Croissants, butter	1 croissant, medium	57	1	-
 D7A6200	piece	85	fdc:172759	Doughnuts, yeast-leavened, with jelly filling	1 doughnut oval (3-1/2" x 2-1/2")	85	1	-
-E111100	piece	50	fdc:171287	Egg, whole, raw, fresh	1 large	50	1	-
-E111132	piece	50	fdc:173424	Egg, whole, cooked, hard-boiled	1 large	50	1	-
+E111100	piece	50	fdc:171287	Egg, whole, raw, fresh	1 large	50	1	shows: noShell
+E111132	piece	50	fdc:173424	Egg, whole, cooked, hard-boiled	1 large	50	1	shows: noShell
 E112100	piece	17	fdc:172184	Egg, yolk, raw, fresh	1 large	17	1	-
 E113100	piece	33	fdc:172183	Egg, white, raw, fresh	1 large	33	1	-
 E401000	cup	100	fdc:169736	Pasta, dry, enriched	1 cup penne	95	236.6	-
@@ -148,19 +149,19 @@ F110600	cup	260	fdc:173933	Apple juice, canned or bottled, unsweetened, without 
 F130100	piece	150	fdc:169118	Pears, raw	1 small	148	1	-
 F130100	cup	170	fdc:169118	Pears, raw	1 cup, cubes	161	236.6	-
 F140100	piece	180	own	-	-	-	-	-
-F201100	piece	35	fdc:171697	Apricots, raw	1 apricot	35	1	-
+F201100	piece	35	fdc:171697	Apricots, raw	1 apricot	35	1	shows: noStone
 F201400	piece	7	fdc:173941	Apricots, dried, sulfured, uncooked	1 half	3.5	0.5	-
 F201400	cup	135	fdc:173941	Apricots, dried, sulfured, uncooked	1 cup, halves	130	236.6	-
-F202100	piece	140	fdc:169914	Nectarines, raw	1 medium (2-1/2" dia)	142	1	-
-F203100	piece	130	fdc:169928	Peaches, yellow, raw	1 small (2-1/2" dia)	130	1	-
+F202100	piece	140	fdc:169914	Nectarines, raw	1 medium (2-1/2" dia)	142	1	shows: noStone
+F203100	piece	130	fdc:169928	Peaches, yellow, raw	1 small (2-1/2" dia)	130	1	shows: noStone
 F203100	cup	165	fdc:169928	Peaches, yellow, raw	1 cup slices	154	236.6	-
 F203902	piece	60	own	-	-	-	-	-
 F203902	can	480	own	-	-	-	-	confirmed: a big tin holds 480 g drained
 F211100	piece	8	fdc:171719	Cherries, sweet, raw	1 cherry	8.2	1	-
-F211100	cup	145	fdc:171719	Cherries, sweet, raw	1 cup, with pits, yields	138	236.6	-
+F211100	cup	145	fdc:171719	Cherries, sweet, raw	1 cup, with pits, yields	138	236.6	first
 F212100	piece	5	own	-	-	-	-	-
-F212100	cup	110	fdc:173954	Cherries, sour, red, raw	1 cup, with pits, yields	103	236.6	-
-F220100	piece	66	fdc:169949	Plums, raw	1 fruit (2-1/8" dia)	66	1	-
+F212100	cup	110	fdc:173954	Cherries, sour, red, raw	1 cup, with pits, yields	103	236.6	first
+F220100	piece	66	fdc:169949	Plums, raw	1 fruit (2-1/8" dia)	66	1	shows: noStone
 F220100	cup	175	fdc:169949	Plums, raw	1 cup, sliced	165	236.6	-
 F220400	piece	9.5	fdc:168162	Plums, dried (prunes), uncooked	1 prune, pitted	9.5	1	-
 F223100	piece	25	own	-	-	-	-	-
@@ -173,40 +174,40 @@ F304100	tablespoon	9.5	fdc:171711	Blueberries, raw	1 cup	148	236.6	-
 F304100	cup	155	fdc:171711	Blueberries, raw	1 cup	148	236.6	-
 F305100	cup	160	fdc:173030	Gooseberries, raw	1 cup	150	236.6	-
 F310100	piece	5	fdc:174683	Grapes, red or green (European type, such as Thompson seedless), raw	10 grapes	49	10	-
-F310100	cup	160	fdc:174683	Grapes, red or green (European type, such as Thompson seedless), raw	1 cup	151	236.6	-
+F310100	cup	160	fdc:174683	Grapes, red or green (European type, such as Thompson seedless), raw	1 cup	151	236.6	first
 F321100	cup	120	fdc:173964	Currants, red and white, raw	1 cup	112	236.6	-
 F323100	cup	120	fdc:173963	Currants, european black, raw	1 cup	112	236.6	-
 F401100	cup	100	own	-	-	-	-	-
 F405100	tablespoon	8	own	-	-	-	-	-
 F406100	cup	155	fdc:171727	Elderberries, raw	1 cup	145	236.6	-
-F414400	tablespoon	10	fdc:171723	Cranberries, dried, sweetened	0.25 cup	40	59.15	-
+F414400	tablespoon	10	fdc:171723	Cranberries, dried, sweetened	0.25 cup	40	59.15	first
 F414400	cup	170	fdc:171723	Cranberries, dried, sweetened	0.25 cup	40	59.15	-
-F501100	piece	905	fdc:169124	Pineapple, raw, all varieties	1 fruit	905	1	confirmed: a whole pineapple, peeled
+F501100	piece	905	fdc:169124	Pineapple, raw, all varieties	1 fruit	905	1	shows: whole, noPeel; confirmed: a whole pineapple, peeled
 F501100	slice	84	fdc:169124	Pineapple, raw, all varieties	1 slice (3-1/2" dia x 3/4" thick)	84	1	confirmed: a thick slice of a large fruit
 F501100	cup	175	fdc:169124	Pineapple, raw, all varieties	1 cup, chunks	165	236.6	-
-F502100	piece	135	fdc:171706	Avocados, raw, California	1 fruit, without skin and seed	136	1	-
+F502100	piece	135	fdc:171706	Avocados, raw, California	1 fruit, without skin and seed	136	1	shows: noPeel, noStone
 F502100	cup	160	fdc:171705	Avocados, raw, all commercial varieties	1 cup, cubes	150	236.6	-
-F503100	piece	120	fdc:173944	Bananas, raw	1 medium (7" to 7-7/8" long)	118	1	-
+F503100	piece	120	fdc:173944	Bananas, raw	1 medium (7" to 7-7/8" long)	118	1	shows: noPeel
 F503100	cup	160	fdc:173944	Bananas, raw	1 cup, sliced	150	236.6	-
 F504400	piece	7	fdc:171726	Dates, deglet noor	1 date, pitted	7.1	1	-
 F504400	cup	155	fdc:171726	Dates, deglet noor	1 cup, chopped	147	236.6	-
 F505100	piece	50	fdc:173021	Figs, raw	1 medium (2-1/4" dia)	50	1	-
 F505400	piece	18	own	-	-	-	-	-
-F506100	piece	170	own	-	-	-	-	-
+F506100	piece	170	own	-	-	-	-	shows: noPeel
 F506100	tablespoon	11	own	-	-	-	-	-
 F506100	cup	185	fdc:169134	Pomegranates, raw	0.5 cup arils (seed/juice sacs)	87	118.3	-
 F507100	piece	170	fdc:169941	Persimmons, japanese, raw	1 fruit (2-1/2" dia)	168	1	-
-F508100	piece	18	fdc:169108	Passion-fruit, (granadilla), purple, raw	1 fruit without refuse	18	1	-
-F514100	piece	69	fdc:168153	Kiwifruit, green, raw	1 fruit (2" dia)	69	1	-
+F508100	piece	18	fdc:169108	Passion-fruit, (granadilla), purple, raw	1 fruit without refuse	18	1	shows: noPeel
+F514100	piece	69	fdc:168153	Kiwifruit, green, raw	1 fruit (2" dia)	69	1	shows: noPeel
 F514100	cup	190	fdc:168153	Kiwifruit, green, raw	1 cup, sliced	180	236.6	-
-F515100	piece	9.5	fdc:169086	Litchis, raw	1 fruit without refuse	9.6	1	-
-F516100	piece	250	own	-	-	-	-	-
+F515100	piece	9.5	fdc:169086	Litchis, raw	1 fruit without refuse	9.6	1	shows: noPeel, noStone
+F516100	piece	250	own	-	-	-	-	shows: noPeel, noStone
 F516100	cup	175	fdc:169910	Mangos, raw	1 cup pieces	165	236.6	-
-F517100	piece	300	own	-	-	-	-	-
+F517100	piece	300	own	-	-	-	-	shows: whole, noPeel
 F517100	cup	155	fdc:169926	Papayas, raw	1 cup 1" pieces	145	236.6	-
-F532100	piece	550	fdc:169092	Melons, cantaloupe, raw	1 melon, medium (about 5" dia)	552	1	confirmed: a whole melon without rind
+F532100	piece	550	fdc:169092	Melons, cantaloupe, raw	1 melon, medium (about 5" dia)	552	1	shows: whole, noPeel; confirmed: a whole melon without rind
 F532100	cup	165	fdc:169092	Melons, cantaloupe, raw	1 cup, diced	156	236.6	-
-F533100	piece	1000	fdc:169911	Melons, honeydew, raw	1 melon (5-1/4" dia)	1000	1	confirmed: a whole melon without rind
+F533100	piece	1000	fdc:169911	Melons, honeydew, raw	1 melon (5-1/4" dia)	1000	1	shows: whole, noPeel; confirmed: a whole melon without rind
 F533100	cup	180	fdc:169911	Melons, honeydew, raw	1 cup, diced (approx 20 pieces per cup)	170	236.6	-
 F535100	slice	250	own	-	-	-	-	confirmed: a wedge of a big melon without rind
 F535100	cup	160	fdc:167765	Watermelon, raw	1 cup, diced	152	236.6	-
@@ -215,25 +216,25 @@ F552100	cup	150	fdc:173043	Groundcherries, (cape-gooseberries or poha), raw	1 cu
 F5A1902	slice	35	own	-	-	-	-	-
 F5A1902	cup	190	fdc:167767	Pineapple, canned, juice pack, drained	1 cup, chunks	181	236.6	-
 F5A1902	can	340	own	-	-	-	-	-
-F601100	piece	84	fdc:167746	Lemons, raw, without peel	1 fruit (2-3/8" dia)	84	1	-
+F601100	piece	84	fdc:167746	Lemons, raw, without peel	1 fruit (2-3/8" dia)	84	1	shows: noPeel
 F601100	slice	7	fdc:167746	Lemons, raw, without peel	1 wedge or slice (1/8 of one 2-1/8" dia lemon)	7	1	-
 F601600	teaspoon	5	fdc:167747	Lemon juice, raw	1 cup	244	236.6	-
 F601600	tablespoon	15	fdc:167747	Lemon juice, raw	1 cup	244	236.6	-
-F602100	piece	67	fdc:168155	Limes, raw	1 fruit (2" dia)	67	1	-
+F602100	piece	67	fdc:168155	Limes, raw	1 fruit (2" dia)	67	1	shows: noPeel
 F602600	teaspoon	5	fdc:168156	Lime juice, raw	1 cup	242	236.6	-
 F602600	tablespoon	15	fdc:168156	Lime juice, raw	1 cup	242	236.6	-
-F603100	piece	130	fdc:169097	Oranges, raw, all commercial varieties	1 fruit (2-5/8" dia)	131	1	-
+F603100	piece	130	fdc:169097	Oranges, raw, all commercial varieties	1 fruit (2-5/8" dia)	131	1	shows: noPeel
 F603100	cup	190	fdc:169097	Oranges, raw, all commercial varieties	1 cup, sections	180	236.6	-
 F603600	tablespoon	16	fdc:169098	Orange juice, raw	1 cup	248	236.6	-
 F603600	cup	260	fdc:169098	Orange juice, raw	1 cup	248	236.6	-
-F604100	piece	255	fdc:173033	Grapefruit, raw, pink and red and white, all areas	0.5 medium (approx 4" dia)	128	0.5	-
-F605100	piece	610	fdc:167754	Pummelo, raw	1 fruit without refuse	609	1	confirmed: a whole pomelo without peel
+F604100	piece	255	fdc:173033	Grapefruit, raw, pink and red and white, all areas	0.5 medium (approx 4" dia)	128	0.5	shows: noPeel
+F605100	piece	610	fdc:167754	Pummelo, raw	1 fruit without refuse	609	1	shows: noPeel; confirmed: a whole pomelo without peel
 F605100	cup	200	fdc:167754	Pummelo, raw	1 cup, sections	190	236.6	-
-F606100	piece	76	fdc:169105	Tangerines, (mandarin oranges), raw	1 small (2-1/4" dia)	76	1	-
+F606100	piece	76	fdc:169105	Tangerines, (mandarin oranges), raw	1 small (2-1/4" dia)	76	1	shows: noPeel
 F606902	cup	200	fdc:168184	Tangerines, (mandarin oranges), canned, juice pack, drained	1 cup	189	236.6	-
 F606902	can	175	own	-	-	-	-	-
-F607100	piece	74	fdc:168195	Clementines, raw	1 fruit	74	1	-
-F840100	tablespoon	9	fdc:168165	Raisins, dark, seedless	1 cup (not packed)	145	236.6	-
+F607100	piece	74	fdc:168195	Clementines, raw	1 fruit	74	1	shows: noPeel
+F840100	tablespoon	9	fdc:168165	Raisins, dark, seedless	1 cup (not packed)	145	236.6	first
 F840100	cup	155	fdc:168165	Raisins, dark, seedless	1 cup (not packed)	145	236.6	-
 F921900	tablespoon	16	fdc:171696	Applesauce, canned, sweetened, without salt	1 cup	246	236.6	-
 F921900	cup	260	fdc:171696	Applesauce, canned, sweetened, without salt	1 cup	246	236.6	-
@@ -243,15 +244,15 @@ F960800	teaspoon	5.5	fdc:170163	Nuts, cashew butter, plain, without salt added	1
 F960800	tablespoon	16	fdc:170163	Nuts, cashew butter, plain, without salt added	1 tbsp	16	14.8	-
 G012902	teaspoon	3	fdc:172238	Capers, canned	1 tbsp, drained	8.6	14.8	-
 G012902	tablespoon	8.5	fdc:172238	Capers, canned	1 tbsp, drained	8.6	14.8	-
-G061000	piece	0.5	fdc:172232	Basil, fresh	5 leaves	2.5	5	confirmed: a leaf of basil weighs half a gram
-G061000	tablespoon	2.5	fdc:172232	Basil, fresh	2 tbsp, chopped	5.3	29.6	confirmed: chopped leaves are light
+G061000	piece	0.5	fdc:172232	Basil, fresh	5 leaves	2.5	5	shows: leaf; confirmed: a leaf of basil weighs half a gram
+G061000	tablespoon	2.5	fdc:172232	Basil, fresh	2 tbsp, chopped	5.3	29.6	first; confirmed: chopped leaves are light
 G081100	teaspoon	1	fdc:169994	Chives, raw	1 tsp chopped	1	4.93	-
 G081100	tablespoon	3	fdc:169994	Chives, raw	1 tbsp chopped	3	14.8	-
 G090200	cup	140	own	-	-	-	-	-
 G090200	pack	450	own	-	-	-	-	-
 G093100	pack	300	own	-	-	-	-	-
 G101100	piece	120	own	-	-	-	-	-
-G103100	piece	400	own	-	-	-	-	-
+G103100	piece	400	own	-	-	-	-	shows: whole
 G103100	cup	76	fdc:169248	Lettuce, iceberg (includes crisphead types), raw	1 cup shredded	72	236.6	-
 G104100	cup	25	own	-	-	-	-	-
 G105100	piece	165	fdc:168429	Lettuce, butterhead (includes boston and bibb types), raw	1 head (5" dia)	163	1	-
@@ -264,17 +265,17 @@ G130100	cup	21	fdc:169387	Arugula, raw	0.5 cup	10	118.3	-
 G211100	cup	32	fdc:168462	Spinach, raw	1 cup	30	236.6	-
 G211200	cup	165	fdc:169287	Spinach, frozen, chopped or leaf, unprepared	1 cup	156	236.6	-
 G211200	pack	450	own	-	-	-	-	-
-G220100	piece	40	fdc:169988	Celery, raw	1 stalk, medium (7-1/2" - 8" long)	40	1	-
+G220100	piece	40	fdc:169988	Celery, raw	1 stalk, medium (7-1/2" - 8" long)	40	1	shows: stalk
 G220100	cup	105	fdc:169988	Celery, raw	1 cup chopped	101	236.6	-
-G230100	piece	48	fdc:169991	Chard, swiss, raw	1 leaf	48	1	-
+G230100	piece	48	fdc:169991	Chard, swiss, raw	1 leaf	48	1	shows: leaf
 G230100	cup	38	fdc:169991	Chard, swiss, raw	1 cup	36	236.6	-
 G250100	tablespoon	4	fdc:170416	Parsley, fresh	1 tbsp	3.8	14.8	-
 G280100	tablespoon	3	fdc:168407	Cress, garden, raw	1 cup	50	236.6	-
-G311100	piece	590	fdc:169986	Cauliflower, raw	1 head medium (5-6" dia.)	588	1	confirmed: a whole head without leaves
+G311100	piece	590	fdc:169986	Cauliflower, raw	1 head medium (5-6" dia.)	588	1	shows: whole; confirmed: a whole head without leaves
 G311100	cup	115	fdc:169986	Cauliflower, raw	1 cup chopped (1/2" pieces)	107	236.6	-
-G312100	piece	350	own	-	-	-	-	-
+G312100	piece	350	own	-	-	-	-	shows: whole
 G312100	cup	96	fdc:170379	Broccoli, raw	1 cup chopped	91	236.6	-
-G321100	piece	700	own	-	-	-	-	confirmed: a whole head
+G321100	piece	700	own	-	-	-	-	shows: whole; confirmed: a whole head
 G321100	cup	80	fdc:169979	Cabbage, chinese (pe-tsai), raw	1 cup, shredded	76	236.6	-
 G322100	cup	22	fdc:168421	Kale, raw	1 cup	21	236.6	-
 G324100	piece	200	own	-	-	-	-	-
@@ -283,13 +284,13 @@ G331100	piece	200	own	-	-	-	-	-
 G331100	cup	145	fdc:168424	Kohlrabi, raw	1 cup	135	236.6	-
 G332100	piece	19	fdc:170383	Brussels sprouts, raw	1 sprout	19	1	-
 G332100	cup	93	fdc:170383	Brussels sprouts, raw	1 cup	88	236.6	-
-G341100	piece	840	fdc:169977	Cabbage, red, raw	1 head, medium (about 5" dia)	839	1	confirmed: a whole head
+G341100	piece	840	fdc:169977	Cabbage, red, raw	1 head, medium (about 5" dia)	839	1	shows: whole; confirmed: a whole head
 G341100	cup	74	fdc:169977	Cabbage, red, raw	1 cup, shredded	70	236.6	-
-G342100	piece	910	fdc:169975	Cabbage, raw	1 head, medium (about 5-3/4" dia)	908	1	confirmed: a whole head
+G342100	piece	910	fdc:169975	Cabbage, raw	1 head, medium (about 5-3/4" dia)	908	1	shows: whole; confirmed: a whole head
 G342100	cup	74	fdc:169975	Cabbage, raw	1 cup, shredded	70	236.6	-
-G343100	piece	800	own	-	-	-	-	confirmed: a whole head
+G343100	piece	800	own	-	-	-	-	shows: whole; confirmed: a whole head
 G343100	cup	74	fdc:170388	Cabbage, savoy, raw	1 cup, shredded	70	236.6	-
-G344100	piece	600	own	-	-	-	-	confirmed: a whole head
+G344100	piece	600	own	-	-	-	-	shows: whole; confirmed: a whole head
 G344100	cup	74	fdc:169975	Cabbage, raw	1 cup, shredded	70	236.6	-
 G345100	tablespoon	9	fdc:169279	Sauerkraut, canned, solids and liquids	1 cup	142	236.6	-
 G345100	cup	150	fdc:169279	Sauerkraut, canned, solids and liquids	1 cup	142	236.6	-
@@ -312,7 +313,7 @@ G485100	tablespoon	10	fdc:170499	Shallots, raw	1 tbsp chopped	10	14.8	-
 G490100	clove	3	fdc:169230	Garlic, raw	1 clove	3	1	-
 G490100	teaspoon	3	fdc:169230	Garlic, raw	1 tsp	2.8	4.93	-
 G490500	teaspoon	3	fdc:171325	Spices, garlic powder	1 tsp	3.1	4.93	-
-G492100	piece	1	own	-	-	-	-	-
+G492100	piece	1	own	-	-	-	-	shows: leaf
 G510100	piece	300	own	-	-	-	-	-
 G510100	cup	87	fdc:169228	Eggplant, raw	1 cup, cubes	82	236.6	-
 G520100	piece	400	own	-	-	-	-	-
@@ -337,17 +338,17 @@ G560900	can	400	own	-	-	-	-	-
 G561100	piece	91	fdc:170457	Tomatoes, red, ripe, raw, year round average	1 small whole (2-2/5" dia)	91	1	-
 G561100	slice	20	fdc:170457	Tomatoes, red, ripe, raw, year round average	1 slice, medium (1/4" thick)	20	1	-
 G561100	cup	190	fdc:170457	Tomatoes, red, ripe, raw, year round average	1 cup, chopped or sliced	180	236.6	-
-G570100	piece	100	fdc:169998	Corn, sweet, yellow, raw	1 ear, medium (6-3/4" to 7-1/2" long) yields	102	1	-
+G570100	piece	100	fdc:169998	Corn, sweet, yellow, raw	1 ear, medium (6-3/4" to 7-1/2" long) yields	102	1	shows: noCob
 G570100	cup	155	fdc:169998	Corn, sweet, yellow, raw	1 cup	145	236.6	-
 G570902	tablespoon	10	fdc:169214	Corn, sweet, yellow, canned, whole kernel, drained solids	1 cup	164	236.6	-
 G570902	cup	175	fdc:169214	Corn, sweet, yellow, canned, whole kernel, drained solids	1 cup	164	236.6	-
 G570902	can	285	own	-	-	-	-	-
-G581000	piece	800	own	-	-	-	-	confirmed: a whole small pumpkin without seeds
+G581000	piece	800	own	-	-	-	-	shows: whole; confirmed: a whole small pumpkin without seeds
 G581000	cup	125	fdc:168448	Pumpkin, raw	1 cup (1" cubes)	116	236.6	-
 G581100	cup	125	fdc:168448	Pumpkin, raw	1 cup (1" cubes)	116	236.6	-
 G582100	piece	195	fdc:169291	Squash, summer, zucchini, includes skin, raw	1 medium	196	1	-
 G582100	cup	120	fdc:169291	Squash, summer, zucchini, includes skin, raw	1 cup, sliced	113	236.6	-
-G611100	piece	770	fdc:168454	Rutabagas, raw	1 large	772	1	confirmed: a whole swede, peeled
+G611100	piece	770	fdc:168454	Rutabagas, raw	1 large	772	1	shows: whole, noPeel; confirmed: a whole swede, peeled
 G611100	cup	150	fdc:168454	Rutabagas, raw	1 cup, cubes	140	236.6	-
 G613100	piece	130	own	-	-	-	-	-
 G613100	cup	145	fdc:169145	Beets, raw	1 cup	136	236.6	-
@@ -360,7 +361,7 @@ G630100	tablespoon	7	own	-	-	-	-	-
 G640100	piece	100	own	-	-	-	-	-
 G640100	cup	140	fdc:170417	Parsnips, raw	1 cup slices	133	236.6	-
 G650100	piece	60	own	-	-	-	-	-
-G660100	piece	500	own	-	-	-	-	confirmed: a whole celeriac, peeled
+G660100	piece	500	own	-	-	-	-	shows: whole, noPeel; confirmed: a whole celeriac, peeled
 G660100	cup	165	fdc:170400	Celeriac, raw	1 cup	156	236.6	-
 G670100	piece	80	own	-	-	-	-	-
 G680100	piece	250	own	-	-	-	-	-
@@ -368,7 +369,7 @@ G680100	cup	125	fdc:168451	Radishes, oriental, raw	1 cup slices	116	236.6	-
 G691100	piece	9	fdc:169276	Radishes, raw	1 large (1" to 1-1/4" dia)	9	1	-
 G691100	cup	125	fdc:169276	Radishes, raw	1 cup slices	116	236.6	-
 G710100	piece	5.5	fdc:169961	Beans, snap, green, raw	10 beans (4" long)	55	10	-
-G710100	cup	105	fdc:169961	Beans, snap, green, raw	1 cup 1/2" pieces	100	236.6	-
+G710100	cup	105	fdc:169961	Beans, snap, green, raw	1 cup 1/2" pieces	100	236.6	first
 G730100	cup	115	fdc:170377	Broadbeans, immature seeds, raw	1 cup	109	236.6	-
 G750100	cup	125	fdc:168410	Edamame, frozen, unprepared	1 cup	118	236.6	-
 G760100	tablespoon	9	fdc:170419	Peas, green, raw	1 cup	145	236.6	-
@@ -380,7 +381,7 @@ G760902	tablespoon	11	fdc:170013	Peas, green (includes baby and lesuer types), c
 G760902	cup	185	fdc:170013	Peas, green (includes baby and lesuer types), canned, drained solids, unprepared	1 cup	175	236.6	-
 G760902	can	280	own	-	-	-	-	-
 G761100	piece	3.5	fdc:170010	Peas, edible-podded, raw	10 pea pods	34	10	-
-G761100	cup	67	fdc:170010	Peas, edible-podded, raw	1 cup, whole	63	236.6	-
+G761100	cup	67	fdc:170010	Peas, edible-podded, raw	1 cup, whole	63	236.6	first
 G770400	tablespoon	13	fdc:173756	Chickpeas (garbanzo beans, bengal gram), mature seeds, raw	1 cup	200	236.6	-
 G770400	cup	210	fdc:173756	Chickpeas (garbanzo beans, bengal gram), mature seeds, raw	1 cup	200	236.6	-
 G860192	tablespoon	5	own	-	-	-	-	-
@@ -388,38 +389,38 @@ G890702	piece	60	own	-	-	-	-	-
 G995000	piece	2.5	own	-	-	-	-	-
 H011000	tablespoon	6	own	-	-	-	-	-
 H030400	pack	100	own	-	-	-	-	-
-H110600	tablespoon	9.5	fdc:173806	Peanuts, all types, dry-roasted, without salt	1 cup	146	236.6	-
+H110600	tablespoon	9.5	fdc:173806	Peanuts, all types, dry-roasted, without salt	1 cup	146	236.6	first
 H110600	cup	155	fdc:173806	Peanuts, all types, dry-roasted, without salt	1 cup	146	236.6	-
 H110800	teaspoon	5.5	fdc:172470	Peanut butter, smooth style, without salt	2 tbsp	32	29.6	-
 H110800	tablespoon	16	fdc:172470	Peanut butter, smooth style, without salt	2 tbsp	32	29.6	-
-H120100	piece	4	fdc:170187	Nuts, walnuts, english	1 cup, in shell, edible yield (7 nuts)	28	7	-
-H120100	cup	125	fdc:170187	Nuts, walnuts, english	1 cup, chopped	117	236.6	-
+H120100	piece	4	fdc:170187	Nuts, walnuts, english	1 cup, in shell, edible yield (7 nuts)	28	7	shows: noShell
+H120100	cup	125	fdc:170187	Nuts, walnuts, english	1 cup, chopped	117	236.6	first
 H130100	piece	1.4	fdc:170581	Nuts, hazelnuts or filberts	10 nuts	14	10	-
-H130100	cup	145	fdc:170581	Nuts, hazelnuts or filberts	1 cup, whole	135	236.6	-
-H150100	piece	300	own	-	-	-	-	-
+H130100	cup	145	fdc:170581	Nuts, hazelnuts or filberts	1 cup, whole	135	236.6	first
+H150100	piece	300	own	-	-	-	-	shows: noShell
 H150100	cup	85	fdc:170169	Nuts, coconut meat, raw	1 cup, shredded	80	236.6	-
-H150400	tablespoon	5	own	-	-	-	-	-
+H150400	tablespoon	5	own	-	-	-	-	first
 H150400	cup	80	own	-	-	-	-	-
 H154000	tablespoon	15	fdc:170173	Nuts, coconut milk, canned (liquid expressed from grated meat and water)	1 tbsp	15	14.8	-
 H154000	cup	240	fdc:170173	Nuts, coconut milk, canned (liquid expressed from grated meat and water)	1 cup	226	236.6	-
 H154000	can	400	own	-	-	-	-	-
 H160100	piece	3	fdc:170182	Nuts, pecans	1 oz (19 halves)	28.35	9.5	-
-H160100	cup	105	fdc:170182	Nuts, pecans	1 cup, halves	99	236.6	-
+H160100	cup	105	fdc:170182	Nuts, pecans	1 cup, halves	99	236.6	first
 H170100	piece	1.6	own	-	-	-	-	-
-H170100	cup	135	fdc:170572	Nuts, cashew nuts, oil roasted, without salt added	1 cup, whole	129	236.6	-
+H170100	cup	135	fdc:170572	Nuts, cashew nuts, oil roasted, without salt added	1 cup, whole	129	236.6	first
 H180100	piece	5	fdc:170569	Nuts, brazilnuts, dried, unblanched	1 kernel	5	1	-
 H190100	piece	2.5	fdc:170178	Nuts, macadamia nuts, raw	1 oz (10-12 kernels)	28.35	11	-
-H190100	cup	140	fdc:170178	Nuts, macadamia nuts, raw	1 cup, whole or halves	134	236.6	-
+H190100	cup	140	fdc:170178	Nuts, macadamia nuts, raw	1 cup, whole or halves	134	236.6	first
 H210100	piece	1.2	fdc:170567	Nuts, almonds	1 almond	1.2	1	-
-H210100	cup	150	fdc:170567	Nuts, almonds	1 cup, whole	143	236.6	-
-H210400	tablespoon	6	fdc:170567	Nuts, almonds	1 cup, ground	95	236.6	-
+H210100	cup	150	fdc:170567	Nuts, almonds	1 cup, whole	143	236.6	first
+H210400	tablespoon	6	fdc:170567	Nuts, almonds	1 cup, ground	95	236.6	first
 H210400	cup	100	fdc:170567	Nuts, almonds	1 cup, ground	95	236.6	-
 H212800	teaspoon	5.5	fdc:168588	Nuts, almond butter, plain, without salt added	1 tbsp	16	14.8	-
 H212800	tablespoon	16	fdc:168588	Nuts, almond butter, plain, without salt added	1 tbsp	16	14.8	-
-H230100	piece	10	own	-	-	-	-	-
-H250100	tablespoon	8	fdc:170184	Nuts, pistachio nuts, raw	1 cup	123	236.6	-
+H230100	piece	10	own	-	-	-	-	shows: noShell
+H250100	tablespoon	8	fdc:170184	Nuts, pistachio nuts, raw	1 cup	123	236.6	first
 H250100	cup	130	fdc:170184	Nuts, pistachio nuts, raw	1 cup	123	236.6	-
-H310100	tablespoon	8	fdc:170556	Seeds, pumpkin and squash seed kernels, dried	1 cup	129	236.6	-
+H310100	tablespoon	8	fdc:170556	Seeds, pumpkin and squash seed kernels, dried	1 cup	129	236.6	first
 H310100	cup	135	fdc:170556	Seeds, pumpkin and squash seed kernels, dried	1 cup	129	236.6	-
 H320100	teaspoon	3	fdc:170591	Nuts, pine nuts, dried	1 cup	135	236.6	-
 H320100	tablespoon	8.5	fdc:170591	Nuts, pine nuts, dried	1 cup	135	236.6	-
@@ -427,7 +428,7 @@ H410100	teaspoon	3.5	fdc:169414	Seeds, flaxseed	1 tsp, whole	3.4	4.93	-
 H410100	tablespoon	10	fdc:169414	Seeds, flaxseed	1 tbsp, whole	10.3	14.8	-
 H420100	teaspoon	3	fdc:170150	Seeds, sesame seeds, whole, dried	1 tbsp	9	14.8	-
 H420100	tablespoon	9	fdc:170150	Seeds, sesame seeds, whole, dried	1 tbsp	9	14.8	-
-H430100	tablespoon	9	fdc:170562	Seeds, sunflower seed kernels, dried	1 cup	140	236.6	-
+H430100	tablespoon	9	fdc:170562	Seeds, sunflower seed kernels, dried	1 cup	140	236.6	first
 H430100	cup	150	fdc:170562	Seeds, sunflower seed kernels, dried	1 cup	140	236.6	-
 H450100	teaspoon	3	fdc:171330	Spices, poppy seed	1 tsp	2.8	4.93	-
 H450100	tablespoon	9	fdc:171330	Spices, poppy seed	1 tbsp	8.8	14.8	-
@@ -437,7 +438,7 @@ H510802	piece	2.5	fdc:169096	Olives, pickled, canned or bottled, green	1 olive	2
 H520800	piece	3	fdc:169094	Olives, ripe, canned (small-extra large)	1 small	3.2	1	-
 H520800	tablespoon	8.5	fdc:169094	Olives, ripe, canned (small-extra large)	1 tbsp	8.4	14.8	-
 H650100	cup	110	fdc:169957	Mung beans, mature seeds, sprouted, raw	1 cup	104	236.6	-
-H720400	tablespoon	6	fdc:174288	Chickpea flour (besan)	1 cup	92	236.6	-
+H720400	tablespoon	6	fdc:174288	Chickpea flour (besan)	1 cup	92	236.6	first
 H720400	cup	97	fdc:174288	Chickpea flour (besan)	1 cup	92	236.6	-
 H720902	tablespoon	9.5	fdc:173801	Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained, rinsed in tap water	1 cup drained, rinsed	152	236.6	-
 H720902	cup	160	fdc:173801	Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained, rinsed in tap water	1 cup drained, rinsed	152	236.6	-
@@ -467,7 +468,7 @@ H742132	cup	185	fdc:173740	Beans, kidney, all types, mature seeds, cooked, boile
 H742902	tablespoon	10	fdc:175243	Beans, kidney, red, mature seeds, canned, drained solids, rinsed in tap water	1 cup cup rinsed solids	158	236.6	-
 H742902	cup	165	fdc:175243	Beans, kidney, red, mature seeds, canned, drained solids, rinsed in tap water	1 cup cup rinsed solids	158	236.6	-
 H742902	can	255	own	-	-	-	-	-
-H764400	tablespoon	5.5	fdc:174273	Soy flour, full-fat, raw	1 tbsp	5.2	14.8	-
+H764400	tablespoon	5.5	fdc:174273	Soy flour, full-fat, raw	1 tbsp	5.2	14.8	first
 H764400	cup	89	fdc:174273	Soy flour, full-fat, raw	1 cup, stirred	84	236.6	-
 H765000	tablespoon	5	own	-	-	-	-	-
 H765000	cup	80	own	-	-	-	-	-
@@ -480,7 +481,7 @@ H841100	cup	255	fdc:172446	Soymilk, original and vanilla, unfortified	1 cup	243	
 H844000	tablespoon	15	own	-	-	-	-	-
 H844000	cup	250	own	-	-	-	-	-
 H861000	slice	30	own	-	-	-	-	-
-H861000	pack	200	own	-	-	-	-	-
+H861000	pack	200	own	-	-	-	-	first
 H861100	pack	400	own	-	-	-	-	-
 H862200	teaspoon	5.5	fdc:172442	Miso	1 tbsp	17	14.8	-
 H862200	tablespoon	17	fdc:172442	Miso	1 tbsp	17	14.8	-
@@ -497,11 +498,9 @@ K110100	piece	90	own	-	-	-	-	-
 K110100	cup	150	own	-	-	-	-	-
 K120100	piece	100	own	-	-	-	-	-
 K120100	cup	150	own	-	-	-	-	-
-K130200	piece	6.5	fdc:169267	Potatoes, frozen, french fried, par fried, extruded, unprepared	10 strips	65	10	-
 K230000	teaspoon	3.5	own	-	-	-	-	-
 K230000	tablespoon	11	own	-	-	-	-	-
 K270000	pack	500	own	-	-	-	-	-
-K280100	piece	2	own	-	-	-	-	-
 K282200	piece	25	own	-	-	-	-	-
 K391200	piece	60	own	-	-	-	-	-
 K420100	piece	250	own	-	-	-	-	-
@@ -511,7 +510,7 @@ K701100	cup	74	fdc:169251	Mushrooms, white, raw	1 cup, pieces or slices	70	236.6
 K701902	cup	165	fdc:169254	Mushrooms, canned, drained solids	1 cup	156	236.6	-
 K701902	can	170	own	-	-	-	-	-
 K713100	piece	5.5	fdc:168422	Mushrooms, Chanterelle, raw	1 piece	5.4	1	-
-K713100	cup	57	fdc:168422	Mushrooms, Chanterelle, raw	1 cup	54	236.6	-
+K713100	cup	57	fdc:168422	Mushrooms, Chanterelle, raw	1 cup	54	236.6	first
 K718100	piece	60	own	-	-	-	-	-
 K718400	tablespoon	3	own	-	-	-	-	-
 K724100	piece	19	fdc:169242	Mushrooms, shiitake, raw	1 piece whole	19	1	-
@@ -520,14 +519,14 @@ K740100	cup	91	fdc:168580	Mushrooms, oyster, raw	1 cup sliced	86	236.6	-
 K762400	teaspoon	1.5	own	-	-	-	-	-
 K762400	tablespoon	5	own	-	-	-	-	-
 M012200	cup	160	fdc:173420	Cheese, feta	1 cup, crumbled	150	236.6	-
-M012200	pack	200	own	-	-	-	-	-
+M012200	pack	200	own	-	-	-	-	first
 M021000	tablespoon	15	fdc:171278	Milk, goat, fluid, with added vitamin D	1 cup	244	236.6	-
 M021000	cup	260	fdc:171278	Milk, goat, fluid, with added vitamin D	1 cup	244	236.6	-
 M032100	piece	125	own	-	-	-	-	-
 M032100	slice	15	own	-	-	-	-	-
 M032100	cup	120	fdc:170845	Cheese, mozzarella, whole milk	1 cup, shredded	112	236.6	-
 M052000	cup	160	fdc:173420	Cheese, feta	1 cup, crumbled	150	236.6	-
-M052000	pack	200	own	-	-	-	-	-
+M052000	pack	200	own	-	-	-	-	first
 M111100	tablespoon	16	fdc:171269	Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)	1 cup	245	236.6	-
 M111100	cup	260	fdc:171269	Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)	1 cup	245	236.6	-
 M111200	tablespoon	15	fdc:171267	Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D	1 cup	244	236.6	-
@@ -557,7 +556,7 @@ M150000	cup	260	fdc:170874	Milk, buttermilk, fluid, cultured, lowfat	1 cup	245	2
 M161000	cup	250	own	-	-	-	-	-
 M171500	teaspoon	5	fdc:170857	Cream, fluid, light (coffee cream or table cream)	1 tbsp	15	14.8	-
 M171500	tablespoon	15	fdc:170857	Cream, fluid, light (coffee cream or table cream)	1 tbsp	15	14.8	-
-M172500	tablespoon	15	fdc:171257	Cream, sour, cultured	1 cup	230	236.6	-
+M172500	tablespoon	15	fdc:171257	Cream, sour, cultured	1 cup	230	236.6	first
 M172500	cup	245	fdc:171257	Cream, sour, cultured	1 cup	230	236.6	-
 M172500	pack	200	own	-	-	-	-	-
 M172700	tablespoon	15	fdc:171257	Cream, sour, cultured	1 cup	230	236.6	-
@@ -635,11 +634,11 @@ M771600	slice	21	fdc:171290	Cheese, pasteurized process, American, without added
 M7A6800	tablespoon	15	own	-	-	-	-	-
 M7A6800	cup	250	own	-	-	-	-	-
 M7A6800	pack	250	own	-	-	-	-	-
-M882000	tablespoon	8	fdc:170876	Milk, dry, whole, with added vitamin D	1 cup	128	236.6	-
+M882000	tablespoon	8	fdc:170876	Milk, dry, whole, with added vitamin D	1 cup	128	236.6	first
 M882000	cup	135	fdc:170876	Milk, dry, whole, with added vitamin D	1 cup	128	236.6	-
-M884000	tablespoon	7.5	fdc:170877	Milk, dry, nonfat, regular, without added vitamin A and vitamin D	1 cup	120	236.6	-
+M884000	tablespoon	7.5	fdc:170877	Milk, dry, nonfat, regular, without added vitamin A and vitamin D	1 cup	120	236.6	first
 M884000	cup	125	fdc:170877	Milk, dry, nonfat, regular, without added vitamin A and vitamin D	1 cup	120	236.6	-
-M887000	tablespoon	9	fdc:171283	Whey, sweet, dried	1 cup	145	236.6	-
+M887000	tablespoon	9	fdc:171283	Whey, sweet, dried	1 cup	145	236.6	first
 M887000	cup	155	fdc:171283	Whey, sweet, dried	1 cup	145	236.6	-
 N019000	cup	250	own	-	-	-	-	-
 N110000	tablespoon	15	fdc:173647	Beverages, water, tap, drinking	1 serving 8 fl oz	237	236.56	-
@@ -700,16 +699,16 @@ Q320000	teaspoon	4.5	fdc:171413	Oil, olive, salad or cooking	1 tsp	4.5	4.93	-
 Q320000	tablespoon	13.5	fdc:171413	Oil, olive, salad or cooking	1 tablespoon	13.5	14.8	-
 Q400000	slice	10	own	-	-	-	-	-
 Q400000	teaspoon	5	fdc:171040	Margarine, regular, 80% fat, composite, stick, without salt, with added vitamin D	1 teaspoon	4.8	4.93	-
-Q400000	tablespoon	14	fdc:171040	Margarine, regular, 80% fat, composite, stick, without salt, with added vitamin D	1 tbsp	14	14.8	-
+Q400000	tablespoon	14	fdc:171040	Margarine, regular, 80% fat, composite, stick, without salt, with added vitamin D	1 tbsp	14	14.8	first
 Q550000	teaspoon	4.5	fdc:171412	Oil, coconut	1 tsp	4.5	4.93	-
 Q550000	tablespoon	14	fdc:171412	Oil, coconut	1 tbsp	13.6	14.8	-
 Q611000	slice	10	own	-	-	-	-	-
 Q611000	teaspoon	5	fdc:173430	Butter, without salt	1 tbsp	14.2	14.8	-
-Q611000	tablespoon	14	fdc:173430	Butter, without salt	1 tbsp	14.2	14.8	-
+Q611000	tablespoon	14	fdc:173430	Butter, without salt	1 tbsp	14.2	14.8	first
 Q611000	pack	250	own	-	-	-	-	-
 Q630000	slice	10	own	-	-	-	-	-
 Q630000	teaspoon	5	fdc:173430	Butter, without salt	1 tbsp	14.2	14.8	-
-Q630000	tablespoon	14	fdc:173430	Butter, without salt	1 tbsp	14.2	14.8	-
+Q630000	tablespoon	14	fdc:173430	Butter, without salt	1 tbsp	14.2	14.8	first
 Q630000	pack	250	own	-	-	-	-	-
 Q656000	slice	10	own	-	-	-	-	-
 Q656000	teaspoon	5	fdc:173410	Butter, salted	1 tbsp	14.2	14.8	-
@@ -718,7 +717,7 @@ Q683000	teaspoon	4.5	fdc:173412	Butter oil, anhydrous	1 tbsp	12.8	14.8	-
 Q683000	tablespoon	13	fdc:173412	Butter oil, anhydrous	1 tbsp	12.8	14.8	-
 Q6A4000	slice	10	own	-	-	-	-	-
 Q6A4000	teaspoon	5	fdc:173410	Butter, salted	1 tbsp	14.2	14.8	-
-Q6A4000	tablespoon	14	fdc:173410	Butter, salted	1 tbsp	14.2	14.8	-
+Q6A4000	tablespoon	14	fdc:173410	Butter, salted	1 tbsp	14.2	14.8	first
 Q6A4000	pack	250	own	-	-	-	-	-
 Q860000	teaspoon	4.5	fdc:171401	Lard	1 tbsp	12.8	14.8	-
 Q860000	tablespoon	13	fdc:171401	Lard	1 tbsp	12.8	14.8	-
@@ -775,7 +774,7 @@ R821000	teaspoon	3	own	-	-	-	-	-
 R821000	tablespoon	9	own	-	-	-	-	-
 S111000	piece	3	own	-	-	-	-	-
 S111000	teaspoon	4.5	fdc:169655	Sugars, granulated	1 tsp	4.2	4.93	-
-S111000	tablespoon	13	fdc:169655	Sugars, granulated	1 cup	200	236.6	-
+S111000	tablespoon	13	fdc:169655	Sugars, granulated	1 cup	200	236.6	first
 S111000	cup	210	fdc:169655	Sugars, granulated	1 cup	200	236.6	-
 S111100	teaspoon	2.5	fdc:169656	Sugars, powdered	1 tsp	2.5	4.93	-
 S111100	tablespoon	8	fdc:169656	Sugars, powdered	1 tbsp unsifted	8	14.8	-
@@ -803,22 +802,22 @@ S161000	teaspoon	7	own	-	-	-	-	-
 S161000	tablespoon	20	own	-	-	-	-	-
 S163000	teaspoon	4	own	-	-	-	-	-
 S163000	tablespoon	13	own	-	-	-	-	-
-S230000	piece	50	own	-	-	-	-	-
+S230000	piece	50	own	-	-	-	-	shows: scoop
 S230000	cup	140	fdc:167575	Ice creams, vanilla	1 serving 1/2 cup	66	118.3	-
-S241000	piece	50	own	-	-	-	-	-
+S241000	piece	50	own	-	-	-	-	shows: scoop
 S241000	cup	140	fdc:167575	Ice creams, vanilla	1 serving 1/2 cup	66	118.3	-
 S361000	piece	2	fdc:167989	Candies, gumdrops, starch jelly pieces	10 gummy bears	22	10	-
 S420000	tablespoon	20	own	-	-	-	-	-
 S420000	pack	200	own	-	-	-	-	-
-S500000	piece	4	own	-	-	-	-	-
+S500000	piece	4	own	-	-	-	-	shows: square
 S500000	pack	100	own	-	-	-	-	-
-S530000	piece	4	own	-	-	-	-	-
+S530000	piece	4	own	-	-	-	-	shows: square
 S530000	pack	100	own	-	-	-	-	-
-S560000	piece	4	own	-	-	-	-	-
+S560000	piece	4	own	-	-	-	-	shows: square
 S560000	pack	100	own	-	-	-	-	-
-S570000	piece	4	own	-	-	-	-	-
+S570000	piece	4	own	-	-	-	-	shows: square
 S570000	pack	100	own	-	-	-	-	-
-S580000	piece	4	own	-	-	-	-	-
+S580000	piece	4	own	-	-	-	-	shows: square
 S580000	pack	100	own	-	-	-	-	-
 S671000	pack	200	own	-	-	-	-	-
 S713000	teaspoon	1.8	fdc:169593	Cocoa, dry powder, unsweetened	1 tbsp	5.4	14.8	-
@@ -830,7 +829,7 @@ T103100	piece	75	own	-	-	-	-	-
 T104400	piece	4	fdc:174183	Fish, anchovy, european, canned in oil, drained solids	1 anchovy	4	1	-
 T105100	piece	40	own	-	-	-	-	-
 T105702	piece	12	fdc:175139	Fish, sardine, Atlantic, canned in oil, drained solids with bone	1 small (2-2/3" x 1/2" x 1/4")	12	1	-
-T105702	can	92	fdc:175139	Fish, sardine, Atlantic, canned in oil, drained solids with bone	1 can (3.75 oz)	92	1	confirmed: a small flat tin
+T105702	can	92	fdc:175139	Fish, sardine, Atlantic, canned in oil, drained solids with bone	1 can (3.75 oz)	92	1	first; confirmed: a small flat tin
 T107100	piece	200	own	-	-	-	-	-
 T107600	piece	100	own	-	-	-	-	-
 T121100	piece	150	own	-	-	-	-	-
@@ -851,38 +850,38 @@ T422100	piece	200	own	-	-	-	-	-
 T507100	piece	150	own	-	-	-	-	-
 T603100	piece	150	own	-	-	-	-	-
 T615100	piece	130	own	-	-	-	-	-
-T753100	piece	8	own	-	-	-	-	-
-T792100	piece	5	own	-	-	-	-	-
-T792100	cup	160	fdc:174216	Mollusks, mussel, blue, raw	1 cup	150	236.6	-
+T753100	piece	8	own	-	-	-	-	shows: noShell
+T792100	piece	5	own	-	-	-	-	shows: noShell
+T792100	cup	160	fdc:174216	Mollusks, mussel, blue, raw	1 cup	150	236.6	first
 T890100	piece	15	own	-	-	-	-	-
 T930100	piece	30	own	-	-	-	-	-
-U010100	piece	125	own	-	-	-	-	-
-U010100	pack	500	own	-	-	-	-	-
-U020100	piece	125	own	-	-	-	-	-
-U020100	pack	500	own	-	-	-	-	-
-U050100	piece	125	own	-	-	-	-	-
-U050100	pack	500	own	-	-	-	-	-
+U010100	piece	125	own	-	-	-	-	shows: forOneBurger
+U010100	pack	500	own	-	-	-	-	first
+U020100	piece	125	own	-	-	-	-	shows: forOneBurger
+U020100	pack	500	own	-	-	-	-	first
+U050100	piece	125	own	-	-	-	-	shows: forOneBurger
+U050100	pack	500	own	-	-	-	-	first
 U131100	piece	200	own	-	-	-	-	-
 U151100	pack	500	own	-	-	-	-	-
 U163100	piece	160	own	-	-	-	-	-
 U211100	piece	180	own	-	-	-	-	-
 U342100	piece	120	own	-	-	-	-	-
-U522100	piece	150	own	-	-	-	-	-
+U522100	piece	150	own	-	-	-	-	shows: noBones
 U532100	piece	180	own	-	-	-	-	-
 U541100	piece	150	own	-	-	-	-	-
 U554100	pack	500	own	-	-	-	-	-
-U611100	piece	400	own	-	-	-	-	-
+U611100	piece	400	own	-	-	-	-	shows: whole
 U642100	slice	80	own	-	-	-	-	confirmed: a thick slice for the grill
-U727100	piece	60	own	-	-	-	-	-
+U727100	piece	60	own	-	-	-	-	shows: noBones
 U985200	tablespoon	15	own	-	-	-	-	-
 U985200	cup	250	own	-	-	-	-	-
 V416100	piece	170	own	-	-	-	-	-
 V416182	piece	130	own	-	-	-	-	-
-V417100	piece	35	own	-	-	-	-	-
+V417100	piece	35	own	-	-	-	-	shows: noBones
 V486100	piece	120	own	-	-	-	-	-
-V4A5100	piece	120	own	-	-	-	-	-
+V4A5100	piece	120	own	-	-	-	-	shows: noBones
 V4A6100	piece	170	own	-	-	-	-	-
-V4B5100	piece	75	own	-	-	-	-	-
+V4B5100	piece	75	own	-	-	-	-	shows: noBones
 V634100	piece	44	fdc:171060	Chicken, liver, all classes, raw	1 liver	44	1	-
 W140000	slice	10	fdc:172938	Salami, dry or hard, pork	1 slice (3-1/8" dia x 1/16" thick)	10	1	-
 W171200	piece	100	own	-	-	-	-	-
@@ -951,14 +950,13 @@ X610042	piece	90	own	-	-	-	-	-
 X610042	cup	165	fdc:170440	Potatoes, boiled, cooked without skin, flesh, without salt	0.5 cup	78	118.3	-
 X634012	tablespoon	13	fdc:170493	Potatoes, mashed, home-prepared, whole milk added	1 cup	210	236.6	-
 X634012	cup	220	fdc:170493	Potatoes, mashed, home-prepared, whole milk added	1 cup	210	236.6	-
-X654042	piece	5	own	-	-	-	-	-
 X655022	piece	60	own	-	-	-	-	-
 X711512	pack	400	own	-	-	-	-	-
 X730033	piece	300	own	-	-	-	-	-
 X760112	piece	60	own	-	-	-	-	-
 X810033	cup	250	own	-	-	-	-	-
-X912033	piece	350	own	-	-	-	-	-
-X912033	slice	90	own	-	-	-	-	confirmed: an eighth of a big pizza
+X912033	piece	350	own	-	-	-	-	shows: likeFrozen
+X912033	slice	90	own	-	-	-	-	shows: eighth; confirmed: an eighth of a big pizza
 X929212	piece	80	own	-	-	-	-	-
 X9A2100	cup	250	own	-	-	-	-	-
 Y036122	piece	100	own	-	-	-	-	-

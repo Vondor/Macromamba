@@ -59,6 +59,13 @@ extension Numbers on AppTexts {
     Entered(:final count, :final unit) => counted(count, unit),
   };
 
+  /// Such as "2 pieces = 160 g". Of a single one only the grams: what it weighs
+  /// stands beside it already.
+  String amountInGrams(double grams, Entered? entered) =>
+      entered == null || entered.count == KitchenCount.one
+      ? enteredGrams(grams)
+      : oneWeighs(enteredAmount(grams, entered), enteredGrams(grams));
+
   /// Such as "½ piece" or "2 tablespoons".
   String counted(KitchenCount count, KitchenUnit unit) {
     final shown = kitchenCount(count);

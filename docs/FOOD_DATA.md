@@ -303,7 +303,7 @@ An emulator is not a phone, so step M2.10 tries it by hand on a real one.
 
 ## Kitchen weights
 
-`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 561 foods weighs (step M3.1, D-033): 960 weights, of which 581 are worked out from the source and 379 are our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-cups)). Beside each one the app says whether it comes from the USDA or is our own estimate, and that a spoon is level and a cup holds 250 ml.
+`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 556 foods weighs (step M3.1, D-033): 956 weights, of which 579 are worked out from the source and 377 are our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-cups)). Beside each one the app says whether it comes from the USDA or is our own estimate, and what one of it is: a spoon is level, a cup holds 250 ml, a banana is without its peel.
 
 ### The source
 
@@ -327,7 +327,9 @@ After the comments: a line with the name of the format, its version, the number 
 | `origin` | `own`, or `fdc:` and the id of the food in the source |
 | `source_food`, `portion`, `portion_g` | the name of that food, the portion in its own words, and the grams the source gives for it |
 | `holds` | how many pieces are in that portion, or how many ml for spoons and cups |
-| `note` | `confirmed: ...` if the weight is outside the usual range |
+| `note` | `-`, or one or more of these, separated by `; `: `first`, `shows: ...`, `confirmed: ...` |
+
+`first` marks the unit a food opens with where the usual order ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-cups)) would be silly. `shows:` lists what the app says about the size of one, as names of `SizeNote`. `confirmed:` gives the reason for a weight outside the usual range. The app refuses a note that it does not know.
 
 The columns of the source are `-` for our own values. So everybody can see which food a weight comes from. Sometimes it is only a similar one, such as wheat flour for spelt flour. All liquid oils take the spoons of olive oil, so that they do not differ by rounding alone.
 
@@ -348,7 +350,9 @@ Written by Claude (claude-opus-5-6), without a source, from what is usual in Ger
 
 **Spoons of fat are never our own guess**, because a mistake there costs the most calories. A tablespoon is 13.5 g of oil, 14 g of butter, margarine or coconut fat, and 13 g of lard or ghee; a teaspoon is 4.5 g, of butter and margarine 5 g. The first version of the list had 10 g and 3.5 g for all of them, as the plan did; the app would have counted about 30 kcal too little per tablespoon (D-033).
 
-`B782100` is called flatbread and also pita in the search. Its piece of 80 g is a pita; a large flatbread weighs several times as much.
+`B782100` is called flatbread and also pita in the search. Its piece of 80 g is a pita. A large loaf, as Turkish bakers make it, weighs several times as much and is its pack, with 400 g; a pack of pitas weighs about the same. Both are our own estimates, and the app says at the piece which one it means. A new unit or a second food for it would have changed the format or the source's data.
+
+Chips, crisps, tortilla chips and salt sticks have no piece, because nobody counts them; they are entered in grams (D-036).
 
 American eggs fit: a large one has 50 g without its shell, a European one of size M weighs 53 to 63 g with it.
 

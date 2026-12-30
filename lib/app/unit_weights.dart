@@ -27,7 +27,19 @@ enum WeightOrigin {
   asPutIn,
 }
 
-typedef UnitWeight = ({double grams, WeightOrigin origin});
+typedef UnitWeight = ({
+  double grams,
+  WeightOrigin origin,
+
+  /// What one is, where that is not plain.
+  List<SizeNote> size,
+});
+
+/// Those of [size] that hold for any weight of one, not only for ours.
+List<SizeNote> sizeOfAny(List<SizeNote>? size) => [
+  for (final it in size ?? const <SizeNote>[])
+    if (it.isOfFood) it,
+];
 
 /// What one piece or spoon of each food weighs, as all pages see it: the user's
 /// own weights first, then those of our list. A change throws a
@@ -84,28 +96,39 @@ class UnitWeights extends ChangeNotifier {
     bool ours = false,
   }) {
     final found = <KitchenUnit, UnitWeight>{};
-    // A copy of a food is as heavy as that one, also a copy of a copy.
-    String? next = code;
-    for (var i = 0; next != null && i < 20; i++) {
-      final its = next;
+    for (final (i, its) in _kin(code).indexed) {
       for (final MapEntry(key: unit, value: grams)
           in (ours && i == 0 ? const <KitchenUnit, double>{} : ownOf(its))
               .entries) {
-        found[unit] ??= (grams: grams, origin: WeightOrigin.own);
+        found[unit] ??= (
+          grams: grams,
+          origin: WeightOrigin.own,
+          size: sizeOfAny(basic.kitchenWeights.of(_kin(its).last)[unit]?.size),
+        );
       }
       for (final MapEntry(key: unit, value: it)
           in basic.kitchenWeights.of(its).entries) {
         found[unit] ??= (
           grams: it.grams,
           origin: it.isFromSource ? WeightOrigin.source : WeightOrigin.estimate,
+          size: it.size,
         );
       }
-      final food = _foods.withCode(its);
+    }
+    return {for (final unit in KitchenUnit.values) unit: ?found[unit]};
+  }
+
+  /// The food with this [code], and the ones it was copied from: a copy is as
+  /// heavy as that food, also a copy of a copy.
+  Iterable<String> _kin(String code) sync* {
+    String? next = code;
+    for (var i = 0; next != null && i < 20; i++) {
+      yield next;
+      final food = _foods.withCode(next);
       next = food?.copiedFromSource == null
           ? null
           : foodCode(food!.copiedFromSource!, food.copiedFromKey!);
     }
-    return {for (final unit in KitchenUnit.values) unit: ?found[unit]};
   }
 
   /// Those the user has given to this very food.
@@ -128,7 +151,11 @@ class UnitWeights extends ChangeNotifier {
       final weighed = lately.where((it) => it.unit == null).length;
       if (weighed * 2 > lately.length) return null;
     }
-    return KitchenUnit.likeliest(units);
+    return _kin(code)
+            .map(basic.kitchenWeights.firstOf)
+            .where(units.contains)
+            .firstOrNull ??
+        KitchenUnit.likeliest(units);
   }
 
   /// So many foods say what somebody does lately.
