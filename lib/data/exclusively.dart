@@ -21,6 +21,14 @@ Future<T> exclusively<T>(
   );
 }
 
+/// How long to leave the database to others before the next try.
+///
+/// On Android all connections share one thread, also those of another engine in
+/// the same process, and a try blocks it for 2.5 seconds. Only in these pauses
+/// can whoever holds the database get on and finish. With 20 ms a transaction
+/// of 60 statements took longer than the limit below.
+const _pause = Duration(milliseconds: 250);
+
 /// Repeats [action] while another connection holds the database.
 Future<T> whenFree<T>(
   Future<T> Function() action, {
@@ -37,6 +45,6 @@ Future<T> whenFree<T>(
         rethrow;
       }
     }
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await Future<void>.delayed(_pause);
   }
 }

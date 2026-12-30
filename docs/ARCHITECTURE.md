@@ -26,12 +26,12 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/data/basic_foods.dart`, `assets/foods/` | The basic foods, read-only and apart from the user's data: `openBasicFoods()` reads the file from the APK into memory once ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)). | `lib/domain/nutrition/` |
 | `lib/data/food_catalogue.dart`, `everyday_names.dart` | The basic foods in one language: what to call each, and the search. Pages use this, not the files. Another language makes a new one | `lib/domain/food_search.dart` |
 | `tools/make_foods.py`, `tools/foods/` | Make that file from the original; not needed to build the app | Python 3 |
-| `lib/platform/` | What needs Android itself: the folder that Android never copies, and the windows to pick files | `MainActivity.kt`, `UserFiles.kt` |
+| `lib/platform/` | What needs Android itself: the folder that Android never copies, and the windows to pick files | `MainActivity.kt`, `UserFiles.kt`, `DatabaseOfEngine.kt` |
 | `android/` | The Android wrapper: app ID `de.serpentsoftware.macromamba`, for the test version `io.github.vondor.macromamba.test` (D-015); the Kotlin package has the older name, which nobody sees, manifest, launch window | Flutter's Gradle plugin |
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
-`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)), tries the store, and opens and scrolls the page with 1,000 recipes of 10 foods each (1 second to open; while scrolling, the app's part of a typical frame 16 ms at most). `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there. `tools/update-test.sh` installs a newer test version over an older one with a weighed meal in it and compares the page of the meal; `tools/app-on-device.sh` is what these two share.
+`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)), tries the store, and opens and scrolls the page with 1,000 recipes of 10 foods each (1 second to open; while scrolling, the app's part of a typical frame 16 ms at most). `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there. `tools/restart-test.sh` ends and starts the activity while the app opens its data. `tools/update-test.sh` installs a newer test version over an older one with a weighed meal in it and compares the page of the meal; `tools/app-on-device.sh` is what these three share.
 
 Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
 
@@ -185,6 +185,8 @@ A **direct copy from phone to phone** (when somebody sets up a new phone) is ano
 ## Data storage
 
 What the user makes: on the user's phone, with versioned migrations and a copy before each one ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Shared data lies in the user's own Google Drive or Nextcloud, never on a server of the project (D-006).
+
+**When Android ends the activity but not the process** (the user leaves the app, or a changed setting makes the activity anew), all Dart code ends at once, but sqflite keeps its databases open. One in the middle of a write would lock the file until the process ends, and the next start would say "We can't open your data", also after "Try again". `DatabaseOfEngine.kt` therefore stands between Dart and sqflite, undoes the unfinished write and closes the databases of the engine that ended, never those of another one. It relies on how sqflite's Android side works (channel, names of the calls, transaction id -1), so read it again when sqflite is updated. `tools/store-check.sh` tries this in the middle of a write and `tools/restart-test.sh` during the start.
 
 ## Boundaries
 

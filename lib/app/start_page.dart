@@ -60,7 +60,10 @@ class _StartPageState extends State<StartPage> {
       await widget.settings.load(store);
     } catch (error) {
       // Whatever it is, the user gets a page and not an empty screen.
-      problem = asStoreException(error).problem;
+      final exception = asStoreException(error);
+      problem = exception.problem;
+      // For whoever looks into the log of a phone or of tools/smoke-test.sh.
+      debugPrint('The store did not open: $exception');
     }
     if (!mounted) return;
     setState(() {
