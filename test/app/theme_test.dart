@@ -63,6 +63,7 @@ void main() {
       await collect(SettingsPage(settings: settings));
       await collect(LanguagePage(settings: settings));
       await collect(LookPage(settings: settings));
+      await collect(ChartPage(settings: settings));
       for (final problem in StoreProblem.values) {
         await collect(StoreProblemPage(problem: problem, onOpen: (_) {}));
       }
@@ -91,6 +92,7 @@ void main() {
           colors.warning,
           colors.onButton,
           colors.onHero,
+          colors.onHeroPart,
           colors.onHighlight,
         }),
       );
@@ -114,6 +116,13 @@ void main() {
         (colors.heroCarbs, colors.hero),
         (colors.heroFat, colors.hero),
         (colors.heroProtein, colors.hero),
+        (colors.heroRest, colors.hero),
+        // The parts lie on the plate, the frame of an empty bar around it.
+        (colors.heroCarbs, colors.heroPlate),
+        (colors.heroFat, colors.heroPlate),
+        (colors.heroProtein, colors.heroPlate),
+        (colors.heroRest, colors.heroPlate),
+        (colors.onHero, colors.heroPlate),
       ]) {
         expect(
           contrast(front, back),

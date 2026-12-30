@@ -78,14 +78,18 @@ class _CookPageState extends State<CookPage> with Saving {
     return FoodsGate(
       openFoods: widget.openFoods,
       title: texts.cookTitle,
+      hasSign: true,
       builder: (context, foods) {
         // Nobody begins a new meal before it is known that there is one.
-        if (!_cooking.isLoaded) return WaitingPage(title: texts.cookTitle);
+        if (!_cooking.isLoaded) {
+          return WaitingPage(title: texts.cookTitle, hasSign: true);
+        }
         final meal = _cooking.meal;
         final hasMeal = _pages.hasMeal;
         final problem = _cooking.readProblem;
         return AppPage(
           title: texts.cookTitle,
+          hasSign: true,
           children: [
             if (problem != null) AppNote(texts.mealUnread),
             if (meal != null && hasMeal)

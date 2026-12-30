@@ -31,6 +31,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.heroCarbs,
     required this.heroFat,
     required this.heroProtein,
+    required this.heroRest,
+    required this.onHeroPart,
+    required this.heroPlate,
   });
 
   static const light = AppColors._(
@@ -56,6 +59,9 @@ class AppColors extends ThemeExtension<AppColors> {
     heroCarbs: Color(0xFFF2C14E),
     heroFat: Color(0xFFD9A6D4),
     heroProtein: Color(0xFF8FE0E5),
+    heroRest: Color(0xFFBFC8CA),
+    onHeroPart: Color(0xFF14262A),
+    heroPlate: Color(0xFF236970),
   );
 
   static const dark = AppColors._(
@@ -81,6 +87,9 @@ class AppColors extends ThemeExtension<AppColors> {
     heroCarbs: Color(0xFFF2C14E),
     heroFat: Color(0xFFD9A6D4),
     heroProtein: Color(0xFF8FE0E5),
+    heroRest: Color(0xFFAEB9BB),
+    onHeroPart: Color(0xFF14262A),
+    heroPlate: Color(0xFF34434A),
   );
 
   final Brightness brightness;
@@ -117,6 +126,16 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color heroCarbs;
   final Color heroFat;
   final Color heroProtein;
+
+  /// What is neither of the three. Not [onHero], which the drawings around the
+  /// parts have.
+  final Color heroRest;
+
+  /// Text on [heroCarbs], [heroFat], [heroProtein] and [heroRest].
+  final Color onHeroPart;
+
+  /// Dishes in a hero box, where nothing is on them.
+  final Color heroPlate;
 
   @override
   AppColors copyWith() => this;

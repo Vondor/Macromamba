@@ -3,6 +3,7 @@
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/app/meal_chart.dart';
 import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/energy_shares.dart';
@@ -17,6 +18,7 @@ import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_stepper.dart';
 import 'package:macromamba/widgets/app_tabs.dart';
 import 'package:macromamba/widgets/meal_bar.dart';
+import 'package:macromamba/widgets/meal_chart_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'harness.dart';
@@ -39,7 +41,7 @@ void main() {
 
           // As a very high screen, so that all of it counts, not only what is
           // scrolled into view.
-          setScreen(tester, size: const Size(320, 9000), text: text);
+          setScreen(tester, size: const Size(320, 20000), text: text);
           await tester.pumpAndSettle();
           expectNothingCutOff(tester);
           expectTouchAreasAndNames(tester);
@@ -74,115 +76,175 @@ void main() {
       ),
     );
 
-    testWidgets('the meal bar says the numbers', (tester) async {
-      await pump(tester, MealBar(chiliShares));
-      expect(
-        find.bySemanticsLabel(
-          '42 % der Kalorien aus Kohlenhydraten, 35 % aus Fett, 24 % aus '
-          'Eiweiß',
-        ),
-        findsOneWidget,
+    for (final chart in MealChart.values) {
+      Widget of(EnergyShares shares) => MealChartView(
+        chart,
+        shares: shares,
+        carbs: '1 g',
+        fat: '2 g',
+        protein: '3 g',
       );
-    });
 
-    testWidgets('the meal bar never says 0 for a missing value', (
-      tester,
-    ) async {
-      await pump(
-        tester,
-        MealBar(
-          EnergyShares.of(
-            carbs: Amount.known(5),
-            fat: const Amount.unknown(),
-            protein: Amount.known(5),
-          ),
-        ),
-      );
-      expect(find.bySemanticsLabel(RegExp('unbekannt')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('0 %')), findsNothing);
-    });
-
-    for (final (language, trace, zero) in [
-      ('de', 'weniger als 1 % der Kalorien aus K', '0 % aus Eiweiß'),
-      ('en', 'less than 1% of the calories from c', '0% from protein'),
-      ('pl', 'mniej niż 1% kalorii z węglowodanów', '0% z białka'),
-    ]) {
-      testWidgets('a little is not 0 % in the meal bar, $language', (
-        tester,
-      ) async {
-        for (final little in [Amount.known(0.3), const Amount.traces()]) {
-          await tester.pumpWidget(
-            inApp(
-              MealBar(
-                EnergyShares.of(
-                  carbs: little,
-                  fat: Amount.known(100),
-                  protein: Amount.known(0),
-                ),
-              ),
-              language: language,
-            ),
-          );
-          expect(find.bySemanticsLabel(RegExp('^$trace')), findsOneWidget);
-          // What is not in there at all stays 0.
-          expect(find.bySemanticsLabel(RegExp(' $zero\$')), findsOneWidget);
-        }
-      });
-    }
-
-    testWidgets('traces of each are spoken in the meal bar', (tester) async {
-      final (all, none) = (Amount.known(100), Amount.known(0));
-      const traces = Amount.traces();
-      for (final (carbs, fat, protein, spoken) in [
-        (traces, none, all, ('weniger als 1 %', '0 %', '100 %')),
-        (all, traces, none, ('100 %', 'weniger als 1 %', '0 %')),
-        (none, all, traces, ('0 %', '100 %', 'weniger als 1 %')),
-      ]) {
-        await pump(
-          tester,
-          MealBar(EnergyShares.of(carbs: carbs, fat: fat, protein: protein)),
-        );
+      testWidgets('${chart.name}: the chart says the numbers', (tester) async {
+        await pump(tester, of(chiliShares));
         expect(
           find.bySemanticsLabel(
-            '${spoken.$1} der Kalorien aus Kohlenhydraten, ${spoken.$2} aus '
-            'Fett, ${spoken.$3} aus Eiweiß',
+            '42 % der Kalorien aus Kohlenhydraten, 35 % aus Fett, 24 % aus '
+            'Eiweiß',
           ),
           findsOneWidget,
         );
-      }
-    });
+      });
 
-    for (final (language, nothing, onlyTraces) in [
-      (
-        'de',
-        'Keine Kohlenhydrate, kein Fett, kein Eiweiß',
-        'Nur Spuren von Kohlenhydraten, Fett oder Eiweiß',
-      ),
-      (
-        'en',
-        'No carbs, fat or protein',
-        'Only traces of carbs, fat or protein',
-      ),
-      (
-        'pl',
-        'Bez węglowodanów, tłuszczu i białka',
-        'Tylko śladowe ilości węglowodanów, tłuszczu lub białka',
-      ),
-    ]) {
-      testWidgets('only traces are not nothing, $language', (tester) async {
-        final none = Amount.known(0);
-        for (final (fat, spoken) in [
-          (none, nothing),
-          (const Amount.traces(), onlyTraces),
+      testWidgets('${chart.name}: the chart says the rest', (tester) async {
+        for (final (alcohol, end) in [
+          (Amount.known(18), 'Alkohol'),
+          (Amount.known(10), 'anderem'),
+          (const Amount.unknown(), 'anderem'),
         ]) {
-          await tester.pumpWidget(
-            inApp(
-              MealBar(EnergyShares.of(carbs: none, fat: fat, protein: none)),
-              language: language,
+          await pump(
+            tester,
+            of(
+              sharesOf(
+                carbs: Amount.known(50),
+                fat: Amount.known(20),
+                protein: Amount.known(30),
+                more: 125,
+                alcohol: alcohol,
+              ),
             ),
           );
-          expect(find.bySemanticsLabel(spoken), findsOneWidget);
+          // 200, 180, 120 and 125 of 625 kcal.
+          expect(
+            find.bySemanticsLabel(
+              '32 % der Kalorien aus Kohlenhydraten, 29 % aus Fett, 19 % aus '
+              'Eiweiß, 20 % aus $end',
+            ),
+            findsOneWidget,
+          );
         }
+      });
+
+      testWidgets('${chart.name}: the chart never says 0 for a missing value', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          of(
+            sharesOf(
+              carbs: Amount.known(5),
+              fat: const Amount.unknown(),
+              protein: Amount.known(5),
+            ),
+          ),
+        );
+        expect(find.bySemanticsLabel(RegExp('unbekannt')), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('0 %')), findsNothing);
+      });
+
+      for (final (language, trace, zero) in [
+        ('de', 'weniger als 1 % der Kalorien aus K', '0 % aus Eiweiß'),
+        ('en', 'less than 1% of the calories from c', '0% from protein'),
+        ('pl', 'mniej niż 1% kalorii z węglowodanów', '0% z białka'),
+      ]) {
+        testWidgets(
+          '${chart.name}: a little is not 0 % in the chart, $language',
+          (tester) async {
+            for (final little in [Amount.known(0.3), const Amount.traces()]) {
+              await tester.pumpWidget(
+                inApp(
+                  of(
+                    sharesOf(
+                      carbs: little,
+                      fat: Amount.known(100),
+                      protein: Amount.known(0),
+                    ),
+                  ),
+                  language: language,
+                ),
+              );
+              expect(find.bySemanticsLabel(RegExp('^$trace')), findsOneWidget);
+              // What is not in there at all stays 0.
+              expect(find.bySemanticsLabel(RegExp(' $zero\$')), findsOneWidget);
+            }
+          },
+        );
+      }
+
+      testWidgets('${chart.name}: traces of each are spoken in the chart', (
+        tester,
+      ) async {
+        final (all, none) = (Amount.known(100), Amount.known(0));
+        const traces = Amount.traces();
+        for (final (carbs, fat, protein, spoken) in [
+          (traces, none, all, ('weniger als 1 %', '0 %', '100 %')),
+          (all, traces, none, ('100 %', 'weniger als 1 %', '0 %')),
+          (none, all, traces, ('0 %', '100 %', 'weniger als 1 %')),
+        ]) {
+          await pump(
+            tester,
+            of(sharesOf(carbs: carbs, fat: fat, protein: protein)),
+          );
+          expect(
+            find.bySemanticsLabel(
+              '${spoken.$1} der Kalorien aus Kohlenhydraten, ${spoken.$2} aus '
+              'Fett, ${spoken.$3} aus Eiweiß',
+            ),
+            findsOneWidget,
+          );
+        }
+      });
+
+      for (final (language, nothing, onlyTraces) in [
+        (
+          'de',
+          'Keine Kohlenhydrate, kein Fett, kein Eiweiß',
+          'Nur Spuren von Kohlenhydraten, Fett oder Eiweiß',
+        ),
+        (
+          'en',
+          'No carbs, fat or protein',
+          'Only traces of carbs, fat or protein',
+        ),
+        (
+          'pl',
+          'Bez węglowodanów, tłuszczu i białka',
+          'Tylko śladowe ilości węglowodanów, tłuszczu lub białka',
+        ),
+      ]) {
+        testWidgets('${chart.name}: only traces are not nothing, $language', (
+          tester,
+        ) async {
+          final none = Amount.known(0);
+          for (final (fat, spoken) in [
+            (none, nothing),
+            (const Amount.traces(), onlyTraces),
+          ]) {
+            await tester.pumpWidget(
+              inApp(
+                of(sharesOf(carbs: none, fat: fat, protein: none)),
+                language: language,
+              ),
+            );
+            expect(find.bySemanticsLabel(spoken), findsOneWidget);
+          }
+        });
+      }
+
+      testWidgets('${chart.name}: first the shares, then each amount', (
+        tester,
+      ) async {
+        await pump(tester, of(chiliShares));
+        final spoken = [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            node.label,
+        ];
+        expect(spoken.skip(spoken.length - 4), [
+          startsWith('42 % der Kalorien'),
+          'Kohlenhydrate\n1 g',
+          'Fett\n2 g',
+          'Eiweiß\n3 g',
+        ]);
       });
     }
 
@@ -413,19 +475,18 @@ void main() {
     });
   });
 
-  group('the meal bar draws', () {
+  group('the snake draws', () {
     // 1 g of fat has 9 kcal, the others 4.
-    EnergyShares shares(double carbs, double fat, double protein) =>
-        EnergyShares.of(
-          carbs: Amount.known(carbs / 4),
-          fat: Amount.known(fat / 9),
-          protein: Amount.known(protein / 4),
-        );
+    EnergyShares shares(double carbs, double fat, double protein) => sharesOf(
+      carbs: Amount.known(carbs / 4),
+      fat: Amount.known(fat / 9),
+      protein: Amount.known(protein / 4),
+    );
 
     // The head stands at the right end, and most of it has its colour.
     const headSize = 300;
-    int inHead(List<Offset> pixels) =>
-        pixels.where((pixel) => pixel.dx > 260 && pixel.dx < 286).length;
+    int inHead(List<Offset>? pixels) =>
+        (pixels ?? []).where((it) => it.dx > 260 && it.dx < 286).length;
 
     for (final colors in [AppColors.light, AppColors.dark]) {
       for (final onHero in [false, true]) {
@@ -450,10 +511,8 @@ void main() {
           tester,
         ) async {
           for (final (a, b, c) in [(80.0, 15.0, 5.0), (5.0, 15.0, 80.0)]) {
-            final bar = MealBar(shares(a, b, c), onHero: onHero);
+            final bar = MealSnake(shares(a, b, c), onHero: onHero);
             final [seen] = await draw(tester, bar);
-            // The head has the last colour whatever its share, so only the
-            // large differences count.
             final (most, least) = a > c ? (carbs, protein) : (protein, carbs);
             int count(Color color) => seen[color]!.length;
             expect(count(most), greaterThan(count(least) * 2));
@@ -464,7 +523,10 @@ void main() {
                 count(color);
             expect(middle(carbs), lessThan(middle(fat)));
             expect(middle(fat), lessThan(middle(protein)));
-            expect(inHead(seen[protein]!), greaterThan(headSize));
+            // The head has no part's colour, so it adds to no share.
+            final head = onHero ? colors.onHero : colors.muted;
+            expect(inHead(seen[head]), greaterThan(headSize));
+            expect(inHead(seen[protein]), lessThan(20));
           }
         });
 
@@ -474,14 +536,10 @@ void main() {
           final none = Amount.known(0);
           for (final without in [
             const SharesUnknown(),
-            EnergyShares.of(carbs: none, fat: none, protein: none),
-            EnergyShares.of(
-              carbs: const Amount.traces(),
-              fat: none,
-              protein: none,
-            ),
+            sharesOf(carbs: none, fat: none, protein: none),
+            sharesOf(carbs: const Amount.traces(), fat: none, protein: none),
           ]) {
-            final bar = MealBar(without, onHero: onHero);
+            final bar = MealSnake(without, onHero: onHero);
             final [seen] = await draw(tester, bar);
             final snake = seen[onHero ? colors.onHero : colors.muted]!;
             expect(inHead(snake), greaterThan(headSize));
@@ -501,7 +559,7 @@ void main() {
             shares(0, 1, 0),
             shares(0, 0, 1),
           ]) {
-            final bar = MealBar(only, onHero: onHero);
+            final bar = MealSnake(only, onHero: onHero);
             snakes.add(marks((await draw(tester, bar)).single));
           }
           // The plain one has only its eye.

@@ -13,6 +13,8 @@ import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/energy_shares.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/widgets/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +61,27 @@ Widget inApp(
   ],
   home: page,
 );
+
+/// The shares of a meal whose calories are those of its carbohydrates, fat and
+/// protein and [more] of something else.
+EnergyShares sharesOf({
+  required Amount carbs,
+  required Amount fat,
+  required Amount protein,
+  double more = 0,
+  Amount alcohol = const Amount.unknown(),
+}) {
+  double grams(Amount amount) => amount is KnownAmount ? amount.value : 0;
+  return EnergyShares.of(
+    calories: Amount.known(
+      grams(carbs) * 4 + grams(fat) * 9 + grams(protein) * 4 + more,
+    ),
+    carbs: carbs,
+    fat: fat,
+    protein: protein,
+    alcohol: alcohol,
+  );
+}
 
 /// A store that only knows settings and [rows], for tests that are not about the file.
 class FakeStore implements AppDatabase {

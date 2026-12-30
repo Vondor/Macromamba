@@ -8,6 +8,7 @@ import '../l10n/generated/app_texts.dart';
 import 'app_buttons.dart';
 import 'app_icon.dart';
 import 'app_text.dart';
+import 'meal_bar.dart';
 
 /// The frame of every page: title at the top, buttons at the bottom, and
 /// between them what scrolls. With large text or on a low screen all of it
@@ -17,6 +18,7 @@ class AppPage extends StatelessWidget {
     super.key,
     this.title,
     this.subtitle,
+    this.hasSign = false,
     this.onBack,
     this.action,
     required this.children,
@@ -30,6 +32,9 @@ class AppPage extends StatelessWidget {
 
   final String? title;
   final String? subtitle;
+
+  /// The app's sign stands above the title: on the first page only.
+  final bool hasSign;
 
   /// The arrow beside the title. The page of a tab has none.
   final VoidCallback? onBack;
@@ -51,7 +56,27 @@ class AppPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final head = title == null ? null : _head(context, title!);
+    final titleRow = title == null ? null : _head(context, title!);
+    final head = titleRow == null || !hasSign
+        ? titleRow
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSizes.page,
+                  AppSizes.gap,
+                  AppSizes.page,
+                  0,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppSign(),
+                ),
+              ),
+              titleRow,
+            ],
+          );
     final bottom = foot.isEmpty
         ? null
         : Padding(

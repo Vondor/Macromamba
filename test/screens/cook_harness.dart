@@ -23,7 +23,7 @@ import '../domain/nutrition/example_foods.dart' as example;
 import '../widgets/harness.dart';
 
 /// The made-up foods of docs/BUILD_PLAN.md section 6 as the app's food list,
-/// and three foods with gaps. English, German and Polish names.
+/// three foods with gaps and a wine. English, German and Polish names.
 final _foods = <(String, String, String, Nutrients)>[
   ('Minced beef', 'Hackfleisch', 'Mięso mielone', example.beef),
   ('Kidney beans', 'Kidneybohnen', 'Fasola czerwona', example.beans),
@@ -48,9 +48,21 @@ final _foods = <(String, String, String, Nutrients)>[
       Nutrient.carbohydrates: const Amount.traces(),
     }),
   ),
+  (
+    'Dry wine',
+    'Trockener Wein',
+    'Wytrawne wino',
+    Nutrients({
+      Nutrient.calories: Amount.known(64),
+      Nutrient.protein: Amount.known(0.1),
+      Nutrient.fat: Amount.known(0),
+      Nutrient.carbohydrates: Amount.known(0.33),
+      Nutrient.alcohol: Amount.known(8.68),
+    }),
+  ),
 ];
 
-const _columns = [...example.columns, Nutrient.iron];
+const _columns = [...example.columns, Nutrient.iron, Nutrient.alcohol];
 
 /// [more] foods can be added, with their names.
 Future<FoodCatalogue> exampleFoods(

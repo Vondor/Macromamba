@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app.dart';
+import 'package:macromamba/app/meal_chart.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/tables.dart';
@@ -17,7 +18,7 @@ import '../widgets/harness.dart';
 void main() {
   setUpAll(loadFont);
 
-  testWidgets('language and look survive a restart', (tester) async {
+  testWidgets('language, look and chart survive a restart', (tester) async {
     setPhoneLanguages(tester, [const Locale('fr')]);
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -51,6 +52,10 @@ void main() {
     await tap('Dark');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
+    await tap('Calorie chart');
+    await tap('Plate');
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
     await tap('Language');
     await tap('Polski');
     await tester.runAsync(store.real.close);
@@ -60,6 +65,10 @@ void main() {
     expect(
       Theme.of(tester.element(find.text('Co gotujesz?'))).brightness,
       Brightness.dark,
+    );
+    expect(
+      MealChartChoice.of(tester.element(find.text('Co gotujesz?'))),
+      MealChart.plate,
     );
     await tester.runAsync(store.real.close);
   });
