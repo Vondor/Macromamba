@@ -15,6 +15,8 @@ import 'package:macromamba/data/own_food_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/data/unit_weight_store.dart';
+import 'package:macromamba/domain/kitchen_unit.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/domain/nutrition/nutrients.dart';
@@ -506,6 +508,23 @@ void main() {
       expect(await db.select('SELECT 1 FROM erased'), isEmpty);
       await recipes().change(meal.id);
     });
+  });
+
+  test('a weight that is given to a food that was erased already goes with the '
+      'next start', () async {
+    final bread = await foods().add('Bread', example.rice);
+    final cake = await foods().add('Cake', example.rice);
+    await foods().delete(bread);
+    await startAt(const Duration(days: 40));
+    expect(await db.select('SELECT id FROM food'), hasLength(1));
+    // An ingredient that is still made of it leads to this.
+    for (final it in [bread, cake]) {
+      await UnitWeightStore(db).set(it, {KitchenUnit.slice: 45});
+    }
+    await startAt(const Duration(days: 41));
+    expect(await db.select('SELECT food_key FROM unit_weight'), [
+      {'food_key': cake.id},
+    ]);
   });
 
   group('on a phone that keeps a log beside the file, no text stays in '
