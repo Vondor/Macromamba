@@ -159,6 +159,7 @@
   "translatedName": "Name in deiner Sprache",
   "translatedBySoftware": "Von Software übersetzt",
   "translatedFrom": "Von Software übersetzt aus „{name}“",
+  "originalName": "„{name}“",
   "valuesAreFor": "Die Werte gelten für",
   "ediblePart": "100 g von dem, was du isst, ohne Abfall wie Schale oder Knochen",
   "licence": "Lizenz",

@@ -309,9 +309,9 @@ C333132	Płatki jaglane gotowane
 C334032	Proso (kasza jaglana), gotowane
 C335000	Amarantus surowy
 C335032	Amarantus gotowany
-C341000	Kukurydza surowa
-C341032	Kukurydza gotowana
-C341162	Kukurydza gotowana, pieczona
+C341000	Kukurydza, suche ziarno, surowe
+C341032	Kukurydza (ziarno) gotowana
+C341162	Kukurydza (ziarno) gotowana, pieczona
 C346000	Kaszka kukurydziana
 C346032	Kaszka kukurydziana gotowana
 C347000	Kasza kukurydziana łamana
@@ -546,7 +546,7 @@ D340200	Tort z winogronami (ciasto piaskowe) z kremem waniliowym i galaretką
 D380200	Tort serowy (ciasto kruche)
 D380900	Spód do ciasta lub tortu (ciasto kruche, maślane)
 D3A1000	Rolada biszkoptowa z kremem malinowo-śmietanowym
-D3A2000	Szarlotka truskawkowa (charlotte) ze śmietaną jogurtową (biszkopt)
+D3A2000	Charlotte truskawkowa ze śmietaną jogurtową (biszkopt)
 D3A3000	Tort z kremem truskawkowo-śmietanowym (biszkopt na wodzie)
 D3A4000	Rolada biszkoptowa orzechowa z malinami i bitą śmietaną
 D3A5000	Tort czarno-biały z kremem maślanym (biszkopt na wodzie)
@@ -632,7 +632,7 @@ D4A6300	Placek z makiem po turyńsku (ciasto drożdżowe)
 D4A7000	Rogaliki z serem i szynką (ciasto twarogowo-olejowe)
 D4A7100	Ciasto z mandarynkami i gęstą śmietaną (ciasto twarogowo-olejowe)
 D4A7200	Wieniec z makiem (ciasto twarogowo-olejowe)
-D4A8000	Wieniec ananasowy z nadzieniem, nadziewany (ciasto ucierane)
+D4A8000	Wieniec ananasowy z nadzieniem (ciasto ucierane)
 D4A8100	Ciasto kokosowe (ciasto ucierane)
 D4A8200	Ciasto dyniowe (ciasto ucierane)
 D4A8300	Babka marmurkowa z wiśniami (ciasto ucierane)
@@ -729,7 +729,7 @@ D710500	Ciasteczka anyżowe (ciasto biszkoptowe)
 D710700	Ciasteczka biszkoptowe czekoladowe z nadzieniem nugatowym
 D710800	Ciastka (cookies) czekoladowe z orzechami laskowymi
 D711100	Ciasteczka biszkoptowe pomarańczowe
-D712000	Ciastka niskobiałkowa
+D712000	Ciastka niskobiałkowe
 D720200	Ptysie z bitą śmietaną (ciasto parzone)
 D720300	Eklerki z bitą śmietaną (ciasto parzone)
 D720400	Ciasto parzone (ptysiowe), pieczone
@@ -780,7 +780,7 @@ D754100	Faworki nadreńskie Mutzen (ciasto makaronowe), smażone w głębokim t�
 D755200	Wianuszki migdałowe (ciasto ucierane)
 D755300	Rogaliki migdałowe (ciasto ucierane)
 D770100	Ślimaki z makiem (ciasto francuskie)
-D770200	Ciastka serowe słona (ciasto kruche z twarogiem)
+D770200	Ciastka serowe słone (ciasto kruche z twarogiem)
 D770300	Palmiery (świńskie uszy; ciasto francuskie)
 D770400	Ciastka deserowe (ciasto francuskie) w czekoladzie
 D770800	Ciastka do kawy (ciasto francuskie z twarogiem)
@@ -796,7 +796,7 @@ D771900	Bułka (ciasto francuskie)
 D772100	Rogaliki z szynką (ciasto francuskie z twarogiem)
 D780300	Ciastko półfrancuskie z orzechami
 D780500	Ciastko półfrancuskie z marcepanem
-D790100	Ciastka słona (ciasto kruche pełnoziarniste)
+D790100	Ciastka słone (ciasto kruche pełnoziarniste)
 D790300	Ciastka (ciasto kruche pełnoziarniste) w czekoladzie
 D790700	Ciastka (ciasto kruche pełnoziarniste)
 D793100	Ciastka musli (ciasto kruche pełnoziarniste)
@@ -1266,10 +1266,10 @@ F840100	Rodzynki, sułtanki (suszone winogrona)
 F840300	Rodzynki korynckie (suszone winogrona)
 F850100	Chipsy bananowe smażone w głębokim tłuszczu, słodzone
 F900900	Kisiel z czerwonych owoców (Rote Grütze), słodzony cukrem, z puszki
-F921900	Jabłka duszone (Kompott) lub mus jabłkowy, słodzone cukrem, z puszki
-F923900	Jabłka duszone (Kompott) lub przecier jabłkowy, niesłodzone, z puszki
-F928900	Jabłka duszone (Kompott) lub mus jabłkowy, ze słodzikami, z puszki
-F957900	Rabarbar duszony (Kompott) z cukrem i słodzikami, z puszki
+F921900	Jabłka duszone lub mus jabłkowy, słodzone cukrem, z puszki
+F923900	Jabłka duszone lub przecier jabłkowy, niesłodzone, z puszki
+F928900	Jabłka duszone lub mus jabłkowy, ze słodzikami, z puszki
+F957900	Rabarbar duszony z cukrem i słodzikami, z puszki
 F960800	Masło z nerkowców (100 % orzechów)
 F971900	Sos owocowy słodzony cukrem, z puszki
 G012902	Kapary marynowane, odsączone
@@ -2455,8 +2455,8 @@ N312000	Napój gazowany (lemoniada) o wyższej zawartości soku owocowego
 N314000	Napój gazowany (lemoniada) z chininą, tonik
 N315000	Napój imbirowy ginger ale
 N316000	Napój gazowany (lemoniada) z wyciągami z przypraw i słodzikami
-N321000	Oranżada (Brause) z cukrem i słodzikami
-N323000	Oranżada (Brause)
+N321000	Oranżada z cukrem i słodzikami
+N323000	Oranżada
 N330000	Napój cola z kofeiną
 N331000	Napój cola z kofeiną, ze słodzikami
 N340000	Napój cola bez kofeiny
@@ -2543,7 +2543,7 @@ P172000	Piwo koźlak (Bock)
 P174000	Piwo koźlak dubeltowy (Doppelbock)
 P177000	Piwo stout
 P192000	Radler (piwo pilzneńskie z lemoniadą cytrynową)
-P194000	Poncz z ciemnym piwem (Altbierbowle)
+P194000	Poncz z ciemnym piwem
 P195000	Piwo z winem musującym
 P196000	Piwo Berliner Weisse z syropem owocowym
 P197000	Piwo o obniżonej zawartości węglowodanów
@@ -2568,18 +2568,18 @@ P281000	Wino grzane
 P285000	Szprycer z białego wina z wodą mineralną
 P285100	Szprycer z białego wina, słodki, z lemoniadą cytrynową
 P287000	Poncz z wina i wina musującego (Kalte Ente)
-P288100	Poncz truskawkowy (Bowle)
-P288300	Poncz ananasowy (Bowle)
+P288100	Poncz truskawkowy
+P288300	Poncz ananasowy
 P288600	Poncz z czerwonego wina
 P289000	Młode wino Federweißer (częściowo sfermentowany moszcz)
 P2A1000	Wino czerwone słodkie
 P2A2000	Wino czerwone półsłodkie
 P2A3000	Wino czerwone wytrawne
-P2A6000	Wino musujące jakościowe (Sekt), wytrawne
-P2A6100	Wino musujące jakościowe (Sekt), extra dry
-P2A6110	Wino musujące jakościowe (Sekt), brut
-P2A7000	Wino musujące jakościowe (Sekt), słodkie
-P2A7100	Wino musujące jakościowe (Sekt), półwytrawne
+P2A6000	Wino musujące jakościowe, wytrawne
+P2A6100	Wino musujące jakościowe, extra dry
+P2A6110	Wino musujące jakościowe, brut
+P2A7000	Wino musujące jakościowe, słodkie
+P2A7100	Wino musujące jakościowe, półwytrawne
 P2B1000	Wino różowe słodkie
 P2B1100	Wino różowe półsłodkie
 P2B1200	Wino różowe półwytrawne
@@ -2617,7 +2617,7 @@ P730000	Wódka zbożowa (Korn)
 P733000	Whisky (whiskey)
 P740000	Napój spirytusowy z trzciny cukrowej (cachaça)
 P741000	Rum, 37,5/40 % obj.
-P742000	Arak
+P742000	Arrak
 P743000	Rum, 80 % obj.
 P752100	Destylat owocowy (Obstwasser)
 P754100	Napój spirytusowy owocowy (Obstgeist)
@@ -2773,8 +2773,8 @@ R921000	Bita śmietana słodzona, utrwalona żelatyną, do ciast i tortów
 R922000	Krem śmietankowo-jogurtowy do ciast i tortów
 R923000	Krem śmietankowy cytrynowy do ciast i tortów
 R924000	Krem śmietankowy mokka do ciast i tortów
-R930000	Waniliowy krem maślany z jajkami, lekkie do ciast i tortów
-R931000	Czekoladowy krem maślany z jajkami, lekkie do ciast i tortów
+R930000	Waniliowy krem maślany z jajkami, rozrzedzony, do ciast i tortów
+R931000	Czekoladowy krem maślany z jajkami, rozrzedzony, do ciast i tortów
 R940000	Krem waniliowy budyniowy z jajkami do ciast i tortów
 R941000	Nadzienie wiśniowe do ciast i tortów
 R942000	Galaretka do ciast przezroczysta (przygotowana z wody i cukru)
@@ -2796,9 +2796,9 @@ R9A3200	Nadzienie orzechowe do ciast i tortów
 R9A3300	Nadzienie budyniowe do ciast i tortów
 R9A3400	Nadzienie twarogowe do ciast i tortów
 R9A3500	Nadzienie z cukru, masła i cynamonu do ciast i tortów
-R9A4000	Krem maślany mokka lekki do ciast i tortów
-R9A4100	Krem maślany czekoladowy, bez jajek, lekki, do ciast i tortów
-R9A4200	Krem maślany waniliowy, bez jajek, lekki, do ciast i tortów
+R9A4000	Krem maślany mokka, bez jajek, rozrzedzony, do ciast i tortów
+R9A4100	Krem maślany czekoladowy, bez jajek, rozrzedzony, do ciast i tortów
+R9A4200	Krem maślany waniliowy, bez jajek, rozrzedzony, do ciast i tortów
 R9A5000	Glazura morelowa do ciast i tortów
 R9A5100	Polewa czekoladowa Sachera do ciast i tortów
 R9A5200	Polewa kakaowa tłuszczowa do ciast i tortów
@@ -2833,9 +2833,9 @@ S151000	Syrop glukozowy z maltozą
 S151100	Syrop klonowy
 S152000	Melasa
 S154000	Syrop owocowy
-S155000	Zagęszczony sok jabłkowy (słodzik w syropie)
-S156000	Zagęszczony sok gruszkowy (słodzik w syropie)
-S157000	Zagęszczony sok winogronowy (słodzik w syropie)
+S155000	Zagęszczony sok jabłkowy (syrop do słodzenia)
+S156000	Zagęszczony sok gruszkowy (syrop do słodzenia)
+S157000	Zagęszczony sok winogronowy (syrop do słodzenia)
 S161000	Powidła śliwkowe
 S162000	Sorbitol w proszku (E 420)
 S163000	Ksylitol w proszku (E 967)
@@ -2922,7 +2922,7 @@ S342000	Żelki owocowe bez cukru
 S351000	Fondant (masa cukrowa)
 S352000	Cukierki fondantowe w czekoladzie deserowej
 S353000	Fondant o smaku miętowym
-S354000	Płatki kokosowe z fondantu
+S354000	Cukierki kokosowe z fondantu
 S355000	Cukierki fondantowe
 S356000	Krem fondantowy
 S358100	Fondant czekoladowy
@@ -3036,7 +3036,7 @@ S623200	Praliny orzechowo-truflowe (z alkoholem)
 S623400	Praliny z nadzieniem owocowym (z alkoholem)
 S623600	Praliny z nadzieniem waniliowym
 S623700	Praliny truflowe (z alkoholem)
-S624000	Praliny z nadzieniem owocowym
+S624000	Praliny z kremem owocowym
 S625000	Praliny truflowe
 S627000	Praliny z nadzieniem kawowym
 S628000	Praliny z nadzieniem mlecznym lub jogurtowym
@@ -3044,7 +3044,7 @@ S640000	Kulki rumowe
 S660000	Posypka czekoladowa
 S671000	Kuwertura deserowa
 S672000	Dekoracje czekoladowe
-S680000	Czekoladki lodowe (Eiskonfekt)
+S680000	Czekoladki lodowe
 S691000	Kawałki pieczywa chrupkiego w czekoladzie pełnomlecznej
 S692000	Chipsy zbożowe w czekoladzie mlecznej
 S693000	Orzechy w czekoladzie pełnomlecznej
@@ -3522,7 +3522,7 @@ T797232	Wenus (małż), mrożony, gotowany
 T797262	Wenus (małż), mrożony, zapiekany bez tłuszczu
 T797282	Wenus (małż), mrożony, smażony bez tłuszczu
 T797902	Wenus (małż) z puszki, odsączony
-T800100	Dorsz solony i suszony (klippfisch)
+T800100	Dorsz solony i suszony (klipfisz)
 T800200	Sztokfisz (dorsz suszony, niesolony)
 T811100	Filet z matiasa (śledzia) po nordycku
 T812702	Owoce morza w oleju, z puszki, odsączone
@@ -4746,10 +4746,10 @@ W117000	Mettwurst zwykły (kiełbasa surowa do smarowania)
 W121100	Teewurst drobno lub grubo mielony, także rugijski (kiełbasa surowa do smarowania)
 W121400	Teewurst drobiowy z wieprzowiną (kiełbasa surowa do smarowania)
 W121500	Teewurst (kiełbasa surowa do smarowania), o obniżonej zawartości tłuszczu
-W131000	Serwolatka (Zervelatwurst) Ia
-W132000	Serwolatka (Zervelatwurst)
+W131000	Serwolatka Ia
+W132000	Serwolatka
 W133000	Schlackwurst (kiełbasa surowa dojrzewająca, typu serwolatka)
-W134000	Serwolatka (Zervelatwurst), o obniżonej zawartości tłuszczu
+W134000	Serwolatka, o obniżonej zawartości tłuszczu
 W138100	Serwolatka gęsia z wieprzowiną
 W139100	Serwolatka jagnięca
 W140000	Salami
@@ -4780,7 +4780,7 @@ W164100	Kiełbasa szynkowa surowa typu krakowskiego
 W164200	Kiełbasa szynkowa surowa z Getyngi
 W171100	Kiełbasa czosnkowa surowa
 W171200	Kiełbasa krakowska surowa
-W171300	Kiełbasa turystyczna surowa (Touristenwurst)
+W171300	Kiełbasa turystyczna surowa
 W171600	Kolbacz (kiełbasa surowa)
 W171700	Kiełbasa kminkowa surowa
 W172100	Kiełbasa czosnkowa zwykła, surowa
@@ -4811,9 +4811,9 @@ W212032	Parówki wiedeńskie drobiowe, gotowane na wolnym ogniu
 W213000	Parówki frankfurterki, także szynkowe
 W214000	Parówki delikatesowe
 W215000	Knackwurst lub serwolatka parzona (małe kiełbaski)
-W216100	Kiełbasa wołowa frankfurcka lub czerwona (Rote Wurst)
+W216100	Kiełbasa wołowa frankfurcka lub czerwona
 W217000	Knacker zwykły, także Schübling i Servela (kiełbaski parzone)
-W218000	Kiełbaski ratyzbońskie (Regensburger)
+W218000	Kiełbaski ratyzbońskie
 W218100	Kabanosy parzone
 W218600	Geselchte (kiełbaska wędzona)
 W219100	Kiełbaski debreczyńskie parzone
@@ -4821,7 +4821,7 @@ W219500	Salami parzone
 W221000	Bratwurst nadreński (kiełbasa do smażenia)
 W221072	Bratwurst nadreński (kiełbasa do smażenia), grillowany
 W221082	Bratwurst nadreński (kiełbasa do smażenia), smażony bez tłuszczu
-W221100	Farsz podstawowy na kiełbasę do smażenia (Bratwurst)
+W221100	Farsz podstawowy na kiełbasę do smażenia
 W221300	Bratwurst curry (kiełbasa do smażenia)
 W221372	Bratwurst curry (kiełbasa do smażenia), grillowany
 W221382	Bratwurst curry (kiełbasa do smażenia), smażony bez tłuszczu
@@ -4843,7 +4843,7 @@ W224032	Kiełbasa biała monachijska (Weißwurst), gotowana na wolnym ogniu
 W224082	Kiełbasa biała monachijska (Weißwurst), smażona bez tłuszczu
 W225000	Stockwurst (monachijska kiełbasa biała)
 W226000	Wollwurst (biała kiełbasa bez osłonki)
-W231100	Kiełbasa lyońska (Lyoner)
+W231100	Kiełbasa lyońska
 W231200	Mortadela lub kiełbasa szynkowa, drobno mielona
 W231700	Kiełbasa parzona cielęca z wieprzowiną
 W231800	Leberkäse cielęcy z wieprzowiną (pieczeń z farszu)
@@ -4888,7 +4888,7 @@ W255300	Käsekrainer (kiełbaski z serem)
 W255372	Käsekrainer (kiełbaski z serem), grillowane
 W255382	Käsekrainer (kiełbaski z serem), smażone bez tłuszczu
 W255400	Bierwurst (kiełbasa parzona piwna)
-W255600	Mielonka śniadaniowa (Frühstücksfleisch)
+W255600	Mielonka śniadaniowa
 W255700	Leberkäse stuttgarcki (pieczeń z farszu)
 W256000	Leberkäse (pieczeń z farszu), o obniżonej zawartości tłuszczu
 W256100	Leberkäse (pieczeń z farszu)
@@ -4898,7 +4898,7 @@ W256232	Fleischkäse grubo mielony (pieczeń z farszu), gotowany
 W256262	Fleischkäse grubo mielony (pieczeń z farszu), pieczony bez tłuszczu
 W256282	Fleischkäse grubo mielony (pieczeń z farszu), smażony bez tłuszczu
 W257000	Kabanos gruby parzony (Cabanossi)
-W258000	Kiełbasa turystyczna zwykła, parzona (Touristenwurst)
+W258000	Kiełbasa turystyczna zwykła, parzona
 W259000	Kiełbasa z głowizny wieprzowej
 W261000	Fleischkäse wieprzowy biały (pieczeń z farszu)
 W269200	Leberkäse z gęsimi wątróbkami i wieprzowiną, z truflami
@@ -4914,7 +4914,7 @@ W273600	Rolada wędliniarska wieprzowa
 W274500	Pressäckel (salceson bawarski)
 W274600	Salceson biały
 W275000	Mortadela południowoniemiecka
-W275100	Kiełbasa z sercem (Herzwurst)
+W275100	Kiełbasa z sercem
 W275200	Kiełbasa ozorkowa jasna
 W275232	Kiełbasa ozorkowa jasna gotowana
 W275300	Kiszka krwista z ozorem, o obniżonej zawartości tłuszczu
@@ -4923,7 +4923,7 @@ W278000	Rolada wędliniarska cielęca z wieprzowiną
 W278200	Rolada wędliniarska cielęca z szynką łososiową (z wieprzowiną)
 W278400	Pasztet z wątróbki szwedzki, z anchois
 W278600	Mostek cielęcy nadziewany, pieczony bez tłuszczu
-W281000	Kiełbasa ze śledzioną (Milzwurst)
+W281000	Kiełbasa ze śledzioną
 W288100	Mortadela drobiowa
 W288132	Mortadela drobiowa gotowana
 W288162	Mortadela drobiowa pieczona bez tłuszczu
@@ -4947,7 +4947,7 @@ W318300	Pasztetowa strasburska z gęsich wątróbek, z wieprzowiną
 W319000	Pasztetowa z truflami
 W319200	Pasztetowa z pieczarkami
 W320000	Pasztetowa brunszwicka, grubo mielona
-W320100	Rolada wątrobiana (Leberrolle)
+W320100	Rolada wątrobiana
 W323000	Pasztetowa chłopska
 W324000	Pasztetowa cielęca grubo mielona, z wieprzowiną
 W327000	Pasztetowa zwykła
@@ -4965,7 +4965,7 @@ W348000	Salceson krwisty
 W349000	Salceson czerwony
 W350000	Kiszka krwista z polędwicą
 W352000	Kiszka krwista z ozorem
-W361000	Kiełbasa w galarecie (Sülzwurst)
+W361000	Kiełbasa w galarecie
 W362000	Presswurst (salceson)
 W363000	Schwartenmagen (salceson ze skórkami)
 W364000	Salceson frankoński mięsny
@@ -4997,24 +4997,24 @@ W398000	Pasztet cielęcy z wieprzowiną
 W399100	Pasztet z szynką łososiową
 W399300	Terrina z farszu szynkowego z alkoholem, pieczona
 W399400	Terrina wieprzowa francuska pieczona
-W410400	Szynka surowa z brzegiem tłuszczu (Schinkenspeck), peklowana na surowo, wędzona
-W410432	Szynka surowa z brzegiem tłuszczu (Schinkenspeck), peklowana na surowo, wędzona, gotowana
-W410462	Szynka surowa z brzegiem tłuszczu (Schinkenspeck), peklowana na surowo, wędzona, pieczona bez tłuszczu
-W410472	Szynka surowa z brzegiem tłuszczu (Schinkenspeck), peklowana na surowo, wędzona, grillowana
-W410482	Szynka surowa z brzegiem tłuszczu (Schinkenspeck), peklowana na surowo, wędzona, smażona bez tłuszczu
+W410400	Szynka surowa (Schinkenspeck), peklowana na surowo, wędzona
+W410432	Szynka surowa (Schinkenspeck), peklowana na surowo, wędzona, gotowana
+W410462	Szynka surowa (Schinkenspeck), peklowana na surowo, wędzona, pieczona bez tłuszczu
+W410472	Szynka surowa (Schinkenspeck), peklowana na surowo, wędzona, grillowana
+W410482	Szynka surowa (Schinkenspeck), peklowana na surowo, wędzona, smażona bez tłuszczu
 W411000	Słonina wieprzowa grzbietowa peklowana na surowo, wędzona
-W411300	Boczek wieprzowy (Bauchspeck), peklowany na surowo, wędzony
-W411332	Boczek wieprzowy (Bauchspeck), peklowany na surowo, wędzony, gotowany
+W411300	Boczek wieprzowy, peklowany na surowo, wędzony
+W411332	Boczek wieprzowy, peklowany na surowo, wędzony, gotowany
 W412000	Słonina wieprzowa świeża (grzbietowa), surowa
 W415000	Boczek wieprzowy śniadaniowy peklowany na surowo, wędzony
 W415032	Boczek wieprzowy śniadaniowy peklowany na surowo, wędzony, gotowany
 W415062	Boczek wieprzowy śniadaniowy peklowany na surowo, wędzony, pieczony bez tłuszczu
 W415072	Boczek wieprzowy śniadaniowy peklowany na surowo, wędzony, grillowany
 W415082	Boczek wieprzowy śniadaniowy peklowany na surowo, wędzony, smażony bez tłuszczu
-W423000	Szynka wieprzowa parzona (Kochschinken), wędzona
-W424000	Szynka wieprzowa parzona (Kochschinken)
-W424032	Szynka wieprzowa parzona (Kochschinken), gotowana
-W424082	Szynka wieprzowa parzona (Kochschinken), smażona bez tłuszczu
+W423000	Szynka wieprzowa parzona, wędzona
+W424000	Szynka wieprzowa parzona
+W424032	Szynka wieprzowa parzona, gotowana
+W424082	Szynka wieprzowa parzona, smażona bez tłuszczu
 W440000	Szynka gotowana wieprzowa konserwowa (w puszce)
 W441000	Szynka parmeńska
 W441032	Szynka parmeńska gotowana
@@ -5059,22 +5059,22 @@ W864000	Mostek wołowy w galarecie z białym winem
 W865000	Pieczeń rzymska w galarecie
 W866000	Ogon wołowy w galarecie
 W870200	Mortadela lub kiełbasa szynkowa, drobno mielona, z puszki
-W870400	Kiełbasa lyońska (Lyoner), z puszki
+W870400	Kiełbasa lyońska, z puszki
 W870500	Kiełbasa parzona cielęca z wieprzowiną z puszki
 W870600	Fleischwurst (kiełbasa parzona, drobno mielona) z puszki
 W871700	Bierwurst (kiełbasa parzona piwna), z puszki
 W871800	Kiełbasa krakowska lub polska, parzona, z puszki
 W872100	Kiełbasa szynkowa krakowska z puszki
 W872500	Jagdwurst lub kiełbasa szynkowa, grubo mielona, z puszki
-W872800	Mielonka śniadaniowa (Frühstücksfleisch) z puszki
+W872800	Mielonka śniadaniowa z puszki
 W873100	Szynkowa piwna (Bierschinken) z puszki
 W873500	Kiełbasa ozorkowa jasna z puszki
-W873600	Kiełbasa z sercem (Herzwurst) z puszki
+W873600	Kiełbasa z sercem z puszki
 W874100	Parówki frankfurterki, także szynkowe, z puszki
 W874200	Parówki koktajlowe z puszki
 W874300	Parówki wiedeńskie z puszki
 W874600	Kiełbaski debreczyńskie parzone z puszki
-W875100	Kiełbasa wołowa frankfurcka lub czerwona (Rote Wurst), z puszki
+W875100	Kiełbasa wołowa frankfurcka lub czerwona, z puszki
 W880100	Pasztetowa z puszki
 W880200	Pasztetowa cielęca z puszki
 W880300	Pasztetowa z truflami z puszki
@@ -5085,7 +5085,7 @@ W881500	Kiszka krwista turyńska z puszki
 W882100	Salceson domowy lub galareta z głowizny wieprzowej, z puszki
 W882200	Galareta cielęca z puszki
 W882300	Salceson saski z puszki
-W980100	Fleischwurst (kiełbasa parzona) w cieście francuskim, pieczony
+W980100	Fleischwurst (kiełbasa parzona) w cieście francuskim, pieczona
 W981100	Placek z kiełbasą na kruchym cieście, z alkoholem, pieczony
 W981200	Placek z szynką na kruchym cieście, pieczony
 W981300	Fleischkäse (pieczeń z farszu) w cieście piwnym, smażony w głębokim tłuszczu
@@ -5099,7 +5099,7 @@ W982600	Pasztet z ozorem, truflami i pieczarkami w kruchym cieście, pieczony
 W982700	Pasztet w cieście chlebowym, pieczony
 W982900	Pasztet paryski w kruchym cieście, pieczony
 W984100	Pasztet cielęcy z wieprzowiną w kruchym cieście, pieczony
-W985000	Sałatka mięsna (Fleischsalat) z majonezem sałatkowym i ogórkiem
+W985000	Sałatka mięsna z majonezem sałatkowym i ogórkiem
 X013040	Pumpernikiel z pastą z krewetek
 X023310	Bułka bagietkowa z jajkiem i remuladą
 X041910	Bułka z Fleischkäse (pieczenią z farszu)
@@ -5400,7 +5400,7 @@ X365062	Sos ponczowy
 X365443	Sos z dzikiej róży, z konfitury
 X365543	Sos morelowy z suszonych owoców
 X365563	Sos morelowy ze świeżych owoców
-X365643	Sos borówkowy z czerwonym winem
+X365643	Sos z borówki brusznicy z czerwonym winem
 X365743	Sos truskawkowy surowy
 X366143	Sos migdałowy
 X369243	Sos z czerwonego wina słodki
@@ -5468,13 +5468,13 @@ X416513	Bulion warzywny z makaronem bez jaj
 X416713	Zupa jarzynowa
 X416813	Bulion warzywny z warzywami
 X416913	Zupa krem z warzyw
-X417013	Zupa warzywna gęsta z wołowiną (Eintopf)
-X417113	Zupa warzywna gęsta z kiełbasą (Eintopf)
+X417013	Zupa warzywna gęsta z wołowiną
+X417113	Zupa warzywna gęsta z kiełbasą
 X417813	Zupa mleczna z kaszą manną, słodzona, z mlekiem 3,5 % tłuszczu
 X420163	Rosół wołowy klarowny z tapioką (sago)
 X420363	Rosół wołowy klarowny po szkocku z kaszą jęczmienną
-X421143	Bulion mięsny z kostkami jajecznymi (Eierstich)
-X421363	Rosół wołowy klarowny z kostkami jajecznymi (Eierstich)
+X421143	Bulion mięsny z kostkami jajecznymi
+X421363	Rosół wołowy klarowny z kostkami jajecznymi
 X422163	Rosół wołowy klarowny z paskami naleśników (Flädle)
 X422253	Bulion z kury z makaronem jajecznym
 X422363	Rosół wołowy klarowny z makaronem jajecznym
@@ -5495,7 +5495,7 @@ X426153	Zupa ogonowa klarowna
 X427153	Bulion mięsny z zacierkami wątrobianymi (Leberspätzle)
 X427363	Zupa z knedlami wątrobianymi
 X431143	Jajko lane, dodatek do zupy
-X431242	Kostki jajeczne (Eierstich), dodatek do zupy
+X431242	Kostki jajeczne, dodatek do zupy
 X431340	Kluseczki ze słodkiej piany z białek, dodatek do zupy
 X432142	Makaron bez jaj (gotowany z solą)
 X432252	Makaron bez jaj (gotowany z solą), dodatek do zupy
@@ -5912,7 +5912,7 @@ X5A6010	Karczochy gotowane z sokiem z cytryny i solą
 X5A6020	Karczochy gotowane z masłem
 X5A6030	Por duszony z masłem i serem
 X5A6040	Roladki z szynki i szparagów zapiekane z serem
-X5A6050	Cebula faszerowana, pieczarkami i mięsem mielonym, duszona
+X5A6050	Cebula faszerowana pieczarkami i mięsem mielonym, duszona
 X5A7000	Antipasti z grillowanej papryki
 X5A7010	Dynia pieczona
 X5A7020	Rösti z dyni (placki), pieczone
@@ -5926,7 +5926,7 @@ X5A8050	Tofu wegańskie panierowane, smażone
 X5A9000	Marchew gotowana (danie)
 X5A9010	Kalarepa gotowana, wegetariańska, faszerowana serkiem śmietankowym i groszkiem
 X5A9020	Brukiew duszona z boczkiem
-X5A9030	Cebulka prażona
+X5A9030	Cebula przyrumieniona na patelni
 X5A9040	Buraczki (warzywo), duszone
 X5A9050	Seler (warzywo), gotowany
 X5B1000	Przecier z warzyw, ziemniaków i ryby, z marchwią i łososiem (bez soli, dla niemowląt)
@@ -5989,7 +5989,7 @@ X653242	Krokiety ziemniaczane z ciasta parzonego
 X654042	Frytki
 X655022	Placki ziemniaczane smażone
 X655032	Placki ziemniaczane (z kwaśną śmietaną i kaszą manną), smażone
-X655112	Placki ziemniaczane nadreńskie, smażone, z musem jabłkowym i borówkami
+X655112	Placki ziemniaczane nadreńskie, smażone, z musem jabłkowym i borówkami brusznicami
 X655452	Placek ziemniaczano-warzywny
 X655512	Placuszki ziemniaczane z serem, smażone
 X656362	Rösti berneńskie (placek ziemniaczany), smażone
@@ -6199,7 +6199,7 @@ X951312	Kasza jaglana duszona z tłuszczem i solą
 X952133	Owsianka słodzona, z masłem i jajkiem
 X961462	Kluski szpinakowe
 X962162	Kluseczki maślane
-X980112	Knedle z bułki (Semmelknödel)
+X980112	Knedle z bułki
 X981162	Knedel gotowany w serwecie (Serviettenknödel)
 X981252	Knedle tyrolskie z boczkiem
 X981452	Knedle z szynką
@@ -6257,8 +6257,8 @@ X9A4030	Zapiekanka z naleśników ze szpinakiem
 X9A5000	Flammkuchen wegetariański (podpłomyk alzacki)
 X9A5010	Pizza hawajska (z sosem pomidorowym, mozzarellą, ananasem i szynką)
 X9A5020	Pizza spezial (z sosem pomidorowym, mozzarellą, szynką i salami)
-X9A6000	Ciasto do panierowania niesłodzone, z piwem, surowe
-X9A6010	Ciasto do panierowania niesłodzone, z mlekiem 3,5 % tłuszczu, surowe
+X9A6000	Ciasto do smażenia niesłodzone, z piwem, surowe
+X9A6010	Ciasto do smażenia niesłodzone, z mlekiem 3,5 % tłuszczu, surowe
 X9A6020	Ciasto francuskie (z masłem), surowe
 X9A6030	Ciasto drożdżowe na pizzę, surowe
 X9A6040	Ciasto drożdżowe słone, z mlekiem 3,5 % tłuszczu, surowe
@@ -6330,20 +6330,20 @@ Y143132	Szaszłyki wołowe grillowane
 Y144123	Ragout wołowe z grzybami
 Y144323	Ragout wołowe z papryką
 Y144423	Ragout wołowe
-Y144512	Paski wołowe w sosie (Geschnetzeltes)
+Y144512	Paski wołowe w sosie
 Y146113	Pfefferpotthast westfalski (pieprzna potrawka wołowa) z sosem
 Y151112	Zraz wołowy duszony, z sosem
 Y160122	Polędwica wołowa pieczona w piekarniku, bez sosu
 Y161013	Pieczeń wołowa z sosem
 Y161212	Pieczeń wołowa bez sosu
 Y161333	Wołowina duszona z cebulą i sosem
-Y162113	Sauerbraten nadreński (marynowana, pieczeń wołowa), z sosem
-Y162212	Sauerbraten (marynowana, pieczeń wołowa), z sosem
+Y162113	Sauerbraten nadreński (marynowana pieczeń wołowa), z sosem
+Y162212	Sauerbraten (marynowana pieczeń wołowa), z sosem
 Y163213	Boeuf à la mode z sosem (marynowana wołowina duszona)
 Y163313	Wołowina duszona z boczkiem i sosem (pieczeń)
 Y171022	Serce wołowe gotowane, z sosem ziołowym na jasnym sosie podstawowym
-Y171113	Serce wołowe duszone (gedünstet), z sosem
-Y171123	Serce wołowe obsmażane i duszone (geschmort), z sosem
+Y171113	Serce wołowe duszone, z sosem
+Y171123	Serce wołowe obsmażane i duszone, z sosem
 Y171223	Ragout z serca wołowego z pieczarkami
 Y171323	Ragout z serca wołowego
 Y172012	Mózg cielęcy (móżdżek), smażony
@@ -6569,7 +6569,7 @@ Y576133	Kaczka pieczona w piekarniku, z ciemnym sosem podstawowym
 Y576312	Pierś z kaczki pieczona w piekarniku, z tłuszczem i solą
 Y580013	Indyk pieczony w piekarniku, z sosem śmietankowym na ciemnym sosie podstawowym
 Y580033	Indyk nadziewany, pieczony w piekarniku, z ciemnym sosem podstawowym
-Y581233	Indyk nadziewany kasztanami, pieczony w piekarniku, z konfiturą borówkową i ciemnym sosem podstawowym
+Y581233	Indyk nadziewany kasztanami, pieczony w piekarniku, z konfiturą z borówki brusznicy i ciemnym sosem podstawowym
 Y583212	Sznycel z indyka sauté, smażony
 Y583312	Sznycel z indyka panierowany, smażony
 Y584123	Ragout z indyka z papryką i kwaśną śmietaną
@@ -6734,7 +6734,7 @@ Y6A2030	Zapiekanka z łososia i szpinaku
 Y6A3000	Zapiekanka z karmazyna z ziemniakami i szpinakiem
 Y6A3010	Filet z karmazyna gotowany na wolnym ogniu (bez sosu)
 Y6A4000	Raki gotowane, w jasnym sosie podstawowym ze śmietanką
-Y710142	Jajko sadzone smażone
+Y710142	Jajko sadzone
 Y710162	Jajko sadzone smażone na maśle
 Y710243	Jajko sadzone pieczone, na duszonym szpinaku z pomidorami
 Y710352	Jajko sadzone smażone z szynką gotowaną
@@ -6773,7 +6773,7 @@ Y740453	Jajka na miękko z sosem musztardowym
 Y740540	Jajka po rosyjsku
 Y740842	Jajka w koszulce (poszetowe)
 Y741353	Potrawka z jajek z sosem grzybowym na jasnym sosie podstawowym
-Y741952	Kostki jajeczne (Eierstich) z ziołami
+Y741952	Kostki jajeczne z ziołami
 Y742250	Jajka gotowane z remuladą rozrzedzoną kwaśną śmietaną
 Y742350	Jajka w koszulce z majonezem chrzanowym
 Y743253	Jajka na miękko z sosem z boczkiem na ciemnym sosie podstawowym
@@ -6841,100 +6841,100 @@ Y829243	Zapiekanka z ciemnego chleba z czekoladą
 Y832043	Pudding z ryżu na mleku z migdałami i sułtankami
 Y834143	Pudding orzechowy
 Y835463	Plum pudding (angielski pudding bożonarodzeniowy)
-Y836312	Mango duszone (Kompott)
-Y837312	Nektarynki duszone (Kompott)
+Y836312	Mango duszone (deser)
+Y837312	Nektarynki duszone (deser)
 Y837543	Pudding angielski
 Y837643	Pudding frankfurcki
-Y838312	Banany duszone (Kompott)
+Y838312	Banany duszone (deser)
 Y839243	Kasza gryczana (z mlekiem 3,5 % tłuszczu)
-Y839312	Banany duszone (Kompott) ze słodzikiem
-Y840143	Rabarbar duszony (Kompott)
-Y840243	Borówki czarne (jagody) duszone (Kompott)
-Y840312	Gruszki duszone (Kompott), niesłodzone
-Y840343	Jabłka duszone (Kompott) z białym winem i sułtankami
-Y840353	Jabłka duszone (Kompott) z białym winem
-Y840363	Jabłka duszone (Kompott) z rodzynkami i rumem
-Y840412	Maliny duszone (Kompott), o obniżonej zawartości cukru
-Y840443	Maliny duszone (Kompott)
-Y840563	Borówki brusznice duszone (Kompott)
-Y840643	Jeżyny duszone (Kompott)
-Y840743	Agrest duszony (Kompott)
-Y840843	Gruszki duszone (Kompott)
+Y839312	Banany duszone (deser) ze słodzikiem
+Y840143	Rabarbar duszony (deser)
+Y840243	Borówki czarne (jagody) duszone (deser)
+Y840312	Gruszki duszone (deser), niesłodzone
+Y840343	Jabłka duszone (deser) z białym winem i sułtankami
+Y840353	Jabłka duszone (deser) z białym winem
+Y840363	Jabłka duszone (deser) z rodzynkami i rumem
+Y840412	Maliny duszone (deser), o obniżonej zawartości cukru
+Y840443	Maliny duszone (deser)
+Y840563	Borówki brusznice duszone (deser)
+Y840643	Jeżyny duszone (deser)
+Y840743	Agrest duszony (deser)
+Y840843	Gruszki duszone (deser)
 Y840853	Gruszki w syropie, gotowane
 Y840953	Gruszki gotowane z sosem czekoladowym
-Y841112	Truskawki duszone (Kompott) ze słodzikiem
-Y841212	Porzeczki duszone (Kompott)
-Y841263	Czereśnie duszone (Kompott)
-Y841312	Wiśnie duszone (Kompott) ze słodzikiem
-Y841363	Wiśnie duszone (Kompott)
-Y841412	Morele duszone (Kompott), niesłodzone
-Y841443	Morele duszone (Kompott)
-Y841543	Mirabelki duszone (Kompott)
-Y841643	Śliwki suszone duszone (Kompott)
-Y841743	Śliwki duszone (Kompott)
-Y841812	Brzoskwinie duszone (Kompott), niesłodzone
-Y841843	Brzoskwinie duszone (Kompott)
-Y841953	Truskawki duszone (Kompott)
-Y842153	Owoce duszone (Kompott)
-Y842253	Renklody duszone (Kompott)
-Y842343	Pigwy duszone (Kompott)
-Y842412	Morele duszone (Kompott) ze słodzikiem
-Y842443	Dynia duszona na słodko (Kompott)
-Y842712	Śliwki duszone (Kompott), o obniżonej zawartości cukru
-Y842812	Truskawki duszone (Kompott), niesłodzone
-Y842912	Czereśnie duszone (Kompott), niesłodzone
+Y841112	Truskawki duszone (deser) ze słodzikiem
+Y841212	Porzeczki duszone (deser)
+Y841263	Czereśnie duszone (deser)
+Y841312	Wiśnie duszone (deser) ze słodzikiem
+Y841363	Wiśnie duszone (deser)
+Y841412	Morele duszone (deser), niesłodzone
+Y841443	Morele duszone (deser)
+Y841543	Mirabelki duszone (deser)
+Y841643	Śliwki suszone duszone (deser)
+Y841743	Śliwki duszone (deser)
+Y841812	Brzoskwinie duszone (deser), niesłodzone
+Y841843	Brzoskwinie duszone (deser)
+Y841953	Truskawki duszone (deser)
+Y842153	Owoce duszone (deser)
+Y842253	Renklody duszone (deser)
+Y842343	Pigwy duszone (deser)
+Y842412	Morele duszone (deser) ze słodzikiem
+Y842443	Dynia duszona na słodko
+Y842712	Śliwki duszone (deser), o obniżonej zawartości cukru
+Y842812	Truskawki duszone (deser), niesłodzone
+Y842912	Czereśnie duszone (deser), niesłodzone
 Y843143	Mus jabłkowy (przepis)
-Y843212	Porzeczki duszone (Kompott), niesłodzone
+Y843212	Porzeczki duszone (deser), niesłodzone
 Y843243	Mus jabłkowy z cynamonem
-Y843312	Nektarynki duszone (Kompott), niesłodzone
-Y844253	Kisiel rabarbarowy z owocami (Grütze) z sosem waniliowym
-Y844912	Ananas duszony (Kompott) ze słodzikiem
+Y843312	Nektarynki duszone (deser), niesłodzone
+Y844253	Kisiel rabarbarowy z kawałkami rabarbaru, z sosem waniliowym
+Y844912	Ananas duszony (deser) ze słodzikiem
 Y845143	Jabłko nadziewane, pieczone
 Y845153	Jabłko pieczone nadziewane, z sosem waniliowym
 Y845163	Jabłko bez nadzienia, pieczone
 Y845242	Krążki jabłek w cieście na mleku, smażone
-Y845312	Brzoskwinie duszone (Kompott), o obniżonej zawartości cukru
+Y845312	Brzoskwinie duszone (deser), o obniżonej zawartości cukru
 Y845362	Krążki jabłek w cieście, smażone, z sosem waniliowym
 Y845453	Jabłko w szlafroku (w kruchym cieście), pieczone
 Y845552	Apfelschmarren (rwany omlet z jabłkami), smażony
 Y845643	Pianka jabłkowa z rumem
-Y845753	Jabłka duszone (Kompott) z sosem karmelowym
+Y845753	Jabłka duszone (deser) z sosem karmelowym
 Y845843	Jabłka waniliowe
-Y845953	Jabłka duszone (Kompott) z rodzynkami i migdałami
+Y845953	Jabłka duszone (deser) z rodzynkami i migdałami
 Y846150	Pianka truskawkowa (ze śmietanką)
-Y846312	Brzoskwinie duszone (Kompott) ze słodzikiem
-Y846553	Ryż na mleku z mlekiem 3,5 % tłuszczu i surowym bananem, surowy
+Y846312	Brzoskwinie duszone (deser) ze słodzikiem
+Y846553	Ryż na mleku z mlekiem 3,5 % tłuszczu i surowym bananem
 Y846653	Ryż na mleku z mlekiem 3,5 % tłuszczu i duszonymi morelami
 Y846753	Ryż na mleku z mlekiem 3,5 % tłuszczu i duszonym agrestem
 Y847012	Tutti-frutti (deser owocowy)
 Y847140	Krem pomarańczowy ubijany (z żelatyną) z białym winem
-Y847353	Jabłka duszone (Kompott) z sosem waniliowym
+Y847353	Jabłka duszone (deser) z sosem waniliowym
 Y847650	Truskawki posypane cukrem
 Y847750	Borówki czarne (jagody) posypane cukrem
 Y847840	Maliny posypane cukrem
 Y847950	Porzeczki posypane cukrem
 Y848160	Rumtopf (owoce w rumie z cukrem)
 Y848312	Krem rabarbarowy prosty
-Y848912	Borówki czarne (jagody) duszone (Kompott), niesłodzone
+Y848912	Borówki czarne (jagody) duszone (deser), niesłodzone
 Y849440	Grejpfrut posypany cukrem
-Y849512	Owoce duszone (Kompott) ze słodzikiem
-Y849560	Szarlotka rosyjska (charlotte z kremem bawarskim)
-Y849912	Śliwki duszone (Kompott) ze słodzikiem
+Y849512	Owoce duszone (deser) ze słodzikiem
+Y849560	Charlotte rosyjska (z kremem bawarskim)
+Y849912	Śliwki duszone (deser) ze słodzikiem
 Y851143	Galaretka owocowa (z białym winem)
-Y851312	Kisiel z owocami (Grütze), o obniżonej zawartości cukru
-Y851363	Kisiel z owocami (Grütze)
-Y851512	Rabarbar duszony (Kompott), o obniżonej zawartości cukru
-Y852112	Owoce mieszane duszone (Kompott), niesłodzone
-Y852312	Pigwy duszone (Kompott) ze słodzikiem
-Y853512	Rabarbar duszony (Kompott) ze słodzikiem
+Y851312	Kisiel z kawałkami owoców, o obniżonej zawartości cukru
+Y851363	Kisiel z kawałkami owoców
+Y851512	Rabarbar duszony (deser), o obniżonej zawartości cukru
+Y852112	Owoce mieszane duszone (deser), niesłodzone
+Y852312	Pigwy duszone (deser) ze słodzikiem
+Y853512	Rabarbar duszony (deser) ze słodzikiem
 Y854312	Kisiel z czerwonych owoców (Rote Grütze) ze słodzikiem
 Y855043	Kisiel czerwony (Rote Grütze) z soku owocowego
 Y855053	Kisiel z czerwonych owoców (Rote Grütze)
-Y855153	Kisiel jabłkowy z owocami (Grütze)
-Y855253	Kisiel agrestowy z owocami (Grütze) z bitą śmietaną
+Y855153	Kisiel jabłkowy z kawałkami jabłek
+Y855253	Kisiel agrestowy z kawałkami agrestu, z bitą śmietaną
 Y855312	Kisiel z czerwonych owoców (Rote Grütze), niesłodzony
-Y855543	Kisiel wiśniowy z owocami (Grütze)
-Y855643	Kisiel rabarbarowy z owocami (Grütze)
+Y855543	Kisiel wiśniowy z kawałkami wiśni
+Y855643	Kisiel rabarbarowy z kawałkami rabarbaru
 Y855743	Kisiel z czerwonych owoców (Rote Grütze) z sosem waniliowym
 Y856153	Galaretka ananasowa z bitą śmietaną
 Y856163	Galaretka ananasowa
@@ -6951,7 +6951,7 @@ Y859440	Krem rosyjski (z alkoholem) z bitą śmietaną
 Y859663	Krem morelowy
 Y860212	Galaretka cytrynowa trzęsąca się (deser)
 Y860453	Budyń karmelowy z sosem waniliowym
-Y860463	Krem karmelowy prosty, odwrócony
+Y860463	Krem karmelowy prosty (flan), wyłożony z foremki
 Y860553	Budyń czekoladowy z sosem waniliowym
 Y860643	Budyń z kaszy manny z jajkiem
 Y860840	Krem maślany waniliowy
@@ -6969,9 +6969,9 @@ Y863112	Mus jabłkowy ze słodzikiem
 Y864053	Budyń z kaszy manny z jajkiem i sosem wiśniowym
 Y864112	Mus jabłkowy niesłodzony
 Y864943	Welfencreme (budyń waniliowy z pianką winną)
-Y865312	Porzeczki duszone (Kompott) ze słodzikiem
+Y865312	Porzeczki duszone (deser) ze słodzikiem
 Y867112	Carpaccio z truskawek (z białym winem)
-Y868040	Galaretka maślankowa (z arakiem)
+Y868040	Galaretka maślankowa (z arrakiem)
 Y869143	Pudding drożdżowy
 Y870163	Krem bawarski
 Y870253	Krem waniliowy prosty
@@ -7020,7 +7020,7 @@ Y884312	Kisiel z zielonych owoców (Grüne Grütze)
 Y885150	Jogurt truskawkowy ze śmietanką
 Y886240	Krem jogurtowy
 Y886260	Krem cytrynowo-jogurtowy (z żelatyną)
-Y888312	Czereśnie duszone (Kompott), o obniżonej zawartości cukru
+Y888312	Czereśnie duszone (deser), o obniżonej zawartości cukru
 Y890342	Kaiserschmarren (omlet cesarski) z mlekiem 3,5 % tłuszczu, smażony
 Y890463	Salzburger Nockerl (salzburski suflet jajeczny), pieczony
 Y890512	Kaiserschmarren (omlet cesarski) z mlekiem 1,5 % tłuszczu, smażony
@@ -7036,10 +7036,10 @@ Y8A1000	Zabaione (z alkoholem)
 Y8A2000	Krokant migdałowy
 Y8A3000	Mus z jabłek, bananów i gruszek, niesłodzony
 Y8A3010	Mus z jabłek i mango, niesłodzony
-Y8A3020	Jabłka duszone (Kompott)
-Y8A3030	Owoce suszone duszone (Kompott), zagęszczone skrobią
+Y8A3020	Jabłka duszone (deser)
+Y8A3030	Owoce suszone duszone (deser), zagęszczone skrobią
 Y8A3040	Sos malinowy gorący
-Y8A4000	Kasza manna na mleku (deser) z surowym sosem truskawkowym, surowa
+Y8A4000	Kasza manna na mleku (deser) z surowym sosem truskawkowym
 Y8A4010	Kasza manna na mleku (deser) z sosem karmelowym
 Y8A4020	Kasza manna na mleku (deser) z sosem wiśniowym
 Y8A4030	Kasza manna na mleku (deser) z sosem czekoladowym
@@ -7067,7 +7067,7 @@ Y8A5060	Budyń śmietankowy (deser) z sosem czekoladowym
 Y8A6000	Zapiekanka z twarogu i kaszy manny
 Y8A7000	Naleśniki z mlekiem 3,5 % tłuszczu i jabłkami, smażone
 Y8A7010	Naleśniki z mlekiem 3,5 % tłuszczu i rodzynkami, smażone
-Y8A8000	Ciasto do panierowania słodzone, z mlekiem 3,5 % tłuszczu, surowe
+Y8A8000	Ciasto do smażenia słodzone, z mlekiem 3,5 % tłuszczu, surowe
 Y8A8010	Ciasto drożdżowe słodzone, z mlekiem 3,5 % tłuszczu, surowe
 Y8A8020	Ciasto drożdżowe słodzone, z wodą, surowe
 Y8A8030	Ciasto kruche słodzone, surowe
@@ -7113,22 +7113,22 @@ Y945062	Rostbratwurst (kiełbasa z grilla) z bułką i musztardą
 Y945132	Rostbratwurst (kiełbasa z grilla) z sałatką ziemniaczaną i musztardą
 Y946062	Szaszłyk z bułką i keczupem
 Y946162	Szaszłyk z frytkami i keczupem
-Y991060	Lody waniliowe kremowe (Cremeeis) z bitą śmietaną
+Y991060	Lody waniliowe kremowe z bitą śmietaną
 Y991143	Lody śmietankowe waniliowe
 Y991240	Parfait waniliowe (półmrożone)
-Y992060	Lody waniliowe kremowe (Cremeeis) z bitą śmietaną i owocami z puszki
+Y992060	Lody waniliowe kremowe z bitą śmietaną i owocami z puszki
 Y993140	Lody śmietankowe waniliowe z likierem pomarańczowym
 Y993240	Lody śmietankowe czekoladowe
 Y993340	Lody śmietankowe mokka
 Y993440	Lody śmietankowe truskawkowe
 Y993540	Lody śmietankowe waniliowe z gorącym sosem czekoladowym
 Y995040	Lody śmietankowe waniliowe z bitą śmietaną, świeżymi truskawkami i rumem
-Y995060	Lody waniliowe kremowe (Cremeeis) z gorącym sosem malinowym
+Y995060	Lody waniliowe kremowe z gorącym sosem malinowym
 Y995140	Gruszka Helena (z lodami i sosem czekoladowym)
 Y995240	Melba brzoskwiniowa (z lodami i sosem malinowym)
-Y996140	Lody waniliowe kremowe (Cremeeis)
-Y996240	Lody truskawkowe kremowe (Cremeeis)
-Y996340	Lody czekoladowe kremowe (Cremeeis)
+Y996140	Lody waniliowe kremowe
+Y996240	Lody truskawkowe kremowe
+Y996340	Lody czekoladowe kremowe
 Y996440	Sorbet cytrynowy
 Y996510	Lody truskawkowe
 Y997043	Kawa mrożona z lodami
@@ -7146,7 +7146,7 @@ Y9A1080	Pizza turecka (lahmacun) z grillowanym mięsem (drób), surówką i sose
 Y9A1090	Pizza turecka (lahmacun) z sałatą i sosem
 Y9A2000	Lody morelowe
 Y9A2010	Lody malinowe
-Y9A2020	Lody z orzechów laskowych kremowe (Cremeeis)
+Y9A2020	Lody z orzechów laskowych kremowe
 Y9A2030	Tartufo di Pizzo (z lodami orzechowymi i czekoladowymi)
 Y9A2040	Tartufo (lody waniliowe w czekoladzie, z alkoholem)
-Y9A2050	Lody waniliowe kremowe (Cremeeis) z bitą śmietaną i świeżymi truskawkami
+Y9A2050	Lody waniliowe kremowe z bitą śmietaną i świeżymi truskawkami

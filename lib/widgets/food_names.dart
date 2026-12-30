@@ -8,11 +8,21 @@ import '../l10n/generated/app_texts.dart';
 /// What stands below the name of [food] wherever it is chosen: exactly which
 /// one it is, and the original name if software translated that. Null if
 /// there is nothing to add.
-String? exactNames(AppTexts texts, FoodCatalogue foods, BasicFood food) {
+///
+/// [inList] leaves the words "translated by software" out: in every row they
+/// are louder than the names, and the page behind the row says them.
+String? exactNames(
+  AppTexts texts,
+  FoodCatalogue foods,
+  BasicFood food, {
+  bool inList = false,
+}) {
   final lines = [
     ?foods.exactNameOf(food),
     if (foods.translationOf(food) != null)
-      texts.translatedFrom(food.originalName),
+      inList
+          ? texts.originalName(food.originalName)
+          : texts.translatedFrom(food.originalName),
   ];
   return lines.isEmpty ? null : lines.join('\n');
 }

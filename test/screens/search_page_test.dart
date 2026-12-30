@@ -488,7 +488,7 @@ void main() {
       expect(rows(tester).first, 'Gulasz barani');
       expect(
         tester.widget<AppRow>(find.byType(AppRow).first).text,
-        startsWith('Tłumaczenie automatyczne z „Hammelgulasch”\n'),
+        startsWith('„Hammelgulasch”\n'),
       );
     }
     // The everyday name goes first, and what it is exactly below it.
@@ -496,16 +496,14 @@ void main() {
     expect(rows(tester).first, 'Cebula');
     expect(
       tester.widget<AppRow>(find.byType(AppRow).first).text,
-      startsWith(
-        'Cebula surowa\nTłumaczenie automatyczne z „Speisezwiebel roh”\n',
-      ),
+      startsWith('Cebula surowa\n„Speisezwiebel roh”\n'),
     );
     // Nothing was translated where the word is the same.
     await type(tester, 'tofu');
     expect(rows(tester).first, 'Tofu');
     expect(
       tester.widget<AppRow>(find.byType(AppRow).first).text,
-      isNot(contains('Tłumaczenie')),
+      isNot(contains('„')),
     );
   });
 

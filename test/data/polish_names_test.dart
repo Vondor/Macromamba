@@ -135,6 +135,7 @@ typedef NameOf = String? Function(String code);
 
 /// Original names that are Polish words too.
 const _sameWords = {
+  'Arrak',
   'Calvados',
   'Cheeseburger',
   'Corned Beef',
@@ -182,7 +183,7 @@ final _signs = [
     // Raw and cooked.
     (r'\broh\b(?! gerührt)', 'surow|surówk|śwież'),
     ('gekocht', 'gotowan|parzon|na miękko|w mundurkach'),
-    ('gebraten', 'smażon|pieczon|sauté|jajecznica|omlet'),
+    ('gebraten', 'smażon|pieczon|sauté|jajecznica|omlet|sadzon'),
     ('gedünstet|geschmort', 'duszon'),
     ('gedämpft', 'na parze'),
     // With or without water.

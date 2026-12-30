@@ -74,8 +74,14 @@ void main() {
         'Tłumaczenie automatyczne z „${food.originalName}”',
         reason: food.code,
       );
+      // In the search results the original stands alone.
+      expect(
+        exactNames(texts, foods, food, inList: true)!.split('\n').last,
+        '„${food.originalName}”',
+        reason: food.code,
+      );
     }
-    expect(translated, 7130);
+    expect(translated, 7129);
   });
 
   test('German and English show what they did before', () {
@@ -107,6 +113,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining(said), findsOne);
     }
+  });
+
+  testWidgets('a search result has only the original, also aloud', (
+    tester,
+  ) async {
+    setScreen(tester, size: pictureScreen);
+    await tester.pumpWidget(inApp(search(), language: 'pl'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'cebula');
+    await tester.pumpAndSettle();
+    expect(spoken(tester), contains('Cebula surowa\n„Speisezwiebel roh”\n'));
+    expect(spoken(tester), isNot(contains('Tłumaczenie automatyczne')));
   });
 
   testWidgets('the page for the amount says it, also aloud', (tester) async {

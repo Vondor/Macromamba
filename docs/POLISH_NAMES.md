@@ -42,17 +42,17 @@ gedünstet and geschmort are both "duszony". German keeps them apart: gently in 
 
 ## "Kompott"
 
-"Kompott" is cooked fruit eaten with a spoon, not the drink. So it is "duszone (Kompott)" and never plain "kompot". In all: 67.
+"Kompott" is cooked fruit eaten with a spoon, not the drink. So it is "duszone (deser)" and never plain "kompot". "(deser)" keeps it apart from the fruit that is only stewed ("gedünstet"), which usually has no added sugar. In all: 67.
 
 | Code | German | Polish |
 |---|---|---|
-| Y836312 | Mangokompott | Mango duszone (Kompott) |
-| Y8A3020 | Apfelkompott | Jabłka duszone (Kompott) |
-| Y840843 | Birnenkompott | Gruszki duszone (Kompott) |
+| Y836312 | Mangokompott | Mango duszone (deser) |
+| Y8A3020 | Apfelkompott | Jabłka duszone (deser) |
+| Y840843 | Birnenkompott | Gruszki duszone (deser) |
 
 ## "Grütze", "Flammeri", "Pudding"
 
-"Grütze", "Flammeri", "Pudding" for desserts are "kisiel z owocami" and "budyń". Is that what people expect? In all: 57.
+"Grütze", "Flammeri", "Pudding" for desserts are "kisiel z kawałkami owoców" and "budyń". Is that what people expect? In all: 57.
 
 | Code | German | Polish |
 |---|---|---|
@@ -71,7 +71,7 @@ They keep their German name with an explanation. Is the explanation right, and i
 | W191000 | Landjäger | Landjäger (suche kiełbaski surowe) |
 | W241000 | Gelbwurst | Gelbwurst (kiełbasa parzona, niepeklowana) |
 | W256100 | Leberkäse | Leberkäse (pieczeń z farszu) |
-| W361000 | Sülzwurst | Kiełbasa w galarecie (Sülzwurst) |
+| W361000 | Sülzwurst | Kiełbasa w galarecie |
 | W133000 | Schlackwurst | Schlackwurst (kiełbasa surowa dojrzewająca, typu serwolatka) |
 | W271000 | Bierschinken | Szynkowa piwna (Bierschinken) |
 | W363000 | Schwartenmagen | Schwartenmagen (salceson ze skórkami) |
@@ -83,7 +83,7 @@ They keep their German name with an explanation. Is the explanation right, and i
 
 ## Hams
 
-Kochschinken is "szynka parzona", Schinkenspeck "szynka surowa z brzegiem tłuszczu", Kasseler "schab peklowany". In all: 35.
+Kochschinken is "szynka parzona", Schinkenspeck "szynka surowa (Schinkenspeck)" (the food has only 4 % fat), Kasseler "schab peklowany". In all: 35.
 
 | Code | German | Polish |
 |---|---|---|
@@ -91,6 +91,36 @@ Kochschinken is "szynka parzona", Schinkenspeck "szynka surowa z brzegiem tłusz
 | Y302232 | Kasseler im Brotteig gebacken | Kasseler (peklowany schab wędzony) w cieście chlebowym, pieczony |
 | U685100 | Schwein Hüfte/Schinkenspeck, roh | Szynka wieprzowa krzyżowa surowa |
 | Y302213 | Kasseler im Blätterteig gebacken | Kasseler (peklowany schab wędzony) w cieście francuskim, pieczony |
+
+## Butter cream that is "gestreckt"
+
+"Gestreckt" is butter cream made to go further, for example with pudding: "rozrzedzony". Is there a confectioner's word? In all: 5.
+
+| Code | German | Polish |
+|---|---|---|
+| R9A4100 | Schokobuttercreme gestreckt, für Gebäck/Torten | Krem maślany czekoladowy, bez jajek, rozrzedzony, do ciast i tortów |
+
+## German words that are left in brackets
+
+The bracket was taken out where the Polish words say it all. These were left, because the Polish words alone may not say which food it is. Can one go?
+
+| Code | German | Polish |
+|---|---|---|
+| X552153 | Schmorgurken | Ogórki duszone (Schmorgurken) |
+| M501600 | Butterkäse mind. 45 % Fett i. Tr. | Ser maślany (Butterkäse), min. 45 % tłuszczu w suchej masie |
+| P752100 | Obstbrand/Obstwasser | Destylat owocowy (Obstwasser) |
+| W224000 | Münchner Weißwurst | Kiełbasa biała monachijska (Weißwurst) |
+| W257000 | Cabanossi gebrüht | Kabanos gruby parzony (Cabanossi) |
+| T753100 | Garnele/Granat/Krabbe, roh | Krewetki (garnele), surowe |
+
+## Endings after a German name
+
+A sausage with a German name is "smażony" or "smażona" like the word it reminds of: Mettwurst and Bratwurst "-y", Fleischwurst and Jagdwurst "-a". Which one do people say?
+
+| Code | German | Polish |
+|---|---|---|
+| W184000 | Bratwurst geräuchert | Bratwurst (kiełbaska surowa), wędzony |
+| W234082 | Fleischwurst gebraten ohne Fett (Pfanne) | Fleischwurst (kiełbasa parzona, drobno mielona), smażona bez tłuszczu |
 
 ## Cuts of beef and veal
 
@@ -227,7 +257,7 @@ Schorle is "z wodą gazowaną (szorle)", Kaffeeersatz "kawa zbożowa", Bowle "po
 | Code | German | Polish |
 |---|---|---|
 | P355000 | Most | Moszcz jabłkowy sfermentowany (Most), z alkoholem |
-| P288100 | Erdbeerbowle | Poncz truskawkowy (Bowle) |
+| P288100 | Erdbeerbowle | Poncz truskawkowy |
 | P273100 | Rotling trocken | Wino Rotling (z białych i czerwonych winogron), wytrawne |
 | N262000 | Birnensaftschorle | Sok gruszkowy z wodą gazowaną (szorle) |
 | N500900 | Kaffeeersatzpulver | Kawa zbożowa (namiastka kawy), proszek |

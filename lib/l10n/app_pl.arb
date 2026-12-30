@@ -159,6 +159,7 @@
   "translatedName": "Nazwa po polsku",
   "translatedBySoftware": "Tłumaczenie automatyczne",
   "translatedFrom": "Tłumaczenie automatyczne z „{name}”",
+  "originalName": "„{name}”",
   "valuesAreFor": "Wartości dotyczą",
   "ediblePart": "100 g tego, co jesz, bez odpadów takich jak skórka czy kości",
   "licence": "Licencja",

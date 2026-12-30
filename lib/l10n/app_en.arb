@@ -671,7 +671,16 @@
   },
   "translatedFrom": "Translated by software from “{name}”",
   "@translatedFrom": {
-    "description": "Below a translated name wherever a food is chosen. {name} is the original German name. Shown only in Polish",
+    "description": "Below a translated name on the page for the amount. {name} is the original German name. Shown only in Polish",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "originalName": "“{name}”",
+  "@originalName": {
+    "description": "Below a translated name in the search results. {name} is the original German name. Shown only in Polish",
     "placeholders": {
       "name": {
         "type": "String"

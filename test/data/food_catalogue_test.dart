@@ -354,7 +354,7 @@ void main() {
       for (final food in polish.foods.all)
         if (polish.translationOf(food) == null) food.originalName,
     ];
-    expect(untranslated, hasLength(10));
+    expect(untranslated, hasLength(11));
     expect(untranslated, contains('Tofu'));
   });
 

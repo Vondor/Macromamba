@@ -162,7 +162,7 @@ class _SearchState extends State<_Search> {
   Widget _row(AppTexts texts, BasicFood food, {required bool isLast}) => AppRow(
     widget.foods.nameOf(food),
     text: [
-      ?exactNames(texts, widget.foods, food),
+      ?exactNames(texts, widget.foods, food, inList: true),
       texts.caloriesPer100Grams(food.per100Grams),
     ].join('\n'),
     isLast: isLast,
