@@ -10,6 +10,7 @@ import '../app/cooking.dart';
 import '../app/own_foods.dart';
 import '../app/pots.dart';
 import '../app/recipes.dart';
+import '../app/today.dart';
 import '../data/app_database.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
@@ -28,15 +29,20 @@ import 'save_recipe_page.dart';
 import 'search_page.dart';
 
 /// Opens the pages from the first food to the cooked pot one after the other,
-/// for the tabs Cook and Recipes, which share the open meal. Tells its listeners
+/// for the tabs, which share the open meal, the recipes and the pots. Tells its listeners
 /// when that meal has changed.
 class MealPages extends ChangeNotifier {
-  MealPages({required AppDatabase store, required this.openFoods})
-    : _store = store,
-      cooking = Cooking(store),
-      recipes = Recipes(store),
-      pots = Pots(store),
-      ownFoods = OwnFoodPages(OwnFoods(store), openFoods: openFoods) {
+  /// [now] is the phone's clock.
+  MealPages({
+    required AppDatabase store,
+    required this.openFoods,
+    DateTime Function() now = DateTime.now,
+  }) : _store = store,
+       cooking = Cooking(store),
+       recipes = Recipes(store),
+       pots = Pots(store, now: now),
+       today = Today(store, now: now),
+       ownFoods = OwnFoodPages(OwnFoods(store), openFoods: openFoods) {
     cooking.addListener(_onMeal);
     recipes.addListener(_onRecipes);
     ownFoods.foods
@@ -44,9 +50,12 @@ class MealPages extends ChangeNotifier {
       ..addFollower(_onFoodChanged);
     unawaited(ownFoods.foods.load());
     unawaited(cooking.load());
-    pots.addListener(notifyListeners);
+    pots
+      ..addListener(notifyListeners)
+      ..onEaten = today.load;
     unawaited(recipes.load());
     unawaited(pots.load());
+    unawaited(today.load());
   }
 
   final AppDatabase _store;
@@ -56,6 +65,7 @@ class MealPages extends ChangeNotifier {
   final Cooking cooking;
   final Recipes recipes;
   final Pots pots;
+  final Today today;
   final OwnFoodPages ownFoods;
   late final bin = Bin(
     _store,
@@ -240,6 +250,7 @@ class MealPages extends ChangeNotifier {
     cooking.dispose();
     recipes.dispose();
     pots.dispose();
+    today.dispose();
     ownFoods.foods.dispose();
     super.dispose();
   }

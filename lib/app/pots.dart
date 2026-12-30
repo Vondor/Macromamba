@@ -11,9 +11,14 @@ import '../domain/pot.dart';
 /// The cooked pots, as all pages see them. The changes throw a
 /// [StoreException] if they could not be stored; nothing has changed then.
 class Pots extends ChangeNotifier {
-  Pots(AppDatabase store) : _store = PotStore(store);
+  Pots(AppDatabase store, {DateTime Function() now = DateTime.now})
+    : _store = PotStore(store, now: now);
 
   final PotStore _store;
+
+  /// Called when something may have been added to a day or taken back from it.
+  /// The change is over only when this is.
+  Future<void> Function()? onEaten;
   var _all = const <Pot>[];
   final _recent = <String, String?>{};
   StoreProblem? _problem;
@@ -86,14 +91,16 @@ class Pots extends ChangeNotifier {
 
   Future<void> _change(Pot pot, Future<String?> Function() action) async {
     _recent[pot.id] = await action();
-    await load();
+    await _reload();
   }
 
   Future<void> undo(Pot pot, PotChange change) async {
     await _store.undo(change.id);
     _recent[pot.id] = null;
-    await load();
+    await _reload();
   }
+
+  Future<void> _reload() => Future.wait([load(), ?onEaten?.call()]);
 
   /// Into the bin, where [bringBack] finds it.
   Future<void> delete(Pot pot) async {

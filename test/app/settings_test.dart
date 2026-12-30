@@ -406,7 +406,7 @@ void main() {
     await start(tester, FakeStore());
     void expectOnlyColoured(String open) {
       final colors = tester.element(find.byType(AppTabs)).colors;
-      for (final name in ['Cook', 'Recipes', 'More']) {
+      for (final name in ['Cook', 'Recipes', 'My\u00a0day', 'More']) {
         final tab = find.descendant(
           of: find.byType(AppTabs),
           matching: find.widgetWithText(Tappable, name),
@@ -422,7 +422,7 @@ void main() {
       tester.getSemantics(find.text('More')),
       isSemantics(
         label: 'More',
-        hint: 'Tab 3 of 3',
+        hint: 'Tab 4 of 4',
         isButton: true,
         hasSelectedState: true,
         isSelected: false,

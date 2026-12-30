@@ -162,6 +162,7 @@ void main() {
         '628 kcal per portion',
         'Cook',
         'Recipes',
+        'My day',
         'More',
       ]);
       await app.systemBack();
