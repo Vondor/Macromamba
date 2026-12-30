@@ -35,10 +35,13 @@ read_meal() {
     # test/screens/cook_test.dart checks these texts and numbers, "the texts
     # that tools/update-test.sh waits for".
     tap 'Go on with your meal&#10;1 food, 54 kcal so far"'
-    wait_for 'Onion&#10;160 g&#10;54 kcal"'
-    wait_for 'Finished weight&#10;150 g, 36 kcal per 100 g"'
     wait_for 'One of 2 portions has 27 kcal"'
     grep -oE ' (text|content-desc)="[^"]+"' "$screen" >"$1" || fail "an empty page"
+    # The ingredients stand below the chart and the portions.
+    scroll_down
+    wait_for 'Finished weight&#10;150 g, 36 kcal per 100 g"'
+    wait_for 'Onion&#10;160 g&#10;54 kcal"'
+    grep -oE ' (text|content-desc)="[^"]+"' "$screen" >>"$1" || fail "an empty page"
 }
 
 if adb shell pm list packages "$app" | tr -d '\r' | grep -qx "package:$app"; then

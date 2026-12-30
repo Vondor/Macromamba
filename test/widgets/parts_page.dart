@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter/widgets.dart';
+import 'package:macromamba/app/meal_chart.dart';
 import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/energy_shares.dart';
@@ -16,6 +17,7 @@ import 'package:macromamba/widgets/app_stepper.dart';
 import 'package:macromamba/widgets/app_tabs.dart';
 import 'package:macromamba/widgets/app_text.dart';
 import 'package:macromamba/widgets/meal_bar.dart';
+import 'package:macromamba/widgets/meal_chart_view.dart';
 
 /// One portion of the chili of docs/BUILD_PLAN.md section 6.
 final chiliShares = EnergyShares.of(
@@ -84,7 +86,7 @@ class _PartsPageState extends State<PartsPage> {
               AppTextStyle.heroNumber,
               color: context.colors.onHero,
             ),
-            MealBar(chiliShares, onHero: true),
+            MealSnake(chiliShares, onHero: true),
             const MacroNumbers(
               carbs: '64 g',
               fat: '24 g',
@@ -93,13 +95,40 @@ class _PartsPageState extends State<PartsPage> {
             ),
           ],
         ),
-        MealBar(chiliShares),
+        const Align(child: AppSign()),
+        for (final chart in MealChart.values) ...[
+          AppBox(
+            isHero: true,
+            children: [
+              MealChartView(
+                chart,
+                shares: chiliShares,
+                carbs: '64 g',
+                fat: '24 g',
+                protein: '36 g',
+              ),
+            ],
+          ),
+          AppBox(
+            isHero: true,
+            children: [
+              MealChartView(
+                chart,
+                shares: const SharesUnknown(),
+                carbs: texts.atLeast('64 g'),
+                fat: texts.unknown,
+                protein: '36 g',
+              ),
+            ],
+          ),
+        ],
+        MealSnake(chiliShares),
         MacroNumbers(
           carbs: texts.atLeast('64 g'),
           fat: texts.unknown,
           protein: '36 g',
         ),
-        const MealBar(SharesUnknown()),
+        const MealSnake(SharesUnknown()),
         AppBox(
           onTap: nothing,
           children: [
@@ -175,6 +204,12 @@ class _PartsPageState extends State<PartsPage> {
             ),
             ChoiceRow('Deutsch', isSelected: true, onTap: nothing),
             ChoiceRow('Polski', isSelected: false, onTap: nothing),
+            ChoiceRow(
+              'Mit einem Bild',
+              preview: MealSnake(chiliShares),
+              isSelected: true,
+              onTap: nothing,
+            ),
           ],
         ),
         const AppNote('Wasser kommt dazu oder verdampft.'),

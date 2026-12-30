@@ -107,11 +107,15 @@ class ChoiceRow extends StatelessWidget {
   const ChoiceRow(
     this.title, {
     super.key,
+    this.preview,
     required this.isSelected,
     required this.onTap,
   });
 
   final String title;
+
+  /// Shows what is chosen, below the title. The screen reader leaves it out.
+  final Widget? preview;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -123,11 +127,30 @@ class ChoiceRow extends StatelessWidget {
     isSelected: isSelected,
     child: _RowFrame(
       minHeight: 66,
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: AppText(title, AppTextStyle.choice)),
-          if (isSelected)
-            AppIcon(AppIcons.check, size: 28, color: context.colors.accent),
+          ConstrainedBox(
+            // The mark takes no room of its own, so nothing moves.
+            constraints: const BoxConstraints(minHeight: 28),
+            child: Row(
+              children: [
+                Expanded(child: AppText(title, AppTextStyle.choice)),
+                if (isSelected)
+                  AppIcon(
+                    AppIcons.check,
+                    size: 28,
+                    color: context.colors.accent,
+                  ),
+              ],
+            ),
+          ),
+          if (preview case final preview?) ...[
+            const SizedBox(height: AppSizes.smallGap),
+            ExcludeSemantics(child: preview),
+            const SizedBox(height: AppSizes.smallGap),
+          ],
         ],
       ),
     ),

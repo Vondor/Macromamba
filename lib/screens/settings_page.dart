@@ -3,11 +3,19 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app/meal_chart.dart';
 import '../app/settings.dart';
+import '../app/theme.dart';
 import '../data/store_exception.dart';
+import '../domain/nutrition/amount.dart';
+import '../domain/nutrition/energy_shares.dart';
 import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
+import '../widgets/app_box.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
+import '../widgets/app_text.dart';
+import '../widgets/meal_chart_view.dart';
 
 /// The switch for the gym view comes with step M3.6.
 class SettingsPage extends StatelessWidget {
@@ -37,8 +45,13 @@ class SettingsPage extends StatelessWidget {
               AppRow(
                 texts.lookTitle,
                 text: _lookName(texts, settings.look),
-                isLast: true,
                 onTap: () => open(LookPage(settings: settings)),
+              ),
+              AppRow(
+                texts.chartTitle,
+                text: _chartName(texts, settings.chart),
+                isLast: true,
+                onTap: () => open(ChartPage(settings: settings)),
               ),
             ],
           ),
@@ -80,21 +93,90 @@ class LookPage extends StatelessWidget {
   );
 }
 
+class ChartPage extends StatelessWidget {
+  const ChartPage({super.key, required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) => _ChoicePage(
+    title: AppTexts.of(context).chartTitle,
+    text: AppTexts.of(context).chartText,
+    settings: settings,
+    choices: MealChart.values,
+    selected: () => settings.chart,
+    name: _chartName,
+    preview: _ChartPreview.new,
+    onChosen: settings.setChart,
+  );
+}
+
+/// The chart as a meal shows it on a phone of usual width, only smaller. A
+/// picture, so its texts do not grow with the text size.
+class _ChartPreview extends StatelessWidget {
+  const _ChartPreview(this.chart);
+
+  final MealChart chart;
+
+  // A made-up meal.
+  static const _carbs = 64.0, _fat = 24.0, _protein = 36.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 262),
+        child: FittedBox(
+          child: SizedBox(
+            width: 350,
+            child: MediaQuery.withNoTextScaling(
+              child: AppBox(
+                isHero: true,
+                children: [
+                  MealChartView(
+                    chart,
+                    shares: EnergyShares.of(
+                      carbs: Amount.known(_carbs),
+                      fat: Amount.known(_fat),
+                      protein: Amount.known(_protein),
+                    ),
+                    carbs: texts.grams(texts.number(_carbs)),
+                    fat: texts.grams(texts.number(_fat)),
+                    protein: texts.grams(texts.number(_protein)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ChoicePage<T> extends StatelessWidget {
   const _ChoicePage({
     required this.title,
+    this.text,
     required this.settings,
     required this.choices,
     required this.selected,
     required this.name,
+    this.preview,
     required this.onChosen,
   });
 
   final String title;
+
+  /// What the choices are about, if the title and their names don't say it.
+  final String? text;
   final AppSettings settings;
   final List<T> choices;
   final T Function() selected;
   final String Function(AppTexts texts, T choice) name;
+  final Widget Function(T choice)? preview;
   final Future<void> Function(T choice) onChosen;
 
   @override
@@ -104,11 +186,14 @@ class _ChoicePage<T> extends StatelessWidget {
       title: title,
       onBack: () => Navigator.of(context).pop(),
       children: [
+        if (text case final text?)
+          AppText(text, AppTextStyle.body, color: context.colors.muted),
         Column(
           children: [
             for (final choice in choices)
               ChoiceRow(
                 name(AppTexts.of(context), choice),
+                preview: preview?.call(choice),
                 isSelected: choice == selected(),
                 onTap: () => _choose(context, choice),
               ),
@@ -148,4 +233,11 @@ String _lookName(AppTexts texts, AppLook look) => switch (look) {
   AppLook.phone => texts.sameAsPhone,
   AppLook.light => texts.lookLight,
   AppLook.dark => texts.lookDark,
+};
+
+String _chartName(AppTexts texts, MealChart chart) => switch (chart) {
+  MealChart.bar => texts.chartBar,
+  MealChart.plate => texts.chartPlate,
+  MealChart.bowl => texts.chartBowl,
+  MealChart.snake => texts.chartSnake,
 };

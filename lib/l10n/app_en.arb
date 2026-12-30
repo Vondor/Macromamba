@@ -34,6 +34,30 @@
   },
   "lookLight": "Light",
   "lookDark": "Dark",
+  "chartTitle": "Meal picture",
+  "@chartTitle": {
+    "description": "Setting: which of four drawings on a meal shows how its calories split. Not a photo"
+  },
+  "chartText": "Choose how you see where the calories come from. The numbers stay the same.",
+  "@chartText": {
+    "description": "Below chartTitle, above the four choices"
+  },
+  "chartBar": "Bar",
+  "@chartBar": {
+    "description": "Choice: a bar in three parts"
+  },
+  "chartPlate": "Plate",
+  "@chartPlate": {
+    "description": "Choice: a plate with fork and knife"
+  },
+  "chartBowl": "Bowl",
+  "@chartBowl": {
+    "description": "Choice: a bowl in three layers"
+  },
+  "chartSnake": "Snake",
+  "@chartSnake": {
+    "description": "Choice: the app's snake in three parts"
+  },
   "languageGerman": "Deutsch",
   "@languageGerman": {
     "description": "Always in the language itself"
@@ -179,9 +203,17 @@
   "carbs": "Carbs",
   "fat": "Fat",
   "protein": "Protein",
+  "caloriesFrom": "The calories come from",
+  "@caloriesFrom": {
+    "description": "Above the drawing of a meal, followed by carbs, fat and protein with their grams"
+  },
+  "sharesUnknown": "Shares unknown",
+  "@sharesUnknown": {
+    "description": "Instead of the parts of the drawing if a value is missing. Short"
+  },
   "mealBar": "{carbs} of the calories from carbs, {fat} from fat, {protein} from protein",
   "@mealBar": {
-    "description": "What the screen reader says for the coloured snake. Each share is like \"35%\" or \"less than 1%\".",
+    "description": "What the screen reader says for the drawing of a meal, whichever is chosen. Each share is like \"35%\" or \"less than 1%\".",
     "placeholders": {
       "carbs": {
         "type": "String"

@@ -116,6 +116,7 @@ void main() {
         'One of 4 portions has',
         '628',
         'kcal',
+        'The calories come from',
         'Carbs',
         '64 g',
         'Fat',

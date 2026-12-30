@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
@@ -13,7 +14,7 @@ import 'app_text.dart';
 
 /// Carbohydrates, fat and protein are told apart by their pattern too, not
 /// only by colour: plain, dotted, striped.
-enum _Macro {
+enum Macro {
   carbs,
   fat,
   protein;
@@ -23,81 +24,114 @@ enum _Macro {
     fat => onHero ? colors.heroFat : colors.fat,
     protein => onHero ? colors.heroProtein : colors.protein,
   };
+
+  String name(AppTexts texts) => switch (this) {
+    carbs => texts.carbs,
+    fat => texts.fat,
+    protein => texts.protein,
+  };
 }
 
-/// The app's own mark: a snake that shows how the calories split between
-/// carbohydrates, fat and protein, from tail to head.
+/// The share of each of the three that is more than zero, in their order.
+/// Empty if there is nothing to draw.
+List<(Macro, double)> visibleShares(EnergyShares shares) => switch (shares) {
+  KnownShares(:final carbs, :final fat, :final protein) => [
+    for (final part in [
+      (Macro.carbs, carbs),
+      (Macro.fat, fat),
+      (Macro.protein, protein),
+    ])
+      if (part.$2 > 0) part,
+  ],
+  NothingToShare() || OnlyTracesToShare() || SharesUnknown() => const [],
+};
+
+/// A snake that shows how the calories split between carbohydrates, fat and
+/// protein, from tail to head.
 ///
 /// It is the same grey snake if a share is unknown and if there is nothing, or
-/// only traces, to share. So **a page that shows it for [SharesUnknown] must
-/// have the word "unknown" beside it**, as [MacroNumbers] with
-/// `AppTexts.shownAmount` does.
-class MealBar extends StatelessWidget {
-  const MealBar(this.shares, {super.key, this.onHero = false});
+/// only traces, to share, and it says nothing to a screen reader. The words for
+/// all of that come from [MealChartView].
+class MealSnake extends StatelessWidget {
+  const MealSnake(this.shares, {super.key, this.onHero = false});
 
   final EnergyShares shares;
 
   /// It stands in a hero box.
   final bool onHero;
 
-  static const _size = Size(300, 40);
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: CustomPaint(
+      size: const Size(300, 40),
+      painter: _SnakePainter(
+        parts: visibleShares(shares),
+        colors: context.colors,
+        onHero: onHero,
+      ),
+    ),
+  );
+}
+
+/// The app's sign: the snake beside the name. It shows no meal, so its parts
+/// are always the same, and a screen reader does not stop at it.
+class AppSign extends StatelessWidget {
+  const AppSign({super.key});
+
+  static const _parts = [
+    (Macro.carbs, 0.41),
+    (Macro.fat, 0.35),
+    (Macro.protein, 0.24),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final texts = AppTexts.of(context);
     final colors = context.colors;
-    return Semantics(
-      image: true,
-      container: true,
-      label: switch (shares) {
-        KnownShares(:final carbs, :final fat, :final protein, :final traces) =>
-          texts.mealBar(
-            _spoken(texts, carbs, isTraces: traces.carbs),
-            _spoken(texts, fat, isTraces: traces.fat),
-            _spoken(texts, protein, isTraces: traces.protein),
-          ),
-        NothingToShare() => texts.mealBarNothing,
-        OnlyTracesToShare() => texts.mealBarTraces,
-        SharesUnknown() => texts.mealBarUnknown,
-      },
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: CustomPaint(
-          size: _size,
-          painter: _SnakePainter(
-            parts: switch (shares) {
-              KnownShares(:final carbs, :final fat, :final protein) => [
-                (_Macro.carbs, carbs),
-                (_Macro.fat, fat),
-                (_Macro.protein, protein),
-              ],
-              NothingToShare() ||
-              OnlyTracesToShare() ||
-              SharesUnknown() => const [],
-            },
-            colors: colors,
-            onHero: onHero,
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.hero,
+          borderRadius: const BorderRadius.all(AppSizes.buttonRadius),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 110,
+                child: FittedBox(
+                  child: CustomPaint(
+                    size: const Size(184, 40),
+                    painter: _SnakePainter(
+                      parts: _parts,
+                      colors: colors,
+                      onHero: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSizes.smallGap),
+              Flexible(
+                // A name, so it is not translated.
+                child: AppText(
+                  'Macromamba',
+                  AppTextStyle.switchTitle,
+                  color: colors.onHero,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-
-  /// Never 0 % for something that is in there.
-  static String _spoken(
-    AppTexts texts,
-    double share, {
-    required bool isTraces,
-  }) {
-    final percent = (share * 100).round();
-    return percent == 0 && (share > 0 || isTraces)
-        ? texts.lessThan(texts.percent('1'))
-        : texts.percent('$percent');
-  }
 }
 
-/// The three amounts with their names, in the order of the snake. The texts
+/// The three amounts with their names side by side, for the snake and where
+/// there is no chart. The texts
 /// come from `AppTexts.shownAmount`.
 class MacroNumbers extends StatelessWidget {
   const MacroNumbers({
@@ -123,9 +157,9 @@ class MacroNumbers extends StatelessWidget {
         nameStyle.height!;
     final parts = [
       for (final (macro, name, amount) in [
-        (_Macro.carbs, texts.carbs, carbs),
-        (_Macro.fat, texts.fat, fat),
-        (_Macro.protein, texts.protein, protein),
+        (Macro.carbs, texts.carbs, carbs),
+        (Macro.fat, texts.fat, fat),
+        (Macro.protein, texts.protein, protein),
       ])
         MergeSemantics(
           child: Column(
@@ -133,10 +167,7 @@ class MacroNumbers extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  CustomPaint(
-                    size: const Size.square(_dot),
-                    painter: _DotPainter(macro, colors, onHero: onHero),
-                  ),
+                  MacroDot(macro, onHero: onHero),
                   const SizedBox(width: _dotGap),
                   Expanded(
                     // As high as a name in full size, so that the numbers
@@ -180,7 +211,7 @@ class MacroNumbers extends StatelessWidget {
         (texts.protein, protein),
       ])
         math.max(
-          _dot + _dotGap + needed(name, AppTextStyle.macroName),
+          MacroDot.size + _dotGap + needed(name, AppTextStyle.macroName),
           // In one line: "less than 1 g" in three is hard to read.
           needed(amount.replaceAll(' ', '\u00a0'), AppTextStyle.macroNumber),
         ),
@@ -205,17 +236,32 @@ class MacroNumbers extends StatelessWidget {
     );
   }
 
-  static const _dot = 14.0;
   static const _dotGap = 6.0;
 }
 
 Color _surface(AppColors colors, {required bool onHero}) =>
     onHero ? colors.hero : colors.background;
 
+/// The mark beside a name, in the colour and pattern of its part.
+class MacroDot extends StatelessWidget {
+  const MacroDot(this.macro, {super.key, this.onHero = false});
+
+  final Macro macro;
+  final bool onHero;
+
+  static const size = 14.0;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(size),
+    painter: _DotPainter(macro, context.colors, onHero: onHero),
+  );
+}
+
 class _DotPainter extends CustomPainter {
   const _DotPainter(this.macro, this.colors, {required this.onHero});
 
-  final _Macro macro;
+  final Macro macro;
   final AppColors colors;
   final bool onHero;
 
@@ -229,11 +275,11 @@ class _DotPainter extends CustomPainter {
     );
     final mark = Paint()..color = _surface(colors, onHero: onHero);
     switch (macro) {
-      case _Macro.carbs:
+      case Macro.carbs:
         break;
-      case _Macro.fat:
+      case Macro.fat:
         canvas.drawCircle(whole.center, 2.4, mark);
-      case _Macro.protein:
+      case Macro.protein:
         for (final x in [0.33, 0.67]) {
           canvas.drawRect(
             Rect.fromLTWH(size.width * x - 1, 0, 2, size.height),
@@ -256,7 +302,7 @@ class _SnakePainter extends CustomPainter {
   });
 
   /// From the tail to the head. Empty: a snake without colours.
-  final List<(_Macro, double)> parts;
+  final List<(Macro, double)> parts;
   final AppColors colors;
   final bool onHero;
 
@@ -275,7 +321,6 @@ class _SnakePainter extends CustomPainter {
     }
     final line = body.computeMetrics().single;
     final surface = Paint()..color = _surface(colors, onHero: onHero);
-    final visible = parts.where((part) => part.$2 > 0).toList();
 
     void draw(double from, double to, Color color) => canvas.drawPath(
       line.extractPath(from, to),
@@ -288,15 +333,15 @@ class _SnakePainter extends CustomPainter {
 
     final empty = onHero ? colors.onHero : colors.muted;
     var headColor = empty;
-    if (visible.isEmpty) draw(0, line.length, empty);
+    if (parts.isEmpty) draw(0, line.length, empty);
     var from = 0.0;
-    for (final (macro, share) in visible) {
+    for (final (macro, share) in parts) {
       final to = from + share * line.length;
       headColor = macro.color(colors, onHero: onHero);
       draw(from, to, headColor);
       _drawPattern(canvas, line, macro, from, to, surface);
       // A narrow gap to the next part.
-      if (macro != visible.last.$1) draw(to - 1, to + 1, surface.color);
+      if (macro != parts.last.$1) draw(to - 1, to + 1, surface.color);
       from = to;
     }
 
@@ -322,16 +367,16 @@ class _SnakePainter extends CustomPainter {
   void _drawPattern(
     Canvas canvas,
     ui.PathMetric line,
-    _Macro macro,
+    Macro macro,
     double from,
     double to,
     Paint paint,
   ) {
-    if (macro == _Macro.carbs) return;
+    if (macro == Macro.carbs) return;
     const step = 10.0;
     for (var place = from + step / 2; place < to - 2; place += step) {
       final tangent = line.getTangentForOffset(place)!;
-      if (macro == _Macro.fat) {
+      if (macro == Macro.fat) {
         canvas.drawCircle(tangent.position, 2.2, paint);
       } else {
         final across = Offset(-tangent.vector.dy, tangent.vector.dx);
@@ -350,7 +395,5 @@ class _SnakePainter extends CustomPainter {
   bool shouldRepaint(_SnakePainter old) =>
       old.colors != colors ||
       old.onHero != onHero ||
-      old.parts.length != parts.length ||
-      [for (final (i, part) in parts.indexed) part != old.parts[i]]
-          .contains(true);
+      !listEquals(old.parts, parts);
 }
