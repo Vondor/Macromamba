@@ -12,18 +12,19 @@ import 'nutrients.dart';
 import 'open_meal.dart' show Select;
 import 'tables.dart';
 
-/// How many there are of each.
-typedef DataCounts = ({int recipes, int foods});
+/// How many there are of each. [weights] are the user's own ones of pieces and
+/// spoons.
+typedef DataCounts = ({int recipes, int foods, int weights});
 
 /// What [DataFileStore.add] did. [known] was on the phone already. [hasNumbered]
 /// says that something got a number behind its name, because the phone has
-/// something else with that name. [weights] is how many own weights of pieces
-/// and spoons were added.
+/// something else with that name. [keptWeights] is how many weights of the file
+/// count for nothing, because somebody has set something else on this phone.
 typedef AddedData = ({
   DataCounts added,
   DataCounts known,
   bool hasNumbered,
-  int weights,
+  int keptWeights,
 });
 
 /// Takes the recipes and own foods out of the store and adds those of a file.
@@ -42,6 +43,7 @@ SELECT (SELECT COUNT(*) FROM recipe
     return (
       recipes: rows.single['recipes']! as int,
       foods: rows.single['foods']! as int,
+      weights: (await _readWeights(_store.select)).length,
     );
   }
 
@@ -65,39 +67,55 @@ SELECT (SELECT COUNT(*) FROM recipe
     final recipes = await _addRecipes(change, file.recipes, foods);
     final weights = await _addWeights(change, file.weights, foods);
     return (
-      added: (recipes: recipes.added, foods: foods.added),
+      added: (
+        recipes: recipes.added,
+        foods: foods.added,
+        weights: weights.added,
+      ),
       known: (
         recipes: file.recipes.length - recipes.added,
         foods: file.foods.length - foods.added,
+        weights: file.weights.length - weights.added - weights.kept,
       ),
       hasNumbered: foods.names.hasNumbered || recipes.names.hasNumbered,
-      weights: weights,
+      keptWeights: weights.kept,
     );
   });
 
   /// A weight that the phone has already counts here, whatever the file says,
-  /// and so does one that was deleted here.
-  static Future<int> _addWeights(
+  /// and so does that one was taken away here. Those that differ are [kept].
+  static Future<({int added, int kept})> _addWeights(
     Change change,
     List<FileWeight> weights,
     _Foods foods,
   ) async {
     final taken = await _takenIds(change, SyncedTable.unitWeight);
+    final here = {
+      for (final row in await change.select(
+        'SELECT id, grams FROM unit_weight WHERE deleted_at IS NULL',
+      ))
+        row['id']: row['grams'],
+    };
     var added = 0;
+    var kept = 0;
     for (final it in weights) {
       final columns = {
         'unit': it.unit.name,
         'food_source': it.source,
         'food_key': it.source == _own ? foods.places[it.key]!.id : it.key,
       };
-      if (!taken.add(SyncedTable.unitWeight.naturalId(columns))) continue;
+      final id = SyncedTable.unitWeight.naturalId(columns);
+      if (!taken.add(id)) {
+        if (here[id] != it.grams) kept++;
+        continue;
+      }
       await change.insert(SyncedTable.unitWeight, {
         ...columns,
         'grams': it.grams,
       });
       added++;
     }
-    return added;
+    return (added: added, kept: kept);
   }
 
   /// Without those of own foods that are in the bin or gone.
@@ -338,9 +356,7 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
           key: row['food_key']! as String,
           name: nameForFile(row['food_name']! as String),
           nutrients: row['nutrients']! as String,
-          amount: entered == null
-              ? amount?.toDouble()
-              : entered.count?.number.toDouble(),
+          amount: (entered?.count.number ?? amount)?.toDouble(),
           unit: entered?.unit,
           grams: (row['grams']! as num).toDouble(),
         ),

@@ -23,13 +23,14 @@ import '../widgets/app_page.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/food_names.dart';
+import '../widgets/navigation.dart';
 import 'amount_entry.dart';
 import 'foods_gate.dart';
 import 'own_food_pages.dart';
+import 'own_food_questions.dart';
 import 'saving.dart';
 
-/// Asks how much of a food goes into the pot: some, in pieces and spoons, or in
-/// grams.
+/// Asks how much of a food goes into the pot: in pieces and spoons, or in grams.
 class AmountPage extends StatefulWidget {
   const AmountPage({
     super.key,
@@ -112,14 +113,27 @@ class _AmountPageState extends State<AmountPage> with Saving {
     if (isPut && mounted) widget.onDone(context);
   }
 
+  bool get _hasNewWeight => _entry?.hasNewWeight ?? false;
+
+  /// Nothing goes into the pot. A weight that was typed in for later is not
+  /// thrown away without a word.
+  void _back() {
+    if (isSaving || !_hasNewWeight) return goBack();
+    openPage(context, LeaveFormPage(onLeave: () => closePage(context)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    return stayWhileSaving(
-      FoodsGate(
+    return PopScope(
+      canPop: !isSaving && !_hasNewWeight,
+      onPopInvokedWithResult: (isClosed, _) {
+        if (!isClosed) _back();
+      },
+      child: FoodsGate(
         openFoods: widget.openFoods,
         title: texts.howMuch,
-        onBack: goBack,
+        onBack: _back,
         builder: (context, foods) => ListenableBuilder(
           listenable: Listenable.merge([_weights]),
           builder: (context, _) => _page(context, foods),
@@ -134,15 +148,19 @@ class _AmountPageState extends State<AmountPage> with Saving {
     final weights =
         _weights?.of(foods, food.code) ?? const <KitchenUnit, UnitWeight>{};
     final entry = _entry ??= AmountEntry(
-      unit: _weights?.firstUnit(food.code, weights.keys),
+      unit: _weights?.firstUnit(foods, food.code),
     );
-    entry.use(weights);
+    entry.use(
+      weights,
+      ours: _weights?.of(foods, food.code, ours: true) ?? const {},
+    );
+    final isUnread = _weights?.problem != null;
     return AppPage(
       title: foodName(foods, food),
       subtitle: food is BasicFood
           ? exactNames(texts, foods, food)
           : texts.yourOwnFood,
-      onBack: goBack,
+      onBack: _back,
       action: widget.ownFoods?.infoAction(
         context,
         foods,
@@ -180,11 +198,11 @@ class _AmountPageState extends State<AmountPage> with Saving {
           focus: _focus,
           weightFocus: _weightFocus,
           isHasty: () => isHasty || isSaving,
+          canChangeWeight: !isUnread,
           onChanged: () => setState(() {}),
           onDone: () => unawaited(_put(foods)),
         ),
-        if (weights.isNotEmpty && _weights?.problem != null)
-          const OwnWeightsUnread(),
+        if (weights.isNotEmpty && isUnread) const OwnWeightsUnread(),
         _calories(texts, entry),
         if (weights.isEmpty)
           ?widget.ownFoods?.usePieces(
@@ -228,11 +246,10 @@ class _AmountPageState extends State<AmountPage> with Saving {
             spacing: AppSizes.gap,
             children: [
               AppText(
-                // The grams of "some" stand in the field already.
-                switch (entry.enteredNow?.count) {
-                  null => texts.thatAdds,
-                  _ => '${texts.thatAdds}\n${texts.enteredGrams(grams)}',
-                },
+                // Typed grams stand in the field already.
+                entry.enteredNow == null
+                    ? texts.thatAdds
+                    : '${texts.thatAdds}\n${texts.amountInGrams(grams, entry.enteredNow)}',
                 AppTextStyle.unit,
                 color: context.colors.muted,
               ),

@@ -20,10 +20,12 @@ void main() {
     final weights = KitchenWeights.parse(text);
     expect(weights.codes, hasLength(int.parse(rows[0][2])));
     for (final [code, unit, grams, origin, ...] in rows.skip(2)) {
-      expect(weights.of(code)[KitchenUnit.named(unit)], (
-        grams: double.parse(grams),
-        isFromSource: origin.startsWith('fdc:'),
-      ), reason: '$code $unit');
+      final it = weights.of(code)[KitchenUnit.named(unit)]!;
+      expect(
+        (it.grams, it.isFromSource),
+        (double.parse(grams), origin.startsWith('fdc:')),
+        reason: '$code $unit',
+      );
     }
     // The app names the source with the words of the file.
     expect(kitchenWeightsCredit, rows[0][3]);
@@ -35,6 +37,18 @@ void main() {
         KitchenWeights.parse(lines.join('\n'));
     const good = 'X000001\tpiece\t80\town';
     expect(read([_head, _columns, good]).codes, ['X000001']);
+    const noted = '$good\t-\t-\t-\t-\t';
+    final read1 = read([
+      _head,
+      _columns,
+      '${noted}first; shows: whole, noPeel; confirmed: it is large',
+    ]);
+    expect(read1.firstOf('X000001'), KitchenUnit.piece);
+    expect(read1.of('X000001')[KitchenUnit.piece]!.size, [
+      SizeNote.whole,
+      SizeNote.noPeel,
+    ]);
+    expect(read([_head, _columns, '$noted-']).firstOf('X000001'), isNull);
     for (final lines in [
       <String>[],
       [_head],
@@ -44,12 +58,17 @@ void main() {
       [_head, _columns, good, 'X000002\tpiece\t80\town'],
       for (final row in [
         'X000001\tbarrel\t80\town',
+        'X000001\tsome\t80\town',
+        'X000001\thandful\t80\town',
         'X000001\tpiece\t0\town',
         'X000001\tpiece\t-1\town',
         'X000001\tpiece\tNaN\town',
         'X000001\tpiece\t\town',
         'X000001\tpiece\t80\tsomebody',
         'X000001\tpiece\t80',
+        '${noted}shows: enormous',
+        '${noted}something',
+        '${noted}first; first',
       ])
         [_head, _columns, row],
     ]) {

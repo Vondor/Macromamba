@@ -13,21 +13,62 @@ enum KitchenUnit {
   teaspoon,
   tablespoon,
   cup,
-  handful,
   can,
-  pack,
-
-  /// Not measured at all. It has no number, and its weight is that of one pot.
-  some;
+  pack;
 
   /// Null for a word that is none of these, such as `g`.
   static KitchenUnit? named(String word) => values.asNameMap()[word];
 
-  /// Those that are counted, and can have a weight of the user's own.
-  static const counted = [
-    piece, slice, clove, teaspoon, tablespoon, cup, handful, can, pack, //
-  ];
+  /// The one that a cook most likely means who has not said it yet, for a food
+  /// that can be entered in [units]; null if there are none. A food that also
+  /// comes by the teaspoon, such as oil or flour, goes into a pot by the
+  /// tablespoon, but rice, milk or lentils by the cup.
+  static KitchenUnit? likeliest(Iterable<KitchenUnit> units) => [
+    piece, can, slice, clove, //
+    if (!units.contains(teaspoon)) cup,
+    tablespoon, teaspoon, cup, pack,
+  ].where(units.contains).firstOrNull;
 }
+
+/// What one of a unit is, where its name leaves that open: a "piece" of melon is
+/// a whole one, without its peel. The names stand in the list of kitchen
+/// weights (docs/FOOD_DATA.md).
+enum SizeNote {
+  whole,
+  stalk,
+  leaf,
+  scoop,
+  square,
+  forOneBurger,
+  likeFrozen,
+  eighth,
+  likePita,
+  largeLoaf,
+  noPeel(isOfFood: true),
+  noShell(isOfFood: true),
+  noStone(isOfFood: true),
+  noBones(isOfFood: true),
+  noCob(isOfFood: true);
+
+  const SizeNote({this.isOfFood = false});
+
+  /// Whether it says what is weighed, so that it holds for the user's own
+  /// weight too. The others describe the size that we have in mind.
+  final bool isOfFood;
+}
+
+/// Whether [count] of a [unit], [grams] together, are more than a kitchen
+/// takes, so that somebody most likely typed grams: 20 spoons or cloves, or 20
+/// of anything else that weigh more than 2 kg. The limit is our own choice.
+bool isMeantAsGrams(KitchenUnit unit, KitchenCount count, double grams) =>
+    count.thousandths >= 20 * 1000 &&
+    (switch (unit) {
+          KitchenUnit.teaspoon ||
+          KitchenUnit.tablespoon ||
+          KitchenUnit.clove => true,
+          _ => false,
+        } ||
+        grams > 2000);
 
 /// How many pieces or spoons, to a thousandth. Counted in whole thousandths, so
 /// that half an onion is exactly half of one.
@@ -48,17 +89,36 @@ extension type const KitchenCount._(int thousandths) {
     return it.thousandths > 0 ? it : null;
   }
 
-  /// What somebody typed, with "½", "¼" and "¾" as the app writes them. As a
-  /// [TypedNumber], so that the field can say what is wrong with it.
+  /// What somebody typed, with "½", "¼" and "¾" as the app writes them, and
+  /// "1/2" or "1 1/2" as a keyboard does. As a [TypedNumber], so that the field
+  /// can say what is wrong with it.
   static TypedNumber read(String text) {
-    final match = _withFraction.firstMatch(text.trim());
-    if (match == null) return TypedNumber.read(text).upTo(most);
-    final part = const {'¼': '25', '½': '50', '¾': '75'}[match[2]];
-    return TypedNumber.read('${match[1]!.isEmpty ? '0' : match[1]}.$part')
-        .upTo(most);
+    final typed = text.trim();
+    final (whole, part) = switch ((
+      _withSign.firstMatch(typed),
+      _withSlash.firstMatch(typed),
+    )) {
+      (final it?, _) => (it[1]!, const {'¼': 250, '½': 500, '¾': 750}[it[2]]!),
+      (_, final it?) => (
+        it[1] ?? '',
+        (int.parse(it[2]!) * 1000 / int.parse(it[3]!)).round(),
+      ),
+      _ => (null, 0),
+    };
+    if (whole == null) return TypedNumber.read(text).upTo(most);
+    if (whole.length > 5) return const NumberTooLong();
+    final all = (int.tryParse(whole) ?? 0) * 1000 + part;
+    // The fourth decimal keeps it from looking like thousands.
+    final decimals = '${all % 1000}'.padLeft(3, '0');
+    return TypedNumber.read('${all ~/ 1000}.${decimals}0').upTo(most);
   }
 
-  static final _withFraction = RegExp(r'^([0-9]*)\s*([¼½¾])$');
+  static final _withSign = RegExp(r'^([0-9]*)\s*([¼½¾])$');
+
+  /// Not "11/2", which could be 1½ with a forgotten space.
+  static final _withSlash = RegExp(
+    r'^(?:([0-9]+)\s+)?([1-9])\s*[/\u2044]\s*([1-9][0-9]?)$',
+  );
 
   bool get isWhole => thousandths % 1000 == 0;
 
@@ -84,25 +144,21 @@ extension type const KitchenCount._(int thousandths) {
       : this;
 }
 
-/// What somebody entered instead of grams: "2 tablespoons", or "some", which
-/// has no [count]. The grams stand beside it wherever it is stored, and only
-/// they are calculated with.
+/// What somebody entered instead of grams: "2 tablespoons". The grams stand
+/// beside it wherever it is stored, and only they are calculated with.
 final class Entered {
-  const Entered(this.unit, KitchenCount this.count);
-  const Entered.some() : unit = KitchenUnit.some, count = null;
+  const Entered(this.unit, this.count);
 
   final KitchenUnit unit;
-  final KitchenCount? count;
+  final KitchenCount count;
 
   /// What the columns `amount` and `unit` say, or null if they say grams or
   /// something that this version does not know. Then the grams beside them are
   /// shown.
   static Entered? ofStored(num? amount, String word) {
     final unit = KitchenUnit.named(word);
-    if (unit == null) return null;
-    if (unit == KitchenUnit.some) return const Entered.some();
     final count = amount == null ? null : KitchenCount.of(amount);
-    return count == null ? null : Entered(unit, count);
+    return unit == null || count == null ? null : Entered(unit, count);
   }
 
   @override
@@ -114,12 +170,12 @@ final class Entered {
 
   /// The same for two only if they are the same.
   @override
-  String toString() => '${count?.number ?? ''} ${unit.name}'.trim();
+  String toString() => '${count.number} ${unit.name}';
 }
 
 /// The columns `amount`, `unit` and `grams` of an ingredient.
 Map<String, Object?> amountColumns(double grams, Entered? entered) => {
-  'amount': entered == null ? grams : entered.count?.number,
+  'amount': entered == null ? grams : entered.count.number,
   'unit': entered?.unit.name ?? 'g',
   'grams': grams,
 };

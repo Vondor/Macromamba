@@ -53,12 +53,18 @@ extension Numbers on AppTexts {
     return decimals.isEmpty ? whole : '$whole$_decimalMark$decimals';
   }
 
-  /// An amount as it was entered: "2 tablespoons", "some" or "250 g".
+  /// An amount as it was entered: "2 tablespoons" or "250 g".
   String enteredAmount(double grams, Entered? entered) => switch (entered) {
     null => enteredGrams(grams),
-    Entered(:final count?, :final unit) => counted(count, unit),
-    _ => someOfIt,
+    Entered(:final count, :final unit) => counted(count, unit),
   };
+
+  /// Such as "2 pieces = 160 g". Of a single one only the grams: what it weighs
+  /// stands beside it already.
+  String amountInGrams(double grams, Entered? entered) =>
+      entered == null || entered.count == KitchenCount.one
+      ? enteredGrams(grams)
+      : oneWeighs(enteredAmount(grams, entered), enteredGrams(grams));
 
   /// Such as "½ piece" or "2 tablespoons".
   String counted(KitchenCount count, KitchenUnit unit) {
@@ -74,10 +80,8 @@ extension Numbers on AppTexts {
       KitchenUnit.teaspoon => countedTeaspoons(form, shown),
       KitchenUnit.tablespoon => countedTablespoons(form, shown),
       KitchenUnit.cup => countedCups(form, shown),
-      KitchenUnit.handful => countedHandfuls(form, shown),
       KitchenUnit.can => countedCans(form, shown),
       KitchenUnit.pack => countedPacks(form, shown),
-      KitchenUnit.some => someOfIt,
     };
   }
 
@@ -89,10 +93,8 @@ extension Numbers on AppTexts {
     KitchenUnit.teaspoon => headTeaspoons,
     KitchenUnit.tablespoon => headTablespoons,
     KitchenUnit.cup => headCups,
-    KitchenUnit.handful => headHandfuls,
     KitchenUnit.can => headCans,
     KitchenUnit.pack => headPacks,
-    KitchenUnit.some => chooseSome,
   };
 
   /// Such as "1,500", "1½" or "0.3".

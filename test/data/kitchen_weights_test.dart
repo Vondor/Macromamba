@@ -9,6 +9,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/basic_foods.dart';
+import 'package:macromamba/data/kitchen_weights.dart';
+import 'package:macromamba/domain/kitchen_unit.dart';
 
 /// The units, in the order they have in the file, and what is plausible for
 /// one of them, in grams. What lies outside needs a note "confirmed: ...".
@@ -19,10 +21,8 @@ const _plausible = <String, (double, double)>{
   'teaspoon': (1, 12),
   'tablespoon': (3, 30),
   'cup': (15, 350),
-  'handful': (10, 100),
   'can': (100, 450),
   'pack': (5, 500),
-  'some': (1, 500),
 };
 
 /// The units that are a volume, in ml.
@@ -48,11 +48,44 @@ const _agreed = {
   ('Q180000', 'teaspoon'): '4.5',
   ('Q611000', 'tablespoon'): '14', // butter
   ('Q611000', 'teaspoon'): '5',
-  ('Q611000', 'some'): '20',
   ('G480100', 'piece'): '80', // onion
   ('H742902', 'can'): '255', // kidney beans
   ('G560900', 'can'): '400', // tomatoes
   ('F503100', 'piece'): '120', // banana
+};
+
+/// The foods that most meals are made of, and the unit their page opens with.
+const _opensWith = {
+  KitchenUnit.piece:
+      // Onion, tomato, peppers, carrot, courgette, cucumber, potatoes,
+      // mushroom, egg, apple, banana, lemon, orange, avocado, roll, tortilla,
+      // mozzarella, chicken breast, salmon, sausage, stock cube, chocolate.
+      'G480100 G561100 G543100 G620100 G582100 G520100 K110100 K120100 '
+      'K701100 E111100 F110100 F503100 F601100 F603100 F502100 B511000 '
+      'B783012 M032100 V416100 T410100 W211200 R810000 S500000',
+  KitchenUnit.clove: 'G490100',
+  KitchenUnit.slice:
+      // Bread, toast, gouda, emmental, salami, cooked ham, bacon.
+      'B311000 B314000 M402600 M304600 W140000 W424000 W411300',
+  KitchenUnit.can:
+      // Tomatoes, sweetcorn, kidney beans, chickpeas, coconut milk, tuna.
+      'G560900 G570902 H742902 H720902 H154000 T121902',
+  KitchenUnit.pack:
+      // Minced meat, goulash, feta, tofu.
+      'U010100 U020100 U050100 U151100 M012200 H861000',
+  KitchenUnit.cup:
+      // Rice, pasta, lentils, oats, milk, cream, yoghurt, quark, passata,
+      // stock, frozen peas, almonds, spinach.
+      'C352000 E401000 H725100 C133000 M111300 M173800 M141300 M713100 '
+      'R161200 X416243 G760200 H210100 G211100',
+  KitchenUnit.tablespoon:
+      // Oils, butter, margarine, flour, wholemeal flour, sugar, honey, jam,
+      // tomato paste, mustard, ketchup, soy sauce, vinegar, parmesan, crème
+      // fraîche, sour cream, breadcrumbs, raisins, sunflower seeds, parsley.
+      'Q120000 Q180000 Q320000 Q611000 Q400000 C214100 C211000 S111000 '
+      'S120000 S132000 R160000 R132000 R141100 R143000 R121000 M306400 '
+      'M176800 M172500 B821000 F840100 H430100 G250100',
+  KitchenUnit.teaspoon: 'R111000 R258100 R421100',
 };
 
 const _columns =
@@ -65,9 +98,17 @@ class _Row {
       grams = cells[2],
       origin = cells[3],
       source = cells.sublist(4, 8),
-      note = cells[8];
+      note = cells[8],
+      _notes = cells[8].split('; ');
 
   final String line, code, unit, grams, origin, note;
+
+  final List<String> _notes;
+
+  /// Why a weight that is not plausible is right all the same.
+  String? get confirmed =>
+      _notes.where((it) => it.startsWith('confirmed: ')).firstOrNull;
+  bool get isFirst => _notes.contains('first');
 
   /// The food, its portion, the grams of it, and how many it holds.
   final List<String> source;
@@ -107,7 +148,7 @@ void main() {
 
   test('the file has its form and names the source', () {
     final head = lines.first.split('\t');
-    expect(head.take(3), ['macromamba-kitchen-weights', '1', '563']);
+    expect(head.take(3), ['macromamba-kitchen-weights', '1', '556']);
     expect(head[3], contains('U.S. Department of Agriculture'));
     expect(head[3], contains('FoodData Central'));
     expect(lines[1], _columns);
@@ -117,14 +158,12 @@ void main() {
     }
   });
 
-  test('at least 300 foods that exist have a unit and a "some"', () {
+  test('at least 300 foods that exist have a unit', () {
     expect(unitsOf.length, int.parse(lines.first.split('\t')[2]));
     expect(unitsOf.length, greaterThanOrEqualTo(300));
-    unitsOf.forEach((code, units) {
+    for (final code in unitsOf.keys) {
       expect(foods[code], isNotNull, reason: code);
-      expect(units.last, 'some', reason: code);
-      expect(units.length, greaterThan(1), reason: '$code has only "some"');
-    });
+    }
   });
 
   test('only known units, each once per food and in order', () {
@@ -157,7 +196,6 @@ void main() {
         continue;
       }
       expect(row.origin, matches(r'^fdc:[1-9]\d+$'), reason: row.line);
-      expect(row.unit, isNot('some'), reason: 'always our own: ${row.line}');
       expect(row.source, everyElement(isNot('-')), reason: row.line);
       final portion = double.parse(row.source[2]);
       final holds = double.parse(row.source[3]);
@@ -196,15 +234,57 @@ void main() {
           (volume == null || grams / volume <= _densest) &&
           fitsSmallerUnits(row);
       if (!plausible) {
-        expect(row.note, matches(r'^confirmed: .+'), reason: row.line);
-        confirmed.add('${row.code} ${row.unit} ${row.grams} g, ${row.note}');
+        expect(row.confirmed, matches(r'^confirmed: .+'), reason: row.line);
+        confirmed.add(
+          '${row.code} ${row.unit} ${row.grams} g, ${row.confirmed}',
+        );
       } else {
         // A note that is no longer needed would hide the next mistake.
-        expect(row.note, '-', reason: row.line);
+        expect(row.confirmed, isNull, reason: row.line);
       }
     }
     printOnFailure(confirmed.join('\n'));
-    expect(confirmed, hasLength(35));
+    expect(confirmed, hasLength(34));
+  });
+
+  test('a mark for the opening unit says something the order does not', () {
+    for (final row in rows.where((it) => it.isFirst)) {
+      final units = unitsOf[row.code]!.map((it) => KitchenUnit.named(it)!);
+      expect(
+        KitchenUnit.likeliest(units)!.name,
+        isNot(row.unit),
+        reason: row.line,
+      );
+    }
+  });
+
+  test('ordinary foods open with what a home cook takes one of', () {
+    final weights = KitchenWeights.parse(
+      File('assets/foods/kitchen-weights.tsv').readAsStringSync(),
+    );
+    // Gone through by hand, food by food.
+    _opensWith.forEach((unit, codes) {
+      for (final code in codes.split(' ')) {
+        final units = weights.of(code).keys;
+        expect(units, isNotEmpty, reason: code);
+        expect(
+          weights.firstOf(code) ?? KitchenUnit.likeliest(units),
+          unit,
+          reason: '$code ${foods[code]?.originalName}',
+        );
+      }
+    });
+  });
+
+  test('a small flatbread and a large one are told apart', () {
+    final weights = KitchenWeights.parse(
+      File('assets/foods/kitchen-weights.tsv').readAsStringSync(),
+    ).of('B782100');
+    expect(weights[KitchenUnit.piece]!.grams, 80);
+    expect(weights[KitchenUnit.piece]!.size, [SizeNote.likePita]);
+    expect(weights[KitchenUnit.pack]!.grams, 400);
+    expect(weights[KitchenUnit.pack]!.size, [SizeNote.largeLoaf]);
+    expect(weights.values.map((it) => it.isFromSource), everyElement(isFalse));
   });
 
   test('the agreed weights are in it', () {
@@ -229,12 +309,12 @@ void main() {
 
   test('units fit the food', () {
     for (final code in ['E111100', 'E111132']) {
-      expect(unitsOf[code], ['piece', 'some'], reason: 'eggs come in pieces');
+      expect(unitsOf[code], ['piece'], reason: 'eggs come in pieces');
     }
     unitsOf.forEach((code, units) {
       final name = foods[code]!.originalName;
       if (name.contains('öl') && code.startsWith('Q')) {
-        expect(units, ['teaspoon', 'tablespoon', 'some'], reason: name);
+        expect(units, ['teaspoon', 'tablespoon'], reason: name);
       }
       if (units.contains('clove')) expect(code, 'G490100');
     });

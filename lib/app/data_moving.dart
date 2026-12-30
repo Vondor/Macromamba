@@ -59,5 +59,8 @@ class DataMoving {
       Isolate.run(() => decodeDataFile(bytes));
 }
 
-DataCounts countsOf(DataFile file) =>
-    (recipes: file.recipes.length, foods: file.foods.length);
+DataCounts countsOf(DataFile file) => (
+  recipes: file.recipes.length,
+  foods: file.foods.length,
+  weights: file.weights.length,
+);

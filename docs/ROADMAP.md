@@ -47,9 +47,9 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 ## M3: kitchen amounts, many recipes, portions, simple and gym view
 
-- M3.1 Weights of pieces, spoons and cups ([`FOOD_DATA.md`](FOOD_DATA.md#kitchen-weights), D-033). Status: the list is done, 563 foods; a second agent checked every row, and its corrections are in. The maintainer has not looked through it yet. The app uses it since M3.2.
+- M3.1 Weights of pieces, spoons and cups ([`FOOD_DATA.md`](FOOD_DATA.md#kitchen-weights), D-033). Status: the list is done, 556 foods; a second agent checked every row, and its corrections are in. The maintainer has not looked through it yet. The app uses it since M3.2.
 
-- M3.2 Enter pieces, spoons, cups or "some" ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-some), D-034). Status: done; a separate agent has not tested it yet, and it was not tried on a real phone.
+- M3.2 Enter pieces, spoons and cups ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-cups), D-034 to D-036). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone.
 
 - M3.3 Save recipes, change and copy them ([`ARCHITECTURE.md`](ARCHITECTURE.md#saved-recipes)). Status: done; tested by a separate agent. PR: #16
 
@@ -58,6 +58,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 - M3.5 Cooking for several days and comparing portion counts ([`ARCHITECTURE.md`](ARCHITECTURE.md#several-days), D-026). Status: done. PR: #21
 
 - M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: done; a second agent translated 200 names back, 1 was another food (limit: fewer than 4). A native speaker has not read them yet. PR: #17
+
+- M3.8 US units, an extra wish outside the ordered scope ([`BUILD_PLAN.md`](BUILD_PLAN.md)). Status: planned.
 
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
 
@@ -75,7 +77,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.1 The cooked pot ([`ARCHITECTURE.md`](ARCHITECTURE.md#cooked-pots), D-032). Status: done; not tried on a real phone yet. What was eaten is stored for the day (M5.2).
 
-- M5.2 The day ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-day), D-036). Status: done; a separate agent has not tested it yet, and it was not tried on a real phone. So far only portions of a cooked pot can be logged; everything else comes with M5.3, earlier days with M5.4.
+- M5.2 The day ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-day), D-037). Status: done; a separate agent has not tested it yet, and it was not tried on a real phone. So far only portions of a cooked pot can be logged; everything else comes with M5.3, earlier days with M5.4.
 
 ## M8: tests and store release
 

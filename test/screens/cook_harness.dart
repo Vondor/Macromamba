@@ -137,18 +137,35 @@ Future<FoodCatalogue> kitchenFoodsWith(String language, {num onion = 80}) =>
           'code\tunit\tgrams\torigin',
           'X000001\tcan\t255\town',
           'X000003\tpiece\t$onion\town',
-          'X000003\tsome\t160\town',
           'X000004\tteaspoon\t4.5\tfdc:1',
           'X000004\ttablespoon\t13.5\tfdc:1',
-          'X000004\tsome\t10\town',
           'X000005\tcup\t200\tfdc:2',
           'X000009\ttablespoon\t14\tfdc:3',
           'X000009\tslice\t10\town',
           'X000009\tpack\t250\town',
-          'X000009\tsome\t20\town',
         ].join('\n'),
       ),
     );
+
+/// Foods whose list says more about them: which unit comes first, and what one
+/// of it is.
+Future<FoodCatalogue> notedFoods(String language) => exampleFoods(
+  language,
+  weights: KitchenWeights.parse(
+    [
+      'macromamba-kitchen-weights\t1\t3\tmade up',
+      'code\tunit\tgrams\torigin\t-\t-\t-\t-\tnote',
+      for (final (code, unit, grams, note) in const [
+        ('X000000', 'piece', 125, 'shows: forOneBurger'),
+        ('X000000', 'pack', 500, 'first'),
+        ('X000003', 'piece', 1000, 'shows: whole, noPeel'),
+        ('X000005', 'piece', 80, 'shows: likePita'),
+        ('X000005', 'pack', 400, 'shows: largeLoaf'),
+      ])
+        '$code\t$unit\t$grams\town\t-\t-\t-\t-\t$note',
+    ].join('\n'),
+  ),
+);
 
 final butter = Nutrients({
   Nutrient.calories: Amount.known(741),

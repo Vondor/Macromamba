@@ -74,20 +74,61 @@ SELECT id, name, copied_from_source, copied_from_key, nutrients FROM food
   Future<OwnFood> add(String name, Nutrients per100Grams, {Food? copyOf}) =>
       _store.write((change) async {
         final nutrients = encodeAmounts(per100Grams);
+        final from = await _originOf(change, copyOf);
         final id = await change.insert(SyncedTable.food, {
           'name': name,
           'nutrients': nutrients,
-          'copied_from_source': copyOf?.source,
-          'copied_from_key': copyOf?.key,
+          'copied_from_source': from.source,
+          'copied_from_key': from.key,
         });
+        for (final MapEntry(key: unit, value: grams) in from.weights.entries) {
+          await change.insert(SyncedTable.unitWeight, {
+            'unit': unit,
+            'food_source': _source,
+            'food_key': id,
+            'grams': grams,
+          });
+        }
         return OwnFood._(
           id,
           name,
           nutrients,
-          copiedFromSource: copyOf?.source,
-          copiedFromKey: copyOf?.key,
+          copiedFromSource: from.source,
+          copiedFromKey: from.key,
         );
       });
+
+  /// What a copy of [food] takes from it, so that it still knows its pieces and
+  /// spoons when that one is erased: the user's own weights by unit, and as its
+  /// origin the basic food at the end of all copies, which is never erased. If
+  /// there is none, the origin is [food] itself.
+  static Future<({String? source, String? key, Map<String, Object?> weights})>
+  _originOf(Change change, Food? food) async {
+    final weights = <String, Object?>{};
+    var (source, key) = (food?.source, food?.key);
+    for (var i = 0; source == _source && i < 20; i++) {
+      for (final row in await change.select(
+        'SELECT unit, grams FROM unit_weight '
+        'WHERE food_source = ? AND food_key = ? AND deleted_at IS NULL',
+        [source, key],
+      )) {
+        weights.putIfAbsent(row['unit']! as String, () => row['grams']);
+      }
+      // Also from the bin.
+      final row = (await change.select(
+        'SELECT copied_from_source, copied_from_key FROM food WHERE id = ?',
+        [key],
+      )).firstOrNull;
+      source = row?['copied_from_source'] as String?;
+      key = row?['copied_from_key'] as String?;
+    }
+    final isBasic = source != null && source != _source;
+    return (
+      source: isBasic ? source : food?.source,
+      key: isBasic ? key : food?.key,
+      weights: weights,
+    );
+  }
 
   /// Every ingredient made of the food takes over the new name and values, also
   /// those in the bin, which can come back. That is no edit of their recipes,

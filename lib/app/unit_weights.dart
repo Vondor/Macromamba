@@ -27,7 +27,19 @@ enum WeightOrigin {
   asPutIn,
 }
 
-typedef UnitWeight = ({double grams, WeightOrigin origin});
+typedef UnitWeight = ({
+  double grams,
+  WeightOrigin origin,
+
+  /// What one is, where that is not plain.
+  List<SizeNote> size,
+});
+
+/// Those of [size] that hold for any weight of one, not only for ours.
+List<SizeNote> sizeOfAny(List<SizeNote>? size) => [
+  for (final it in size ?? const <SizeNote>[])
+    if (it.isOfFood) it,
+];
 
 /// What one piece or spoon of each food weighs, as all pages see it: the user's
 /// own weights first, then those of our list. A change throws a
@@ -75,51 +87,84 @@ class UnitWeights extends ChangeNotifier {
   }
 
   /// All units that the food with this [code] can be entered in, in the order
-  /// of [KitchenUnit]. Empty if nobody knows what a piece of it weighs.
-  Map<KitchenUnit, UnitWeight> of(FoodCatalogue basic, String code) {
+  /// of [KitchenUnit]. Empty if nobody knows what a piece of it weighs. [ours]
+  /// says what would count without the weights that the user has given to this
+  /// very food.
+  Map<KitchenUnit, UnitWeight> of(
+    FoodCatalogue basic,
+    String code, {
+    bool ours = false,
+  }) {
     final found = <KitchenUnit, UnitWeight>{};
-    // A copy of a food is as heavy as that one, also a copy of a copy.
-    String? next = code;
-    for (var i = 0; next != null && i < 20; i++) {
-      final its = next;
+    for (final (i, its) in _kin(code).indexed) {
       for (final MapEntry(key: unit, value: grams)
-          in (_own[its] ?? const <KitchenUnit, double>{}).entries) {
-        found[unit] ??= (grams: grams, origin: WeightOrigin.own);
+          in (ours && i == 0 ? const <KitchenUnit, double>{} : ownOf(its))
+              .entries) {
+        found[unit] ??= (
+          grams: grams,
+          origin: WeightOrigin.own,
+          size: sizeOfAny(basic.kitchenWeights.of(_kin(its).last)[unit]?.size),
+        );
       }
       for (final MapEntry(key: unit, value: it)
           in basic.kitchenWeights.of(its).entries) {
         found[unit] ??= (
           grams: it.grams,
           origin: it.isFromSource ? WeightOrigin.source : WeightOrigin.estimate,
+          size: it.size,
         );
       }
-      final food = _foods.withCode(its);
+    }
+    return {for (final unit in KitchenUnit.values) unit: ?found[unit]};
+  }
+
+  /// The food with this [code], and the ones it was copied from: a copy is as
+  /// heavy as that food, also a copy of a copy.
+  Iterable<String> _kin(String code) sync* {
+    String? next = code;
+    for (var i = 0; next != null && i < 20; i++) {
+      yield next;
+      final food = _foods.withCode(next);
       next = food?.copiedFromSource == null
           ? null
           : foodCode(food!.copiedFromSource!, food.copiedFromKey!);
     }
-    return {for (final unit in KitchenUnit.values) unit: ?found[unit]};
   }
 
   /// Those the user has given to this very food.
   Map<KitchenUnit, double> ownOf(String code) => _own[code] ?? const {};
 
   /// The unit in which the page of a food opens, null for grams: as the food
-  /// was entered last. One that is new begins with grams if most were weighed
-  /// lately, otherwise with "some" or the first unit it has.
-  KitchenUnit? firstUnit(String code, Iterable<KitchenUnit> units) {
+  /// was entered last. One that is new begins with grams if somebody lately
+  /// weighed most of the foods that could have been entered otherwise, else
+  /// with one of its likeliest unit.
+  KitchenUnit? firstUnit(FoodCatalogue basic, String code) {
+    final units = of(basic, code).keys;
     if (units.isEmpty) return null;
     if (_habits.last.containsKey(code)) {
       final unit = _habits.last[code];
       if (unit == null || units.contains(unit)) return unit;
-    } else if (_habits.weighsMostly) {
-      return null;
+    } else {
+      final lately = _habits.lately
+          .where((it) => of(basic, it.code).isNotEmpty)
+          .take(_someFoods);
+      final weighed = lately.where((it) => it.unit == null).length;
+      if (weighed * 2 > lately.length) return null;
     }
-    return units.contains(KitchenUnit.some) ? KitchenUnit.some : units.first;
+    return _kin(code)
+            .map(basic.kitchenWeights.firstOf)
+            .where(units.contains)
+            .firstOrNull ??
+        KitchenUnit.likeliest(units);
   }
 
-  /// Null takes a weight away.
+  /// So many foods say what somebody does lately.
+  static const _someFoods = 5;
+
+  /// Null takes a weight away. Refused as long as the user's own can't be read:
+  /// nobody shall write over one without seeing it.
   Future<void> set(Food food, Map<KitchenUnit, double?> weights) async {
+    if (_problem case final problem?) throw StoreException(problem);
     await _store.set(food, weights);
     final its = _own[food.code] ??= {};
     for (final MapEntry(key: unit, value: grams) in weights.entries) {

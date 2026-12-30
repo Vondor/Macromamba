@@ -13,8 +13,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Copy of a recipe | copy | A recipe of its own from the start. Changing one never changes the other |
 | Changes not saved yet | `draft` with `origin_id` | Somebody began to change a recipe and has neither kept nor forgotten the changes. The recipe is still as it was |
 | The pot | (none) | Everything in a meal together |
-| Piece, slice, clove, teaspoon, tablespoon, cup, handful, can, pack | `KitchenUnit` | How somebody enters an amount without scales. Spoons are level, a cup holds 250 ml |
-| Some | `some` | An amount nobody measured. We take a usual one for it, which can be changed for this pot |
+| Piece, slice, clove, teaspoon, tablespoon, cup, can, pack | `KitchenUnit` | How somebody enters an amount without scales. Spoons are level, a cup holds 250 ml |
 | Your own weight | `unit_weight` | What one piece or spoon of a food weighs in this kitchen. It counts before ours, from then on |
 | Our own estimate | `WeightOrigin.estimate` | A weight that comes from no database |
 | Portion | portion | One share of a cooked meal |

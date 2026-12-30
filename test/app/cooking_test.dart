@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app/cooking.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/own_food_store.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/domain/kitchen_unit.dart';
 
 import '../data/store_helper.dart';
 import '../domain/nutrition/example_foods.dart' as example;
@@ -389,6 +391,24 @@ void main() {
     expect(cooking.meal!.portions, 3);
     expect(cooking.earlier!.portions, 6);
     await expectAsStored(cooking, 'after all');
+  });
+
+  test('what was taken out keeps its unit when its own food changes', () async {
+    final foods = OwnFoodStore(db);
+    final broth = await foods.add('Broth', example.oil);
+    final cooking = await begin(db);
+    final entered = Entered(KitchenUnit.tablespoon, KitchenCount.of(2)!);
+    await cooking.start((
+      foodSource: broth.source,
+      foodKey: broth.key,
+      foodName: broth.name,
+      per100Grams: broth.per100Grams,
+      grams: 30,
+    ), entered: entered);
+    await cooking.takeOut(cooking.meal!.ingredients.single);
+    await cooking.foodChanged(await foods.change(broth, 'Soup', example.onion));
+    final out = cooking.takenOut.single;
+    expect((out.foodName, out.grams, out.entered), ('Soup', 30, entered));
   });
 
   test('a new meal is there even if the way back cannot be read', () async {

@@ -11,13 +11,13 @@ The technology (D-014): Flutter 3.50.4 (Dart 3.14.4), SQLite through sqflite, fl
 | Milestone | Goal | Steps |
 |---|---|---|
 | M2 | Calculate a meal; then the Google Drive trial | 11 |
-| M3 | Kitchen amounts, many recipes, portions, simple and gym view | 7 |
+| M3 | Kitchen amounts, many recipes, portions, simple and gym view | 8 |
 | M4 | Barcode, own foods, a single recipe, saving to a file | 8 |
 | M5 | Cooking ahead, the day, targets | 8 |
 | M6 | The same data on own devices through Drive and Nextcloud | 6 |
 | M7 | One collection shared with others | 5 |
 | M8 | Tests and store release | 7 |
-| | **Total** | **52** |
+| | **Total** | **53** |
 
 M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md). All milestones are Alpha work until the maintainer moves the stage. The Drive trial (M2.11) needs no app code and may start as soon as the Google project exists.
 
@@ -57,12 +57,13 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M2.10** | First test version on a phone, tester round 1 | - | M2.9 | standard | S, R |
 | **M2.11** | Trial: one Google Drive folder, two accounts | - | - | strong | S |
 | **M3.1** | Weights of pieces, spoons and cups | - | M2.5 | strong | C |
-| **M3.2** | Enter pieces, spoons, cups or "some" | Amount, FoodInfo (spoon weight) | M2.9, M3.1 | standard | - |
+| **M3.2** | Enter pieces, spoons and cups | Amount, FoodInfo (spoon weight) | M2.9, M3.1 | standard | - |
 | **M3.3** | Save recipes, change and copy them | SaveRecipe, Recipes, Recipe, RecipeMenu | M2.9 | standard | - |
 | **M3.4** | The bin | Bin, RecipeMenu (delete) | M3.3 | strong | - |
 | **M3.5** | Compare portion counts | Compare | M3.3 | standard | - |
 | **M3.6** | Simple view and gym view, tester round 2 | GymMeal, Grams, Settings | M3.2, M3.5 | standard | - |
 | **M3.7** | Food names in Polish, everyday names in all languages | Search, FoodInfo, Language (names in them) | M2.6 | strong | - |
+| **M3.8** | US units (extra wish) | Settings, Amount, and every page that shows an amount | M3.6 | strong | M |
 | **M4.1** | Scan a barcode | Scan | M2.8 | standard | D |
 | **M4.2** | Look the product up and check it | ScanCheck, ScanMissing, ScanOffline | M4.1, M2.9 | strong | S |
 | **M4.3** | Own foods | OwnFood, MyFoods, NotFound, FoodInfo (copy and change) | M3.3 | standard | - |
@@ -76,7 +77,7 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M5.3** | "What did you eat?" | AddEat, HowMuch, JustNumber, Entry | M5.2, M4.2, M4.3 | standard | - |
 | **M5.4** | Earlier days, tester round 4 | Days, Day (another day) | M5.3 | standard | - |
 | **M5.5** | Target rules, without screens | - | M2.7 | strong | - |
-| **M5.6** | Set a target: reach a weight | Goal, AboutYou, Wish, Result, NoTarget, Sources | M5.5, M2.4 | standard | - |
+| **M5.6** | Set a target: reach a weight | Goal, AboutYou, Wish, Result, NoTarget, Sources | M5.5, M2.4, M3.8 | standard | - |
 | **M5.7** | Set a target: muscle, or less fat | Train, ResultTrain, Lean, ResultLean | M5.6 | standard | - |
 | **M5.8** | Own numbers, and the day with a target | OwnTarget, DayTarget, GymMeal (target per meal), More (target) | M5.7, M5.4, M3.6 | standard | - |
 | **M6.1** | Merging the data of several devices, without a network | - | M5.4, M4.6 | strong | M |
@@ -111,7 +112,7 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | 7 | M2.10, M3.2, M3.3, M4.2 | test build / amounts / recipes / product lookup |
 | 8 | M3.4, M3.5 | bin / comparison |
 | 9 | M3.6, M4.3, M5.1 | views / own foods / pots |
-| 10 | M4.4, M4.6, M5.2 | exchange format / save file / day |
+| 10 | M4.4, M4.6, M5.2, M3.8 | exchange format / save file / day / how amounts are shown |
 | 11 | M4.5, M5.3, M5.6 | receive / log / targets |
 | 12 | M4.7, M5.4, M5.7 | restore / earlier days / targets for training |
 | 13 | M4.8, M5.8, M6.1 | encryption / day with target / merging rules |
@@ -142,7 +143,7 @@ Each step is tested before its merge, against its own points. The rounds look at
 | Round | In | What |
 |---|---|---|
 | 1 | M2.10 | From an empty app to three cooked meals: three languages, both looks, largest text, screen reader |
-| 2 | M3.6 | Thirty recipes entered with pieces, spoons and "some", recounted by hand for ten; both views |
+| 2 | M3.6 | Thirty recipes entered with pieces, spoons and cups, recounted by hand for ten; both views |
 | 3 | M4.8 | Hostile and broken files and lookups; move everything to a second phone; update from the first test build |
 | 4 | M5.4 | A made-up week: cook ahead, day log, cook ahead plus something extra, recounted by hand |
 | 5 | M6.6 | Two devices, both providers, with and without password, killed connections |
@@ -221,7 +222,7 @@ One SQLite database for what the user makes; the basic foods in a separate read-
 | Wording | Language files; M8.3 if the proofreader is done |
 | Order or position inside a screen | That screen's step |
 | Another way through the pages (tabs, what follows what) | M2.4 and the steps on both sides |
-| Kitchen units, "some" (Amount) | M3.2; the list of M3.1 only if units are added |
+| Kitchen units (Amount) | M3.2; the list of M3.1 only if units are added |
 | What the simple or gym view shows first | M3.6, M5.8 |
 | Questions or numbers of the targets | M5.5 to M5.8, and `RESEARCH.md` first |
 | What can be shared, consent, password | M6.2, M6.5, M7.1: rules change, not only pages |
@@ -292,7 +293,7 @@ The first draft of this plan was written against 62 pictures and found missing s
 | M7.3 | InviteNc, JoinNc |
 | M8.1 | Privacy, Licences, DeleteAll |
 
-Still without a picture: picking files for the inviting person (M7.4). It is drawn only if the Drive trial (M2.11) shows that it is needed.
+Still without a picture: picking files for the inviting person (M7.4), drawn only if the Drive trial (M2.11) shows that it is needed; and the setting for US units with an amount in ounces and pounds (M3.8), drawn before that step begins.
 
 ## 12. Coverage: screens
 
@@ -383,7 +384,8 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 | Same recipes and foods; logging never needed | M2.8, M5.2 |
 | Pick, amounts, portions, totals | M2.7, M2.8 |
 | 7,000 foods, barcode with check, add by hand | M2.2, M2.5, M2.6, M4.1, M4.2, M4.3 |
-| "Some butter" | M3.1, M3.2 |
+| Amounts without scales | M3.1, M3.2 |
+| US units (added later) | M3.8, M5.6 |
 | Basic four, others with a tap | M2.2, M2.5, M2.9 |
 | Compare portion counts | M3.5 |
 | Weight of the finished dish | M2.9 |
@@ -620,18 +622,18 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Screens:** - · **Needs:** M2.5 · **Tier:** strong, wrong weights are wrong calories · **Gate:** C
 
-**Build:** A list in the repository: food, unit, grams, origin of each weight, "some" amount. Drafted from portion weights in the USDA's FoodData Central, whose terms and portion fields are confirmed first; gaps are our own and marked so.
+**Build:** A list in the repository: food, unit, grams, origin of each weight. Drafted from portion weights in the USDA's FoodData Central, whose terms and portion fields are confirmed first; gaps are our own and marked so.
 
 **Accepted when:**
 
-- [ ] At least 300 foods have at least one kitchen unit and a "some" amount; every entry points to a food that exists.
+- [ ] At least 300 foods have at least one kitchen unit (the list has 556); every entry points to a food that exists.
 - [ ] Every weight names its origin. A script lists all that fall outside a plausible range per unit (teaspoon 1 to 12 g, tablespoon 3 to 30 g, cup 15 to 350 g); each is confirmed or corrected.
-- [ ] Units fit the food: no spoon of eggs, no slice of oil. A second agent checks all 300, not a sample.
-- [ ] Example entries: 1 tablespoon of oil 13.5 g (first 10 g, D-033), 1 onion 80 g, "some" butter 20 g.
+- [ ] Units fit the food: no spoon of eggs, no slice of oil. A second agent checks all of them, not a sample.
+- [ ] Example entries: 1 tablespoon of oil 13.5 g (first 10 g, D-033), 1 onion 80 g.
 
-**The maintainer:** Looks through the list of 300 and corrects what does not fit a real kitchen.
+**The maintainer:** Looks through the list and corrects what does not fit a real kitchen.
 
-#### M3.2 Enter pieces, spoons, cups or "some"
+#### M3.2 Enter pieces, spoons and cups
 
 **Goal:** Nobody needs a scale.
 
@@ -641,11 +643,15 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Accepted when:**
 
-- [ ] 2 tablespoons of rapeseed oil give 27 g and 243 kcal (900 kcal per 100 g in the food file; 239 kcal with the example value of section 6); 2 onions give 160 g and 48 kcal; "some" butter gives 20 g and 148 kcal.
+- [ ] 2 tablespoons of rapeseed oil give 27 g and 243 kcal (900 kcal per 100 g in the food file; 239 kcal with the example value of section 6); 2 onions give 160 g and 48 kcal; 1 tablespoon of butter gives 14 g and 104 kcal.
 - [ ] The user's own weight (1 tablespoon = 12 g) is used from then on; meals saved earlier keep their grams.
 - [ ] The meal shows what was entered ("2 tablespoons") and stores the grams beside it. Correcting our list later changes no saved recipe.
 - [ ] A food without kitchen weights offers grams at once, without empty buttons.
 - [ ] Halves work: ½ onion is 40 g and 12 kcal.
+- [ ] The chosen unit says its size: a cup 250 ml, a spoon level with 5 or 15 ml, a piece without peel, shell or cob where that matters. 2 onions read "2 pieces = 160 g".
+- [ ] Flatbread tells a small one (80 g) from a large one (400 g).
+- [ ] Ordinary foods open with a unit that a cook takes one of; sugar with a spoon, not with a cube.
+- [ ] 160 typed as pieces of onion asks whether 160 g are meant. Without an answer it goes into the pot as 160 pieces.
 
 #### M3.3 Save recipes, change and copy them
 
@@ -728,6 +734,32 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 - [ ] A second agent translates a random 200 names back without seeing the original; fewer than 4 lead to another food, and each found error is fixed.
 - [ ] The original name stands below the translated one everywhere a food is chosen.
 - [ ] Our translations are marked as our change to the data, as its licence asks.
+
+#### M3.8 US units
+
+**Goal:** Somebody who cooks with ounces and American cups reads and types those, and no stored value changes.
+
+An extra wish of the maintainer, not in the ordered scope. It comes after the gym view, which also changes how amounts are shown, and before the targets, which ask for body weight and height.
+
+**Screens:** Settings, Amount, and every page that shows an amount · **Needs:** M3.6 · **Tier:** strong, a wrong conversion is a wrong number · **Gate:** M, if entered US cups need a word of their own in the store
+
+**Build:** A setting "Units" with "Metric (grams)" as the default and "US (ounces, US cups)", translated into all three languages. All conversions in one place in `lib/domain/`: 1 ounce = 28.349523125 g, 1 pound = 16 ounces = 453.59237 g, US cup 236.588 ml, tablespoon 14.787 ml, teaspoon 4.929 ml. Fields and texts for amounts take and show the chosen units. Values per 100 g stay per 100 g, as in the source, and nutrients stay in g, mg and µg, as on American labels too.
+
+**To settle first:** the store calls 250 ml a `cup`. How a US cup is stored, so that "1 cup" reads as 1 cup again and older versions still get the right grams, is proposed with the step; a new word there is gate M.
+
+**Accepted when:**
+
+- [ ] Without touching the setting, nothing on any page differs from before. The language of the phone does not choose the units.
+- [ ] The name of the setting says that US sizes are meant, in all three languages. British ones (a fluid ounce of 28.4 ml, a pint of 568 ml) appear nowhere.
+- [ ] 8 oz typed are stored as 226.796 g, and 1 lb as 453.592 g. 160 g show as 5.6 oz, 1,000 g as 2 lb 3.3 oz.
+- [ ] 1 US cup of a food whose metric cup weighs 195 g counts as 184.5 g; a level US tablespoon of a food with 13.5 g as 13.3 g. The page names the size in US units.
+- [ ] Switching back and forth 10 times and opening every page leaves the database of 20 recipes, a day and a pot the same to the last byte, except for the setting itself. An ingredient that is opened and closed without a change keeps its grams.
+- [ ] What was entered in one system shows the same grams and the same calories in the other.
+- [ ] The file to take along and a sent recipe are the same with either setting.
+- [ ] Spoken names say "ounces" and "pounds", not "oz" and "lb".
+- [ ] Body weight and height follow with M5.6 and use the same setting.
+
+**The maintainer:** Approves the pictures, and the way US cups are stored.
 
 ### M4 Barcode, own foods, a single recipe, saving to a file
 
@@ -903,7 +935,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Build:** Day entries that keep copies of name, amounts and values; the page with "in the fridge". The tab My day comes into the bar in front of More, for the same reason as Recipes in M3.3.
 
-**What later steps find (D-036):** `DayStore` reads every kind of entry already. The pots on the page, with "I ate one", are there because nothing else can be logged yet; M5.3 puts them on its own page, as in its picture, and adds the words for where other entries come from. The empty page names only pots; its texts change with M5.3 too.
+**What later steps find (D-037):** `DayStore` reads every kind of entry already. The pots on the page, with "I ate one", are there because nothing else can be logged yet; M5.3 puts them on its own page, as in its picture, and adds the words for where other entries come from. The empty page names only pots; its texts change with M5.3 too.
 
 **Accepted when:**
 
@@ -972,7 +1004,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Goal:** From "what do you want?" to a number with its reasons.
 
-**Screens:** Goal, AboutYou, Wish, Result, NoTarget, Sources · **Needs:** M5.5, M2.4 · **Tier:** standard · **Gate:** -
+**Screens:** Goal, AboutYou, Wish, Result, NoTarget, Sources · **Needs:** M5.5, M2.4, M3.8 · **Tier:** standard · **Gate:** -
 
 **Build:** The questions once for all three goals, the result, the studies.
 
@@ -984,6 +1016,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 - [ ] The result says "estimate, not medical advice" and is read out by the screen reader with its unit.
 - [ ] Every study named in `RESEARCH.md` that a result rests on is on the page Sources, our own choices are marked as such.
 - [ ] Leaving halfway stores nothing.
+- [ ] With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
 
 #### M5.7 Set a target: muscle, or less fat
 

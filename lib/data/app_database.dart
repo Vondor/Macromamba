@@ -245,6 +245,15 @@ Future<void> _erase(
     'AND food_key IN (SELECT id FROM food WHERE $isOut)',
     arguments,
   );
+  // The same for a weight that was given later, by an ingredient whose food was
+  // erased already.
+  await db.rawUpdate(
+    'UPDATE unit_weight SET deleted_at = (SELECT deleted_at FROM erased '
+    'WHERE id = food_key) '
+    "WHERE deleted_at IS NULL AND food_source = 'own' "
+    "AND food_key IN (SELECT id FROM erased WHERE table_name = 'food') "
+    'AND food_key NOT IN (SELECT id FROM food)',
+  );
   final columns = syncColumns.join(', ');
   for (final table in _erasable) {
     final name = table.sqlName;

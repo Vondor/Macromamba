@@ -694,6 +694,7 @@ void main() {
       await app.tapLabel('Search for a food');
       await app.type('butter');
       await app.tap(find.widgetWithText(AppRow, 'Butter').first);
+      await app.tapText('Grams');
       await app.type('20');
       await app.tapLabel('Where the values come from');
       await app.tapText('Copy and change');

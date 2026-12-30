@@ -557,18 +557,6 @@
       }
     }
   },
-  "countedHandfuls": "{count, plural, one{{number} handful} other{{number} handfuls}}",
-  "@countedHandfuls": {
-    "description": "An amount, such as 2 handfuls. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      },
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "countedCans": "{count, plural, one{{number} can} other{{number} cans}}",
   "@countedCans": {
     "description": "An amount, such as 2 cans. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
@@ -617,10 +605,6 @@
   "@headCups": {
     "description": "Above the field for how many there are"
   },
-  "headHandfuls": "Handfuls",
-  "@headHandfuls": {
-    "description": "Above the field for how many there are"
-  },
   "headCans": "Cans",
   "@headCans": {
     "description": "Above the field for how many there are"
@@ -629,25 +613,9 @@
   "@headPacks": {
     "description": "Above the field for how many there are"
   },
-  "someOfIt": "some",
-  "@someOfIt": {
-    "description": "An amount in a list, for something nobody measured, such as some butter"
-  },
-  "chooseSome": "Some",
-  "@chooseSome": {
-    "description": "A choice beside '1 tablespoon' and 'Grams': not measured"
-  },
   "chooseGrams": "Grams",
   "@chooseGrams": {
-    "description": "A choice beside 'Some' and '1 tablespoon'"
-  },
-  "someIs": "We take “some” as",
-  "@someIs": {
-    "description": "Above the grams that the app takes for 'some'"
-  },
-  "justChange": "Not right? Just change it.",
-  "@justChange": {
-    "description": "Below a weight that the app suggests"
+    "description": "A choice beside '1 tablespoon'"
   },
   "oneWeighs": "{unit} = {grams}",
   "@oneWeighs": {
@@ -713,6 +681,95 @@
       }
     }
   },
+  "meantGrams": "That’s {amount}, {grams} in all. Did you mean {meant}?",
+  "@meantGrams": {
+    "description": "Asked calmly below the number if somebody has typed many pieces or spoons, such as 160 pieces, 12,800 g and 160 g",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "String"
+      },
+      "meant": {
+        "type": "String"
+      }
+    }
+  },
+  "takeGrams": "Use {grams}",
+  "@takeGrams": {
+    "description": "Button below meantGrams: takes the typed number as grams",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeWhole": "whole",
+  "@sizeWhole": {
+    "description": "What one piece is. All texts that begin with size are joined with commas, such as 'Whole, without peel'"
+  },
+  "sizeStalk": "one stalk",
+  "@sizeStalk": {
+    "description": "What one piece is: of celery"
+  },
+  "sizeLeaf": "one leaf",
+  "@sizeLeaf": {
+    "description": "What one piece is: of chard or basil"
+  },
+  "sizeScoop": "one scoop",
+  "@sizeScoop": {
+    "description": "What one piece is: of ice cream"
+  },
+  "sizeSquare": "one square of a bar",
+  "@sizeSquare": {
+    "description": "What one piece is: of chocolate"
+  },
+  "sizeForOneBurger": "enough for one burger",
+  "@sizeForOneBurger": {
+    "description": "What one piece is: of minced meat"
+  },
+  "sizeLikeFrozen": "the size of a frozen one",
+  "@sizeLikeFrozen": {
+    "description": "What one piece is: a pizza"
+  },
+  "sizeEighth": "an eighth of a large one",
+  "@sizeEighth": {
+    "description": "What one slice is: of a pizza"
+  },
+  "sizeLikePita": "small, such as a pita. For a large one, choose “{pack}”",
+  "@sizeLikePita": {
+    "description": "What one piece is: of flatbread. pack is the name of the choice, such as 1 pack",
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeLargeLoaf": "one large loaf",
+  "@sizeLargeLoaf": {
+    "description": "What one pack is: of flatbread"
+  },
+  "sizeNoPeel": "without peel",
+  "@sizeNoPeel": {
+    "description": "What is weighed: a banana without its peel"
+  },
+  "sizeNoShell": "without shell",
+  "@sizeNoShell": {
+    "description": "What is weighed: an egg, a walnut or a mussel without its shell"
+  },
+  "sizeNoStone": "without stone",
+  "@sizeNoStone": {
+    "description": "What is weighed: a peach without its stone"
+  },
+  "sizeNoBones": "without bones",
+  "@sizeNoBones": {
+    "description": "What is weighed: a chicken leg without its bones"
+  },
+  "sizeNoCob": "without the cob",
+  "@sizeNoCob": {
+    "description": "What is weighed: the kernels of sweetcorn"
+  },
   "howManyMissing": "Type in how many",
   "@howManyMissing": {
     "description": "On the button while no number of pieces or spoons is there"
@@ -774,9 +831,18 @@
   "@ownWeightsUnread": {
     "description": "A warning beside a suggested weight"
   },
-  "addedWeights": "Your own weights of pieces and spoons came along too.",
-  "@addedWeights": {
-    "description": "After reading a file that the user moved from another phone"
+  "ownWeightsGone": "We can’t read your own weights of pieces and spoons right now, so they’re missing here. Try again. If that doesn’t help, close the app and open it again.",
+  "@ownWeightsGone": {
+    "description": "On a page about the weights of pieces and spoons, which are our own suggestions then. Above tryAgain"
+  },
+  "backToWeight": "Back to {grams}",
+  "@backToWeight": {
+    "description": "Button beside a weight that the user has typed in: takes it away, so that ours counts again. grams is such as '80 g'",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
   },
   "gramsUnclear": "Check the grams",
   "@gramsUnclear": {
@@ -2421,6 +2487,14 @@
   "@nothingNewText": {
     "description": "Below nothingNew"
   },
+  "nothingAdded": "Nothing was added",
+  "@nothingAdded": {
+    "description": "Instead of nothingNew, above keptWeights"
+  },
+  "keptWeights": "For some pieces or spoons, the file has another weight than this phone. What you set on this phone still counts here.",
+  "@keptWeights": {
+    "description": "After a file was added. A weight on the phone counts before one from the file"
+  },
   "showRecipes": "Show my recipes",
   "@showRecipes": {
     "description": "Button: to the tab with the recipes"
@@ -2469,9 +2543,23 @@
       }
     }
   },
+  "ownWeightCount": "{count, plural, one{{count} own weight of a piece or spoon} other{{count} own weights of pieces and spoons}}",
+  "@ownWeightCount": {
+    "description": "Like recipeCount: what the user has typed in for the weight of a piece or a spoon",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ownWeights": "Own weights of pieces and spoons",
+  "@ownWeights": {
+    "description": "Row above the number of them, below tabRecipes and myFoods"
+  },
   "bothOf": "{recipes} and {foods}",
   "@bothOf": {
-    "description": "recipeCount and ownFoodCount in one line",
+    "description": "Two of recipeCount, ownFoodCount and ownWeightCount in one line. With all three, recipes is the first two with a comma",
     "placeholders": {
       "recipes": {
         "type": "String"

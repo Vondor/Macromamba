@@ -18,7 +18,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
 | `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
 | `lib/domain/label_check.dart`, `label_number.dart` | How the numbers of a package are read, and what looks wrong in the numbers somebody typed in from a package | Dart only |
-| `lib/domain/kitchen_unit.dart` | Pieces, spoons, cups and "some": the units, how many as whole thousandths (also "½"), and the grams of that | Dart only |
+| `lib/domain/kitchen_unit.dart` | Pieces, spoons and cups: the units, how many as whole thousandths (also "½" and "1 1/2"), which one a new food opens with, and the grams of that | Dart only |
 | `lib/domain/grams.dart` | The steps of the plus and minus buttons for grams, the least amount, and adding and comparing weights without the noise of binary numbers | Dart only |
 | `lib/domain/pot.dart` | What is left in a pot, and `Portions`, whole thousandths of a portion | Dart only |
 | `lib/domain/recipe_names.dart` | How recipe names are sorted and searched: without capitals and accents | Dart only |
@@ -84,17 +84,24 @@ Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 - **The list reads names first and calories in blocks** of 60, shortly before their rows come into sight. A row without them yet says nothing, never 0. The number of portions is read with them, never taken from the list, which may be older. If they cannot be read, the page says so with "Try again" and asks for none until then. A recipe with unknown values says "unknown" or "at least".
 - **An emptied recipe cannot be kept,** because it would have no numbers. Forget the changes or go on.
 
-## Pieces, spoons and "some"
+## Pieces, spoons and cups
 
 What is stored is in [`DATA_FORMAT.md`](DATA_FORMAT.md#amounts-as-entered). `KitchenWeights` is our list, `UnitWeights` puts the user's own weights before it, `AmountEntry` knows what was chosen and typed, and `AmountInput` shows it on the Amount page and on that of an ingredient. Chosen by Claude (claude-opus-5-6) in step M3.2 (D-034), open to change:
 
-- **The page opens as the food was entered last.** A food that is new opens with an empty field for the grams and the keyboard, as before, if more than half of the last five foods were weighed; otherwise with "some", or with the first unit it has. So whoever weighs taps "Grams" once, for the first food, and a home cook needs no typing at all.
+- **The page opens as the food was entered last.** A food that is new opens with an empty field for the grams and the keyboard, as before, if more than half of the last five foods were weighed; otherwise with 1 of the unit that a home cook would most likely take. So whoever weighs taps "Grams" once, for the first food, and a home cook needs no typing at all.
+- **The likeliest unit** is the first of these that the food has: piece, can, slice, clove, cup, tablespoon, teaspoon, pack. What can be counted comes first; a whole pack rarely goes into a pot. The cup counts only for a food without a teaspoon: rice and milk are taken by the cup, flour and oil by the spoon. Where this is silly for a food, `first` in our list names another unit (`KitchenWeights.firstOf`): sugar opens with a tablespoon, not with a cube. A copy opens as its food.
+- **What one of it is** stands below its weight: "Level, 15 ml", "250 ml", or a `SizeNote` such as "Whole, without peel". What is weighed ("without peel") holds for the user's own weight too; the size we have in mind ("small, such as a pita") does not. The grams of the whole amount stand beside the calories: "2 pieces = 160 g", for a single one only "80 g".
+- **Grams typed as pieces:** `isMeantAsGrams` knows the limit, 20 spoons or cloves, or 20 of anything else that weigh more than 2 kg together. It is our own choice: 20 potatoes for guests are no slip, 160 onions are. The page then asks "Did you mean 160 g?" with a link that takes them. The number counts all the same, and a stored one is not asked about again.
+- **Only what somebody chose counts as weighed:** foods that have another unit than grams, put in by hand. A food put in by hand is the only one in its change; a copied recipe or a file brings several. Entries from before the units existed don't count either, told by their date alone (`_firstUnits` in `lib/data/food_uses.dart`), for no column says it. Grams entered later with a version that is still the old one do count.
 - **A food without weights has only the field for the grams,** and one quiet button to give it some.
 - **"1 tablespoon = 13.5 g" stands below the number, with who says so:** the USDA, our own estimate, the user, or "as when you put it in". The last one is for an ingredient whose weight is another one by now: it goes on with its own, or one more onion would change the others.
-- **Another weight for one piece or spoon counts from now on for this food; other grams for "some" only for this pot.** "Some" is a different amount in each dish, a spoon is not.
+- **Another weight for one piece or spoon counts from now on for this food,** and is stored only by the button. "Back" on the page of an ingredient keeps a new amount, which is for this pot alone; if a weight was typed, it asks first ("Go on typing" or "Don't save"). The Amount page asks for a weight too.
+- **Each unit keeps what was typed for it** until the page is left, so a look at another one costs nothing. The button stores the amount and the weight of the chosen unit only.
+- **The way back to our weight** is a link below the user's own, such as "Back to 80 g", on both pages. It too counts only once it is saved.
 - **The weight and the ingredient are stored one after the other.** If the second fails, the page says so and stays; the weight is there then, and trying again is harmless.
-- **Own weights** stand on `UnitWeightsPage`, which the page about a food, the form of an own food and the quiet button open. Its fields hold only the user's own; ours show in grey behind an empty one, so that saving never makes them the user's. An own food has to be saved before it can get weights.
-- **If the own weights can't be read,** the page suggests ours and says so. It tries again each time it is opened.
+- **Own weights** stand on `UnitWeightsPage`, which the page about a food, the form of an own food and the quiet button open. Its fields hold only the user's own; ours show in grey behind an empty one, also behind one that the user has just emptied, so that saving never makes them the user's. An own food has to be saved before it can get weights.
+- **If the own weights can't be read,** every page with weights says so and tries again, by itself when it is opened or with "Try again". Until then no weight can be changed: `UnitWeights.set` refuses it, so that none is written over unseen.
+- **A copy of an own food gets that food's own weights** and points to the basic food at the end of all copies, so that it keeps its units when the food it was made of is erased. A later change of one no longer changes the other.
 - **The page of the meal shows what was entered, without the grams,** as in the approved pictures; the grams are one tap away.
 - **For the first half second after a page has opened, its buttons do nothing** (`Haste`): the second tap of a double tap on a food in the search would otherwise put it in the pot.
 
@@ -132,7 +139,7 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 
 ## The day
 
-`DayStore` reads the entries of one calendar day, `Today` holds those of today, and `DayPage` is the tab My day. Until step M5.3 only pots write entries (`PotStore`). Chosen by Claude (claude-opus-5-6) in step M5.2 (D-036), open to change:
+`DayStore` reads the entries of one calendar day, `Today` holds those of today, and `DayPage` is the tab My day. Until step M5.3 only pots write entries (`PotStore`). Chosen by Claude (claude-opus-5-6) in step M5.2 (D-037), open to change:
 
 - **The day belongs to where something was logged.** `day_entry` holds the calendar day and the time as the phone showed them, and `DayStore` compares the text. No moment is converted, so neither a trip nor a changed clock moves an entry. On the day the clock goes back, 2:30 can be there twice.
 - **"Today" is asked anew** at midnight, when the app comes back to the front, and otherwise each minute, because the clock or the time zone can change under an open page. The store is read only if the day is another one. The page is then empty, and says that other days stay saved, because they have no page before step M5.4.

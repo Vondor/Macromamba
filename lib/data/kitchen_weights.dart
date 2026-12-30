@@ -15,19 +15,23 @@ const kitchenWeightsCredit =
 
 /// What one of a unit weighs. [isFromSource] says that it was worked out from
 /// the USDA's data; otherwise it is an estimate of our own, and must never look
-/// like the other.
-typedef KitchenWeight = ({double grams, bool isFromSource});
+/// like the other. [size] says what one is, where that is not plain.
+typedef KitchenWeight = ({
+  double grams,
+  bool isFromSource,
+  List<SizeNote> size,
+});
 
-/// What a piece, a spoon or a cup of a basic food weighs, and how much "some" of
-/// it is. docs/FOOD_DATA.md describes the file.
+/// What a piece, a spoon or a cup of a basic food weighs. docs/FOOD_DATA.md
+/// describes the file.
 final class KitchenWeights {
-  const KitchenWeights._(this._byCode);
+  const KitchenWeights._(this._byCode, this._first);
 
-  static const none = KitchenWeights._({});
+  static const none = KitchenWeights._({}, {});
 
   /// Throws a [FormatException] if [text] is not such a file, has a unit that
-  /// the app does not know, a weight that is none, the same unit twice, or more
-  /// or fewer foods than it says at its start.
+  /// the app does not know, a weight that is none, the same unit twice, a note
+  /// that it can't read, or more or fewer foods than it says at its start.
   factory KitchenWeights.parse(String text) {
     final lines = const LineSplitter()
         .convert(text)
@@ -42,6 +46,7 @@ final class KitchenWeights {
       ['code', 'unit', 'grams', 'origin', ...],
     )) {
       final byCode = <String, Map<KitchenUnit, KitchenWeight>>{};
+      final first = <String, KitchenUnit>{};
       while (lines.moveNext()) {
         final row = lines.current.split('\t');
         final [code, word, number, origin, ...] = row.length < 4
@@ -56,6 +61,22 @@ final class KitchenWeights {
             its.containsKey(unit)) {
           throw FormatException('a wrong row in the kitchen weights', row);
         }
+        final size = <SizeNote>[];
+        final note = row.length > 8 ? row[8] : '-';
+        for (final part in note == '-' ? const <String>[] : note.split('; ')) {
+          if (part == 'first' && !first.containsKey(code)) {
+            first[code] = unit;
+          } else if (part.startsWith('shows: ')) {
+            for (final word in part.substring(7).split(', ')) {
+              size.add(
+                SizeNote.values.asNameMap()[word] ??
+                    (throw FormatException('an unknown size', row)),
+              );
+            }
+          } else if (!part.startsWith('confirmed: ')) {
+            throw FormatException('an unknown note', row);
+          }
+        }
         its[unit] = (
           grams: grams,
           isFromSource: switch (origin) {
@@ -63,6 +84,7 @@ final class KitchenWeights {
             _ when origin.startsWith('fdc:') => true,
             _ => throw FormatException('an unknown origin', row),
           },
+          size: size,
         );
       }
       if ('${byCode.length}' != count) {
@@ -71,16 +93,21 @@ final class KitchenWeights {
           count,
         );
       }
-      return KitchenWeights._(byCode);
+      return KitchenWeights._(byCode, first);
     }
     throw const FormatException('not a file of kitchen weights');
   }
 
   final Map<String, Map<KitchenUnit, KitchenWeight>> _byCode;
+  final Map<String, KitchenUnit> _first;
 
   /// The codes of the foods that have any.
   Iterable<String> get codes => _byCode.keys;
 
   /// Those of one food. Empty if it has none.
   Map<KitchenUnit, KitchenWeight> of(String code) => _byCode[code] ?? const {};
+
+  /// With which unit the food opens, if that is another one than
+  /// [KitchenUnit.likeliest] says.
+  KitchenUnit? firstOf(String code) => _first[code];
 }

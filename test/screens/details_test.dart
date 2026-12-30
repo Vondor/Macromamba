@@ -210,6 +210,7 @@ void main() {
       await app.tapLabel('Search for a food');
       await app.type('Salmon raw');
       await app.tap(find.byType(AppRow).first);
+      await app.tapText('Grams');
       await app.type('100');
       await app.tapText('Put it in the pot');
       await app.tapText('See all values');

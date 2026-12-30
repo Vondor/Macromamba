@@ -156,12 +156,14 @@ void main() {
         await app.type(words);
         final food = foods.find(words).foods.first;
         await tap(onScreen(food));
+        // Once: from then on every page opens for somebody who weighs.
+        if (picked.isEmpty) await tap(find.text('Grams'));
         await app.type('${grams.round()}');
         await app.enter();
         touches++;
         picked[food] = grams;
       }
-      expect(touches, 9);
+      expect(touches, 10);
 
       // Worked out here from the file's own numbers.
       var kcal = 0.0;

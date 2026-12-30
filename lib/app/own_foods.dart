@@ -161,6 +161,8 @@ class OwnFoods extends ChangeNotifier {
     Food? copyOf,
   }) async {
     final food = await _store.add(name, per100Grams, copyOf: copyOf);
+    // It may have been given those of its food.
+    if (copyOf?.source == OwnFood.sourceName) await weights.load();
     _put(food);
     return food;
   }

@@ -4,7 +4,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/domain/kitchen_unit.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
+import 'package:macromamba/l10n/numbers.dart';
 import 'package:macromamba/widgets/app_field.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:material_ui/material_ui.dart';
@@ -160,6 +162,60 @@ void main() {
           await third.tapText(texts.saveOrGetData);
           expect(find.text(texts.openMealFirst), findsOneWidget);
           await check('14-only-a-meal');
+
+          // One with recipes, foods and weights, one with other weights only.
+          final onion = {
+            'de': 'Zwiebel',
+            'en': 'Onion',
+            'pl': 'Cebula',
+          }[language]!;
+          Future<CookingTester> withWeight(String grams) async {
+            await tester.pumpWidget(const SizedBox());
+            final app = CookingTester(tester);
+            await app.start(
+              openFoods: kitchenFoods,
+              size: smallScreen,
+              text: text,
+              language: language,
+            );
+            await app.tapLabel(texts.searchLabel);
+            await app.type(onion);
+            await app.tap(find.byType(AppRow).first);
+            await app.tapLabel(texts.whereFrom);
+            await app.tapText(
+              texts.counted(KitchenCount.one, KitchenUnit.piece),
+            );
+            await app.type(grams, into: find.byType(TextField).first);
+            await app.tapText(texts.save);
+            await app.systemBack();
+            await app.systemBack();
+            await app.systemBack();
+            await app.tapText(texts.tabMore);
+            await app.tapText(texts.saveOrGetData);
+            return app;
+          }
+
+          files.errors.clear();
+          files.files[_place] = file;
+          final fourth = await withWeight('100');
+          await check('15-only-weights');
+          await fourth.tapAndWait(texts.getFromFile, texts.addQuestion);
+          await fourth.tapText(texts.addIt);
+          await fourth.systemBack();
+          await check('16-with-weights');
+          await fourth.tapAndWait(texts.saveTheFile, texts.fileSaved);
+          await check('17-saved-with-weights');
+          final fifth = await withWeight('90');
+          await fifth.tapAndWait(texts.getFromFile, texts.addQuestion);
+          await check('18-question-with-weights');
+          await fifth.tapText(texts.addIt);
+          expect(find.text(texts.keptWeights), findsOneWidget);
+          await check('19-kept-weights');
+          await fifth.systemBack();
+          await fifth.tapAndWait(texts.getFromFile, texts.addQuestion);
+          await fifth.tapText(texts.addIt);
+          expect(find.text(texts.nothingAdded), findsOneWidget);
+          await check('20-nothing-added');
         });
       }
     }
