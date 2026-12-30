@@ -13,8 +13,11 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 
+/// Why a typed number can't be one.
+enum _Wrong { noCount, tooMany }
+
 /// A whole number from [least] to [most], with the buttons or typed. What can't
-/// be one is explained and changes nothing.
+/// be one is explained and changes nothing, also after the field was left.
 class CountStepper extends StatefulWidget {
   const CountStepper(
     this.label, {
@@ -32,6 +35,9 @@ class CountStepper extends StatefulWidget {
   final String? name;
   final int value;
   final int least;
+
+  /// Less than [mostPortions] if more would make too many portions together
+  /// with another number.
   final int most;
   final ValueChanged<int> onChanged;
 
@@ -43,15 +49,31 @@ class CountStepperState extends State<CountStepper> {
   late final _controller = TextEditingController(text: '${widget.value}');
   final _focus = FocusNode();
 
-  /// The number in the field, or null if it is not one.
-  int? get _typed => switch (TypedNumber.read(_controller.text)) {
+  /// What was typed last and did not count when the field was left. Without a
+  /// reason if it would be possible by now.
+  ({String typed, _Wrong? why})? _notTaken;
+
+  /// Any number of portions in the field, also one above the most.
+  int? get _count => switch (TypedNumber.read(_controller.text)) {
     NumberTyped(:final value)
         when value == value.roundToDouble() &&
             value >= widget.least &&
-            value <= widget.most =>
+            value <= mostPortions =>
       value.round(),
     _ => null,
   };
+
+  /// The number in the field, or null if it is not one.
+  int? get _typed => switch (_count) {
+    final count? when count <= widget.most => count,
+    _ => null,
+  };
+
+  _Wrong? get _why => !isWrong
+      ? null
+      : _count == null
+      ? _Wrong.noCount
+      : _Wrong.tooMany;
 
   /// Whether the page says that the number in the field is none.
   bool get isWrong => _typed == null && _controller.text.trim().isNotEmpty;
@@ -75,7 +97,14 @@ class CountStepperState extends State<CountStepper> {
     // count before, so it must not stand there as if it did.
     final isOther =
         widget.value != oldWidget.value || widget.most != oldWidget.most;
-    if (isOther && !isWrong && widget.value != _typed) _reset();
+    if (!isOther) return;
+    _notTaken = null;
+    if (_typed case final typed? when typed != widget.value) {
+      if (widget.value == oldWidget.value) _refuse();
+      _reset();
+    } else if (!isWrong) {
+      _reset();
+    }
   }
 
   @override
@@ -85,6 +114,8 @@ class CountStepperState extends State<CountStepper> {
     super.dispose();
   }
 
+  void _refuse() => _notTaken = (typed: _controller.text.trim(), why: _why);
+
   void _reset() {
     final text = '${widget.value}';
     _controller.value = TextEditingValue(
@@ -93,25 +124,42 @@ class CountStepperState extends State<CountStepper> {
     );
   }
 
-  /// Whoever leaves the field sees the number that counts.
+  /// Whoever leaves the field sees the number that counts, and why it is not
+  /// what was typed.
   void _onFocus() {
-    if (!_focus.hasFocus) setState(_reset);
+    if (_focus.hasFocus) return;
+    setState(() {
+      if (isWrong) _refuse();
+      _reset();
+    });
   }
 
   void _onTyped(String _) {
-    setState(() {});
+    setState(() => _notTaken = null);
     if (_typed case final value?) widget.onChanged(value);
   }
 
   void _step(int by) {
     final value = (widget.value + by).clamp(widget.least, widget.most);
-    setState(_reset);
+    setState(() {
+      _notTaken = null;
+      _reset();
+    });
     widget.onChanged(value);
   }
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    final wrong = [
+      if (_notTaken case final it?)
+        texts.numberNotTaken(it.typed, widget.value),
+      ...switch (_notTaken?.why ?? _why) {
+        _Wrong.noCount => [texts.portionsWrong(widget.least, mostPortions)],
+        _Wrong.tooMany => [texts.tooManyPortions(mostPortions)],
+        null => const <String>[],
+      },
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.smallGap,
@@ -131,11 +179,11 @@ class CountStepperState extends State<CountStepper> {
           onLess: () => _step(-1),
           onMore: () => _step(1),
         ),
-        if (isWrong)
+        if (wrong.isNotEmpty)
           Semantics(
             liveRegion: true,
             child: AppNote(
-              texts.portionsWrong(widget.least, widget.most),
+              wrong.join('\n'),
               icon: AppIcons.warning,
               isWarning: true,
             ),

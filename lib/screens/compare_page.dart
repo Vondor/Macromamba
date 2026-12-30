@@ -14,7 +14,9 @@ import '../domain/nutrition/rounding.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
+import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import 'count_stepper.dart';
@@ -85,7 +87,12 @@ class _ComparePageState extends State<ComparePage> with Saving {
     if (isSaving) return;
     openPage(
       context,
-      OtherCountPage(days: _days, onDays: _setDays, onPortions: _add),
+      OtherCountPage(
+        days: _days,
+        listed: _all.toSet(),
+        onDays: _setDays,
+        onPortions: _add,
+      ),
     );
   }
 
@@ -237,16 +244,20 @@ class _Option extends StatelessWidget {
   }
 }
 
-/// Asks for one other number to compare.
+/// Asks for one other number to compare. One that is compared already is not
+/// taken again: it would come back later, for other days.
 class OtherCountPage extends StatefulWidget {
   const OtherCountPage({
     super.key,
     required this.days,
+    required this.listed,
     required this.onDays,
     required this.onPortions,
   });
 
+  /// What is compared already.
   final int days;
+  final Set<int> listed;
   final ValueChanged<int> onDays;
   final ValueChanged<int> onPortions;
 
@@ -262,11 +273,25 @@ class _OtherCountPageState extends State<OtherCountPage> {
   /// One a day, to begin with.
   late int _portions = widget.days;
 
-  void _choose({required bool isDays}) => setState(() => _isDays = isDays);
+  /// Whether the page says that the number is there already.
+  var _isListed = false;
+
+  void _choose({required bool isDays}) => setState(() {
+    _isDays = isDays;
+    _isListed = false;
+  });
+
+  void _change(int count) => setState(() {
+    _isDays ? _days = count : _portions = count;
+    _isListed = false;
+  });
 
   void _done() {
     if (_field.currentState case final field? when field.isWrong) {
       return field.show();
+    }
+    if (_isDays ? _days == widget.days : widget.listed.contains(_portions)) {
+      return setState(() => _isListed = true);
     }
     _isDays ? widget.onDays(_days) : widget.onPortions(_portions);
     closePage(context);
@@ -310,10 +335,20 @@ class _OtherCountPageState extends State<OtherCountPage> {
             _isDays ? texts.daysName : texts.portionsName,
             key: _field,
             value: _isDays ? _days : _portions,
-            onChanged: (count) =>
-                setState(() => _isDays ? _days = count : _portions = count),
+            onChanged: _change,
           ),
         ),
+        if (_isListed)
+          Semantics(
+            liveRegion: true,
+            child: AppNote(
+              _isDays
+                  ? texts.daysListed(_days)
+                  : texts.portionsListed(_portions),
+              icon: AppIcons.warning,
+              isWarning: true,
+            ),
+          ),
       ],
     );
   }

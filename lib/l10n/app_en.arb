@@ -537,6 +537,68 @@
   "@forSeveralDays": {
     "description": "Title: how many days and meals a day the pot is for"
   },
+  "forOnePerson": "For one person. Cooking for more people? Count each plate as a meal; “per day” is then for everyone together.",
+  "@forOnePerson": {
+    "description": "Below the title of forSeveralDays"
+  },
+  "unevenPot": "Your pot has {portions}. With {meals}, that doesn’t divide evenly into days. Nothing changes until you tap “{button}”.",
+  "@unevenPot": {
+    "description": "Below forOnePerson. {portions} is the text portions, {meals} is mealsEachDay, {button} is takePortions",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      },
+      "meals": {
+        "type": "String"
+      },
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "tooManyPortions": "That would be more than {count} portions.",
+  "@tooManyPortions": {
+    "description": "Below a number of days or meals a day that is too high for the other one",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "numberNotTaken": "“{typed}” wasn’t taken, it is still {value}.",
+  "@numberNotTaken": {
+    "description": "After leaving a field with a number that can’t be one. {typed} is what was typed; the reason stands below",
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "value": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "portionsListed": "{count, plural, one{{count} portion is already in the list.} other{{count} portions are already in the list.}} Type another number or go back.",
+  "@portionsListed": {
+    "description": "Instead of adding a number of portions to the ones that are compared",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daysListed": "{count, plural, one{The list is already for {count} day.} other{The list is already for {count} days.}} Type another number or go back.",
+  "@daysListed": {
+    "description": "If the comparison is for this number of days already",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "daysName": "Days",
   "@daysName": {
     "description": "Beside the number of days"

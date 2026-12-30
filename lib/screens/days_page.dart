@@ -51,7 +51,8 @@ class _DaysPageState extends State<DaysPage> with Saving {
       _days = meal.portions ~/ meals;
       _mealsPerDay = meals;
     } else {
-      // The portions the meal has, one a day, and no guess such as 7 and 3.
+      // The portions the meal has, one a day, and no guess such as 7 and 3. They
+      // can just as well be for four people, so the page says what it counts.
       _days = meal.portions < 2 ? 2 : meal.portions;
       _mealsPerDay = 1;
     }
@@ -133,6 +134,21 @@ class _DaysPageState extends State<DaysPage> with Saving {
           ),
         ],
         children: [
+          AppText(
+            texts.forOnePerson,
+            AppTextStyle.note,
+            color: context.colors.muted,
+          ),
+          // The numbers below make other portions than the pot has.
+          if (meal.mealsPerDay case final meals?
+              when meal.days == null && portions != meal.portions)
+            AppNote(
+              texts.unevenPot(
+                texts.portions(meal.portions),
+                texts.mealsEachDay(meals),
+                texts.takePortions(portions),
+              ),
+            ),
           CountStepper(
             texts.daysName,
             key: _daysField,

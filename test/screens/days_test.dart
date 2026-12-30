@@ -4,12 +4,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/screens/change_recipe_page.dart';
 import 'package:macromamba/screens/compare_page.dart';
 import 'package:macromamba/screens/days_page.dart';
 import 'package:macromamba/screens/meal_page.dart';
 import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/screens/saving.dart';
+import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_stepper.dart';
 
 import '../domain/nutrition/example_foods.dart' as example;
@@ -141,14 +143,6 @@ void main() {
     expect(find.text('Protein 62\u00a0g'), findsOneWidget);
     expect(find.text('not the same number every day'), findsOneWidget);
     expectMarked('10 portions');
-    // Again, and one that is there already.
-    await add('10');
-    await app.tapText('Compare 10 portions');
-    expect(find.text('10 portions'), findsOneWidget);
-    await add('14');
-    await app.tapText('Compare 14 portions');
-    expect(find.text('14 portions'), findsOneWidget);
-    expectMarked('2 meals a day');
 
     for (final wrong in ['0', '1000', '1.5', 'x']) {
       await add(wrong);
@@ -222,7 +216,8 @@ void main() {
     expect(find.text('makes 999 portions'), findsOneWidget);
 
     await app.type('500', into: field(0));
-    expect(find.text('Any whole number from 1 to 333'), findsOneWidget);
+    expect(find.text('That would be more than 999 portions.'), findsOneWidget);
+    expect(find.textContaining('1 to 333'), findsNothing);
     await app.tapText('Take 999 portions');
     await app.tapText('Compare 1, 2 or 3 meals a day');
     expect(find.byType(DaysPage), findsOneWidget);
@@ -232,12 +227,189 @@ void main() {
     await app.tapLabel('Meals a day: less');
     expect(find.text('makes 333 portions'), findsOneWidget);
     expect(tester.widget<StepperField>(field(0)).controller.text, '333');
+    expect(find.text('“500” wasn’t taken, it is still 333.'), findsOneWidget);
 
     await app.type('1', into: field(0));
     expect(find.text('makes one portion'), findsOneWidget);
     await app.tapText('Take 1 portion');
     expect(find.text('One portion (the whole pot) has'), findsOneWidget);
     expect(find.text('1 day, 1 meal a day'), findsOneWidget);
+  });
+
+  testWidgets('a pot for four people: the page says that a plate counts as a '
+      'meal', (tester) async {
+    final app = await cooked(tester);
+    await app.setPortions(4);
+    await app.tapText('Cooking for several days?');
+    final note = find.text(
+      'For one person. Cooking for more people? Count each plate as a meal; '
+      '“per day” is then for everyone together.',
+    );
+    expect(note.hitTestable(), findsOneWidget);
+    // Before the numbers, for the eyes and for a screen reader.
+    expect(
+      tester.getBottomLeft(note).dy,
+      lessThan(tester.getTopLeft(field(0)).dy),
+    );
+    // Four people for three days.
+    await app.type('3', into: field(0));
+    await app.type('4', into: field(1));
+    await app.tapText('Take 12 portions');
+    expect(find.text('3 days, 4 meals a day'), findsOneWidget);
+  });
+
+  testWidgets('with 999 days a second meal a day is too many, not "from 1 to '
+      '1"', (tester) async {
+    final app = await cooked(tester);
+    await askDays(app, 999, 1);
+    for (final many in ['2', '999']) {
+      await app.type(many, into: field(1));
+      expect(
+        find.text('That would be more than 999 portions.'),
+        findsOneWidget,
+      );
+    }
+    for (final none in ['0', '1.5', '1000']) {
+      await app.type(none, into: field(1));
+      expect(find.text('Any whole number from 1 to 999'), findsOneWidget);
+    }
+    expect(find.textContaining('1 to 1'), findsNothing);
+  });
+
+  testWidgets('Done with a wrong number says that it was not taken, why, and '
+      'what stays', (tester) async {
+    final app = await cooked(tester);
+    void expectNote(int index, String number, String? text) {
+      expect(tester.widget<StepperField>(field(index)).controller.text, number);
+      expect(
+        find.byType(AppNote),
+        text == null ? findsNothing : findsOneWidget,
+      );
+      if (text == null) return;
+      expect(
+        tester.getSemantics(find.text(text)),
+        isSemantics(label: text, isLiveRegion: true),
+      );
+    }
+
+    await app.setPortions(4);
+    await app.type('1.5');
+    await app.enter();
+    expectNote(
+      0,
+      '4',
+      '“1.5” wasn’t taken, it is still 4.\nAny whole number from 1 to 999',
+    );
+    await app.type('5');
+    expectNote(0, '5', null);
+    await app.type('x');
+    await app.enter();
+    await app.tapLabel('Portions: more');
+    expectNote(0, '6', null);
+    // An empty field is no wrong number.
+    await app.type('');
+    await app.enter();
+    expectNote(0, '6', null);
+
+    await askDays(app, 7, 3);
+    await app.type('500', into: field(0));
+    await app.enter();
+    expectNote(
+      0,
+      '7',
+      '“500” wasn’t taken, it is still 7.\n'
+          'That would be more than 999 portions.',
+    );
+    // The page goes on with what it shows.
+    await app.tapText('Take 21 portions');
+    expect(find.text('7 days, 3 meals a day'), findsOneWidget);
+  });
+
+  testWidgets('a number that is compared already is not added again', (
+    tester,
+  ) async {
+    final app = await cooked(tester);
+    await askDays(app, 7, 3);
+    await app.tapText('Compare 1, 2 or 3 meals a day');
+    await app.tapText('Other days or portions');
+    // The page does not begin with a complaint.
+    expect(find.byType(AppNote), findsNothing);
+    await app.type('14');
+    await app.tapText('Compare 14 portions');
+    expect(find.byType(OtherCountPage), findsOneWidget);
+    const listed =
+        '14 portions are already in the list. Type another number or go back.';
+    expect(
+      tester.getSemantics(find.text(listed)),
+      isSemantics(label: listed, isLiveRegion: true),
+    );
+    await app.type('10');
+    expect(find.byType(AppNote), findsNothing);
+    await app.tapText('Compare 10 portions');
+    // The same for one that was added.
+    await app.tapText('Other days or portions');
+    await app.type('10');
+    await app.tapText('Compare 10 portions');
+    expect(
+      find.textContaining('10 portions are already in the list.'),
+      findsOneWidget,
+    );
+    await app.tapText('Days');
+    expect(find.byType(AppNote), findsNothing);
+    await app.tapText('Compare for 7 days');
+    expect(
+      find.text(
+        'The list is already for 7 days. Type another number or go back.',
+      ),
+      findsOneWidget,
+    );
+    await app.type('8');
+    await app.tapText('Compare for 8 days');
+    // 8, 16 and 24 for 8 days and the 10, but not the 14.
+    expect(find.text('16 portions'), findsOneWidget);
+    expect(find.text('10 portions'), findsOneWidget);
+    expect(find.text('14 portions'), findsNothing);
+  });
+
+  testWidgets('22 portions with 3 meals a day: the page says that this does '
+      'not divide evenly, and keeps them until the button', (tester) async {
+    final app = await cooked(tester);
+    await askDays(app, 7, 3);
+    await app.tapText('Take 21 portions');
+    // From another device or a later version.
+    await tester.runAsync(
+      () => app.store.write((change) async {
+        final rows = await change.select(
+          "SELECT id FROM recipe WHERE kind = 'draft'",
+        );
+        await change.update(SyncedTable.recipe, rows.single['id']! as String, {
+          'portions': 22,
+        });
+      }),
+    );
+    await app.restart(openFoods: foodsOfPrep);
+    await app.tap(find.textContaining('Go on with your meal'));
+    await app.tapText('22 portions');
+    expect(
+      find.text(
+        'Your pot has 22 portions. With 3 meals a day, that doesn’t divide '
+        'evenly into days. Nothing changes until you tap “Take 21 portions”.',
+      ),
+      findsOneWidget,
+    );
+    await app.systemBack();
+    expect(await app.storedPortions(), [22]);
+    await app.tapText('22 portions');
+    // Two meals a day for eleven days are all of them.
+    await app.type('11', into: field(0));
+    await app.type('2', into: field(1));
+    expect(find.textContaining('Your pot has'), findsNothing);
+    await app.type('7', into: field(0));
+    await app.type('3', into: field(1));
+    await app.tapText('Take 21 portions');
+    expect(await app.storedPortions(), [21]);
+    await app.tapText('7 days, 3 meals a day');
+    expect(find.textContaining('Your pot has'), findsNothing);
   });
 
   testWidgets('what is unknown stays unknown per day', (tester) async {

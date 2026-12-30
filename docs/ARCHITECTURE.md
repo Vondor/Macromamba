@@ -91,7 +91,9 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **Portions and meals a day are always written together** (`divisionColumns`). A number of portions chosen without days, with plus and minus or as "10 portions" while comparing for 7 days, ends "for several days"; otherwise the days would be wrong.
 - **Never a wrong number of days.** If the stored portions make no whole number of days, which only another device or version can cause, the page says "not a whole number of days" instead of rounding; per day still holds. More meals a day than portions count as none, because a day would have more than the pot.
 - **"Not for several days" keeps the number of portions.** It is there to be seen and changed beside plus and minus.
-- **The page for the days begins with what the meal has,** one portion a day and at least 2 days, not with a guess such as 7 and 3.
+- **The page for the days begins with what the meal has,** one portion a day and at least 2 days, not with a guess such as 7 and 3. Those portions can just as well be plates for a family, which the app cannot know, so the page says first that it counts for one person and that otherwise each plate is a meal; any other beginning would change the number.
+- **A pot that makes no whole number of days** opens with the days that are full, and the page says so and that the pot stays as it is until the button.
+- **A wrong number is never dropped silently.** `CountStepper` shows the number that counts again when the field is left, and says what was not taken and why. A number that is compared already is not added again; the page says so instead.
 - **A saved recipe shows its days without the pencil,** because a recipe is changed only in its copy (D-022). The days are one of the changes the app asks about.
 
 ## Own foods

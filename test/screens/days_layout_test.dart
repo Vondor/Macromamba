@@ -77,9 +77,16 @@ void main() {
           await askDays(7, 3);
           await app.enter();
           await check('02-days');
+          await app.type('500', into: field(0));
+          await app.enter();
+          await check('02-days-not-taken');
           await app.tapText(texts.compareMeals);
           await check('03-compare');
           await app.tapText(texts.otherDaysOrPortions);
+          await app.type('14');
+          await app.tap(find.byType(AppButton).last);
+          expect(find.text(texts.portionsListed(14)), findsOneWidget);
+          await check('04-portions-listed');
           await app.type('10');
           await check('04-other-portions');
           await app.tap(find.byType(AppButton).last);
@@ -128,6 +135,16 @@ void main() {
           expect(find.textContaining(texts.noWholeDays), findsOneWidget);
           await check('10-meal-uneven-at-least');
           await app.tapText(texts.portions(22));
+          expect(
+            find.text(
+              texts.unevenPot(
+                texts.portions(22),
+                texts.mealsEachDay(3),
+                texts.takePortions(21),
+              ),
+            ),
+            findsOneWidget,
+          );
           await check('11-days-at-least');
           await app.tapText(texts.compareMeals);
           await check('12-compare-at-least');
