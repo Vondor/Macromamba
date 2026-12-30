@@ -105,13 +105,13 @@ Under App content in Play Console; needed at the latest for a closed test. Right
 
 | Question | Answer |
 |---|---|
-| Privacy policy | `https://github.com/Vondor/Macromamba/blob/main/docs/privacy.md` |
+| Privacy policy | `https://github.com/Vondor/Macromamba/blob/main/docs/privacy.md`. The app links to it under More → Privacy, and both name `dev@serpentsoftware.de` as the private contact |
 | Data safety | No data is collected, no data is shared |
 | Ads | None |
 | Access to the app | Everything works without an account |
-| Health apps | **Nutrition and weight management.** The app is no medical device |
+| Health apps | **Nutrition and weight management.** The app is no medical device; below the amounts for a day it says so in plain words and to ask a doctor |
 
-Whatever changes [`tools/permissions.txt`](../tools/permissions.txt) or sends something (steps M4.1, M4.2, M6) changes these answers and [`privacy.md`](privacy.md) too.
+Whatever changes [`tools/permissions.txt`](../tools/permissions.txt) or sends something (steps M4.1, M4.2, M6) changes these answers, [`privacy.md`](privacy.md) and the page Privacy in the app (`lib/screens/privacy_page.dart`) too.
 
 ## If something goes wrong
 

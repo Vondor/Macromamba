@@ -1194,7 +1194,7 @@
       }
     }
   },
-  "dayAdvice": "Compared with daily amounts for healthy adults. Salt and saturated fat are compared with a limit; the one for saturated fat is our own choice. Other amounts apply if you’re under 18, pregnant or breastfeeding. This is not medical advice.",
+  "dayAdvice": "Compared with daily amounts for healthy adults. Salt and saturated fat are compared with a limit; the one for saturated fat is our own choice. Other amounts apply if you’re under 18, pregnant or breastfeeding. This is not medical advice. Ask a doctor about your own needs.",
   "@dayAdvice": {
     "description": "Below the list of nutrients"
   },
@@ -2187,5 +2187,69 @@
         "type": "String"
       }
     }
+  },
+  "privacyTitle": "Privacy",
+  "@privacyTitle": {
+    "description": "Row on the page More, and title of its page"
+  },
+  "privacyLead": "We have no server, and the app sends nothing to us or to anybody else.",
+  "@privacyLead": {
+    "description": "At the top of the page privacyTitle"
+  },
+  "privacyData": "Your meals, recipes, own foods and settings",
+  "@privacyData": {
+    "description": "Row on the page privacyTitle, above privacyDataText"
+  },
+  "privacyDataText": "Stay on this phone. If you set up a new phone directly from this one, Android may copy them there.",
+  "@privacyDataText": {
+    "description": "Goes on from privacyData"
+  },
+  "privacyNoAccount": "No account, no advertising",
+  "@privacyNoAccount": {
+    "description": "Row on the page privacyTitle"
+  },
+  "privacyNoAccountText": "And no permission to use the internet",
+  "@privacyNoAccountText": {
+    "description": "Goes on from privacyNoAccount"
+  },
+  "privacyFiles": "Files you save",
+  "@privacyFiles": {
+    "description": "Row on the page privacyTitle: the files of saveOrGetData"
+  },
+  "privacyFilesText": "Stay where you put them, even without the app. They are not encrypted: anyone who gets one can read it. If you put one into a cloud, its provider has it too.",
+  "@privacyFilesText": {
+    "description": "Goes on from privacyFiles"
+  },
+  "privacyDelete": "Deleting everything",
+  "@privacyDelete": {
+    "description": "Row on the page privacyTitle. Not a button: it only says how"
+  },
+  "privacyDeleteText": "Remove the app, or clear its storage in the phone’s settings. This can’t be undone: we have no copy. Files you saved stay: delete those yourself.",
+  "@privacyDeleteText": {
+    "description": "Below privacyDelete"
+  },
+  "privacyAsk": "Questions? Write to us privately",
+  "@privacyAsk": {
+    "description": "Row on the page privacyTitle, above our e-mail address"
+  },
+  "copyAddress": "Copy the address",
+  "@copyAddress": {
+    "description": "Copies our e-mail address, spoken only, or the web address below noBrowser, as a button"
+  },
+  "addressCopied": "Address copied",
+  "@addressCopied": {
+    "description": "Short message after copyAddress"
+  },
+  "fullPrivacyText": "Full privacy text",
+  "@fullPrivacyText": {
+    "description": "Button: opens the privacy policy in the browser, or in another app that takes the link"
+  },
+  "fullPrivacyTextOpens": "Opens on GitHub, outside this app.",
+  "@fullPrivacyTextOpens": {
+    "description": "Below fullPrivacyText. Mostly the browser opens it, but the GitHub app can too. The full text is in English and German only, so other languages say that it is in English"
+  },
+  "noBrowser": "We couldn’t open a browser. The text is at this address:",
+  "@noBrowser": {
+    "description": "Instead of fullPrivacyTextOpens, if it did not work. The address follows on the next line"
   }
 }

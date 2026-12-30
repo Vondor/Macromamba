@@ -11,6 +11,7 @@ import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/domain/often_used.dart';
 import 'package:macromamba/screens/cook_page.dart';
 import 'package:macromamba/screens/more_page.dart';
+import 'package:macromamba/screens/privacy_page.dart';
 import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/screens/settings_page.dart';
 import 'package:macromamba/screens/store_problem_page.dart';
@@ -60,6 +61,7 @@ void main() {
         ),
       );
       await collect(MorePage(settings: settings));
+      await collect(const PrivacyPage());
       await collect(SettingsPage(settings: settings));
       await collect(LanguagePage(settings: settings));
       await collect(LookPage(settings: settings));

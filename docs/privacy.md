@@ -12,6 +12,8 @@ Macromamba (`de.serpentsoftware.macromamba`) calculates what is in the meals you
 
 **Backups:** Android's cloud backup is switched off for the app. If you set up a new phone and copy everything directly from the old one, Android may take the app's data along to your new phone.
 
+**How your data is protected:** it lies in the storage that Android keeps private to each app, the app has no permission to use the internet, and Android's cloud backup is switched off for it.
+
 **Deleting:** what you delete in the app disappears from its lists, but for now it stays in the app's storage on your phone. To delete everything, remove the app, or clear its storage in the phone's settings, and delete the files you saved. We have no copy, so nobody can bring it back.
 
 **Permissions:** none.
@@ -22,7 +24,9 @@ Macromamba (`de.serpentsoftware.macromamba`) calculates what is in the meals you
 
 **Changes:** if a later version sends or stores something else, this page changes with it. [Its history](https://github.com/Vondor/Macromamba/commits/main/docs/privacy.md) is public.
 
-**Contact:** Vondor, the maintainer, through [an issue on GitHub](https://github.com/Vondor/Macromamba/issues), which everybody can read. Please write nothing personal there.
+**The page in the app:** under More → Privacy the app says the most important of this in short. The button "Full privacy text" there opens this page in your phone's browser, or in another app that opens such links, for example GitHub's. The app itself loads nothing: the browser or the other app does, and GitHub, where this page lies, handles data about that under [its own privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+**Contact:** Vondor (SerpentSoftware), the developer of the app. For anything private, write to [dev@serpentsoftware.de](mailto:dev@serpentsoftware.de); we then have your e-mail address and what you write. You can also open [an issue on GitHub](https://github.com/Vondor/Macromamba/issues), which everybody can read, so please write nothing personal there.
 
 ---
 
@@ -40,6 +44,8 @@ Macromamba (`de.serpentsoftware.macromamba`) berechnet, was in deinen selbst gek
 
 **Sicherungen:** Die Cloud-Sicherung von Android ist für die App ausgeschaltet. Wenn du ein neues Handy einrichtest und alles direkt vom alten kopierst, kann Android die Daten der App auf dein neues Handy mitnehmen.
 
+**Wie deine Daten geschützt sind:** Sie liegen in dem Speicher, den Android für jede App privat hält, die App darf das Internet nicht benutzen, und die Cloud-Sicherung von Android ist für sie ausgeschaltet.
+
 **Löschen:** Was du in der App löschst, verschwindet aus den Listen, bleibt aber vorerst im Speicher der App auf deinem Handy. Um alles zu löschen, entferne die App oder lösche ihren Speicher in den Einstellungen des Handys, und lösche die Dateien, die du gespeichert hast. Wir haben keine Kopie, deshalb kann es niemand zurückholen.
 
 **Berechtigungen:** keine.
@@ -50,4 +56,6 @@ Macromamba (`de.serpentsoftware.macromamba`) berechnet, was in deinen selbst gek
 
 **Änderungen:** Wenn eine spätere Version etwas anderes sendet oder speichert, ändert sich diese Seite mit. [Ihr Verlauf](https://github.com/Vondor/Macromamba/commits/main/docs/privacy.md) ist öffentlich.
 
-**Kontakt:** Vondor, der Betreuer der App, über [ein Issue auf GitHub](https://github.com/Vondor/Macromamba/issues), das alle lesen können. Schreib dort bitte nichts Persönliches hinein.
+**Die Seite in der App:** Unter Mehr → Datenschutz sagt die App das Wichtigste davon in Kürze. Der Knopf „Ganzer Text zum Datenschutz“ dort öffnet diese Seite im Browser deines Handys oder in einer anderen App, die solche Links öffnet, zum Beispiel der von GitHub. Die App selbst lädt nichts: Das tut der Browser oder die andere App, und GitHub, wo diese Seite liegt, verarbeitet dabei Daten nach [seiner eigenen Datenschutzerklärung (englisch)](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+**Kontakt:** Vondor (SerpentSoftware), der Entwickler der App. Für alles Private schreib an [dev@serpentsoftware.de](mailto:dev@serpentsoftware.de); wir haben dann deine E-Mail-Adresse und das, was du schreibst. Du kannst auch [ein Issue auf GitHub](https://github.com/Vondor/Macromamba/issues) öffnen. Das können alle lesen, schreib dort also bitte nichts Persönliches hinein.

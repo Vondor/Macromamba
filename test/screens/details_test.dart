@@ -1178,7 +1178,7 @@ const _advice =
     'Compared with daily amounts for healthy adults. Salt and saturated fat are '
     'compared with a limit; the one for saturated fat is our own choice. Other '
     'amounts apply if you’re under 18, pregnant or breastfeeding. This is not '
-    'medical advice.';
+    'medical advice. Ask a doctor about your own needs.';
 
 const _sources = [
   'Where the daily amounts come from',
