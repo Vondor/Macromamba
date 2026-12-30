@@ -89,6 +89,8 @@ Empty is allowed only where it says "or empty".
 - otherwise `nutrients` x `amount` / `whole_portions` (a recipe or pot),
 - and just `nutrients` for a number.
 
+If the size of the whole or both amounts are missing, what was eaten is unknown, never 0 (`eatenOf`). `day` and `time` are the user's own when it was logged and are never converted, so an entry stays on its day after a trip and when the clocks change. `DayStore` reads a day by comparing `day` as text, in the order of `time`.
+
 **Whole recipes.** A recipe and its ingredients are one thing. A change of an ingredient also marks its recipe as changed. Devices must take over a recipe with all its ingredients or not at all, never single ingredients. Deleting a recipe marks only the recipe, so it comes back complete.
 
 ### What is erased, and when

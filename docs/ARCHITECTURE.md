@@ -119,16 +119,29 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **A pot is a copy of the recipe at the moment of cooking,** also of the parts this version does not know. No change of a recipe or food reaches it. An unfinished meal becomes a recipe first: the switch "I cooked this now" on the page for the name writes both in one transaction.
 - **"Amounts just for this pot"** opens the page of the meal with a `LooseMealStore`, a meal in memory only. It is stored with "Count what's left", and gone if the app is closed before.
 - **Portions are whole thousandths** (`Portions`), so halves add up exactly. What is shown is never below 0.
-- **Something eaten also becomes a day entry in the same transaction,** which no page shows yet. The question before deleting a pot says that what was eaten stays saved.
+- **Something eaten also becomes a day entry in the same transaction,** which [the day](#the-day) shows. The question before deleting a pot says that what was eaten stays saved.
 - **"I ate one" acts at once, and "Undo" stands below it.** A second tap within half a second does nothing; a later one counts, and both can be taken back one after the other. The page behind "Other" has "Undo the last change" for as long as the pot is there.
 - **A quick second tap never changes something on the page that comes under the finger.** `Haste` (`lib/screens/saving.dart`) begins half a second whenever a page with `Saving` or a `CountStepper` comes to the front, by opening or because the one above it closed. Each button that stores something there asks `isHasty` first.
 - **A number set under "Or set what's left" is never dropped without a word.** The button says what it saves, such as "Save: 9 left"; going back or tapping one of the rows that act at once asks first. Plus and minus stop at the stored number, so 13.5 can be reached again.
 - **If the pots can't be read after a change, their boxes are gone until "Try again" worked.** The old number would invite people to count the same portion twice.
 - **Taking more than is left is asked once.** The answers are to count it anyway, because it was eaten and the count was wrong, or only what was left.
-- **Where it opens:** after cooking, from a row on Cook while something is left, and from a row in More while there is any pot. There is no tab for it, because it would be empty for most people.
+- **Where it opens:** after cooking, from a row on Cook and one on My day while something is left, and from a row in More while there is any pot. There is no tab for it, because it would be empty for most people.
 - **An emptied pot stays in its place until the page is left,** then it is behind "Show 1 empty pot".
 - **The day of cooking** can be any of the last 14.
 - **"Enough for 3 days"** counts whole days only, and is there only if the recipe says how many meals a day.
+
+## The day
+
+`DayStore` reads the entries of one calendar day, `Today` holds those of today, and `DayPage` is the tab My day. Until step M5.3 only pots write entries (`PotStore`). Chosen by Claude (claude-opus-5-6) in step M5.2 (D-036), open to change:
+
+- **The day belongs to where something was logged.** `day_entry` holds the calendar day and the time as the phone showed them, and `DayStore` compares the text. No moment is converted, so neither a trip nor a changed clock moves an entry. On the day the clock goes back, 2:30 can be there twice.
+- **"Today" is asked anew** at midnight, when the app comes back to the front, and otherwise each minute, because the clock or the time zone can change under an open page. The store is read only if the day is another one. The page is then empty, and says that other days stay saved, because they have no page before step M5.4.
+- **What was eaten is computed in `eatenOf`** from the copy in the entry; the sum is `Nutrients.sum`, so a missing value makes it "at least". A day without entries has no sum, not 0.
+- **One entry that can't be read, and the page says that it can't read the day.** Leaving it out would show a wrong day as a true one. The same holds if reading fails after "I ate one": the old sum is gone until "Try again" worked. The pots stay, with "Undo", because they are read on their own.
+- **"I ate one" and "Undo" are the ones of the page Cooked ahead** (`EatingFromPots`), with the same `Haste`. A change is over only when the day was read again too. "Undo" stands there until another tab is opened; after that the way back is "Undo the last change" of the pot.
+- **The pots stand above the entries,** the other way round than in the picture. Each portion adds an entry, and pots below them would move down by just about one row: the next tap could take from another pot. Only the button takes a portion, not the whole row.
+- **The box with the numbers** is the one of a portion (`ValuesBox`), with the user's chart. There is no comparison with a day's needs, as in the picture.
+- **Nothing asks anybody to log.** No other page mentions the tab, and the empty day begins with the sentence that whoever only calculates never needs it.
 
 ## Own foods
 
