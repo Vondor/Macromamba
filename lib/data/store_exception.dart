@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:sqflite/sqlite_api.dart';
@@ -47,6 +48,7 @@ class StoreException implements Exception {
     final detail = switch (cause) {
       final DatabaseException error => 'SQLite ${error.getResultCode()}',
       FileSystemException(:final osError?) => 'system ${osError.errorCode}',
+      TimeoutException() => 'took too long',
       _ => null,
     };
     return 'StoreException: ${[problem.name, ?detail].join(', ')}';
