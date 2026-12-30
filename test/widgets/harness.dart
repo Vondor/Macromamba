@@ -200,7 +200,7 @@ Future<void> expectPageFits(
   expectNothingCutOff(tester);
   // As a very high screen, so that all of it counts, not only what is scrolled
   // into view.
-  setScreen(tester, size: const Size(320, 6000), text: text);
+  setScreen(tester, size: const Size(320, 12000), text: text);
   await tester.pumpAndSettle();
   expectNothingCutOff(tester);
   expectTouchAreasAndNames(tester);

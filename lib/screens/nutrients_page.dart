@@ -1,26 +1,36 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
+import '../app/daily_comparison.dart';
 import '../app/theme.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/amount.dart';
+import '../domain/nutrition/daily_amount.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../domain/nutrition/rounding.dart';
+import '../l10n/daily_words.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../l10n/nutrient_names.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
+import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
+import '../widgets/day_bar.dart';
 import '../widgets/navigation.dart';
 import 'finished_page.dart';
+import 'nutrient_day_page.dart';
 
-/// Everything that is in one portion of the open meal or of a recipe.
+/// Everything that is in one portion of the open meal or of a recipe, and how
+/// much of a day that is, unless the user has switched that off.
 class NutrientsPage extends StatelessWidget {
   const NutrientsPage({super.key, required Cooking this.cooking})
     : recipe = null;
@@ -92,6 +102,7 @@ class NutrientsPage extends StatelessWidget {
     final hasGaps = shown.any(
       (it) => it is ShownUnknown || it is ShownNumber && it.atLeast,
     );
+    final compares = DailyComparison.of(context);
     final hasTraces = shown.any((it) => it is ShownTraces);
     return AppPage(
       title: texts.inOnePortion,
@@ -106,9 +117,16 @@ class NutrientsPage extends StatelessWidget {
           ),
       ],
       children: [
-        _group(texts, null, main, portion),
-        _group(texts, texts.vitamins, _vitamins, portion),
-        _group(texts, texts.minerals, _minerals, portion),
+        if (compares && meal.portions == 1) AppNote(texts.dayWholePot),
+        if (compares && !DaySummary.of(portion).isEmpty)
+          _Summary(DaySummary.of(portion)),
+        for (final (heading, nutrients) in [
+          (null, main),
+          (texts.vitamins, _vitamins),
+          (texts.minerals, _minerals),
+        ])
+          _group(context, heading, nutrients, meal, compares: compares),
+        if (compares) _explanation(context, texts.dayAdvice),
         if (hasGaps || hasTraces || hasLittleAlcohol)
           AppBox(
             children: [
@@ -123,6 +141,7 @@ class NutrientsPage extends StatelessWidget {
               if (hasLittleAlcohol) _explanation(context, texts.whyNoAlcohol),
             ],
           ),
+        if (compares) const _Sources(),
       ],
     );
   }
@@ -153,27 +172,160 @@ class NutrientsPage extends StatelessWidget {
       AppText(text, AppTextStyle.note, color: context.colors.muted);
 
   Widget _group(
-    AppTexts texts,
+    BuildContext context,
     String? heading,
     List<Nutrient> nutrients,
-    Nutrients portion,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (heading != null)
-        AppHeading(heading, style: AppTextStyle.sectionTitle),
-      for (final nutrient in nutrients)
-        _NutrientRow(
-          texts.nutrientName(nutrient),
-          texts.shownAmount(_shown(portion, nutrient), nutrient.unit),
-          isPart: _partOf.containsValue(nutrient),
-          isIncomplete: switch (_shown(portion, nutrient)) {
-            ShownUnknown() || ShownNumber(atLeast: true) => true,
-            _ => false,
-          },
+    OpenMeal meal, {
+    required bool compares,
+  }) {
+    final texts = AppTexts.of(context);
+    final portion = meal.portion;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (heading != null)
+          AppHeading(heading, style: AppTextStyle.sectionTitle),
+        for (final nutrient in nutrients)
+          _NutrientRow(
+            texts.nutrientName(nutrient),
+            texts.shownAmount(_shown(portion, nutrient), nutrient.unit),
+            isPart: _partOf.containsValue(nutrient),
+            isIncomplete: switch (_shown(portion, nutrient)) {
+              ShownUnknown() || ShownNumber(atLeast: true) => true,
+              _ => false,
+            },
+            hasArrows: compares,
+            comparison: compares
+                ? DayComparison.of(nutrient, portion[nutrient])
+                : null,
+            onTap: switch (DailyAmount.of(nutrient)) {
+              final day? when compares => () => openPage(
+                context,
+                NutrientDayPage(meal, day),
+              ),
+              _ => null,
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// Every warning, and first of all. What else there is to say comes only up to
+/// two statements, so that it stays a glance.
+class _Summary extends StatelessWidget {
+  const _Summary(this.summary);
+
+  final DaySummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final colors = context.colors;
+    final lines = [
+      for (final it in [
+        (AppIcons.warning, texts.daySummaryAbove, summary.above),
+        (AppIcons.warning, texts.daySummaryOverLimit, summary.overLimit),
+        (AppIcons.warning, texts.daySummaryMaybeAbove, summary.maybeAbove),
+      ])
+        if (it.$3.isNotEmpty) it,
+    ];
+    final rest = [
+      (AppIcons.check, texts.daySummaryWhole, summary.wholeDay),
+      (AppIcons.minus, texts.daySummaryLittle, summary.little),
+    ].where((it) => it.$3.isNotEmpty);
+    final warnings = lines.length;
+    lines.addAll(rest.take(math.max(0, 2 - warnings)));
+    return AppBox(
+      children: [
+        for (final (i, (icon, title, nutrients)) in lines.indexed)
+          MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppIcon(
+                  icon,
+                  size: AppSizes.chevron,
+                  color: icon == AppIcons.warning
+                      ? colors.warning
+                      : icon == AppIcons.check
+                      ? colors.accent
+                      : colors.muted,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppText(title, AppTextStyle.rowText, color: colors.muted),
+                      AppText(texts.someNames(nutrients), AppTextStyle.label),
+                      if (nutrients == summary.maybeAbove)
+                        AppText(
+                          texts.dayMaybeAboveText,
+                          AppTextStyle.note,
+                          color: colors.muted,
+                        ),
+                      if (i == warnings - 1)
+                        AppText(
+                          texts.dayLongTime,
+                          AppTextStyle.note,
+                          color: colors.muted,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Who says how much a day needs, each with what the app uses it for.
+class _Sources extends StatelessWidget {
+  const _Sources();
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final muted = context.colors.muted;
+    String step(DayWord word) =>
+        texts.percent(texts.number((word.from * 100).round()));
+    return AppBox(
+      children: [
+        AppHeading(texts.daySourcesTitle, style: AppTextStyle.sectionTitle),
+        for (final source in DailySource.values)
+          MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText(texts.sourceName(source), AppTextStyle.label),
+                AppText(
+                  texts.sourceUse(source),
+                  AppTextStyle.note,
+                  color: muted,
+                ),
+                AppText(
+                  [
+                    source.document,
+                    ?source.upperLevels,
+                    source.address,
+                  ].join('\n'),
+                  AppTextStyle.rowText,
+                  color: muted,
+                ),
+              ],
+            ),
+          ),
+        AppText(
+          texts.dayStepsAreOurs(step(DayWord.some), step(DayWord.goodPart)),
+          AppTextStyle.note,
+          color: muted,
         ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _NutrientRow extends StatelessWidget {
@@ -182,6 +334,9 @@ class _NutrientRow extends StatelessWidget {
     this.amount, {
     required this.isPart,
     required this.isIncomplete,
+    required this.hasArrows,
+    required this.comparison,
+    required this.onTap,
   });
 
   final String name;
@@ -193,44 +348,134 @@ class _NutrientRow extends StatelessWidget {
   /// [amount] says so in words; the colour only helps to find it.
   final bool isIncomplete;
 
+  /// Rows of this list have an arrow, so one without keeps its place free.
+  final bool hasArrows;
+
+  /// Null if there is nothing to compare the amount with.
+  final DayComparison? comparison;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final colors = context.colors;
+    final word = comparison == null ? null : texts.dayWord(comparison!);
+    final content = Container(
+      constraints: BoxConstraints(minHeight: onTap == null ? 44 : 48),
+      alignment: AlignmentDirectional.centerStart,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: colors.line, width: AppSizes.line),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(start: isPart ? 16 : 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Below each other if there is no room for both.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSizes.gap,
+                    children: [
+                      AppText(
+                        name,
+                        isPart ? AppTextStyle.note : AppTextStyle.rowTitle,
+                        color: isPart ? colors.muted : null,
+                      ),
+                      AppText(
+                        amount,
+                        AppTextStyle.rowTitle,
+                        color: isIncomplete ? colors.warning : null,
+                      ),
+                    ],
+                  ),
+                  if (comparison case final comparison?)
+                    _DayLine(comparison, word!),
+                ],
+              ),
+            ),
+          ),
+          if (hasArrows) ...[
+            const SizedBox(width: AppSizes.smallGap),
+            SizedBox(
+              width: AppSizes.chevron,
+              child: onTap == null
+                  ? null
+                  : AppIcon(
+                      AppIcons.next,
+                      size: AppSizes.chevron,
+                      color: colors.muted,
+                    ),
+            ),
+          ],
+        ],
+      ),
+    );
+    // One sentence, not several pieces.
+    final spoken = [name, amount, ?word].join(', ');
+    return switch (onTap) {
+      final onTap? => Tappable(onTap: onTap, label: spoken, child: content),
+      null => Semantics(
+        container: true,
+        label: spoken,
+        child: ExcludeSemantics(child: content),
+      ),
+    };
+  }
+}
+
+/// The bar with its word: beside it, or below it with large text.
+class _DayLine extends StatelessWidget {
+  const _DayLine(this.comparison, this.word);
+
+  final DayComparison comparison;
+  final String word;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return MergeSemantics(
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        alignment: AlignmentDirectional.centerStart,
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: colors.line, width: AppSizes.line),
-          ),
-        ),
-        // Below each other if there is no room for both.
-        child: SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSizes.gap,
+    final text = AppText(
+      word,
+      AppTextStyle.rowText,
+      color: comparison.hasWarning
+          ? colors.warning
+          : comparison.day.kind == DailyKind.goal &&
+                comparison.word == DayWord.wholeDay
+          ? colors.ink
+          : colors.muted,
+    );
+    final words = comparison.hasWarning
+        ? Row(
             children: [
-              Padding(
-                padding: EdgeInsetsDirectional.only(start: isPart ? 16 : 0),
-                child: AppText(
-                  name,
-                  isPart ? AppTextStyle.note : AppTextStyle.rowTitle,
-                  color: isPart ? colors.muted : null,
-                ),
+              AppIcon(
+                AppIcons.warning,
+                size: AppSizes.chevron,
+                color: colors.warning,
               ),
-              AppText(
-                amount,
-                AppTextStyle.rowTitle,
-                color: isIncomplete ? colors.warning : null,
-              ),
+              const SizedBox(width: 6),
+              Expanded(child: text),
             ],
-          ),
-        ),
-      ),
+          )
+        : text;
+    if (context.hasLargeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [DayBar(comparison), words],
+      );
+    }
+    return Row(
+      spacing: 10,
+      children: [
+        Expanded(flex: 2, child: DayBar(comparison)),
+        Expanded(flex: 3, child: words),
+      ],
     );
   }
 }

@@ -866,6 +866,382 @@
   "@whyNoAlcohol": {
     "description": "Below the list of nutrients, if there is less than 1 g of alcohol, which is why it is not in the list"
   },
+  "dayNone": "none",
+  "@dayNone": {
+    "description": "The amount beside it is exactly 0"
+  },
+  "dayLittle": "a little",
+  "@dayLittle": {
+    "description": "Beside an amount: less than 15 % of what a day needs"
+  },
+  "daySome": "some",
+  "@daySome": {
+    "description": "Beside an amount: 15 to 30 % of what a day needs"
+  },
+  "dayGoodPart": "a good part of a day",
+  "@dayGoodPart": {
+    "description": "Beside an amount: 30 to 100 % of what a day needs"
+  },
+  "dayWhole": "a day’s worth",
+  "@dayWhole": {
+    "description": "Beside an amount: as much as a day needs, or more"
+  },
+  "dayMaybeMore": "maybe more",
+  "@dayMaybeMore": {
+    "description": "Beside an amount like \"at least 5 mg\", which is little so far. It may be more, because a value is missing"
+  },
+  "dayPercentOf": "{percent} of {amount}",
+  "@dayPercentOf": {
+    "description": "Below calories and protein. {percent} is like \"23%\", {amount} like \"2,000 kcal\"",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayPercentOfLimit": "{percent} of the daily limit",
+  "@dayPercentOfLimit": {
+    "description": "Below salt and saturated fat. {percent} is like \"46%\" or \"at least 46%\"",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOverLimit": "more than the daily limit",
+  "@dayOverLimit": {
+    "description": "Below salt and saturated fat, instead of dayPercentOfLimit"
+  },
+  "dayAboveUpper": "above the upper limit of {amount}",
+  "@dayAboveUpper": {
+    "description": "Below a vitamin or mineral. {amount} is like \"25 mg\"",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayJustAboveUpper": "just above the upper limit of {amount}",
+  "@dayJustAboveUpper": {
+    "description": "Instead of dayAboveUpper if the amount, as it is rounded beside it, equals {amount}",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMaybeAboveUpper": "maybe above the upper limit",
+  "@dayMaybeAboveUpper": {
+    "description": "Beside a very high amount of vitamin A. The upper limit counts only the form in foods from animals, and the app does not know how much of the amount that is"
+  },
+  "daySummaryAbove": "Above the upper limit",
+  "@daySummaryAbove": {
+    "description": "At the top of the list of nutrients, names below it"
+  },
+  "daySummaryOverLimit": "More than the daily limit",
+  "@daySummaryOverLimit": {
+    "description": "Like daySummaryAbove, for salt and saturated fat"
+  },
+  "daySummaryMaybeAbove": "Maybe above the upper limit",
+  "@daySummaryMaybeAbove": {
+    "description": "Like daySummaryAbove, for vitamin A. The words of dayMaybeAboveUpper"
+  },
+  "dayLongTime": "This matters if you eat about that much every day for a long time, not for a single meal.",
+  "@dayLongTime": {
+    "description": "Beside every warning about too much"
+  },
+  "dayUpperMeans": "Up to there, EFSA considers it safe, even every day for a long time.",
+  "@dayUpperMeans": {
+    "description": "Behind dayUpperIs, where there is no warning"
+  },
+  "dayWholePot": "This is the whole pot as one portion. Cooking for more? Set the portions.",
+  "@dayWholePot": {
+    "description": "Above the list of nutrients, if the meal is one portion"
+  },
+  "daySummaryWhole": "A day’s worth of",
+  "@daySummaryWhole": {
+    "description": "Like daySummaryAbove. The words of dayWhole"
+  },
+  "daySummaryLittle": "Little or none of",
+  "@daySummaryLittle": {
+    "description": "Like daySummaryAbove"
+  },
+  "dayAndMore": "{names} and {count} more",
+  "@dayAndMore": {
+    "description": "{names} is like \"Calcium, Iodine\", {count} a number",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dayInPortion": "{amount} in one portion",
+  "@dayInPortion": {
+    "description": "On the page about one nutrient",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOfGoal": "{percent} of {amount}, the amount for a day",
+  "@dayOfGoal": {
+    "description": "On the page about one nutrient",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOfLimit": "{percent} of {amount}, the limit for a day",
+  "@dayOfLimit": {
+    "description": "Like dayOfGoal, for salt",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOfReference": "{percent} of {amount}, the EU’s reference amount for a day",
+  "@dayOfReference": {
+    "description": "Like dayOfGoal, for saturated fat. The EU does not call it a limit; that is our choice",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayGoalIs": "Amount for a day: {amount}",
+  "@dayGoalIs": {
+    "description": "Instead of dayOfGoal if there is no number to compare",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayLimitIs": "Limit for a day: {amount}",
+  "@dayLimitIs": {
+    "description": "Like dayGoalIs, for salt",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayReferenceIs": "The EU’s reference amount for a day: {amount}",
+  "@dayReferenceIs": {
+    "description": "Instead of dayGoalIs for calories, protein and saturated fat",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayUpperIs": "Upper limit: {amount} a day.",
+  "@dayUpperIs": {
+    "description": "On the page about one nutrient. dayUpperMeans stands behind it, or dayLongTime in the warning above",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNoteWomen": "{amount} is the amount for men. Women need {women}.",
+  "@dayNoteWomen": {
+    "description": "On the page about one nutrient",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "women": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNoteVitaminA": "EFSA’s upper limit is {amount} a day. It counts only the form of vitamin A that is in foods from animals, above all in liver. The amount here also counts the form from plants, so it can’t tell you whether you’re above the limit.",
+  "@dayNoteVitaminA": {
+    "description": "On the page about vitamin A",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMaybeAboveText": "It depends on how much of the vitamin A comes from liver or other foods from animals.",
+  "@dayMaybeAboveText": {
+    "description": "Behind dayMaybeAboveUpper"
+  },
+  "dayNoteIron": "Women need {amount} until menopause. After it, and for men, {less} is enough.",
+  "@dayNoteIron": {
+    "description": "On the page about iron",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "less": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNoteCalcium": "{amount} is the amount from 18 to 24 years. From 25 on, {less} is enough.",
+  "@dayNoteCalcium": {
+    "description": "On the page about calcium",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "less": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNotePerEnergy": "EFSA gives {amount} per megajoule of food. We calculated with {megajoules} megajoules a day, about {calories}.",
+  "@dayNotePerEnergy": {
+    "description": "On the pages about vitamin B1 and niacin",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "megajoules": {
+        "type": "String"
+      },
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNoteZinc": "How much zinc you need depends on how much phytate you eat, which hinders its uptake. We took EFSA’s amount for {phytate} of phytate a day.",
+  "@dayNoteZinc": {
+    "description": "On the page about zinc",
+    "placeholders": {
+      "phytate": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNoteVitaminK": "EFSA’s amount is for vitamin K1. Our food list counts K1 and K2 together.",
+  "@dayNoteVitaminK": {
+    "description": "On the page about vitamin K"
+  },
+  "dayNoteVitaminD": "This is the amount for very little sun on your skin. With more sun you need less from food, maybe none.",
+  "@dayNoteVitaminD": {
+    "description": "On the page about vitamin D"
+  },
+  "dayNoteProtein": "This is the number for food labels in the EU. EFSA counts {perKilogram} per kg of body weight: that’s {amount} at about 60 kg, and more if you weigh more.",
+  "@dayNoteProtein": {
+    "description": "On the page about protein",
+    "placeholders": {
+      "perKilogram": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNoteCalories": "This is the number for food labels in the EU. What you need yourself depends on your body and how much you move.",
+  "@dayNoteCalories": {
+    "description": "On the page about calories"
+  },
+  "dayNoteSalt": "The WHO recommends less than {amount} a day.",
+  "@dayNoteSalt": {
+    "description": "On the page about salt",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNoteSaturatedFat": "{amount} is the EU’s reference amount for food labels. Treating it as a limit is our own choice. EFSA gives no number: it advises as little as possible in a diet that has everything you need.",
+  "@dayNoteSaturatedFat": {
+    "description": "On the page about saturated fat",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "whyAtLeastTitle": "Why “at least”?",
+  "@whyAtLeastTitle": {
+    "description": "Above valueMissingFor. The word is that of atLeast"
+  },
+  "whyOnlyUnknownTitle": "Why “unknown”?",
+  "@whyOnlyUnknownTitle": {
+    "description": "Above valueMissingFor. The word is that of unknown"
+  },
+  "valueMissingFor": "A value is missing for: {foods}.",
+  "@valueMissingFor": {
+    "description": "{foods} is one name or several",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAdvice": "Compared with daily amounts for healthy adults. Salt and saturated fat are compared with a limit; the one for saturated fat is our own choice. Other amounts apply if you’re under 18, pregnant or breastfeeding. This is not medical advice.",
+  "@dayAdvice": {
+    "description": "Below the list of nutrients"
+  },
+  "daySourcesTitle": "Where the daily amounts come from",
+  "@daySourcesTitle": {
+    "description": "Below the list of nutrients, above the three sources"
+  },
+  "sourceEfsa": "EFSA, the EU’s food safety authority",
+  "sourceEfsaFor": "Vitamins, minerals and fibre, and all upper limits. For vitamin B1 and niacin we calculated the day from EFSA’s amount per megajoule.",
+  "@sourceEfsaFor": {
+    "description": "What the numbers of sourceEfsa are used for"
+  },
+  "sourceWho": "WHO, the World Health Organization",
+  "sourceWhoFor": "The limit for salt: less than {amount} a day.",
+  "@sourceWhoFor": {
+    "description": "What the number of sourceWho is used for",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEuLabel": "The EU’s rules for food labels",
+  "sourceEuLabelFor": "Reference amounts for calories, protein and saturated fat. Treating the one for saturated fat as a limit is our own choice.",
+  "@sourceEuLabelFor": {
+    "description": "What the numbers of sourceEuLabel are used for"
+  },
+  "dayStepsAreOurs": "The words are our own choice: under {some} of a day is “a little”, from {some} “some”, from {goodPart} “a good part”.",
+  "@dayStepsAreOurs": {
+    "description": "The words of dayLittle, daySome and dayGoodPart",
+    "placeholders": {
+      "some": {
+        "type": "String"
+      },
+      "goodPart": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyTitle": "Compare with a day",
+  "@dailyTitle": {
+    "description": "Switch in the settings"
+  },
+  "dailyText": "The list of all values also says whether a portion has a little or a lot of what a day needs.",
+  "@dailyText": {
+    "description": "Below dailyTitle"
+  },
   "weighFinished": "Weigh the finished meal",
   "@weighFinished": {
     "description": "Button, opens finishedMeal"
