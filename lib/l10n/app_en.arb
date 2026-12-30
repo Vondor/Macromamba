@@ -2196,7 +2196,7 @@
   "@privacyLead": {
     "description": "At the top of the page privacyTitle"
   },
-  "privacyData": "Your meals, recipes, own foods, what you cooked and ate, and settings",
+  "privacyData": "Your meals, recipes, own foods, what you cooked, ate and counted, and settings",
   "@privacyData": {
     "description": "Row on the page privacyTitle, above privacyDataText"
   },
@@ -2393,7 +2393,7 @@
   "@privacyBin": {
     "description": "Row on the page privacyTitle"
   },
-  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot.",
+  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot. What you take back with “Undo” is erased after the same time.",
   "@privacyBinText": {
     "description": "Goes on from privacyBin"
   },

@@ -107,8 +107,8 @@ void main() {
         'Back',
         'Privacy',
         'We have no server, and the app sends nothing to us or to anybody else.',
-        'Your meals, recipes, own foods, what you cooked and ate, and '
-            'settings\nStay on this phone. If you set up a new phone directly '
+        'Your meals, recipes, own foods, what you cooked, ate and counted, '
+            'and settings\nStay on this phone. If you set up a new phone directly '
             'from this one, Android may copy them there.',
         'No account, no advertising\nAnd no permission to use the internet',
         'Files you save\nStay where you put them, even without the app. They '
@@ -118,7 +118,8 @@ void main() {
             'back, or longer if you rarely open the app. Then the app erases '
             'it when you open it. You can also empty the bin yourself. '
             'Recipes with an own food keep its name and values. What you ate '
-            'from a cooked pot stays saved, even if you delete the pot.',
+            'from a cooked pot stays saved, even if you delete the pot. '
+            'What you take back with “Undo” is erased after the same time.',
         'Deleting everything\nRemove the app, or clear its storage in the '
             'phone’s settings. This can’t be undone: we have no copy. Files '
             'you saved stay: delete those yourself.',
