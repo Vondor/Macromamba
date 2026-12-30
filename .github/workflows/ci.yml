@@ -175,6 +175,7 @@ jobs:
           name: emulator-api-${{ matrix.api }}
           path: |
             build/smoke-test.png
+            build/smoke-test.xml
             build/meal-test.png
             build/update-test.png
             emulator.log
