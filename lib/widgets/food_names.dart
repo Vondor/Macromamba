@@ -2,8 +2,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import '../data/basic_foods.dart';
+import '../data/food.dart';
 import '../data/food_catalogue.dart';
+import '../data/own_food_store.dart';
 import '../l10n/generated/app_texts.dart';
+
+/// What to call [food]: a basic one in the app's language, the user's own as
+/// they called it.
+String foodName(FoodCatalogue foods, Food food) => switch (food) {
+  BasicFood() => foods.nameOf(food),
+  OwnFood(:final name) => name,
+  _ => throw ArgumentError.value(food.source, 'food', 'has no name'),
+};
 
 /// What stands below the name of [food] wherever it is chosen: exactly which
 /// one it is, and the original name if software translated that. Null if

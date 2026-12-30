@@ -207,6 +207,7 @@ class CookingTester {
     Size size = pictureScreen,
     double text = 1,
     String language = 'en',
+    void Function(TestStore store)? prepare,
   }) async {
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(store.real.close);
@@ -215,6 +216,7 @@ class CookingTester {
       size: size,
       text: text,
       language: language,
+      prepare: prepare,
     );
   }
 

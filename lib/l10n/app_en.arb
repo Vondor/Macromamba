@@ -317,6 +317,34 @@
       }
     }
   },
+  "notInList": "Not in the list? Add it yourself",
+  "@notInList": {
+    "description": "Button below the search field, above the foods that were found"
+  },
+  "addItYourself": "Add it yourself",
+  "@addItYourself": {
+    "description": "Leads to the form for a food of one’s own, if the search finds nothing"
+  },
+  "onlyOnce": "You only do this once",
+  "@onlyOnce": {
+    "description": "Below “Add it yourself”"
+  },
+  "mine": "mine",
+  "@mine": {
+    "description": "Marks a food that the user added. A small word beside its name"
+  },
+  "myFoods": "My foods",
+  "@myFoods": {
+    "description": "The list of the foods the user added; title of the page, and of the rows that lead to it"
+  },
+  "myFoodsText": "What you added yourself",
+  "@myFoodsText": {
+    "description": "Below “My foods” on the search page"
+  },
+  "ownFoodsUnread": "We can’t read your own foods right now, so they’re missing here. Try again. If that doesn’t help, close the app and open it again.",
+  "@ownFoodsUnread": {
+    "description": "On the search page and on My foods"
+  },
   "foodsProblemTitle": "We can’t load the foods",
   "foodsProblemText": "The list of foods that comes with the app doesn’t open. Try again. If that doesn’t help, restart your phone. If it still doesn’t work, install the newest version of the app over this one.",
   "foodsProblemKeep": "Don’t delete the app: everything you saved in it would be gone.",
@@ -723,6 +751,277 @@
   "citation": "Source",
   "@citation": {
     "description": "Above how the publisher wants to be named, always in German"
+  },
+  "copyAndChange": "Copy and change",
+  "@copyAndChange": {
+    "description": "Button on the page about a food that comes with the app: makes a food of one’s own from it"
+  },
+  "copyAndChangeText": "Think a value is wrong? Make your own copy and change it.",
+  "@copyAndChangeText": {
+    "description": "Above “Copy and change”"
+  },
+  "yourOwnFood": "Your own food",
+  "@yourOwnFood": {
+    "description": "Below the name of a food the user added"
+  },
+  "typedInByYou": "You typed in the values.",
+  "@typedInByYou": {
+    "description": "Where the values of a food come from"
+  },
+  "copiedFrom": "Copied from “{name}”",
+  "@copiedFrom": {
+    "description": "Where the values of a food come from",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copiedAndChanged": "Copied from “{name}”, changed by you",
+  "@copiedAndChanged": {
+    "description": "Where the values of a food come from",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copiedFromGone": "Copied from a food that’s no longer there",
+  "@copiedFromGone": {
+    "description": "Where the values of a food come from"
+  },
+  "foodIsDeleted": "You deleted this food. Here it keeps its name and values.",
+  "@foodIsDeleted": {
+    "description": "On the page about an ingredient whose food was deleted"
+  },
+  "listTypedIn": "{calories}, typed in",
+  "@listTypedIn": {
+    "description": "A row of My foods. {calories} is such as “250 kcal per 100 g” or “Calories unknown”",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "listCopied": "{calories}, copied",
+  "@listCopied": {
+    "description": "A row of My foods, see listTypedIn",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "addOwnFood": "Add your own food",
+  "@addOwnFood": {
+    "description": "Title of the form; a button on My foods"
+  },
+  "foodName": "Name",
+  "@foodName": {
+    "description": "Field for the name of a food"
+  },
+  "perHundredFromPackage": "From the package, per 100 g",
+  "@perHundredFromPackage": {
+    "description": "Heading above the fields for calories, carbs, fat and protein"
+  },
+  "caloriesField": "Calories in kcal",
+  "@caloriesField": {
+    "description": "Field"
+  },
+  "gramsField": "{nutrient} in g",
+  "@gramsField": {
+    "description": "Field. {nutrient} is such as “Carbs”",
+    "placeholders": {
+      "nutrient": {
+        "type": "String"
+      }
+    }
+  },
+  "sugar": "Sugar",
+  "@sugar": {
+    "description": "Field, see gramsField"
+  },
+  "saturatedFat": "Saturated fat",
+  "@saturatedFat": {
+    "description": "Field, see gramsField. The word on packages, but short"
+  },
+  "leaveEmpty": "Leave empty what you don’t know. It’s then shown as unknown.",
+  "@leaveEmpty": {
+    "description": "Below the fields"
+  },
+  "moreFields": "Sugar, saturated fat, fibre, salt",
+  "@moreFields": {
+    "description": "Row that opens four more fields"
+  },
+  "onlyIfYouLike": "Only if you like",
+  "@onlyIfYouLike": {
+    "description": "Below moreFields"
+  },
+  "restStays": "Vitamins and minerals stay as they are.",
+  "@restStays": {
+    "description": "Below the fields, if the food has some because it was copied"
+  },
+  "nameTaken": "You already have a food with this name. You can still save this one.",
+  "@nameTaken": {
+    "description": "Below the field for the name"
+  },
+  "nameMissing": "Give it a name",
+  "@nameMissing": {
+    "description": "The button to save, as long as there is no name"
+  },
+  "checkNumbers": "Check the numbers",
+  "@checkNumbers": {
+    "description": "The button to save, as long as a number can’t be read"
+  },
+  "looksLikeKilojoules": "That looks like kilojoules (kJ). On the package, look for the number before “kcal”.",
+  "@looksLikeKilojoules": {
+    "description": "Below the field for the calories"
+  },
+  "convertTo": "Convert it to {calories}",
+  "@convertTo": {
+    "description": "Button below looksLikeKilojoules, such as “Convert it to 359 kcal”",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "isThatRight": "Is that right?",
+  "@isThatRight": {
+    "description": "Title of the question before something unlikely is saved"
+  },
+  "tooMuchInIt": "100 g can’t have more than 100 g in them. Yours add up to {sum}.",
+  "@tooMuchInIt": {
+    "description": "Carbs, fat, protein, fibre and salt together",
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "moreSugarThanCarbs": "There’s more sugar than carbs. But sugar is part of the carbs.",
+  "moreSaturatedThanFat": "There’s more saturated fat than fat. But it’s part of the fat.",
+  "tooManyCalories": "{typed} is more than the rest makes: about {expected}. With alcohol in it, that can be right.",
+  "@tooManyCalories": {
+    "description": "Both are calories, such as “250 kcal”. The rest is carbs, fat and protein",
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "tooFewCalories": "{typed} is less than the rest makes: about {expected}. With sweeteners in it, that can be right.",
+  "@tooFewCalories": {
+    "description": "See tooManyCalories",
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "impossibleCalories": "No food has more than 900 kcal per 100 g, not even pure oil.",
+  "checkAgain": "Check it again",
+  "@checkAgain": {
+    "description": "Button: back to the form"
+  },
+  "saveAnyway": "It’s right, save it",
+  "@saveAnyway": {
+    "description": "Button: save although it looks wrong"
+  },
+  "notSavedYet": "You haven’t saved this yet",
+  "@notSavedYet": {
+    "description": "Title of the question when somebody leaves the filled form"
+  },
+  "notSavedYetText": "If you leave now, what you typed is gone.",
+  "goOnTyping": "Go on typing",
+  "@goOnTyping": {
+    "description": "Button: back to the form"
+  },
+  "inRecipes": "{count, plural, one{This food is in {count} recipe} other{This food is in {count} recipes}}",
+  "@inRecipes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inOpenMeal": "This food is in your open meal",
+  "inRecipesAndMeal": "{count, plural, one{This food is in your open meal and {count} recipe} other{This food is in your open meal and {count} recipes}}",
+  "@inRecipesAndMeal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "namesAndMore": "{count, plural, one{{names} and {count} more} other{{names} and {count} more}}",
+  "@namesAndMore": {
+    "description": "Names of recipes",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "changesThereToo": "The change counts there too, and the calories are added up again. The amounts stay.",
+  "@changesThereToo": {
+    "description": "Below inRecipes, before a food is changed"
+  },
+  "changeEverywhere": "Change it everywhere",
+  "@changeEverywhere": {
+    "description": "Button"
+  },
+  "saveAsNew": "Save as a new food",
+  "@saveAsNew": {
+    "description": "Button beside changeEverywhere: the old food and the recipes stay as they are"
+  },
+  "delete": "Delete",
+  "@delete": {
+    "description": "Button"
+  },
+  "deleteFood": "Delete this food?",
+  "@deleteFood": {
+    "description": "Title of the question"
+  },
+  "staysThere": "There it stays, with its name and values.",
+  "@staysThere": {
+    "description": "Behind inRecipes, before a food is deleted"
+  },
+  "notFoundAnyMore": "You won’t find it in the search any more. Right after deleting, you can still undo it.",
+  "@notFoundAnyMore": {
+    "description": "Before a food is deleted"
+  },
+  "keepIt": "Keep it",
+  "@keepIt": {
+    "description": "Button: don’t delete"
+  },
+  "foodDeleted": "{food}: deleted",
+  "@foodDeleted": {
+    "description": "Stands in the list in the place of the food",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Behind foodDeleted: brings the food back"
+  },
+  "noOwnFoods": "No foods of your own yet",
+  "noOwnFoodsText": "Is something missing in the search? Type in the numbers from the package once. After that, you’ll always find it.",
+  "searchMyFoods": "Search my foods",
+  "@searchMyFoods": {
+    "description": "Field on My foods"
   },
   "appVersion": "Version: {number}",
   "@appVersion": {

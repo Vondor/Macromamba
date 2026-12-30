@@ -13,6 +13,7 @@ final class SearchableFood {
     this.everydayNames = const [],
     this.isStaple = false,
     this.hasMisleadingName = false,
+    this.isOwn = false,
   });
 
   final String code;
@@ -33,11 +34,21 @@ final class SearchableFood {
 
   /// [name] promises another food, so it counts only if all of it is typed.
   final bool hasMisleadingName;
+
+  /// The user typed it in. It comes before others that fit as well.
+  final bool isOwn;
 }
 
 /// What was found, the best first. [isGuess]: no name has the words as they
-/// were typed, so all of it may be something else.
-typedef FoundFoods = ({List<String> codes, int total, bool isGuess});
+/// were typed, so all of it may be something else. [ranks] says how well each
+/// of [codes] fits, the less the better, also compared with another search in
+/// the same language.
+typedef FoundFoods = ({
+  List<String> codes,
+  List<int> ranks,
+  int total,
+  bool isGuess,
+});
 
 /// Finds foods by what a person types. Everything is made ready when it is
 /// built, so that an answer takes a few milliseconds. The order of what it
@@ -141,7 +152,9 @@ final class FoodSearch {
     var typed = _wordsIn(_withoutAmount(text));
     // Nothing but an amount.
     if (typed.isEmpty) typed = _wordsIn(text);
-    if (typed.isEmpty) return (codes: const [], total: 0, isGuess: true);
+    if (typed.isEmpty) {
+      return (codes: const [], ranks: const [], total: 0, isGuess: true);
+    }
     final ways = [
       (words: typed, more: 0),
       // "butter milk" may mean "buttermilk", also if only a part is typed.
@@ -199,6 +212,7 @@ final class FoodSearch {
     }
     return (
       codes: [for (final i in best.foods) _codes[i]],
+      ranks: best.ranks,
       total: best.total,
       isGuess: isGuess,
     );
@@ -386,6 +400,8 @@ final class FoodSearch {
 
   /// The less ordinary a food, the more.
   static int _foodCost(SearchableFood food) {
+    // Less than any other food can have.
+    if (food.isOwn) return -30;
     final words = _wordsIn(food.originalName);
     var cost = food.originalName.length ~/ 8;
     void add(Set<String> signs, int more) {
@@ -590,6 +606,9 @@ final class _Best {
   final foods = <int>[];
   final _keys = <int>[];
   var total = 0;
+
+  /// Without the length of the name.
+  List<int> get ranks => [for (final key in _keys) key >> 12];
 
   /// Something was found that is not doubtful.
   var hasGood = false;

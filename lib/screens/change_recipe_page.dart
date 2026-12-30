@@ -9,6 +9,7 @@ import '../app/cooking.dart';
 import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
+import '../data/own_food_store.dart';
 import '../data/recipe_store.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -49,16 +50,33 @@ class ChangeRecipePage extends StatefulWidget {
 class _ChangeRecipePageState extends State<ChangeRecipePage> {
   var _isLeaving = false;
 
+  late var _recipe = widget.recipe;
+
   String get _id => widget.recipe.meal.id;
 
   @override
+  void initState() {
+    super.initState();
+    widget.pages.ownFoods.foods.addFollower(_foodChanged);
+  }
+
+  /// The recipe has taken over the new values of the food as its changes have,
+  /// so that is no difference between them.
+  Future<void> _foodChanged(OwnFood food) async {
+    await widget.cooking.foodChanged(food);
+    final recipe = await widget.pages.recipes.read(_id);
+    if (mounted) setState(() => _recipe = recipe);
+  }
+
+  @override
   void dispose() {
+    widget.pages.ownFoods.foods.removeFollower(_foodChanged);
     widget.cooking.dispose();
     super.dispose();
   }
 
   RecipeChanges get _changes =>
-      RecipeChanges(from: widget.recipe.meal, to: widget.cooking.meal!);
+      RecipeChanges(from: _recipe.meal, to: widget.cooking.meal!);
 
   /// "Save" without any change is no edit of the recipe.
   Future<void> _keep() => _changes.isEmpty
@@ -103,6 +121,7 @@ class _ChangeRecipePageState extends State<ChangeRecipePage> {
     title: widget.recipe.name,
     cooking: widget.cooking,
     openFoods: widget.pages.openFoods,
+    ownFoods: widget.pages.ownFoods,
     onAdd: (from, foods) => widget.pages.addFood(from, foods, widget.cooking),
     store: _keep,
     onSave: _toRecipe,

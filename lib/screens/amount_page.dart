@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
 import '../data/basic_foods.dart';
+import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/meal.dart';
@@ -21,8 +22,8 @@ import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/food_names.dart';
 import '../widgets/grams_input.dart';
-import 'food_info_page.dart';
 import 'foods_gate.dart';
+import 'own_food_pages.dart';
 import 'saving.dart';
 
 /// Asks how much of a food goes into the pot, in grams. Step M3.2 of
@@ -32,12 +33,16 @@ class AmountPage extends StatefulWidget {
     super.key,
     required this.food,
     required this.openFoods,
+    this.ownFoods,
     required this.onPut,
     required this.onDone,
   });
 
-  final BasicFood food;
+  final Food food;
   final OpenFoods openFoods;
+
+  /// Leads to where the values come from, and to changing them.
+  final OwnFoodPages? ownFoods;
 
   /// Stores it. The page stays open if that fails.
   final Future<void> Function(NewIngredient ingredient) onPut;
@@ -53,6 +58,12 @@ class _AmountPageState extends State<AmountPage> with Saving {
   final _focus = FocusNode();
   TypedNumber _typed = const NothingTyped();
 
+  /// Another one once the user has made a copy.
+  late Food _picked = widget.food;
+
+  /// An own food as it is now, for it can be changed from here.
+  Food get _food => widget.ownFoods?.foods.withCode(_picked.code) ?? _picked;
+
   @override
   void dispose() {
     _focus.dispose();
@@ -62,12 +73,13 @@ class _AmountPageState extends State<AmountPage> with Saving {
   Future<void> _put(FoodCatalogue foods) async {
     final grams = gramsOf(_typed);
     if (grams == null) return focusField(_focus);
+    final food = _food;
     final isPut = await save(
       () => widget.onPut((
-        foodSource: 'basic',
-        foodKey: widget.food.code,
-        foodName: foods.nameOf(widget.food),
-        per100Grams: widget.food.per100Grams,
+        foodSource: food.source,
+        foodKey: food.key,
+        foodName: foodName(foods, food),
+        per100Grams: food.per100Grams,
         grams: grams,
       )),
     );
@@ -77,22 +89,26 @@ class _AmountPageState extends State<AmountPage> with Saving {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    final food = _food;
     return stayWhileSaving(
       FoodsGate(
         openFoods: widget.openFoods,
         title: texts.howMuch,
         onBack: goBack,
         builder: (context, foods) => AppPage(
-          title: foods.nameOf(widget.food),
-          subtitle: exactNames(texts, foods, widget.food),
+          title: foodName(foods, food),
+          subtitle: food is BasicFood
+              ? exactNames(texts, foods, food)
+              : texts.yourOwnFood,
           onBack: goBack,
-          action: foodInfoAction(
+          action: widget.ownFoods?.infoAction(
             context,
-            name: foods.nameOf(widget.food),
-            translation: foods.translationOf(widget.food),
-            food: widget.food,
-            per100Grams: widget.food.per100Grams,
+            foods,
+            food: food,
+            per100Grams: food.per100Grams,
+            name: foodName(foods, food),
             isSaving: () => isSaving,
+            onOther: (food) => setState(() => _picked = food),
           ),
           foot: [
             if (saveProblem case final problem?) NotSavedNote(problem),
@@ -129,7 +145,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
 
   Widget _calories(AppTexts texts) {
     final grams = gramsOf(_typed);
-    final per100Grams = widget.food.per100Grams;
+    final per100Grams = _food.per100Grams;
     if (grams == null) {
       return AppBox(
         children: [

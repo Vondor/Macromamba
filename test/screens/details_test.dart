@@ -949,6 +949,8 @@ void main() {
         license,
         'What we changed',
         startsWith('We took 29 of the 138 nutrients'),
+        startsWith('Think a value is wrong?'),
+        'Copy and change',
       ]);
       await app.systemBack();
       expect(find.byType(AmountPage), findsOneWidget);
@@ -1093,7 +1095,7 @@ void main() {
                       .single['id']!
                   as String;
           await change.update(SyncedTable.recipeIngredient, id, {
-            'food_source': 'own',
+            'food_source': 'product',
           });
         }),
       );

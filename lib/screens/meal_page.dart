@@ -25,6 +25,7 @@ import 'foods_gate.dart';
 import 'ingredient_page.dart';
 import 'meal_parts.dart';
 import 'nutrients_page.dart';
+import 'own_food_pages.dart';
 import 'saving.dart';
 
 /// The meal that is being cooked, or the recipe that is being changed: what one
@@ -34,6 +35,7 @@ class MealPage extends StatefulWidget {
     super.key,
     required this.cooking,
     required this.openFoods,
+    this.ownFoods,
     required this.onAdd,
     this.store,
     required this.onSave,
@@ -46,6 +48,7 @@ class MealPage extends StatefulWidget {
 
   final Cooking cooking;
   final OpenFoods openFoods;
+  final OwnFoodPages? ownFoods;
 
   /// Gets the context of this page, to open the search from it.
   final void Function(BuildContext context, FoodCatalogue foods) onAdd;
@@ -310,6 +313,7 @@ class _MealPageState extends State<MealPage> with Saving {
                 cooking: _cooking,
                 ingredient: it,
                 openFoods: widget.openFoods,
+                ownFoods: widget.ownFoods,
               ),
             ),
           ),

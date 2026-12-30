@@ -6,16 +6,19 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
+import '../app/own_foods.dart';
 import '../app/recipes.dart';
 import '../data/app_database.dart';
-import '../data/basic_foods.dart';
+import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/food_uses.dart';
 import '../data/open_meal.dart';
+import '../data/own_food_store.dart';
 import '../domain/often_used.dart';
 import '../widgets/navigation.dart';
 import 'amount_page.dart';
 import 'meal_page.dart';
+import 'own_food_pages.dart';
 import 'recipe_page.dart';
 import 'save_recipe_page.dart';
 import 'search_page.dart';
@@ -27,9 +30,14 @@ class MealPages extends ChangeNotifier {
   MealPages({required AppDatabase store, required this.openFoods})
     : _store = store,
       cooking = Cooking(store),
-      recipes = Recipes(store) {
+      recipes = Recipes(store),
+      ownFoods = OwnFoodPages(OwnFoods(store)) {
     cooking.addListener(_onMeal);
     recipes.addListener(_onRecipes);
+    ownFoods.foods
+      ..addListener(notifyListeners)
+      ..addFollower(_onFoodChanged);
+    unawaited(ownFoods.foods.load());
     unawaited(cooking.load());
     unawaited(recipes.load());
   }
@@ -40,6 +48,7 @@ class MealPages extends ChangeNotifier {
   /// The open meal.
   final Cooking cooking;
   final Recipes recipes;
+  final OwnFoodPages ownFoods;
 
   /// Called when a meal was begun. It is on the tab Cook, also if it was begun
   /// from the other one.
@@ -64,6 +73,10 @@ class MealPages extends ChangeNotifier {
     unawaited(_readUses());
   }
 
+  /// All meals have taken over its new name and values in the store.
+  Future<void> _onFoodChanged(OwnFood food) =>
+      Future.wait([cooking.foodChanged(food), recipes.reloadAll()]);
+
   Future<void> _readUses() async {
     final asked = ++_usesAsked;
     try {
@@ -82,12 +95,15 @@ class MealPages extends ChangeNotifier {
   List<String> oftenUsedOf(FoodCatalogue? foods, {OpenMeal? inPot}) {
     final codes = {
       for (final it in inPot?.ingredients ?? const <OpenIngredient>[])
-        if (it.foodSource == 'basic') it.foodKey,
+        foodCode(it.foodSource, it.foodKey),
     };
     return oftenUsed(
       _uses,
       exists: (code) =>
-          (foods == null || foods.foods[code] != null) && !codes.contains(code),
+          (foods == null ||
+              foods.foods[code] != null ||
+              ownFoods.foods.withCode(code) != null) &&
+          !codes.contains(code),
     );
   }
 
@@ -103,17 +119,19 @@ class MealPages extends ChangeNotifier {
     from,
     SearchPage(
       openFoods: openFoods,
+      ownFoods: ownFoods,
       isNewMeal: hasMeal,
       oftenUsed: oftenUsedOf(foods),
       onPick: beginMealWith,
     ),
   );
 
-  void beginMealWith(BuildContext from, BasicFood food) => openPage(
+  void beginMealWith(BuildContext from, Food food) => openPage(
     from,
     AmountPage(
       food: food,
       openFoods: openFoods,
+      ownFoods: ownFoods,
       onPut: (ingredient) async {
         await cooking.start(ingredient);
         onBegun?.call();
@@ -129,12 +147,14 @@ class MealPages extends ChangeNotifier {
         from,
         SearchPage(
           openFoods: openFoods,
+          ownFoods: ownFoods,
           oftenUsed: oftenUsedOf(foods, inPot: cooking.meal),
           onPick: (from, food) => openPage(
             from,
             AmountPage(
               food: food,
               openFoods: openFoods,
+              ownFoods: ownFoods,
               onPut: cooking.add,
               onDone: (from) => closeUntil(from, MealPage.name),
             ),
@@ -145,6 +165,7 @@ class MealPages extends ChangeNotifier {
   Widget _mealPage() => MealPage(
     cooking: cooking,
     openFoods: openFoods,
+    ownFoods: ownFoods,
     onAdd: (from, foods) => addFood(from, foods, cooking),
     onSave: (from) => openPage(
       from,
@@ -181,6 +202,7 @@ class MealPages extends ChangeNotifier {
     _isDisposed = true;
     cooking.dispose();
     recipes.dispose();
+    ownFoods.foods.dispose();
     super.dispose();
   }
 }

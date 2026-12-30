@@ -7,6 +7,7 @@ import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import 'asset_text.dart';
+import 'food.dart';
 
 /// How the Max Rubner-Institut wants to be credited for the basic foods, word
 /// for word and therefore in German. The food file has the same text; it is
@@ -21,12 +22,19 @@ const basicFoodsLicence = 'CC BY 4.0';
 const basicFoodsLicenceLink = 'https://creativecommons.org/licenses/by/4.0/';
 
 /// A food that comes with the app. Nothing can change it.
-final class BasicFood {
+final class BasicFood implements Food {
   BasicFood._(this.code, this._names, this._values, this._columns);
 
   /// What a recipe refers to: `food_key` where `food_source` is `basic`
   /// (docs/DATA_FORMAT.md).
+  @override
   final String code;
+
+  @override
+  String get source => 'basic';
+
+  @override
+  String get key => code;
 
   final Map<String, String> _names;
   final List<String> _values;
@@ -47,6 +55,7 @@ final class BasicFood {
   /// Read when asked for, because all values of all foods at once would make
   /// the start slower. A copy of these goes into a recipe (`encodeAmounts` in
   /// nutrients.dart), so a new food file never changes one.
+  @override
   late final Nutrients per100Grams = Nutrients({
     for (final (i, nutrient) in _columns.indexed) nutrient: _amount(_values[i]),
   });

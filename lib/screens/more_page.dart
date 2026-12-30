@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../app/settings.dart';
 import '../app/theme.dart';
 import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/foods_credit.dart';
+import 'own_food_pages.dart';
 import 'settings_page.dart';
 
 /// The number of this build, put in by tools/build-apk.sh. Empty in a build made
@@ -23,10 +25,12 @@ class MorePage extends StatelessWidget {
   const MorePage({
     super.key,
     required this.settings,
+    this.ownFoods,
     this.version = _builtVersion,
   });
 
   final AppSettings settings;
+  final OwnFoodPages? ownFoods;
 
   /// Such as "0.261229.4".
   final String version;
@@ -37,6 +41,18 @@ class MorePage extends StatelessWidget {
     return AppPage(
       title: texts.tabMore,
       children: [
+        if (ownFoods case final pages?)
+          ListenableBuilder(
+            listenable: pages.foods,
+            builder: (context, _) => AppRow(
+              texts.myFoods,
+              icon: AppIcons.apple,
+              value: pages.foods.count == 0
+                  ? null
+                  : texts.number(pages.foods.count),
+              onTap: () => pages.openList(context),
+            ),
+          ),
         AppRow(
           texts.settingsTitle,
           icon: AppIcons.gear,

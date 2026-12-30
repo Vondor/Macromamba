@@ -5,6 +5,7 @@ import '../domain/grams.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrients.dart';
 import 'app_database.dart';
+import 'food.dart';
 import 'nutrients.dart';
 import 'store_exception.dart';
 import 'tables.dart';
@@ -176,13 +177,37 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     id,
     ingredientId,
     portions,
-    weighing,
     (change) => change.update(
       SyncedTable.recipeIngredient,
       ingredientId,
       _amount(grams),
     ),
+    changesPot: true,
+    weighing: weighing,
   );
+
+  /// Makes an ingredient one of [food], with the same amount. The same is in the
+  /// pot as before, only with other values, so a finished weight still counts.
+  Future<OpenMeal> setFood(
+    String id,
+    String ingredientId,
+    Food food,
+    String name, {
+    int? portions,
+  }) => _changeIngredient(
+    id,
+    ingredientId,
+    portions,
+    (change) => change.update(SyncedTable.recipeIngredient, ingredientId, {
+      'food_source': food.source,
+      'food_key': food.key,
+      'food_name': name,
+      'nutrients': encodeAmounts(food.per100Grams),
+    }),
+  );
+
+  /// The meal [id] as it is stored now.
+  Future<OpenMeal> readAgain(String id) => readMeal(_store.select, id);
 
   /// The ingredient goes to the bin; [putBack] brings it to its old place.
   Future<OpenMeal> takeOut(
@@ -194,8 +219,9 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     id,
     ingredientId,
     portions,
-    weighing,
     (change) => change.delete(SyncedTable.recipeIngredient, ingredientId),
+    changesPot: true,
+    weighing: weighing,
   );
 
   Future<OpenMeal> putBack(
@@ -207,8 +233,9 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     id,
     ingredientId,
     portions,
-    weighing,
     (change) => change.restore(SyncedTable.recipeIngredient, ingredientId),
+    changesPot: true,
+    weighing: weighing,
   );
 
   Future<OpenMeal> setPortions(String id, int portions) =>
@@ -268,16 +295,17 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     String id,
     String ingredientId,
     int? portions,
+    Future<void> Function(Change change) action, {
+    bool changesPot = false,
     Weighing? weighing,
-    Future<void> Function(Change change) action,
-  ) => _change(id, portions, (change) async {
+  }) => _change(id, portions, (change) async {
     final found = await change.select(
       'SELECT 1 FROM recipe_ingredient WHERE id = ? AND recipe_id = ?',
       [ingredientId, id],
     );
     if (found.isEmpty) throw const StoreException(StoreProblem.other);
     await action(change);
-    await _checkWeight(change, id, weighing);
+    if (changesPot) await _checkWeight(change, id, weighing);
   });
 
   static Future<void> _putAway(Change change, int? portions) async {

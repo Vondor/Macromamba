@@ -145,6 +145,8 @@ const _same = {
   'magnesium': {'en', 'de'},
   'alcohol': {'de', 'pl'},
   'iodine': {'de', 'pl'},
+  'foodName': {'de', 'en'},
+  'gramsField': {'de', 'en'},
 };
 
 List<String> problems(Map<String, Map<String, Object?>> files) {

@@ -65,7 +65,7 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M3.7** | Food names in Polish, everyday names in all languages | Search, FoodInfo, Language (names in them) | M2.6 | strong | - |
 | **M4.1** | Scan a barcode | Scan | M2.8 | standard | D |
 | **M4.2** | Look the product up and check it | ScanCheck, ScanMissing, ScanOffline | M4.1, M2.9 | strong | S |
-| **M4.3** | Own foods | OwnFood, MyFoods, NotFound, FoodInfo (copy and change) | M2.9, M3.4 | standard | - |
+| **M4.3** | Own foods | OwnFood, MyFoods, NotFound, FoodInfo (copy and change) | M3.3 | standard | - |
 | **M4.4** | Send a single recipe | Send, RecipeMenu (send) | M4.3, M3.2 | strong | D, S |
 | **M4.5** | Receive a recipe | Receive | M4.4 | strong | - |
 | **M4.6** | Save everything as a file | SaveFile | M3.4, M4.3 | standard | - |
@@ -671,6 +671,8 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Build:** Deleting marks, "bring back", emptying, erasing after 28 days when the app starts.
 
+**Own foods came first (M4.3):** they already go to the bin and are never erased yet. This step shows them on the page Bin, brings them back (`OwnFoods.restore`), empties and erases them too, and adds the 4 weeks to the text of the question before deleting (`notFoundAnyMore`).
+
 **Accepted when:**
 
 - [ ] Deleted at a moment X: still there at X + 27 days and 23 hours, gone at X + 28 days and 1 minute; tested over a clock change.
@@ -771,7 +773,9 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Goal:** Type a food in once, use it for ever.
 
-**Screens:** OwnFood, MyFoods, NotFound, FoodInfo (copy and change) · **Needs:** M2.9, M3.4 · **Tier:** standard · **Gate:** -
+**Screens:** OwnFood, MyFoods, NotFound, FoodInfo (copy and change) · **Needs:** M3.3 · **Tier:** standard · **Gate:** -
+
+**Order:** Built before M3.4, because without it nobody can go on whose food is missing. Left for others: scanning on NotFound and correcting a scanned product (M4.1, M4.2), the bin (M3.4), logged days (M5.3).
 
 **Build:** The form, the list, correcting a scanned product, deleting.
 

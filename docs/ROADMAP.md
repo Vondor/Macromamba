@@ -51,4 +51,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: done; a second agent translated 200 names back, 1 was another food (limit: fewer than 4). A native speaker has not read them yet. PR: #17
 
+## M4
+
+- M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done, without correcting scanned products (M4.1, M4.2). PR: -
+
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

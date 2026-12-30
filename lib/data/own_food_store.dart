@@ -1,0 +1,162 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import '../domain/nutrition/nutrient.dart';
+import '../domain/nutrition/nutrients.dart';
+import 'app_database.dart';
+import 'food.dart';
+import 'nutrients.dart';
+import 'store_exception.dart';
+import 'tables.dart';
+
+/// A food of the user, a row of `food` (docs/DATA_FORMAT.md).
+final class OwnFood implements Food {
+  OwnFood._(
+    this.id,
+    this.name,
+    this._nutrients, {
+    this.copiedFromSource,
+    this.copiedFromKey,
+  });
+
+  final String id;
+  final String name;
+  final String _nutrients;
+
+  /// The food it was copied from; both are null if it was typed in.
+  final String? copiedFromSource;
+  final String? copiedFromKey;
+
+  static const sourceName = 'own';
+
+  @override
+  String get source => sourceName;
+
+  @override
+  String get key => id;
+
+  @override
+  late final String code = foodCode(source, key);
+
+  /// Read when asked for: a long list shows only some at a time.
+  @override
+  late final Nutrients per100Grams = decodeAmounts(_nutrients);
+}
+
+/// What an own food is in: the names of the [recipes], and whether it is in the
+/// open meal of the tab Cook. A recipe that somebody has begun to change counts
+/// once, also if the food is only in the changes.
+typedef FoodUsers = ({List<String> recipes, bool isInOpenMeal});
+
+/// Reads and writes the user's own foods. All of a change happens or nothing,
+/// and all throw a StoreException.
+final class OwnFoodStore {
+  const OwnFoodStore(this._store);
+
+  final AppDatabase _store;
+
+  static const _source = OwnFood.sourceName;
+
+  /// All that are not in the bin, in no order.
+  Future<List<OwnFood>> readAll() async => [
+    for (final row in await _store.select('''
+SELECT id, name, copied_from_source, copied_from_key, nutrients FROM food
+  WHERE deleted_at IS NULL'''))
+      OwnFood._(
+        row['id']! as String,
+        row['name']! as String,
+        row['nutrients']! as String,
+        copiedFromSource: row['copied_from_source'] as String?,
+        copiedFromKey: row['copied_from_key'] as String?,
+      ),
+  ];
+
+  Future<OwnFood> add(String name, Nutrients per100Grams, {Food? copyOf}) =>
+      _store.write((change) async {
+        final nutrients = encodeAmounts(per100Grams);
+        final id = await change.insert(SyncedTable.food, {
+          'name': name,
+          'nutrients': nutrients,
+          'copied_from_source': copyOf?.source,
+          'copied_from_key': copyOf?.key,
+        });
+        return OwnFood._(
+          id,
+          name,
+          nutrients,
+          copiedFromSource: copyOf?.source,
+          copiedFromKey: copyOf?.key,
+        );
+      });
+
+  /// Every ingredient made of the food takes over the new name and values, also
+  /// those in the bin, which can come back. That is no edit of their recipes,
+  /// and their amounts and finished weights stay.
+  Future<OwnFood> change(OwnFood food, String name, Nutrients per100Grams) =>
+      _store.write((change) async {
+        final rows = await change.select(
+          'SELECT nutrients FROM food WHERE id = ? AND deleted_at IS NULL',
+          [food.id],
+        );
+        if (rows.isEmpty) throw const StoreException(StoreProblem.other);
+        final nutrients = encodeNutrients({
+          // What a later version may have stored and this one does not know.
+          for (final MapEntry(:key, :value) in decodeNutrients(
+            rows.single['nutrients']! as String,
+          ).entries)
+            if (Nutrient.withCode(key) == null) key: value,
+          ...decodeNutrients(encodeAmounts(per100Grams)),
+        });
+        await change.update(SyncedTable.food, food.id, {
+          'name': name,
+          'nutrients': nutrients,
+        });
+        for (final row in await change.select(
+          '''
+SELECT id FROM recipe_ingredient WHERE food_source = ? AND food_key = ?
+  AND (food_name <> ? OR nutrients <> ?)''',
+          [_source, food.id, name, nutrients],
+        )) {
+          await change.copyFoodInto(
+            row['id']! as String,
+            foodName: name,
+            nutrients: nutrients,
+          );
+        }
+        return OwnFood._(
+          food.id,
+          name,
+          nutrients,
+          copiedFromSource: food.copiedFromSource,
+          copiedFromKey: food.copiedFromKey,
+        );
+      });
+
+  /// Into the bin. What it is in keeps its own copy of the name and values.
+  Future<void> delete(OwnFood food) =>
+      _store.write((change) => change.delete(SyncedTable.food, food.id));
+
+  Future<void> restore(OwnFood food) =>
+      _store.write((change) => change.restore(SyncedTable.food, food.id));
+
+  /// Nothing that lies in the bin counts.
+  Future<FoodUsers> usersOf(OwnFood food) async {
+    final rows = await _store.select(
+      '''
+SELECT DISTINCT IFNULL(o.id, r.id) AS id, IFNULL(o.name, r.name) AS name,
+    r.kind = 'draft' AND r.origin_id IS NULL AS is_open
+  FROM recipe_ingredient i JOIN recipe r ON r.id = i.recipe_id
+  LEFT JOIN recipe o ON r.kind = 'draft' AND o.id = r.origin_id
+  WHERE i.food_source = ? AND i.food_key = ? AND i.deleted_at IS NULL
+    AND r.deleted_at IS NULL AND r.kind <> 'older' AND o.deleted_at IS NULL''',
+      [_source, food.id],
+    );
+    return (
+      recipes: [
+        for (final row in rows)
+          if (row['is_open'] == 0) row['name'] as String? ?? '',
+      ],
+      isInOpenMeal: rows.any((row) => row['is_open'] == 1),
+    );
+  }
+}
