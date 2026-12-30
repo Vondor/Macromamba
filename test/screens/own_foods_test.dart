@@ -23,6 +23,7 @@ import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_field.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/meal_bar.dart';
+import 'package:macromamba/widgets/meal_chart_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
@@ -81,6 +82,11 @@ void main() {
       text.replaceAll(RegExp(r"[\u00a0\u202f\u2060]"), " ");
 
   List<String> macros(WidgetTester tester) {
+    // A meal has the chart chosen in the settings, a food only the numbers.
+    if (find.byType(MealChartView).evaluate().isNotEmpty) {
+      final it = tester.widget<MealChartView>(find.byType(MealChartView));
+      return [plain(it.carbs), plain(it.fat), plain(it.protein)];
+    }
     final it = tester.widget<MacroNumbers>(find.byType(MacroNumbers));
     return [plain(it.carbs), plain(it.fat), plain(it.protein)];
   }
