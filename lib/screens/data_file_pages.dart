@@ -78,6 +78,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
   late final _data = Listenable.merge([
     widget.pages.meals.recipes,
     widget.pages.meals.ownFoods.foods,
+    widget.pages.meals.ownFoods.foods.weights,
   ]);
 
   @override
@@ -211,7 +212,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
         onBack: () => closePage(context),
       );
     }
-    final isEmpty = here != null && here.recipes == 0 && here.foods == 0;
+    final isEmpty = here != null && !here.isAny;
     final meals = widget.pages.meals;
     return AppPage(
       title: texts.saveOrGetData,
@@ -255,8 +256,15 @@ class _SaveFilePageState extends State<SaveFilePage> {
               AppRow(
                 texts.myFoods,
                 value: texts.number(here.foods),
-                isLast: true,
+                isLast: here.weights == 0,
               ),
+              // Few people have any.
+              if (here.weights > 0)
+                AppRow(
+                  texts.ownWeights,
+                  value: texts.number(here.weights),
+                  isLast: true,
+                ),
             ],
           ),
           AppNote(texts.anyoneCanRead),
@@ -345,7 +353,7 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
 
   Widget _questionPage(AppTexts texts, DataFile file) {
     final counts = countsOf(file);
-    final isEmpty = counts.recipes == 0 && counts.foods == 0;
+    final isEmpty = !counts.isAny;
     return AppPage(
       title: texts.fromFile,
       onBack: goBack,
@@ -380,20 +388,22 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
   }
 
   Widget _donePage(AppTexts texts, DataFile file, AddedData result) {
-    bool isAny(DataCounts counts) => counts.recipes > 0 || counts.foods > 0;
-    final hasNew = isAny(result.added);
+    final hasNew = result.added.isAny;
+    final hasKept = result.keptWeights > 0;
     return _Statement(
       title: texts.fromFile,
       icon: AppIcons.check,
-      heading: hasNew || result.weights > 0 ? texts.done : texts.nothingNew,
+      heading: hasNew
+          ? texts.done
+          : hasKept
+          ? texts.nothingAdded
+          : texts.nothingNew,
       lines: [
         if (hasNew) texts.addedNew(texts.dataCounts(result.added)),
-        if (hasNew && isAny(result.known))
+        if ((hasNew || hasKept) && result.known.isAny)
           texts.addedKnown(texts.dataCounts(result.known)),
-        if (result.weights > 0)
-          texts.addedWeights
-        else if (!hasNew)
-          texts.nothingNewText,
+        if (hasKept) texts.keptWeights,
+        if (!hasNew && !hasKept) texts.nothingNewText,
       ],
       note: result.hasNumbered ? texts.addedNumbered : null,
       foot: [
@@ -473,14 +483,20 @@ class _Statement extends StatelessWidget {
   );
 }
 
+extension on DataCounts {
+  bool get isAny => recipes > 0 || foods > 0 || weights > 0;
+}
+
 extension on AppTexts {
-  /// Such as "22 recipes and 4 own foods". What there is none of is left out.
-  String dataCounts(DataCounts counts) => switch (counts) {
-    (:final recipes, foods: 0) => recipeCount(recipes),
-    (recipes: 0, :final foods) => ownFoodCount(foods),
-    (:final recipes, :final foods) => bothOf(
-      recipeCount(recipes),
-      ownFoodCount(foods),
-    ),
-  };
+  /// Such as "22 recipes and 4 own foods", or "22 recipes, 4 own foods and
+  /// 1 own weight". What there is none of is left out.
+  String dataCounts(DataCounts counts) {
+    final all = [
+      if (counts.recipes > 0) recipeCount(counts.recipes),
+      if (counts.foods > 0) ownFoodCount(counts.foods),
+      if (counts.weights > 0) ownWeightCount(counts.weights),
+    ];
+    final last = all.removeLast();
+    return all.isEmpty ? last : bothOf(all.join(', '), last);
+  }
 }

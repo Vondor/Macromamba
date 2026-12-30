@@ -653,9 +653,9 @@ Future<void> _checkDataFile(AppDatabase db) async {
   );
   try {
     for (final (store, expected) in [
-      (db, (recipes: 0, foods: 0)),
+      (db, (recipes: 0, foods: 0, weights: 0)),
       (other, counts),
-      (other, (recipes: 0, foods: 0)),
+      (other, (recipes: 0, foods: 0, weights: 0)),
     ]) {
       final added = (await DataFileStore(store).add(file)).added;
       _expect(added == expected, 'the file added $added, not $expected');

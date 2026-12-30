@@ -2414,10 +2414,6 @@
   "@nothingNewText": {
     "description": "Below nothingNew"
   },
-  "addedWeights": "Your own weights of pieces and spoons came along too.",
-  "@addedWeights": {
-    "description": "After reading a file that the user moved from another phone"
-  },
   "nothingAdded": "Nothing was added",
   "@nothingAdded": {
     "description": "Instead of nothingNew, above keptWeights"

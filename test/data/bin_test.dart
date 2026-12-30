@@ -726,7 +726,7 @@ void main() {
         :added,
         known: _,
         hasNumbered: _,
-        weights: _,
+        keptWeights: _,
       ) = await DataFileStore(db)
           .add(file);
       return (added.recipes, added.foods);
