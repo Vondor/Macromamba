@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
@@ -33,6 +34,33 @@ class _PrivacyPageState extends State<PrivacyPage> {
   var _isOpening = false;
   var _hasFailed = false;
 
+  /// Runs while what was opened may not cover the app yet.
+  Timer? _untilCovered;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_untilCovered != null) _allowOpening();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _untilCovered?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _allowOpening() {
+    _untilCovered?.cancel();
+    _untilCovered = null;
+    _isOpening = false;
+  }
+
   bool get _isGerman => Localizations.localeOf(context).languageCode == 'de';
 
   Future<void> _open() async {
@@ -40,8 +68,14 @@ class _PrivacyPageState extends State<PrivacyPage> {
     _isOpening = true;
     setState(() => _hasFailed = false);
     final isOpen = await openPrivacyText(isGerman: _isGerman);
+    if (!mounted) return;
+    if (isOpen) {
+      // Android answers at once, and the second tap of two quick ones would
+      // open it again.
+      _untilCovered = Timer(const Duration(seconds: 1), _allowOpening);
+      return;
+    }
     _isOpening = false;
-    if (isOpen || !mounted) return;
     setState(() => _hasFailed = true);
     // With large text it would stand below the screen.
     await WidgetsBinding.instance.endOfFrame;
@@ -50,9 +84,16 @@ class _PrivacyPageState extends State<PrivacyPage> {
     }
   }
 
+  Future<void> _copy(String address) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: address));
+    if (mounted) showNotice(messenger, (texts) => texts.addressCopied);
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    final textAddress = privacyTextAddress(isGerman: _isGerman);
     return AppPage(
       title: texts.privacyTitle,
       onBack: () => closePage(context),
@@ -64,7 +105,17 @@ class _PrivacyPageState extends State<PrivacyPage> {
             AppRow(texts.privacyNoAccount, text: texts.privacyNoAccountText),
             AppRow(texts.privacyFiles, text: texts.privacyFilesText),
             AppRow(texts.privacyDelete, text: texts.privacyDeleteText),
-            AppRow(texts.privacyAsk, text: contactAddress, isLast: true),
+            AppRow(
+              texts.privacyAsk,
+              text: contactAddress,
+              trailing: AppIcon(
+                AppIcons.copy,
+                color: context.colors.accent,
+                label: texts.copyAddress,
+              ),
+              onTap: () => unawaited(_copy(contactAddress)),
+              isLast: true,
+            ),
           ],
         ),
         AppButton(
@@ -74,14 +125,24 @@ class _PrivacyPageState extends State<PrivacyPage> {
           onTap: () => unawaited(_open()),
         ),
         if (_hasFailed)
-          Semantics(
+          Column(
             key: _note,
-            liveRegion: true,
-            child: AppNote(
-              '${texts.noBrowser}\n${privacyTextAddress(isGerman: _isGerman)}',
-              icon: AppIcons.warning,
-              isWarning: true,
-            ),
+            children: [
+              Semantics(
+                liveRegion: true,
+                child: AppNote(
+                  '${texts.noBrowser}\n$textAddress',
+                  icon: AppIcons.warning,
+                  isWarning: true,
+                ),
+              ),
+              AppButton(
+                texts.copyAddress,
+                kind: ButtonKind.link,
+                icon: AppIcons.copy,
+                onTap: () => unawaited(_copy(textAddress)),
+              ),
+            ],
           )
         else
           AppText(

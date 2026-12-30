@@ -107,16 +107,20 @@ void main() {
         'Back',
         'Privacy',
         'We have no server, and the app sends nothing to us or to anybody else.',
-        'Your meals, recipes, own foods and settings\nStay on this phone',
+        'Your meals, recipes, own foods and settings\nStay on this phone. If you '
+            'set up a new phone directly from this one, Android may copy them '
+            'there.',
         'No account, no advertising\nAnd no permission to use the internet',
         'Files you save\nStay where you put them, even without the app. They '
-            'are not encrypted: anyone who gets one can read it.',
+            'are not encrypted: anyone who gets one can read it. If you '
+            'put one into a cloud, its provider has it too.',
         'Deleting everything\nRemove the app, or clear its storage in the '
             'phone’s settings. This can’t be undone: we have no copy. Files '
             'you saved stay: delete those yourself.',
-        'Questions? Write to us in private\ndev@serpentsoftware.de',
+        'Questions? Write to us privately\ndev@serpentsoftware.de\n'
+            'Copy the address',
         'Full privacy text',
-        'Opens in your browser, on GitHub.',
+        'Opens on GitHub, outside this app.',
       ],
     );
     expect(
@@ -201,6 +205,92 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('two quick taps open it once, also if Android answers at once', (
+    tester,
+  ) async {
+    onOpen(tester, () async => true);
+    final texts = await open(tester, size: pictureScreen);
+    Future<void> tapAfter(int milliseconds) async {
+      await tester.pump(Duration(milliseconds: milliseconds));
+      await tester.tap(find.text(texts.fullPrivacyText));
+      await tester.pump();
+    }
+
+    await tapAfter(0);
+    await tapAfter(150);
+    await tapAfter(700);
+    expect(calls, hasLength(1));
+    // Nothing came in front: it can be tried again.
+    await tapAfter(200);
+    expect(calls, hasLength(2));
+    // Back from the browser, at once.
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tapAfter(10);
+    expect(calls, hasLength(3));
+    // The second from before does not end the new one early.
+    await tapAfter(900);
+    expect(calls, hasLength(3));
+    // Leaving meanwhile is no problem.
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final language in ['de', 'en', 'pl']) {
+    testWidgets('both addresses can be copied, $language', (tester) async {
+      final copied = <Object?>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text']);
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      onOpen(tester, () async => false);
+      final texts = await open(tester, language: language, size: pictureScreen);
+      final mail = find.text(contactAddress);
+      expect(
+        tester.getSemantics(mail),
+        isSemantics(
+          label: '${texts.privacyAsk}\n$contactAddress\n${texts.copyAddress}',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      await tester.ensureVisible(mail);
+      await tester.tap(mail);
+      await tester.pumpAndSettle();
+      expect(copied, [contactAddress]);
+      expect(find.text(texts.addressCopied), findsOneWidget);
+      // The message goes again.
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+      expect(find.text(texts.addressCopied), findsNothing);
+
+      await tapFullText(tester, texts);
+      final button = find.text(texts.copyAddress);
+      expect(
+        tester.getSemantics(button),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(copied, [contactAddress, language == 'de' ? _german : _english]);
+      expect(find.text(texts.addressCopied), findsOneWidget);
+    });
+  }
+
   test('Android opens the addresses that the app shows, and no other', () {
     expect(privacyTextAddress(isGerman: false), _english);
     expect(privacyTextAddress(isGerman: true), _german);
@@ -216,11 +306,34 @@ void main() {
     ]);
   });
 
+  test("Android's side knows the call, and which language it means", () {
+    final kotlin = File(
+      'android/app/src/main/kotlin/io/github/vondor/macromamba/MainActivity.kt',
+    ).readAsLinesSync().map((it) => it.trim());
+    final code = kotlin.where((it) => !it.startsWith('//')).join(' ');
+    // All of it: a test in Dart can't run Kotlin, and a wrong name or a
+    // reversed answer would show only on a phone.
+    expect(
+      code,
+      contains(
+        'MethodChannel(flutterEngine.dartExecutor.binaryMessenger, '
+        '"${channel.name}") '
+        '.setMethodCallHandler { call, result -> '
+        'when (call.method) { '
+        '"openPrivacyText" -> '
+        'result.success(PrivacyText(this)'
+        '.open(call.argument<Boolean>("isGerman") == true)) '
+        'else -> result.notImplemented() } }',
+      ),
+    );
+  });
+
   test('the full text has the contact and the German part', () {
     final parts = File('docs/privacy.md').readAsStringSync().split('\n---\n');
     expect(parts, hasLength(2));
     for (final part in parts) {
       expect(part, contains(contactAddress));
+      expect(part, contains('Vondor (SerpentSoftware)'));
     }
     // GitHub makes the anchor #datenschutz-macromamba of it.
     expect(parts[1].trimLeft(), startsWith('# Datenschutz: Macromamba\n'));

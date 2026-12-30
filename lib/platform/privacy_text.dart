@@ -13,7 +13,8 @@ const _english =
 String privacyTextAddress({required bool isGerman}) =>
     isGerman ? '$_english#datenschutz-macromamba' : _english;
 
-/// Opens the full privacy text in the phone's browser. False if there is none.
+/// Opens the full privacy text in the phone's browser, or in another app that
+/// takes the link. False if there is none.
 Future<bool> openPrivacyText({required bool isGerman}) async {
   try {
     return await _channel.invokeMethod<bool>('openPrivacyText', {
