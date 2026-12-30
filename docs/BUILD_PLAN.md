@@ -637,7 +637,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Screens:** Amount, FoodInfo (spoon weight) · **Needs:** M2.9, M3.1 · **Tier:** standard · **Gate:** -
 
-**Build:** Units on the Amount page, a suggested weight that can be changed, own weights per food.
+**Build:** Units on the Amount page, a suggested weight that can be changed, own weights per food. The list of M3.1 goes into the app here, and with it the name of its source, the USDA ([`FOOD_DATA.md`](FOOD_DATA.md#kitchen-weights) says what that needs).
 
 **Accepted when:**
 
