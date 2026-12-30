@@ -69,6 +69,7 @@ class _CookPageState extends State<CookPage> with Saving {
   void _onChange() => setState(() {});
 
   Future<void> _goToEarlier() async {
+    if (isHasty) return;
     final isThere = await save(_cooking.goToEarlier);
     if (isThere && mounted) _pages.openMeal(context);
   }

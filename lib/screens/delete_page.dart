@@ -40,14 +40,8 @@ class DeletePage extends StatefulWidget {
 }
 
 class _DeletePageState extends State<DeletePage> with Saving {
-  @override
-  void initState() {
-    super.initState();
-    // "Delete" leads here, and stood about where it stands on this page.
-    beginHasty();
-  }
-
   Future<void> _delete() async {
+    // "Delete" leads here, and stood about where it stands on this page.
     if (isHasty) return;
     final isDone = await save(widget.onDelete);
     if (isDone && mounted) widget.onDone(context);

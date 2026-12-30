@@ -57,8 +57,14 @@ void main() {
           await check('07-pot');
           await app.type('1.000', into: find.byType(StepperField));
           await check('08-pot-wrong');
+          await app.systemBack();
+          await check('08b-left-no-number');
+          await app.tapText(texts.goOnTyping);
           await app.type('0.5', into: find.byType(StepperField));
-          await app.tapText(texts.done);
+          await check('08c-pot-set');
+          await app.tapText(texts.ateHalf);
+          await check('08d-left-not-saved');
+          await app.tapText(texts.saveLeft(0.5));
           await check('09-pots-half-undo');
           await app.tapText(texts.ateOne);
           await check('10-more-than-left');

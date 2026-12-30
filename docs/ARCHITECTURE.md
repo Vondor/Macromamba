@@ -106,6 +106,9 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **Portions are whole thousandths** (`Portions`), so halves add up exactly. What is shown is never below 0.
 - **Something eaten also becomes a day entry in the same transaction,** which no page shows yet. The question before deleting a pot says that what was eaten stays saved.
 - **"I ate one" acts at once, and "Undo" stands below it.** A second tap within half a second does nothing; a later one counts, and both can be taken back one after the other. The page behind "Other" has "Undo the last change" for as long as the pot is there.
+- **A quick second tap never changes something on the page that comes under the finger.** `Haste` (`lib/screens/saving.dart`) begins half a second whenever a page with `Saving` or a `CountStepper` comes to the front, by opening or because the one above it closed. Each button that stores something there asks `isHasty` first.
+- **A number set under "Or set what's left" is never dropped without a word.** The button says what it saves, such as "Save: 9 left"; going back or tapping one of the rows that act at once asks first. Plus and minus stop at the stored number, so 13.5 can be reached again.
+- **If the pots can't be read after a change, their boxes are gone until "Try again" worked.** The old number would invite people to count the same portion twice.
 - **Taking more than is left is asked once.** The answers are to count it anyway, because it was eaten and the count was wrong, or only what was left.
 - **Where it opens:** after cooking, from a row on Cook while something is left, and from a row in More while there is any pot. There is no tab for it, because it would be empty for most people.
 - **An emptied pot stays in its place until the page is left,** then it is behind "Show 1 empty pot".
@@ -138,7 +141,7 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **A recipe takes changes that nobody has kept yet along** into the bin and back. The question before says so. Changes forgotten earlier stay forgotten.
 - **An unfinished meal changes places with the open one,** and its row says that before. There is never more than one open meal.
 - **The question before emptying says how many things go.** "Keep everything" stands where "Empty the bin now" was, so a second quick tap does no harm.
-- **For half a second** after something was brought back, and after the question whether to delete a recipe or food has opened, the page ignores a tap that would bring back or delete (`Saving.beginHasty`): something else stands under the finger then.
+- **For half a second** after something was brought back, and whenever the bin or the question whether to delete a recipe or food has come to the front, the page ignores a tap that would bring back or delete (`Saving.beginHasty`): something else stands under the finger then.
 - **After a recipe was deleted** a notice says where it is. It has no "Undo": the way back is the bin.
 
 ## The file to take along

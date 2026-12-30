@@ -98,7 +98,8 @@ class _MealPageState extends State<MealPage> with Saving {
     super.dispose();
   }
 
-  Future<bool> _change(Object what, Future<void> Function() change) {
+  Future<bool> _change(Object what, Future<void> Function() change) async {
+    if (isHasty) return false;
     _tried = what;
     return save(change);
   }
@@ -131,7 +132,7 @@ class _MealPageState extends State<MealPage> with Saving {
   }
 
   Future<void> _save() async {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     final portions = _portions[_cooking.meal?.id]?.currentState;
     // Otherwise the number from before would be saved without a word.
     if (portions != null && portions.isWrong) return portions.show();

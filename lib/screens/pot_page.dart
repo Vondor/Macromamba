@@ -34,7 +34,7 @@ String potChangeText(AppTexts texts, PotChange change) {
     PotChangeKind.eaten => texts.eatenNote(portions),
     PotChangeKind.given => texts.givenNote(portions),
     PotChangeKind.thrown => texts.thrownNote(portions),
-    PotChangeKind.corrected => texts.countedNote,
+    PotChangeKind.corrected => texts.countedNote(change.counted!.number),
   };
 }
 
@@ -65,13 +65,6 @@ class _PotPageState extends State<PotPage> with Saving {
   late final _controller = TextEditingController();
   final _focus = FocusNode();
   var _isFilled = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // "Other" leads here, and stood about where a row stands on this page.
-    beginHasty();
-  }
 
   @override
   void didChangeDependencies() {
@@ -113,25 +106,66 @@ class _PotPageState extends State<PotPage> with Saving {
     }
   });
 
-  void _step(Portions to) => setState(() {
-    _left = to < Portions.none
-        ? Portions.none
-        : to > _most
-        ? _most
-        : to;
-    _show(_left);
-  });
+  void _step(Portions to) {
+    if (isSaving || isHasty) return;
+    setState(() {
+      _left = to < Portions.none
+          ? Portions.none
+          : to > _most
+          ? _most
+          : to;
+      _show(_left);
+    });
+  }
+
+  /// Whether the field has something else than what is stored.
+  bool get _isSet => _left != _pot.left || _wrong(AppTexts.of(context)) != null;
 
   Future<void> _do(Future<void> Function() change) async {
     if (isSaving || isHasty) return;
     final isDone = await save(change);
-    if (isDone && mounted) closeUntil(context, PotsPage.name);
+    if (!isDone || !mounted) return;
+    // The page is still there for a moment.
+    beginHasty();
+    closeUntil(context, PotsPage.name);
   }
 
-  void _take(PotChangeKind kind, Portions portions) {
+  /// For the rows. Whoever has set a number and not saved it is asked first:
+  /// the row would drop it.
+  void _doRow(VoidCallback action) {
     if (isSaving || isHasty) return;
+    final texts = AppTexts.of(context);
+    if (_wrong(texts) != null) return focusField(_focus);
+    if (!_isSet) return action();
+    _askAboutLeft(
+      onDrop: () => setState(() {
+        _left = _pot.left;
+        _show(_left);
+      }),
+    );
+  }
+
+  void _back() {
+    if (isSaving) return;
+    if (!_isSet) return closePage(context);
+    _askAboutLeft(onDrop: () => closePage(context));
+  }
+
+  void _askAboutLeft({required VoidCallback onDrop}) => openPage(
+    context,
+    LeftNotSavedPage(
+      title: _pot.name,
+      left: _wrong(AppTexts.of(context)) == null ? _left : null,
+      onSave: () => widget.pots.count(_pot, _left),
+      onDrop: () {
+        if (mounted) onDrop();
+      },
+    ),
+  );
+
+  void _take(PotChangeKind kind, Portions portions) {
     if (portions > _pot.left) {
-      return openPage(
+      openPage(
         context,
         MoreThanLeftPage(
           pot: _pot,
@@ -140,13 +174,14 @@ class _PotPageState extends State<PotPage> with Saving {
           portions: portions,
         ),
       );
+      return;
     }
     unawaited(_do(() => widget.pots.take(_pot, kind, portions)));
   }
 
   /// Only what somebody has set becomes a count.
   void _done(AppTexts texts) {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     if (_wrong(texts) != null) {
       focusField(_focus);
       return;
@@ -180,16 +215,32 @@ class _PotPageState extends State<PotPage> with Saving {
     final texts = AppTexts.of(context);
     // Still there while the page closes, when it is in the bin already.
     final wrong = _wrong(texts);
-    return stayWhileSaving(
-      AppPage(
+    return PopScope(
+      canPop: !isSaving && !_isSet,
+      onPopInvokedWithResult: (isClosed, _) {
+        if (!isClosed) _back();
+      },
+      child: AppPage(
         title: _pot.name,
         subtitle: _pot.isEmpty
             ? texts.nothingLeft
             : texts.portionsLeft(_pot.left.number),
-        onBack: goBack,
+        onBack: _back,
         foot: [
           if (saveProblem case final problem?) NotSavedNote(problem),
-          AppButton(texts.done, onTap: () => _done(texts)),
+          // Read out with each step of the buttons, as the field is not. One
+          // node, so that the text is part of it.
+          MergeSemantics(
+            child: Semantics(
+              liveRegion: true,
+              child: AppButton(
+                wrong == null && _isSet
+                    ? texts.saveLeft(_left.number)
+                    : texts.done,
+                onTap: () => _done(texts),
+              ),
+            ),
+          ),
           AppButton(
             texts.deletePot,
             kind: ButtonKind.quiet,
@@ -258,8 +309,8 @@ class _PotPageState extends State<PotPage> with Saving {
               onChanged: _onTyped,
               onDone: _focus.unfocus,
             ),
-            onLess: () => _step(_left.less),
-            onMore: () => _step(_left.more),
+            onLess: () => _step(_left.lessBy(_pot.left)),
+            onMore: () => _step(_left.moreBy(_pot.left)),
           ),
           if (wrong != null)
             Semantics(
@@ -271,8 +322,84 @@ class _PotPageState extends State<PotPage> with Saving {
     );
   }
 
-  static Widget _row(String title, VoidCallback onTap, {String? text}) =>
-      AppRow(title, text: text, hasArrow: false, onTap: onTap);
+  Widget _row(String title, VoidCallback action, {String? text}) =>
+      AppRow(title, text: text, hasArrow: false, onTap: () => _doRow(action));
+}
+
+/// Asks what becomes of a number that was set as what is left, but not saved.
+class LeftNotSavedPage extends StatefulWidget {
+  const LeftNotSavedPage({
+    super.key,
+    required this.title,
+    required this.left,
+    required this.onSave,
+    required this.onDrop,
+  });
+
+  final String title;
+
+  /// Null if what was typed is no such number. It can't be saved then.
+  final Portions? left;
+  final Future<void> Function() onSave;
+
+  /// Called when this page is closed.
+  final VoidCallback onDrop;
+
+  @override
+  State<LeftNotSavedPage> createState() => _LeftNotSavedPageState();
+}
+
+class _LeftNotSavedPageState extends State<LeftNotSavedPage> with Saving {
+  Future<void> _save() async {
+    if (isSaving || isHasty) return;
+    final isSaved = await save(widget.onSave);
+    if (!isSaved || !mounted) return;
+    beginHasty();
+    closeUntil(context, PotsPage.name);
+  }
+
+  void _drop() {
+    if (isSaving || isHasty) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    closePage(context);
+    widget.onDrop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final left = widget.left?.number;
+    return stayWhileSaving(
+      AppPage(
+        title: widget.title,
+        onBack: goBack,
+        isCentered: true,
+        foot: [
+          if (saveProblem case final problem?) NotSavedNote(problem),
+          if (left == null)
+            AppButton(texts.goOnTyping, onTap: goBack)
+          else
+            AppButton(texts.saveLeft(left), onTap: () => unawaited(_save())),
+          AppButton(texts.dontSave, kind: ButtonKind.secondary, onTap: _drop),
+        ],
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppIcon(
+              AppIcons.edit,
+              size: AppSizes.bigIcon,
+              color: context.colors.accent,
+            ),
+          ),
+          AppHeading(texts.notSavedYet),
+          AppText(
+            left == null ? texts.notSavedYetText : texts.countedNote(left),
+            AppTextStyle.lead,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Asks once before more is taken out of a pot than is in it. It may be right:
@@ -296,18 +423,14 @@ class MoreThanLeftPage extends StatefulWidget {
 }
 
 class _MoreThanLeftPageState extends State<MoreThanLeftPage> with Saving {
-  @override
-  void initState() {
-    super.initState();
-    beginHasty();
-  }
-
   Future<void> _take(Portions portions) async {
     if (isSaving || isHasty) return;
     final isTaken = await save(
       () => widget.pots.take(widget.pot, widget.kind, portions),
     );
-    if (isTaken && mounted) closeUntil(context, PotsPage.name);
+    if (!isTaken || !mounted) return;
+    beginHasty();
+    closeUntil(context, PotsPage.name);
   }
 
   @override

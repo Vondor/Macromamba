@@ -2600,9 +2600,25 @@
       }
     }
   },
-  "countedNote": "What’s left: set by you",
+  "countedNote": "You set what’s left to {count}",
   "@countedNote": {
-    "description": "As eatenNote, after setLeft"
+    "description": "As eatenNote, after setLeft. Also below notSavedYet, before it is saved",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "saveLeft": "Save: {count} left",
+  "@saveLeft": {
+    "description": "In the place of done once the number of setLeft was changed",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
   },
   "takeBack": "Undo",
   "@takeBack": {

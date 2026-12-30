@@ -71,7 +71,7 @@ class _CookedPageState extends State<CookedPage> with Saving {
   );
 
   Future<void> _cook() async {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     for (final field in [_daysField, _mealsField, _portionsField]) {
       if (field.currentState case final it? when it.isWrong) return it.show();
     }
@@ -89,7 +89,7 @@ class _CookedPageState extends State<CookedPage> with Saving {
   }
 
   void _askDay() {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     openPage(
       context,
       CookedDayPage(day: _day, onPick: (day) => setState(() => _day = day)),
@@ -97,7 +97,7 @@ class _CookedPageState extends State<CookedPage> with Saving {
   }
 
   void _changeAmounts() {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     openPage(
       context,
       MealPage(

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/screens/cooked_page.dart';
+import 'package:macromamba/screens/days_page.dart';
 import 'package:macromamba/screens/meal_page.dart';
 import 'package:macromamba/screens/pot_page.dart';
 import 'package:macromamba/screens/pots_page.dart';
@@ -80,7 +81,7 @@ void main() {
   Future<void> setLeft(CookingTester app, String left) async {
     await app.tapText('Other');
     await app.type(left);
-    await app.tapText('Done');
+    await app.tapText('Save: $left left');
   }
 
   testWidgets('14 portions, 5 taken: 9 left; half more: 8.5; two: 6.5', (
@@ -212,7 +213,7 @@ void main() {
     await app.tapText('Other');
     await app.tapLabel('Portions left: less');
     await app.tapLabel('Portions left: less');
-    await app.tapText('Done');
+    await app.tapText('Save: 11 left');
     expect(find.text('11 left'), findsOneWidget);
     final after = await rows(app, 'pot_change');
     expect(after.first, before.single);
@@ -233,8 +234,9 @@ void main() {
       );
     }
     await app.type('8,5');
-    await app.tapText('Done');
+    await app.tapText('Save: 8.5 left');
     expect(find.text('8.5 left'), findsOneWidget);
+    expect(find.text('You set what’s left to 8.5'), findsOneWidget);
     await app.tapText('Undo');
     expect(find.text('11 left'), findsOneWidget);
   });
@@ -434,5 +436,262 @@ void main() {
     await app.tapText('Try again');
     expect(find.text('13 left'), findsOneWidget);
     expect(find.byType(AppButton), findsNWidgets(2));
+  });
+
+  group('the second of two quick taps does not count', () {
+    final eatHalf = find.text('I ate half a portion');
+
+    testWidgets('on what opens after "I cooked it"', (tester) async {
+      final app = await saved(tester, days: (7, 3));
+      final count = find.text('Count what’s left');
+      final cooked = find.text('I cooked it');
+      await app.tapTwice(cooked, count);
+      expect(find.byType(CookedPage), findsOneWidget);
+      expect(await rows(app, 'pot'), isEmpty);
+      await app.systemBack();
+      await app.tapTwice(cooked, find.bySemanticsLabel('Days: more'));
+      expect(find.text('21 portions'), findsOneWidget);
+
+      await app.tapText('Amounts just for this pot');
+      await app.tapTwice(find.text('Done'), count);
+      expect(find.byType(CookedPage), findsOneWidget);
+      await app.tapText('Cooked');
+      await app.tapTwice(find.text('Yesterday'), count);
+      expect(await rows(app, 'pot'), isEmpty);
+      await app.tapTwice(count, find.text('I ate one'));
+      expect(find.text('21 left'), findsOneWidget);
+    });
+
+    testWidgets('on the pots after a row of one', (tester) async {
+      final app = await cooked(tester);
+      await app.tapText('Other');
+      await app.tapTwice(eatHalf, find.text('I ate one'));
+      expect(find.text('13.5 left'), findsOneWidget);
+      await app.tapText('Other');
+      await app.tapTwice(find.text('I ate two portions'), find.text('Undo'));
+      expect(find.text('11.5 left'), findsOneWidget);
+      await app.tapText('Other');
+      await app.tapTwice(find.text('Someone else ate one'), find.text('Other'));
+      expect(find.byType(PotPage), findsNothing);
+      expect(find.text('10.5 left'), findsOneWidget);
+      expect(await rows(app, 'pot_change'), hasLength(3));
+      // By now it is meant.
+      await app.tapText('I ate one');
+      expect(find.text('9.5 left'), findsOneWidget);
+    });
+
+    testWidgets('on the pots after deleting one or going back', (tester) async {
+      final app = await cooked(tester);
+      await app.systemBack();
+      await app.tapText('Chicken with rice');
+      await app.tapText('I cooked it');
+      await app.tapText('Count what’s left');
+      await app.tap(find.text('Other').first);
+      await app.tapText('Delete this pot');
+      await app.tapTwice(find.text('Delete'), find.text('Other').last);
+      expect(find.byType(PotPage), findsNothing);
+      expect(find.text('14 left'), findsOneWidget);
+      await app.tapText('Other');
+      await app.tapTwice(find.text('Done'), find.text('I ate one'));
+      expect(find.text('14 left'), findsOneWidget);
+    });
+
+    testWidgets('on the page of a pot', (tester) async {
+      final app = await cooked(tester);
+      final other = find.text('Other');
+      await app.tapTwice(other, find.text('Throw the rest away'));
+      expect(find.byType(PotPage), findsOneWidget);
+      expect(await rows(app, 'pot_change'), isEmpty);
+      await app.systemBack();
+      await app.tapTwice(other, find.bySemanticsLabel('Portions left: less'));
+      expect(find.text('Done'), findsOneWidget);
+      await app.tapText('What’s in it');
+      await app.tapTwice(find.bySemanticsLabel('Back').last, eatHalf);
+      expect(find.byType(PotPage), findsOneWidget);
+      expect(await rows(app, 'pot_change'), isEmpty);
+    });
+
+    testWidgets('on the question about more than is left', (tester) async {
+      final app = await cooked(tester, portions: 1);
+      await app.tapText('Other');
+      final two = find.text('I ate two portions');
+      final anyway = find.text('Count 2 portions anyway');
+      await app.tapTwice(two, anyway);
+      expect(anyway, findsOneWidget);
+      expect(await rows(app, 'pot_change'), isEmpty);
+      await app.tapText('Cancel');
+      await app.tapText('I ate half a portion');
+      await app.tapTwice(
+        find.text('I ate one'),
+        find.text('Only what was left: 0.5 portions'),
+      );
+      expect(find.byType(MoreThanLeftPage), findsOneWidget);
+      await app.tapTwice(
+        find.text('Only what was left: 0.5 portions'),
+        find.text('Undo'),
+      );
+      expect(find.text('Nothing left'), findsOneWidget);
+    });
+
+    testWidgets('on the pages around saving a recipe', (tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.tapLabel('Search for a food');
+      await app.choose('Oil');
+      await app.type('20');
+      final save = find.text('Save');
+      await app.tapTwice(find.text('Put it in the pot'), save);
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(find.text('I cooked this now'), findsNothing);
+      await app.tapTwice(
+        find.text('Cooking for several days?'),
+        find.text('Take 2 portions'),
+      );
+      expect(find.byType(DaysPage), findsOneWidget);
+      await app.systemBack();
+      await app.tapTwice(save, find.text('Save').last);
+      expect(find.byType(RecipePage), findsNothing);
+      await app.systemBack();
+      await app.tapTwice(save, find.text('I cooked this now'));
+      final before = await rows(app, 'recipe');
+      await app.tapTwice(save, find.text('Change'));
+      // No copy to be changed, and no pot.
+      expect(find.byType(RecipePage), findsOneWidget);
+      expect(await rows(app, 'recipe'), hasLength(before.length));
+      expect(await rows(app, 'pot'), isEmpty);
+    });
+
+    testWidgets('on Cook after coming back to it', (tester) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.cook({'Oil': 20});
+      await app.systemBack();
+      await app.cook({'Onion': 160});
+      final before = await rows(app, 'recipe');
+      await app.tapTwice(
+        find.bySemanticsLabel('Back').last,
+        find.textContaining('Back to the meal before').first,
+      );
+      expect(find.byType(MealPage), findsNothing);
+      expect(await rows(app, 'recipe'), before);
+    });
+
+    testWidgets('on the bin after coming back to it', (tester) async {
+      final app = await cooked(tester);
+      await app.tapText('Other');
+      await app.tapText('Delete this pot');
+      await app.tapText('Delete');
+      await app.systemBack();
+      await app.tapText('More');
+      await app.tapText('Bin');
+      await app.tapText('Empty the bin now');
+      await app.tapTwice(
+        find.text('Keep everything'),
+        find.text('Cooked ahead: Chicken with rice'),
+      );
+      expect(await rows(app, 'pot'), isEmpty);
+    });
+  });
+
+  group('a number that was set but not saved', () {
+    testWidgets('is on the button, and a row asks first', (tester) async {
+      final app = await cooked(tester);
+      await app.tapText('Other');
+      await app.type('9');
+      expect(find.text('Done'), findsNothing);
+      expect(
+        tester.getSemantics(find.text('Save: 9 left')),
+        isSemantics(isLiveRegion: true, isButton: true, hasTapAction: true),
+      );
+      for (final row in ['I ate half a portion', 'Throw the rest away']) {
+        await app.tapText(row);
+        expect(find.byType(LeftNotSavedPage), findsOneWidget);
+        expect(find.text('You set what’s left to 9'), findsOneWidget);
+        // Back to where it can be changed or saved.
+        await app.systemBack();
+        expect(find.text('Save: 9 left'), findsOneWidget);
+      }
+      expect(await rows(app, 'pot_change'), isEmpty);
+
+      await app.tapText('I ate half a portion');
+      await app.tapText('Don’t save');
+      expect(find.byType(PotPage), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+      await app.tapText('I ate half a portion');
+      expect(find.text('13.5 left'), findsOneWidget);
+    });
+
+    testWidgets('is not lost by going back', (tester) async {
+      final app = await cooked(tester);
+      for (final back in [
+        app.systemBack,
+        () => app.tap(find.bySemanticsLabel('Back').last),
+      ]) {
+        await app.tapText('Other');
+        await app.type('9');
+        await back();
+        expect(find.byType(LeftNotSavedPage), findsOneWidget);
+        await app.tapText('Don’t save');
+        expect(find.byType(PotPage), findsNothing);
+        expect(find.text('14 left'), findsOneWidget);
+      }
+      await app.tapText('Other');
+      await app.type('9');
+      await app.systemBack();
+      app.store.problem = StoreProblem.other;
+      await app.tapText('Save: 9 left');
+      expect(find.byType(LeftNotSavedPage), findsOneWidget);
+      app.store.problem = null;
+      await app.tapText('Save: 9 left');
+      expect(find.byType(PotsPage), findsOneWidget);
+      expect(find.text('9 left'), findsOneWidget);
+    });
+
+    testWidgets('nor is one that is no number', (tester) async {
+      final app = await cooked(tester);
+      await app.tapText('Other');
+      await app.type('x');
+      await app.tapText('I ate half a portion');
+      expect(find.byType(PotPage), findsOneWidget);
+      expect(await rows(app, 'pot_change'), isEmpty);
+      await app.systemBack();
+      expect(find.textContaining('Save:'), findsNothing);
+      await app.tapText('Go on typing');
+      expect(find.byType(PotPage), findsOneWidget);
+      // Nothing to ask about once it is as it was.
+      await app.type('14');
+      await app.systemBack();
+      expect(find.text('14 left'), findsOneWidget);
+    });
+  });
+
+  testWidgets('less and more lead back to 13.5', (tester) async {
+    final app = await cooked(tester);
+    await setLeft(app, '13.5');
+    await app.tapText('Other');
+    await app.tapLabel('Portions left: less');
+    expect(find.text('Save: 13 left'), findsOneWidget);
+    await app.tapLabel('Portions left: more');
+    expect(find.text('Done'), findsOneWidget);
+    await app.tapLabel('Portions left: more');
+    expect(find.text('Save: 14 left'), findsOneWidget);
+    await app.tapLabel('Portions left: less');
+    expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('after a change that cannot be read, nothing can be counted '
+      'twice', (tester) async {
+    final app = await cooked(tester);
+    app.store.readProblem = StoreProblem.other;
+    await app.tapText('I ate one');
+    app.store.readProblem = null;
+    expect(await rows(app, 'pot_change'), hasLength(1));
+    for (final it in ['14 left', 'I ate one', 'Other', 'Undo']) {
+      expect(find.text(it), findsNothing, reason: it);
+    }
+    await app.tapText('Try again');
+    expect(find.text('13 left'), findsOneWidget);
+    await app.tapText('Undo');
+    expect(find.text('14 left'), findsOneWidget);
   });
 }

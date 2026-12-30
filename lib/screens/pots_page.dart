@@ -48,13 +48,6 @@ class _PotsPageState extends State<PotsPage> with Saving {
   Pots get _pots => widget.pots;
 
   @override
-  void initState() {
-    super.initState();
-    // The button that leads here stood where one of this page may be.
-    beginHasty();
-  }
-
-  @override
   void dispose() {
     _pots.forgetRecent();
     super.dispose();
@@ -113,8 +106,11 @@ class _PotsPageState extends State<PotsPage> with Saving {
     final texts = AppTexts.of(context);
     // One that has just become empty stays, or its "Undo" would go with it.
     bool isShown(Pot it) => _showsEmpty || !it.isEmpty || _pots.isRecent(it);
-    final shown = [..._pots.all.where(isShown)];
-    final hidden = _pots.all.length - shown.length;
+    // The old numbers may be wrong if reading failed after a change. Whoever
+    // sees them would count the same portion twice.
+    final all = _pots.problem == null ? _pots.all : const <Pot>[];
+    final shown = [...all.where(isShown)];
+    final hidden = all.length - shown.length;
     return AppPage(
       title: texts.cookedAhead,
       onBack: goBack,

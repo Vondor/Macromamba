@@ -83,10 +83,11 @@ class _RecipePageState extends State<RecipePage> with Saving {
   }
 
   void _open(Widget page) {
-    if (!isSaving) openPage(context, page);
+    if (!isSaving && !isHasty) openPage(context, page);
   }
 
   Future<void> _change() async {
+    if (isHasty) return;
     ({SavedRecipe recipe, Cooking changing})? begun;
     final isBegun = await save(
       () async => begun = await _recipes.change(widget.id),
@@ -188,7 +189,7 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
   Recipes get _recipes => widget.pages.recipes;
 
   void _rename() {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     final texts = AppTexts.of(context);
     openPage(
       context,
@@ -208,6 +209,7 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
 
   /// Opens the copy, whose title says that it is one.
   Future<void> _copy() async {
+    if (isHasty) return;
     final name = AppTexts.of(context).nameOfCopy(widget.recipe.name);
     late final String copy;
     final isCopied = await save(
@@ -217,7 +219,7 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
   }
 
   void _delete() {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     final texts = AppTexts.of(context);
     final messenger = ScaffoldMessenger.of(context);
     openPage(

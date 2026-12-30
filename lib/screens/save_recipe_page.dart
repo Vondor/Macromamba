@@ -51,7 +51,24 @@ class SaveRecipePage extends StatefulWidget {
 }
 
 class _SaveRecipePageState extends State<SaveRecipePage> {
+  final _haste = Haste();
   var _isCooked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _haste.follow(context);
+  }
+
+  @override
+  void dispose() {
+    _haste.dispose();
+    super.dispose();
+  }
+
+  void _setCooked(bool isOn) {
+    if (!_haste.isActive) setState(() => _isCooked = isOn);
+  }
 
   Future<(String, bool)> _store(String name) async {
     final isCooked = _isCooked;
@@ -85,7 +102,7 @@ class _SaveRecipePageState extends State<SaveRecipePage> {
         texts.cookedNow,
         text: texts.cookedNowText,
         isOn: _isCooked,
-        onChanged: (isOn) => setState(() => _isCooked = isOn),
+        onChanged: _setCooked,
       ),
       store: _store,
       onStored: (from, saved) =>
@@ -158,6 +175,7 @@ class _RecipeNamePageState<T> extends State<RecipeNamePage<T>> with Saving {
   String get _typed => _controller.text.trim();
 
   Future<void> _save(String suggestion) async {
+    if (isHasty) return;
     final name = _typed.isEmpty ? suggestion : _typed;
     late final T result;
     final isSaved = await save(() async => result = await widget.store(name));
@@ -184,7 +202,7 @@ class _RecipeNamePageState<T> extends State<RecipeNamePage<T>> with Saving {
               widget.cancel,
               kind: ButtonKind.quiet,
               onTap: () {
-                if (!isSaving) widget.onCancel(context);
+                if (!isSaving && !isHasty) widget.onCancel(context);
               },
             ),
           ],

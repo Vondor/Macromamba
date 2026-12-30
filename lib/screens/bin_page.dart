@@ -123,7 +123,7 @@ class _BinPageState extends State<BinPage> with Saving {
   }
 
   void _empty() {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     openPage(
       context,
       EmptyBinPage(
@@ -298,6 +298,7 @@ class EmptyBinPage extends StatefulWidget {
 
 class _EmptyBinPageState extends State<EmptyBinPage> with Saving {
   Future<void> _empty() async {
+    if (isHasty) return;
     final isDone = await save(widget.onEmpty);
     if (!isDone || !mounted) return;
     closePage(context);

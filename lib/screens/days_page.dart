@@ -68,7 +68,7 @@ class _DaysPageState extends State<DaysPage> with Saving {
   }
 
   Future<void> _take() async {
-    if (isSaving || _showsWrong()) return;
+    if (isSaving || isHasty || _showsWrong()) return;
     final isTaken = await save(
       () => widget.cooking.setDivision((
         portions: _days * _mealsPerDay,
@@ -80,7 +80,7 @@ class _DaysPageState extends State<DaysPage> with Saving {
 
   /// The number of portions stays.
   Future<void> _end() async {
-    if (isSaving) return;
+    if (isSaving || isHasty) return;
     final meal = widget.cooking.meal!;
     if (meal.mealsPerDay != null) {
       final isEnded = await save(
