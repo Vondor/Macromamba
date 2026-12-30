@@ -57,7 +57,7 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M2.10** | First test version on a phone, tester round 1 | - | M2.9 | standard | S, R |
 | **M2.11** | Trial: one Google Drive folder, two accounts | - | - | strong | S |
 | **M3.1** | Weights of pieces, spoons and cups | - | M2.5 | strong | C |
-| **M3.2** | Enter pieces, spoons, cups or "some" | Amount, FoodInfo (spoon weight) | M2.9, M3.1 | standard | - |
+| **M3.2** | Enter pieces, spoons and cups | Amount, FoodInfo (spoon weight) | M2.9, M3.1 | standard | - |
 | **M3.3** | Save recipes, change and copy them | SaveRecipe, Recipes, Recipe, RecipeMenu | M2.9 | standard | - |
 | **M3.4** | The bin | Bin, RecipeMenu (delete) | M3.3 | strong | - |
 | **M3.5** | Compare portion counts | Compare | M3.3 | standard | - |
@@ -142,7 +142,7 @@ Each step is tested before its merge, against its own points. The rounds look at
 | Round | In | What |
 |---|---|---|
 | 1 | M2.10 | From an empty app to three cooked meals: three languages, both looks, largest text, screen reader |
-| 2 | M3.6 | Thirty recipes entered with pieces, spoons and "some", recounted by hand for ten; both views |
+| 2 | M3.6 | Thirty recipes entered with pieces, spoons and cups, recounted by hand for ten; both views |
 | 3 | M4.8 | Hostile and broken files and lookups; move everything to a second phone; update from the first test build |
 | 4 | M5.4 | A made-up week: cook ahead, day log, cook ahead plus something extra, recounted by hand |
 | 5 | M6.6 | Two devices, both providers, with and without password, killed connections |
@@ -221,7 +221,7 @@ One SQLite database for what the user makes; the basic foods in a separate read-
 | Wording | Language files; M8.3 if the proofreader is done |
 | Order or position inside a screen | That screen's step |
 | Another way through the pages (tabs, what follows what) | M2.4 and the steps on both sides |
-| Kitchen units, "some" (Amount) | M3.2; the list of M3.1 only if units are added |
+| Kitchen units (Amount) | M3.2; the list of M3.1 only if units are added |
 | What the simple or gym view shows first | M3.6, M5.8 |
 | Questions or numbers of the targets | M5.5 to M5.8, and `RESEARCH.md` first |
 | What can be shared, consent, password | M6.2, M6.5, M7.1: rules change, not only pages |
@@ -383,7 +383,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 | Same recipes and foods; logging never needed | M2.8, M5.2 |
 | Pick, amounts, portions, totals | M2.7, M2.8 |
 | 7,000 foods, barcode with check, add by hand | M2.2, M2.5, M2.6, M4.1, M4.2, M4.3 |
-| "Some butter" | M3.1, M3.2 |
+| Amounts without scales | M3.1, M3.2 |
 | Basic four, others with a tap | M2.2, M2.5, M2.9 |
 | Compare portion counts | M3.5 |
 | Weight of the finished dish | M2.9 |
@@ -620,18 +620,18 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Screens:** - · **Needs:** M2.5 · **Tier:** strong, wrong weights are wrong calories · **Gate:** C
 
-**Build:** A list in the repository: food, unit, grams, origin of each weight, "some" amount. Drafted from portion weights in the USDA's FoodData Central, whose terms and portion fields are confirmed first; gaps are our own and marked so.
+**Build:** A list in the repository: food, unit, grams, origin of each weight. Drafted from portion weights in the USDA's FoodData Central, whose terms and portion fields are confirmed first; gaps are our own and marked so.
 
 **Accepted when:**
 
-- [ ] At least 300 foods have at least one kitchen unit and a "some" amount; every entry points to a food that exists.
+- [ ] At least 300 foods have at least one kitchen unit; every entry points to a food that exists.
 - [ ] Every weight names its origin. A script lists all that fall outside a plausible range per unit (teaspoon 1 to 12 g, tablespoon 3 to 30 g, cup 15 to 350 g); each is confirmed or corrected.
 - [ ] Units fit the food: no spoon of eggs, no slice of oil. A second agent checks all 300, not a sample.
-- [ ] Example entries: 1 tablespoon of oil 13.5 g (first 10 g, D-033), 1 onion 80 g, "some" butter 20 g.
+- [ ] Example entries: 1 tablespoon of oil 13.5 g (first 10 g, D-033), 1 onion 80 g.
 
 **The maintainer:** Looks through the list of 300 and corrects what does not fit a real kitchen.
 
-#### M3.2 Enter pieces, spoons, cups or "some"
+#### M3.2 Enter pieces, spoons and cups
 
 **Goal:** Nobody needs a scale.
 
@@ -641,7 +641,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Accepted when:**
 
-- [ ] 2 tablespoons of rapeseed oil give 27 g and 243 kcal (900 kcal per 100 g in the food file; 239 kcal with the example value of section 6); 2 onions give 160 g and 48 kcal; "some" butter gives 20 g and 148 kcal.
+- [ ] 2 tablespoons of rapeseed oil give 27 g and 243 kcal (900 kcal per 100 g in the food file; 239 kcal with the example value of section 6); 2 onions give 160 g and 48 kcal; 1 tablespoon of butter gives 14 g and 104 kcal.
 - [ ] The user's own weight (1 tablespoon = 12 g) is used from then on; meals saved earlier keep their grams.
 - [ ] The meal shows what was entered ("2 tablespoons") and stores the grams beside it. Correcting our list later changes no saved recipe.
 - [ ] A food without kitchen weights offers grams at once, without empty buttons.

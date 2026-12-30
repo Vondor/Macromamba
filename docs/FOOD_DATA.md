@@ -303,7 +303,7 @@ An emulator is not a phone, so step M2.10 tries it by hand on a real one.
 
 ## Kitchen weights
 
-`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 563 foods weighs, and how much "some" of it is (step M3.1, D-033): 1,033 weights, of which 581 are worked out from the source and 452 are our own, and 563 amounts for "some", all our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-some)). Beside each one the app says whether it comes from the USDA or is our own estimate, and that a spoon is level and a cup holds 250 ml.
+`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 563 foods weighs (step M3.1, D-033): 1,033 weights, of which 581 are worked out from the source and 452 are our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-cups)). Beside each one the app says whether it comes from the USDA or is our own estimate, and that a spoon is level and a cup holds 250 ml.
 
 ### The source
 
@@ -336,8 +336,7 @@ The columns of the source are `-` for our own values. So everybody can see which
 - **Grams are of the edible part**, like the values of the food: an egg without its shell, a banana without its peel, a cherry without its stone. Tinned food that is drained in the food file is weighed drained.
 - **Spoons are level:** a teaspoon is 5 ml, a tablespoon 15 ml. **A cup is 250 ml.** The source's cup has 236.6 ml, its tablespoon 14.8 ml and its teaspoon 4.93 ml, so its weights are converted: `portion_g` / `holds` x 5, 15 or 250. Where it has only a cup, the spoon is worked out from that.
 - **Rounding:** below 2 g to 0.1 g, below 10 g to 0.5 g, below 100 g to 1 g, from there on to 5 g. The weights are not more exact than that. One exception: a tablespoon of liquid oil is rounded to 0.5 g, because nothing has more calories per gram. It comes to 13.7 g, so it is 13.5 g and not 14 g.
-- **Units:** `piece`, `slice`, `clove`, `teaspoon`, `tablespoon`, `cup`, `handful`, `can`, `pack`, and `some`. A food has only those that somebody would use for it. Where sizes differ, one usual size is given.
-- **"Some"** is what somebody means who puts "some" of it into a dish for about two people without measuring: 20 g of butter, two carrots, a pinch of pepper. For a main ingredient it is two servings, such as 200 g of dry pasta. For finished food such as cake it is one serving.
+- **Units:** `piece`, `slice`, `clove`, `teaspoon`, `tablespoon`, `cup`, `handful`, `can` and `pack`. A food has only those that somebody would use for it. Where sizes differ, one usual size is given.
 
 ### Our own values
 
@@ -363,7 +362,7 @@ American eggs fit: a large one has 50 g without its shell, a European one of siz
 | tablespoon | 3 to 30 | can | 100 to 450 |
 | cup | 15 to 350 | pack | 5 to 500 |
 | piece | 1 to 400 | clove | 2 to 6 |
-| slice | 5 to 60 | some | 1 to 500 |
+| slice | 5 to 60 | | |
 
 `tools/check_kitchen_weights.py` compares every weight that names the source with the unpacked downloads: id, name, portion and grams. It needs them, so it is run by hand after a change to the list.
 

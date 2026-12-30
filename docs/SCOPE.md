@@ -30,7 +30,7 @@ All three share the same recipes and foods. Someone who only wants to calculate 
 
 - Pick ingredients, enter amounts, say how many portions. The app shows the values for the whole meal and per portion.
 - About 7,000 basic foods come with the app and work offline. Packaged products are found by barcode, with a quick check before saving. Anything missing can be added once by hand (sources: [`THIRD_PARTY.md`](THIRD_PARTY.md)).
-- Vague amounts work: "some butter" becomes a suggested amount that can be changed (Q-006).
+- Amounts work without scales: pieces, slices, spoons, cups and tins have a suggested weight that can be changed (Q-006, D-035).
 - Calories, fat, carbohydrates and protein are always there. Sugar, salt, fibre and others open with a tap, where the food has those values.
 - The same pot can be compared in several portion counts, for example 7 and 21.
 - Cooking for several days: enter days and meals per day, for example 7 days with 3 meals, and the app makes 21 portions of it. It shows what one portion has and what the pot gives per day, and how many days the rest will last. Any number of days and portions works, and someone who cooks one meal never has to use it.
