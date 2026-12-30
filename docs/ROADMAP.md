@@ -57,4 +57,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done, without correcting scanned products (M4.1, M4.2). PR: #20
 
+## M8: tests and store release
+
+- M8.6, only Google Play's internal test, brought forward ([`google-play.md`](google-play.md), D-028). Status: build, signing and checks are done; the maintainer's steps in GitHub and Play Console are open. PR: -
+
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

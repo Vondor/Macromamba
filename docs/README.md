@@ -18,6 +18,8 @@ Start here instead of reading the big files in full. Each file below has one lin
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | The parts, how they depend on each other, where data lives. |
 | [`DATA_FORMAT.md`](DATA_FORMAT.md) | What the app stores, every table and column, and how migrations work. |
 | [`TEST_BUILD.md`](TEST_BUILD.md) | How to make a test version, get it onto a phone and update it; the test key. |
+| [`google-play.md`](google-play.md) | How a version gets into Google Play's internal test: the maintainer's steps, the upload key, later versions by themselves. |
+| [`privacy.md`](privacy.md) | The privacy policy for users, in English and German; the store links to it. |
 | [`GLOSSARY.md`](GLOSSARY.md) | The plain words users see, and the internal terms behind them. |
 | [`THIRD_PARTY.md`](THIRD_PARTY.md) | Every dependency with its licence, and the licence allowlist. |
 | [`THREAT_MODEL.md`](THREAT_MODEL.md) | What we protect, from whom, and what stops each threat. |

@@ -1300,6 +1300,8 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Build:** Release build, app bundle, download with checksum, instructions for the key.
 
+**Brought forward (D-028):** the app bundle with the upload key and Google Play's internal test, as [`google-play.md`](google-play.md) describes. Still part of this step: the download from GitHub, the final icon and texts (M8.5), and everything below for the release.
+
 **Accepted when:**
 
 - [ ] The release has the final app id, the right version number, no test code and only the permissions of the written list.

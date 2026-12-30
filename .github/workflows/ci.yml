@@ -1,7 +1,8 @@
 # Keep the job names stable, because the required checks in the `Protect main`
 # ruleset refer to them by name. Each check of the app is a script under tools/
 # that also runs on a developer's computer (AGENTS.md §7.9). Only actions of
-# GitHub's own `actions/` are used; another one would be a new dependency.
+# GitHub's own `actions/` are used here; another one would be a new dependency
+# (google-play.yml has one, docs/THIRD_PARTY.md).
 # A change of documentation only skips the jobs of the app
 # (tools/ci/app-changed.sh); if that can't be found out, they run. After a merge
 # only the quick ones run again, not the emulators: the pull request was tested
@@ -127,6 +128,22 @@ jobs:
       - uses: ./.github/actions/setup-flutter
       - run: sh tools/build-apk.sh
       - run: sh tools/check-apk.sh
+  aab:
+    # What google-play.yml makes after the merge, with a key that is gone after
+    # its step. This workflow never gets the real one.
+    name: App bundle for Google Play
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.app != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-flutter
+      - run: sh tools/build-aab.sh
+      - run: sh tools/sign-aab.sh --throwaway build/google-play/macromamba.aab
+      - run: sh tools/check-aab.sh build/google-play/macromamba.aab build/google-play/certificate.sha256
   emulator:
     name: Emulator start (API ${{ matrix.api }})
     needs: changes
@@ -185,7 +202,7 @@ jobs:
     # One name for the ruleset that covers every job. It always runs, because a
     # job that is left out has no result under the names of its matrix.
     name: All checks
-    needs: [dco, reuse, build-version, shellcheck, changes, format, analysis, tests, licenses, apk, emulator]
+    needs: [dco, reuse, build-version, shellcheck, changes, format, analysis, tests, licenses, apk, aab, emulator]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

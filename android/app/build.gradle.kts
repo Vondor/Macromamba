@@ -40,8 +40,8 @@ android {
         release {
             // Android's debug key, so that CI can install the release build.
             // It is not a key to hand out with: tools/sign-test-apk.sh puts the
-            // test key in its place, and the release key comes with step M8.6
-            // of docs/BUILD_PLAN.md.
+            // test key in its place, tools/sign-aab.sh the upload key for Google
+            // Play.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
