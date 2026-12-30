@@ -119,6 +119,19 @@ Chosen by Claude (claude-opus-5-6) in step M2.9, open to change:
 - The i at the top of the amount and ingredient pages opens `food_info_page.dart`. An ingredient shows its own copy of the values.
 - **`FoodsCredit`** (`lib/widgets/foods_credit.dart`) is the credit that the licence asks for ([`THIRD_PARTY.md`](THIRD_PARTY.md#data)). It stands there and on the tab More, which shows it even if the foods can't be opened. Links are plain text; the app opens none.
 
+## A portion beside a day
+
+On `nutrients_page.dart`, for the open meal and for recipes (D-027). A single food's page does not have it.
+
+- **`daily_amount.dart`** (domain, without screen code) holds the numbers, their sources and the rules: `DayComparison` for one amount, `DaySummary` for the two lines at the top. Every number stands with its table in [`RESEARCH.md`](RESEARCH.md#how-much-of-a-day-a-portion-is-d-027).
+- **The word comes from the exact value** and is never rounded up; 99.6 % is "a good part of a day", and its bar is not full. A step counts as reached within a billionth, because of binary numbers.
+- **Unknown and traces have no bar and no word.** "At least" has a bar with a striped end; under 15 % it says "maybe more" and is not in the summary. Traces and a true 0 are, under "Little or none of".
+- **Limits and calories have a grey bar** and a percentage. Passing a limit says so in the warning colour.
+- **An upper level** is there only for the six nutrients for which it counts all food. One above it stands first in the summary and not under "A day's worth of", which would sound like praise.
+- **The summary** has at most two statements with three names each and "and 5 more" (four names if there are exactly four). The largest or the least shares come first.
+- **A tap on a row** opens `nutrient_day_page.dart`: percentage, for whom the amount is, which foods lack a value, source.
+- **The switch in the settings** is the stored setting `daily`; `DailyComparison` hands it to the pages like `MealChartChoice`.
+
 ## Files of the app
 
 Read them with `assetText`, not with `rootBundle` directly. In tests `rootBundle` answers with a `SynchronousFuture`, and `await` on one crashed the test process (Flutter 3.50.4) when much work followed.

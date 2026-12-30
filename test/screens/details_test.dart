@@ -142,14 +142,14 @@ void main() {
       expect(shownTexts(tester), [
         'What’s in one portion',
         'One of 4 portions has',
-        'Calories', '628 kcal', //
+        'Calories', '628 kcal', '31% of 2,000 kcal', //
         'Carbs', '64 g',
         'of which sugar', '6 g',
         'Fat', '24 g',
         'of which saturated', 'unknown',
-        'Protein', '36 g',
-        'Fibre', '7 g',
-        'Salt', '0.7 g',
+        'Protein', '36 g', 'a good part of a day',
+        'Fibre', '7 g', 'some',
+        'Salt', '0.7 g', '15% of the daily limit',
         'Alcohol', 'unknown',
         'Vitamins',
         for (final name in [
@@ -160,14 +160,16 @@ void main() {
         'Minerals',
         'Calcium', 'unknown', //
         'Iodine', 'unknown',
-        'Iron', 'at least 5.1 mg',
+        'Iron', 'at least 5.1 mg', 'at least a good part of a day',
         'Magnesium', 'unknown',
         'Phosphorus', 'unknown',
         'Potassium', 'unknown',
         'Zinc', 'unknown',
+        _advice,
         'Why “unknown” and “at least”?',
         'Some foods have no value for some of these. We tell you, instead of '
             'counting them as zero.',
+        ..._sources,
         'Weigh the finished meal',
       ]);
     });
@@ -185,12 +187,15 @@ void main() {
         'Back',
         'What’s in one portion',
         'One of 4 portions has',
-        'Calories\n628 kcal',
-        'Carbs\n64 g',
+        'Calories, 628 kcal, 31% of 2,000 kcal',
+        'Carbs, 64 g',
       ]);
-      expect(all, contains('Salt\n0.7 g'));
-      expect(all, contains('Iron\nat least 5.1 mg'));
-      expect(all, contains('Vitamin D\nunknown'));
+      expect(all, contains('Salt, 0.7 g, 15% of the daily limit'));
+      expect(
+        all,
+        contains('Iron, at least 5.1 mg, at least a good part of a day'),
+      );
+      expect(all, contains('Vitamin D, unknown'));
       expect(all.last, 'Weigh the finished meal');
     });
 
@@ -210,37 +215,37 @@ void main() {
       await app.tapText('See all values');
       // T410100, read from assets/foods/basic-foods.tsv.
       final shown = shownTexts(tester);
-      expect(shown.sublist(2, shown.indexOf('Weigh the finished meal') - 4), [
-        'Calories', '180 kcal', //
+      expect(shown.sublist(shown.indexOf('Calories'), shown.indexOf(_advice)), [
+        'Calories', '180 kcal', '9% of 2,000 kcal', //
         'Carbs', '0 g',
         'of which sugar', '0 g',
         'Fat', '11 g', // 11.2
-        'of which saturated', '2 g', // 2.398
-        'Protein', '20 g', // 19.9
+        'of which saturated', '2 g', '12% of the daily limit', // 2.398
+        'Protein', '20 g', 'a good part of a day', // 19.9
         'Fibre', 'traces',
-        'Salt', '0.1 g', // 0.0798
+        'Salt', '0.1 g', '2% of the daily limit', // 0.0798
         'Vitamins',
         'Vitamin A', 'unknown',
-        'Vitamin B1', '0.14 mg',
-        'Vitamin B2', '0.30 mg',
-        'Niacin (B3)', '12 mg', // 12.323
-        'Pantothenic acid (B5)', '1.0 mg',
-        'Vitamin B6', '0.55 mg',
-        'Biotin (B7)', '4.0 µg',
-        'Folate (B9)', '54 µg', // 53.6
-        'Vitamin B12', '3.9 µg',
+        'Vitamin B1', '0.14 mg', 'a little',
+        'Vitamin B2', '0.30 mg', 'some',
+        'Niacin (B3)', '12 mg', 'a good part of a day', // 12.323
+        'Pantothenic acid (B5)', '1.0 mg', 'some',
+        'Vitamin B6', '0.55 mg', 'a good part of a day',
+        'Biotin (B7)', '4.0 µg', 'a little',
+        'Folate (B9)', '54 µg', 'some', // 53.6
+        'Vitamin B12', '3.9 µg', 'a good part of a day',
         'Vitamin C', 'traces',
-        'Vitamin D', '3.8 µg',
-        'Vitamin E', '1.9 mg',
-        'Vitamin K', '0.60 µg',
+        'Vitamin D', '3.8 µg', 'some',
+        'Vitamin E', '1.9 mg', 'a little',
+        'Vitamin K', '0.60 µg', 'a little',
         'Minerals',
-        'Calcium', '11 mg',
-        'Iodine', '5.0 µg',
-        'Iron', '0.24 mg',
-        'Magnesium', '23 mg', // 23.3
-        'Phosphorus', '232 mg',
-        'Potassium', '396 mg',
-        'Zinc', '0.32 mg',
+        'Calcium', '11 mg', 'a little',
+        'Iodine', '5.0 µg', 'a little',
+        'Iron', '0.24 mg', 'a little',
+        'Magnesium', '23 mg', 'a little', // 23.3
+        'Phosphorus', '232 mg', 'a good part of a day',
+        'Potassium', '396 mg', 'a little',
+        'Zinc', '0.32 mg', 'a little',
       ]);
       expect(find.textContaining('“Traces” means'), findsOneWidget);
     });
@@ -356,8 +361,8 @@ void main() {
 
     testWidgets('numbers and words follow the language', (tester) async {
       for (final (language, salt, iron, vitaminD) in [
-        ('de', 'Salz\n0,7 g', 'Eisen\nmindestens 5,1 mg', 'unbekannt'),
-        ('pl', 'Sól\n0,7 g', 'Żelazo\nco najmniej 5,1 mg', 'brak danych'),
+        ('de', 'Salz, 0,7 g', 'Eisen, mindestens 5,1 mg', 'unbekannt'),
+        ('pl', 'Sól, 0,7 g', 'Żelazo, co najmniej 5,1 mg', 'brak danych'),
       ]) {
         final texts = lookupAppTexts(Locale(language));
         final app = await withChili(tester);
@@ -367,9 +372,9 @@ void main() {
         setScreen(tester, size: const Size(390, 3000));
         await tester.pumpAndSettle();
         final all = spoken(tester);
-        expect(all, contains(salt));
-        expect(all, contains(iron));
-        expect(all, contains('${texts.vitamin('D')}\n$vitaminD'));
+        expect(all, contains(startsWith(salt)));
+        expect(all, contains(startsWith(iron)));
+        expect(all, contains('${texts.vitamin('D')}, $vitaminD'));
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -1168,6 +1173,28 @@ void main() {
     });
   });
 }
+
+const _advice =
+    'Compared with what a healthy adult needs in a day. Other amounts apply if '
+    'you’re under 18, pregnant or breastfeeding. This is not medical advice.';
+
+const _sources = [
+  'Where the daily amounts come from',
+  'EFSA, the EU’s food safety authority',
+  'Vitamins, minerals and fibre, and all upper limits. For vitamin B1 and '
+      'niacin we calculated the day from EFSA’s amount per megajoule.',
+  'Dietary Reference Values for nutrients, Summary report (2017)\n'
+      'Overview on Tolerable Upper Intake Levels, version 11 (2025)\n'
+      'www.efsa.europa.eu',
+  'WHO, the World Health Organization',
+  'The limit for salt: less than 5 g a day.',
+  'Sodium reduction\nwww.who.int',
+  'The EU’s rules for food labels',
+  'Calories, protein and the limit for saturated fat.',
+  'Regulation (EU) 1169/2011, Annex XIII\neur-lex.europa.eu',
+  'The words are our own choice: under 15% of a day is “a little”, from 15% '
+      '“some”, from 30% “a good part”.',
+];
 
 const _saturated = Nutrient.saturatedFat;
 

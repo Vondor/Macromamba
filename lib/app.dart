@@ -4,6 +4,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app/daily_comparison.dart';
 import 'app/meal_chart.dart';
 import 'app/settings.dart';
 import 'app/start_page.dart';
@@ -63,7 +64,10 @@ class _MacromambaAppState extends State<MacromambaApp> {
       ],
       builder: (context, page) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: systemBars(context.colors),
-        child: MealChartChoice(_settings.chart, child: page!),
+        child: MealChartChoice(
+          _settings.chart,
+          child: DailyComparison(_settings.comparesWithDay, child: page!),
+        ),
       ),
       home: StartPage(
         settings: _settings,
