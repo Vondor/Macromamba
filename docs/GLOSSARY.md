@@ -4,8 +4,10 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 
 | Users see | Internal term | Meaning |
 |---|---|---|
-| Meal, recipe | recipe | Ingredients with amounts and a number of portions |
+| Meal, recipe | recipe | Ingredients with amounts and a number of portions. In the app a meal is what is being cooked, and a recipe is a meal that was saved under a name |
 | My meal | open meal, `draft` | The one unfinished meal. Beginning something new puts it into the bin, and the app offers the way back |
+| Copy of a recipe | copy | A recipe of its own from the start. Changing one never changes the other |
+| Changes not saved yet | `draft` with `origin_id` | Somebody began to change a recipe and has neither kept nor forgotten the changes. The recipe is still as it was |
 | The pot | (none) | Everything in a meal together |
 | Portion | portion | One share of a cooked meal |
 | Simple view, gym view | display profile | Which numbers and amounts come first; the data is the same |

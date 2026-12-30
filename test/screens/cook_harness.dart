@@ -202,10 +202,20 @@ class CookingTester {
   }
 
   /// The app is gone without a word, as when Android kills it, and opened anew.
-  Future<void> restart({OpenFoods openFoods = exampleFoods}) async {
+  Future<void> restart({
+    OpenFoods openFoods = exampleFoods,
+    Size size = pictureScreen,
+    double text = 1,
+    String language = 'en',
+  }) async {
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(store.real.close);
-    await start(openFoods: openFoods);
+    await start(
+      openFoods: openFoods,
+      size: size,
+      text: text,
+      language: language,
+    );
   }
 
   /// Files are read and written outside the test's own clock, so both have to

@@ -50,7 +50,9 @@ final class OpenIngredient {
   double get grams => ingredient.grams;
 }
 
-/// The unfinished meal: a recipe of the kind `draft` (docs/DATA_FORMAT.md).
+/// A meal as its pages show it: the unfinished one, a saved recipe, or the copy
+/// in which a recipe is changed. All are rows of `recipe`
+/// (docs/DATA_FORMAT.md).
 final class OpenMeal {
   OpenMeal({
     required this.id,
@@ -104,7 +106,8 @@ final class OpenMeal {
   );
 }
 
-/// Reads and writes the unfinished meal. Each change is on the disk before it
+/// Reads and writes the unfinished meal: the `draft` without `origin_id`. With
+/// the id of a recipe's copy (RecipeStore) it changes that one. Each change is on the disk before it
 /// is reported as done, and returns the meal as it is stored then: either all
 /// of it happened or nothing. All throw a StoreException.
 ///
@@ -115,25 +118,27 @@ final class OpenMealStore {
 
   final AppDatabase _store;
 
+  static const _open = "kind = 'draft' AND origin_id IS NULL";
+
   /// The meal that was open last, or null.
   Future<OpenMeal?> read() async {
     final rows = await _store.select('''
-SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL
+SELECT id FROM recipe WHERE $_open AND deleted_at IS NULL
   ORDER BY edited_at DESC, edited_no DESC LIMIT 1''');
     final id = rows.firstOrNull?['id'] as String?;
-    return id == null ? null : _read(_store.select, id);
+    return id == null ? null : readMeal(_store.select, id);
   }
 
   /// The unfinished meal to go back to: the one that was put away last, if it
   /// has any foods. Neither a restart nor an emptied meal hides it.
   Future<OpenMeal?> readEarlier() async {
     final rows = await _store.select('''
-SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
+SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
   AND EXISTS (SELECT 1 FROM recipe_ingredient i
     WHERE i.recipe_id = r.id AND i.deleted_at IS NULL)
   ORDER BY deleted_at DESC, change_no DESC LIMIT 1''');
     final id = rows.firstOrNull?['id'] as String?;
-    return id == null ? null : _read(_store.select, id);
+    return id == null ? null : readMeal(_store.select, id);
   }
 
   /// Begins a new meal of one portion with [ingredient] in it. The one
@@ -147,7 +152,7 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
           'portions': leastPortions,
         });
         await _insert(change, id, ingredient);
-        return _read(change.select, id);
+        return readMeal(change.select, id);
       });
 
   /// Puts [ingredient] into the meal [id], behind all others.
@@ -227,7 +232,7 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
       _store.write((change) async {
         await _putAway(change, openPortions);
         await change.restore(SyncedTable.recipe, id);
-        return _read(change.select, id);
+        return readMeal(change.select, id);
       });
 
   /// [portions], if given, are stored together with what [action] does.
@@ -240,7 +245,7 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
       await change.update(SyncedTable.recipe, id, {'portions': portions});
     }
     await action(change);
-    return _read(change.select, id);
+    return readMeal(change.select, id);
   });
 
   /// If the pot was weighed with other ingredients in it, all values per 100 g
@@ -250,7 +255,7 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
     String id,
     Weighing? weighing,
   ) async {
-    final meal = await _read(change.select, id);
+    final meal = await readMeal(change.select, id);
     final isSame = meal.pot == weighing?.pot;
     await change.update(SyncedTable.recipe, id, {
       'finished_weight_g': isSame ? weighing!.grams : null,
@@ -277,7 +282,7 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
 
   static Future<void> _putAway(Change change, int? portions) async {
     for (final row in await change.select(
-      "SELECT id FROM recipe WHERE kind = 'draft' AND deleted_at IS NULL",
+      'SELECT id FROM recipe WHERE $_open AND deleted_at IS NULL',
     )) {
       final id = row['id']! as String;
       if (portions != null) {
@@ -313,44 +318,48 @@ SELECT id FROM recipe r WHERE kind = 'draft' AND deleted_at IS NOT NULL
     'unit': 'g',
     'grams': grams,
   };
+}
 
-  static Future<OpenMeal> _read(
-    Future<List<Map<String, Object?>>> Function(String, [List<Object?>?])
-    select,
-    String id,
-  ) async {
-    final recipe = await select(
-      'SELECT portions, finished_weight_g FROM recipe WHERE id = ?',
-      [id],
-    );
-    final rows = await select(
-      '''
+/// Reads with [AppDatabase.select] or [Change.select].
+typedef Select = Future<List<Map<String, Object?>>> Function(
+  String, [
+  List<Object?>?,
+]);
+
+/// The stored number may have parts, but the pages know whole portions only.
+int shownPortions(num stored) =>
+    stored.round().clamp(leastPortions, mostPortions);
+
+/// The row [id] of `recipe` with its ingredients, whatever kind it is.
+Future<OpenMeal> readMeal(Select select, String id) async {
+  final recipe = await select(
+    'SELECT portions, finished_weight_g FROM recipe WHERE id = ?',
+    [id],
+  );
+  final rows = await select(
+    '''
 SELECT id, position, food_source, food_key, food_name, nutrients, grams
   FROM recipe_ingredient WHERE recipe_id = ? AND deleted_at IS NULL
   ORDER BY position, id''',
-      [id],
-    );
-    return OpenMeal(
-      id: id,
-      portions: (recipe.single['portions']! as num).round().clamp(
-        leastPortions,
-        mostPortions,
-      ),
-      finishedGrams: (recipe.single['finished_weight_g'] as num?)?.toDouble(),
-      ingredients: [
-        for (final row in rows)
-          OpenIngredient(
-            id: row['id']! as String,
-            position: row['position']! as int,
-            foodSource: row['food_source']! as String,
-            foodKey: row['food_key']! as String,
-            foodName: row['food_name']! as String,
-            ingredient: Ingredient(
-              per100Grams: decodeAmounts(row['nutrients']! as String),
-              grams: (row['grams']! as num).toDouble(),
-            ),
+    [id],
+  );
+  return OpenMeal(
+    id: id,
+    portions: shownPortions(recipe.single['portions']! as num),
+    finishedGrams: (recipe.single['finished_weight_g'] as num?)?.toDouble(),
+    ingredients: [
+      for (final row in rows)
+        OpenIngredient(
+          id: row['id']! as String,
+          position: row['position']! as int,
+          foodSource: row['food_source']! as String,
+          foodKey: row['food_key']! as String,
+          foodName: row['food_name']! as String,
+          ingredient: Ingredient(
+            per100Grams: decodeAmounts(row['nutrients']! as String),
+            grams: (row['grams']! as num).toDouble(),
           ),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }

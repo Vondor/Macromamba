@@ -164,6 +164,31 @@ void expectTouchAreasAndNames(WidgetTester tester) {
   expect(count, greaterThan(0));
 }
 
+/// All of the [page] in front fits [smallScreen] in this [text] size, can be
+/// tapped, has names and enough contrast.
+Future<void> expectPageFits(
+  WidgetTester tester,
+  String page, {
+  required double text,
+}) async {
+  expectNothingCutOff(tester);
+  // As a very high screen, so that all of it counts, not only what is scrolled
+  // into view.
+  setScreen(tester, size: const Size(320, 6000), text: text);
+  await tester.pumpAndSettle();
+  expectNothingCutOff(tester);
+  expectTouchAreasAndNames(tester);
+  for (final MapEntry(key: pair, value: where) in colorPairs(tester).entries) {
+    expect(
+      contrast(pair.front, pair.back),
+      greaterThanOrEqualTo(pair.isLargeText || pair.isIcon ? 3 : 4.5),
+      reason: '$page, $where: $pair',
+    );
+  }
+  setScreen(tester, size: smallScreen, text: text);
+  await tester.pumpAndSettle();
+}
+
 /// A text or an icon on what is behind it, as they are drawn.
 typedef ColorPair = ({Color front, Color back, bool isLargeText, bool isIcon});
 

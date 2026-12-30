@@ -1,0 +1,186 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../app/cooking.dart';
+import '../app/recipes.dart';
+import '../data/app_database.dart';
+import '../data/basic_foods.dart';
+import '../data/food_catalogue.dart';
+import '../data/food_uses.dart';
+import '../data/open_meal.dart';
+import '../domain/often_used.dart';
+import '../widgets/navigation.dart';
+import 'amount_page.dart';
+import 'meal_page.dart';
+import 'recipe_page.dart';
+import 'save_recipe_page.dart';
+import 'search_page.dart';
+
+/// Opens the pages from the first food to the saved recipe one after the other,
+/// for the tabs Cook and Recipes, which share the open meal. Tells its listeners
+/// when that meal has changed.
+class MealPages extends ChangeNotifier {
+  MealPages({required AppDatabase store, required this.openFoods})
+    : _store = store,
+      cooking = Cooking(store),
+      recipes = Recipes(store) {
+    cooking.addListener(_onMeal);
+    recipes.addListener(_onRecipes);
+    unawaited(cooking.load());
+    unawaited(recipes.load());
+  }
+
+  final AppDatabase _store;
+  final OpenFoods openFoods;
+
+  /// The open meal.
+  final Cooking cooking;
+  final Recipes recipes;
+
+  /// Called when a meal was begun. It is on the tab Cook, also if it was begun
+  /// from the other one.
+  VoidCallback? onBegun;
+
+  /// Called when the open meal has become a recipe, before its page opens.
+  VoidCallback? onSaved;
+
+  var _uses = const <FoodUse>[];
+  var _usesAsked = 0;
+  var _recipesVersion = 0;
+  var _isDisposed = false;
+
+  void _onMeal() {
+    notifyListeners();
+    unawaited(_readUses());
+  }
+
+  void _onRecipes() {
+    if (recipes.version == _recipesVersion) return;
+    _recipesVersion = recipes.version;
+    unawaited(_readUses());
+  }
+
+  Future<void> _readUses() async {
+    final asked = ++_usesAsked;
+    try {
+      final uses = await readFoodUses(_store);
+      // Not if a later change has been read already.
+      if (_isDisposed || asked != _usesAsked) return;
+      _uses = uses;
+      notifyListeners();
+    } catch (_) {
+      // The list from before is good enough to go on with.
+    }
+  }
+
+  /// Without the foods that are [inPot] already. If the [foods] are not open
+  /// yet, some may be in it that are gone; the page leaves those out.
+  List<String> oftenUsedOf(FoodCatalogue? foods, {OpenMeal? inPot}) {
+    final codes = {
+      for (final it in inPot?.ingredients ?? const <OpenIngredient>[])
+        if (it.foodSource == 'basic') it.foodKey,
+    };
+    return oftenUsed(
+      _uses,
+      exists: (code) =>
+          (foods == null || foods.foods[code] != null) && !codes.contains(code),
+    );
+  }
+
+  /// Whether there is an open meal with foods in it.
+  bool get hasMeal => cooking.meal?.ingredients.isNotEmpty ?? false;
+
+  /// Each page is opened from the one before it, [from].
+  void openMeal(BuildContext from) =>
+      openPage(from, _mealPage(), name: MealPage.name);
+
+  /// Searches the first food of a new meal.
+  void beginMeal(BuildContext from, FoodCatalogue? foods) => openPage(
+    from,
+    SearchPage(
+      openFoods: openFoods,
+      isNewMeal: hasMeal,
+      oftenUsed: oftenUsedOf(foods),
+      onPick: beginMealWith,
+    ),
+  );
+
+  void beginMealWith(BuildContext from, BasicFood food) => openPage(
+    from,
+    AmountPage(
+      food: food,
+      openFoods: openFoods,
+      onPut: (ingredient) async {
+        await cooking.start(ingredient);
+        onBegun?.call();
+      },
+      onDone: (from) =>
+          openPageAfterFirst(from, _mealPage(), name: MealPage.name),
+    ),
+  );
+
+  /// Searches one more food for the meal of [cooking], whose page is [from].
+  void addFood(BuildContext from, FoodCatalogue foods, Cooking cooking) =>
+      openPage(
+        from,
+        SearchPage(
+          openFoods: openFoods,
+          oftenUsed: oftenUsedOf(foods, inPot: cooking.meal),
+          onPick: (from, food) => openPage(
+            from,
+            AmountPage(
+              food: food,
+              openFoods: openFoods,
+              onPut: cooking.add,
+              onDone: (from) => closeUntil(from, MealPage.name),
+            ),
+          ),
+        ),
+      );
+
+  Widget _mealPage() => MealPage(
+    cooking: cooking,
+    openFoods: openFoods,
+    onAdd: (from, foods) => addFood(from, foods, cooking),
+    onSave: (from) => openPage(
+      from,
+      SaveRecipePage(
+        cooking: cooking,
+        recipes: recipes,
+        openFoods: openFoods,
+        onSaved: (from, id) {
+          onSaved?.call();
+          showRecipe(from, id);
+        },
+      ),
+    ),
+  );
+
+  void openRecipe(BuildContext from, String id) =>
+      openPage(from, _recipePage(id), name: RecipePage.name);
+
+  /// Closes everything above the first page before.
+  void showRecipe(BuildContext from, String id) =>
+      openPageAfterFirst(from, _recipePage(id), name: RecipePage.name);
+
+  /// Another recipe is another page, not the same one with other numbers.
+  Widget _recipePage(String id) =>
+      RecipePage(key: ValueKey(id), id: id, pages: this);
+
+  @override
+  void notifyListeners() {
+    if (!_isDisposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    cooking.dispose();
+    recipes.dispose();
+    super.dispose();
+  }
+}

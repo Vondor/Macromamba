@@ -27,26 +27,8 @@ void main() {
           final app = CookingTester(tester);
           final texts = lookupAppTexts(Locale(language));
 
-          Future<void> check(String page) async {
-            expectNothingCutOff(tester);
-            // As a very high screen, so that all of it counts, not only what is
-            // scrolled into view.
-            setScreen(tester, size: const Size(320, 6000), text: text);
-            await tester.pumpAndSettle();
-            expectNothingCutOff(tester);
-            expectTouchAreasAndNames(tester);
-            for (final MapEntry(key: pair, value: where) in colorPairs(
-              tester,
-            ).entries) {
-              expect(
-                contrast(pair.front, pair.back),
-                greaterThanOrEqualTo(pair.isLargeText || pair.isIcon ? 3 : 4.5),
-                reason: '$page, $where: $pair',
-              );
-            }
-            setScreen(tester, size: smallScreen, text: text);
-            await tester.pumpAndSettle();
-          }
+          Future<void> check(String page) =>
+              expectPageFits(tester, page, text: text);
 
           Finder button() => find.byType(AppButton).last;
           Future<void> openAmount(String food) async {

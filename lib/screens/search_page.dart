@@ -31,7 +31,8 @@ class SearchPage extends StatelessWidget {
 
   final OpenFoods openFoods;
 
-  /// Whether the food begins a new meal although one is open. The title says so.
+  /// Whether the food begins a new meal although one is open. The title says so,
+  /// and a line what becomes of the open one.
   final bool isNewMeal;
 
   /// Gets the context of this page, to open the next one from it.
@@ -47,6 +48,7 @@ class SearchPage extends StatelessWidget {
     onBack: () => closePage(context),
     builder: (context, foods) => _Search(
       title: _title(AppTexts.of(context)),
+      isNewMeal: isNewMeal,
       foods: foods,
       oftenUsed: oftenUsed,
       onPick: onPick,
@@ -59,12 +61,14 @@ class SearchPage extends StatelessWidget {
 class _Search extends StatefulWidget {
   const _Search({
     required this.title,
+    required this.isNewMeal,
     required this.foods,
     required this.oftenUsed,
     required this.onPick,
   });
 
   final String title;
+  final bool isNewMeal;
   final FoodCatalogue foods;
   final List<String> oftenUsed;
   final void Function(BuildContext context, BasicFood food) onPick;
@@ -120,9 +124,19 @@ class _SearchState extends State<_Search> {
           inputFormatters: [LengthLimitingTextInputFormatter(200)],
           onChanged: (_) => setState(_find),
         ),
-        if (_controller.text.trim().isEmpty)
-          OftenUsed(foods: widget.foods, codes: widget.oftenUsed, onPick: _pick)
-        else if (_found.foods.isEmpty)
+        if (_controller.text.trim().isEmpty) ...[
+          if (widget.isNewMeal)
+            AppText(
+              texts.openMealStays,
+              AppTextStyle.body,
+              color: context.colors.muted,
+            ),
+          OftenUsed(
+            foods: widget.foods,
+            codes: widget.oftenUsed,
+            onPick: _pick,
+          ),
+        ] else if (_found.foods.isEmpty)
           _NothingFound(
             text: _controller.text.trim(),
             foods: widget.foods,

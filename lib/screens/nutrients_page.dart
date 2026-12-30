@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
 import '../app/theme.dart';
+import '../data/open_meal.dart';
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
@@ -19,11 +20,17 @@ import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import 'finished_page.dart';
 
-/// Everything that is in one portion of the open meal.
+/// Everything that is in one portion of the open meal or of a recipe.
 class NutrientsPage extends StatelessWidget {
-  const NutrientsPage({super.key, required this.cooking});
+  const NutrientsPage({super.key, required Cooking this.cooking})
+    : recipe = null;
 
-  final Cooking cooking;
+  /// Only to look at.
+  const NutrientsPage.ofRecipe(OpenMeal this.recipe, {super.key})
+    : cooking = null;
+
+  final Cooking? cooking;
+  final OpenMeal? recipe;
 
   /// In the order of a food label, as far as it goes.
   static const _main = [
@@ -56,64 +63,69 @@ class NutrientsPage extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: cooking,
-    builder: (context, _) {
-      final texts = AppTexts.of(context);
-      final meal = cooking.meal!;
-      final portion = meal.portion;
-      final alcohol = _shown(portion, Nutrient.alcohol);
-      final hasLittleAlcohol = switch (alcohol) {
-        ShownTraces() || ShownNumber(roundedToZero: true) => true,
-        _ => false,
-      };
-      final main = [
-        ..._main,
-        // Only where there is enough to matter, or nobody knows.
-        if (!hasLittleAlcohol && portion[Nutrient.alcohol] != Amount.known(0))
-          Nutrient.alcohol,
-      ];
-      final shown = [
-        for (final nutrient in [...main, ..._vitamins, ..._minerals])
-          _shown(portion, nutrient),
-      ];
-      final hasGaps = shown.any(
-        (it) => it is ShownUnknown || it is ShownNumber && it.atLeast,
-      );
-      final hasTraces = shown.any((it) => it is ShownTraces);
-      return AppPage(
-        title: texts.inOnePortion,
-        subtitle: texts.portionHas(meal.portions),
-        onBack: () => closePage(context),
-        foot: [
+  Widget build(BuildContext context) => switch (cooking) {
+    final cooking? => ListenableBuilder(
+      listenable: cooking,
+      builder: (context, _) => _page(context, cooking.meal!),
+    ),
+    null => _page(context, recipe!),
+  };
+
+  Widget _page(BuildContext context, OpenMeal meal) {
+    final texts = AppTexts.of(context);
+    final portion = meal.portion;
+    final alcohol = _shown(portion, Nutrient.alcohol);
+    final hasLittleAlcohol = switch (alcohol) {
+      ShownTraces() || ShownNumber(roundedToZero: true) => true,
+      _ => false,
+    };
+    final main = [
+      ..._main,
+      // Only where there is enough to matter, or nobody knows.
+      if (!hasLittleAlcohol && portion[Nutrient.alcohol] != Amount.known(0))
+        Nutrient.alcohol,
+    ];
+    final shown = [
+      for (final nutrient in [...main, ..._vitamins, ..._minerals])
+        _shown(portion, nutrient),
+    ];
+    final hasGaps = shown.any(
+      (it) => it is ShownUnknown || it is ShownNumber && it.atLeast,
+    );
+    final hasTraces = shown.any((it) => it is ShownTraces);
+    return AppPage(
+      title: texts.inOnePortion,
+      subtitle: texts.portionHas(meal.portions),
+      onBack: () => closePage(context),
+      foot: [
+        if (cooking case final cooking?)
           AppButton(
             texts.weighFinished,
             kind: ButtonKind.secondary,
             onTap: () => openPage(context, FinishedPage(cooking: cooking)),
           ),
-        ],
-        children: [
-          _group(texts, null, main, portion),
-          _group(texts, texts.vitamins, _vitamins, portion),
-          _group(texts, texts.minerals, _minerals, portion),
-          if (hasGaps || hasTraces || hasLittleAlcohol)
-            AppBox(
-              children: [
-                if (hasGaps) ...[
-                  AppHeading(
-                    texts.whyUnknownTitle,
-                    style: AppTextStyle.sectionTitle,
-                  ),
-                  _explanation(context, texts.whyUnknownText),
-                ],
-                if (hasTraces) _explanation(context, texts.whyTraces),
-                if (hasLittleAlcohol) _explanation(context, texts.whyNoAlcohol),
+      ],
+      children: [
+        _group(texts, null, main, portion),
+        _group(texts, texts.vitamins, _vitamins, portion),
+        _group(texts, texts.minerals, _minerals, portion),
+        if (hasGaps || hasTraces || hasLittleAlcohol)
+          AppBox(
+            children: [
+              if (hasGaps) ...[
+                AppHeading(
+                  texts.whyUnknownTitle,
+                  style: AppTextStyle.sectionTitle,
+                ),
+                _explanation(context, texts.whyUnknownText),
               ],
-            ),
-        ],
-      );
-    },
-  );
+              if (hasTraces) _explanation(context, texts.whyTraces),
+              if (hasLittleAlcohol) _explanation(context, texts.whyNoAlcohol),
+            ],
+          ),
+      ],
+    );
+  }
 
   /// A whole with a gap is at least as much as its part in the row below.
   /// Otherwise the page would say "at least 2 g, of which sugar 3 g".

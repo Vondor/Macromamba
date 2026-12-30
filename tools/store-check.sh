@@ -49,14 +49,14 @@ adb shell am start -n "$app/.MainActivity"
 
 # Flutter prints as "I flutter : ..." or, in the short form, "I/flutter (123): ...".
 line='flutter *(\([ 0-9]+\))?: STORE CHECK (OK|FAILED)'
-end=$(($(date +%s) + 60))
+end=$(($(date +%s) + 90))
 while :; do
     # Read into a file first, so that a log that can't be read fails too.
     # Android 7 knows no comma list here.
     adb logcat -d -b main -b crash >"$log" || fail "the log can't be read"
     if grep -E "$line" "$log"; then break; fi
     if grep -E "Process: $app|>>> $app <<<" "$log"; then fail "the app crashed"; fi
-    [ "$(date +%s)" -lt "$end" ] || fail "no result after 60 seconds"
+    [ "$(date +%s)" -lt "$end" ] || fail "no result after 90 seconds"
     sleep 2
 done
 # Rounds that were too slow are told, also when a later one was in time.

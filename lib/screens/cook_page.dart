@@ -8,13 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import '../app/cooking.dart';
 import '../app/theme.dart';
 import '../data/app_database.dart';
-import '../data/basic_foods.dart';
 import '../data/food_catalogue.dart';
-import '../data/food_uses.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/rounding.dart';
-import '../domain/often_used.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_box.dart';
@@ -23,114 +20,57 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
-import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
-import 'amount_page.dart';
 import 'foods_gate.dart';
-import 'meal_page.dart';
+import 'meal_pages.dart';
 import 'saving.dart';
 import 'search_page.dart';
 
 /// The first tab: begins a meal, or goes on with the unfinished one.
 class CookPage extends StatefulWidget {
-  const CookPage({super.key, required this.store, required this.openFoods});
+  const CookPage({
+    super.key,
+    required this.store,
+    required this.openFoods,
+    this.pages,
+  });
 
   final AppDatabase store;
   final OpenFoods openFoods;
+
+  /// Shared with the tab Recipes. On its own the page has some of its own.
+  final MealPages? pages;
 
   @override
   State<CookPage> createState() => _CookPageState();
 }
 
 class _CookPageState extends State<CookPage> with Saving {
-  late final _cooking = Cooking(widget.store);
-  var _uses = const <FoodUse>[];
-  var _usesAsked = 0;
+  late final _pages =
+      widget.pages ??
+      MealPages(store: widget.store, openFoods: widget.openFoods);
+
+  Cooking get _cooking => _pages.cooking;
 
   @override
   void initState() {
     super.initState();
-    _cooking.addListener(_onMeal);
-    unawaited(_cooking.load());
+    _pages.addListener(_onChange);
   }
 
   @override
   void dispose() {
-    _cooking.dispose();
+    _pages.removeListener(_onChange);
+    if (widget.pages == null) _pages.dispose();
     super.dispose();
   }
 
-  void _onMeal() {
-    setState(() {});
-    unawaited(_readUses());
-  }
-
-  Future<void> _readUses() async {
-    final asked = ++_usesAsked;
-    try {
-      final uses = await readFoodUses(widget.store);
-      // Not if a later change has been read already.
-      if (mounted && asked == _usesAsked) setState(() => _uses = uses);
-    } catch (_) {
-      // The list from before is good enough to go on with.
-    }
-  }
-
-  /// Without the foods that are [inPot] already.
-  List<String> _oftenUsed(FoodCatalogue foods, {OpenMeal? inPot}) {
-    final codes = {
-      for (final it in inPot?.ingredients ?? const <OpenIngredient>[])
-        if (it.foodSource == 'basic') it.foodKey,
-    };
-    return oftenUsed(
-      _uses,
-      exists: (code) => foods.foods[code] != null && !codes.contains(code),
-    );
-  }
-
-  bool get _hasMeal => _cooking.meal?.ingredients.isNotEmpty ?? false;
+  void _onChange() => setState(() {});
 
   Future<void> _goToEarlier() async {
     final isThere = await save(_cooking.goToEarlier);
-    if (isThere && mounted) openPage(context, _mealPage(), name: MealPage.name);
+    if (isThere && mounted) _pages.openMeal(context);
   }
-
-  /// Each step is opened from the page before it, [from].
-  void _search(
-    BuildContext from,
-    FoodCatalogue foods, {
-    required bool isNewMeal,
-  }) => openPage(
-    from,
-    SearchPage(
-      openFoods: widget.openFoods,
-      isNewMeal: isNewMeal && _hasMeal,
-      oftenUsed: _oftenUsed(foods, inPot: isNewMeal ? null : _cooking.meal),
-      onPick: (from, food) => _askAmount(from, food, isNewMeal: isNewMeal),
-    ),
-  );
-
-  void _askAmount(
-    BuildContext from,
-    BasicFood food, {
-    required bool isNewMeal,
-  }) => openPage(
-    from,
-    AmountPage(
-      food: food,
-      openFoods: widget.openFoods,
-      onPut: isNewMeal ? _cooking.start : _cooking.add,
-      onDone: (from) => isNewMeal
-          ? openPageAfterFirst(from, _mealPage(), name: MealPage.name)
-          : closeUntil(from, MealPage.name),
-    ),
-  );
-
-  Widget _mealPage() => MealPage(
-    cooking: _cooking,
-    openFoods: widget.openFoods,
-    onAdd: (from, foods) => _search(from, foods, isNewMeal: false),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -142,18 +82,14 @@ class _CookPageState extends State<CookPage> with Saving {
         // Nobody begins a new meal before it is known that there is one.
         if (!_cooking.isLoaded) return WaitingPage(title: texts.cookTitle);
         final meal = _cooking.meal;
-        final hasMeal = _hasMeal;
+        final hasMeal = _pages.hasMeal;
         final problem = _cooking.readProblem;
         return AppPage(
           title: texts.cookTitle,
           children: [
             if (problem != null) AppNote(texts.mealUnread),
             if (meal != null && hasMeal)
-              _GoOnBox(
-                meal,
-                onTap: () =>
-                    openPage(context, _mealPage(), name: MealPage.name),
-              ),
+              _GoOnBox(meal, onTap: () => _pages.openMeal(context)),
             if (_cooking.earlier case final earlier?)
               AppButton(
                 texts.earlierMeal(
@@ -165,13 +101,13 @@ class _CookPageState extends State<CookPage> with Saving {
             if (saveProblem case final problem?) NotSavedNote(problem),
             _SearchButton(
               hint: hasMeal ? texts.startNew : texts.searchHint,
-              onTap: () => _search(context, foods, isNewMeal: true),
+              onTap: () => _pages.beginMeal(context, foods),
             ),
             if (!hasMeal) ...[
               OftenUsed(
                 foods: foods,
-                codes: _oftenUsed(foods),
-                onPick: (food) => _askAmount(context, food, isNewMeal: true),
+                codes: _pages.oftenUsedOf(foods),
+                onPick: (food) => _pages.beginMealWith(context, food),
               ),
               Padding(
                 padding: const EdgeInsets.only(top: AppSizes.page),

@@ -1,0 +1,336 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter/foundation.dart' show setEquals;
+
+import '../domain/nutrition/amount.dart';
+import '../domain/nutrition/meal.dart';
+import '../domain/nutrition/nutrient.dart';
+import 'app_database.dart';
+import 'nutrients.dart';
+import 'open_meal.dart';
+import 'store_exception.dart';
+import 'tables.dart';
+
+/// What the list of recipes shows at once. The calories come later
+/// ([RecipeStore.readCalories]).
+typedef ListedRecipe = ({String id, String name, int portions, bool isChanged});
+
+/// A saved recipe. [isChanged] says that somebody began to change it and has
+/// not said yet whether to keep that; [meal] is the recipe without it.
+typedef SavedRecipe = ({String name, OpenMeal meal, bool isChanged});
+
+/// What was changed in a recipe, food by food. Nothing counts as changed that
+/// was put back, whatever happened in between. A food that was put back with
+/// other values per 100 g is another one than before: the recipe has a copy of
+/// the values, and the food may have been corrected since.
+final class RecipeChanges {
+  RecipeChanges({required OpenMeal from, required OpenMeal to})
+    : portions = from.portions == to.portions
+          ? null
+          : (before: from.portions, now: to.portions),
+      finishedGrams = from.finishedGrams == to.finishedGrams
+          ? null
+          : (now: to.finishedGrams) {
+    final before = _byFood(from);
+    final now = _byFood(to);
+    for (final MapEntry(key: food, value: its) in now.entries) {
+      final old = before[food];
+      if (old == null) {
+        added.add(its.first);
+      } else {
+        final hasOtherAmounts = _amounts(old) != _amounts(its);
+        if (hasOtherAmounts) otherAmounts.add(its.first);
+        if (!setEquals(_values(old), _values(its)) ||
+            // The same amounts and values, but no longer together.
+            (!hasOtherAmounts && _both(old) != _both(its))) {
+          otherValues.add(its.first);
+        }
+      }
+    }
+    for (final MapEntry(key: food, value: its) in before.entries) {
+      if (!now.containsKey(food)) takenOut.add(its.first);
+    }
+  }
+
+  /// If not, at least one of the others says what is different.
+  bool get isEmpty =>
+      added.isEmpty &&
+      takenOut.isEmpty &&
+      otherAmounts.isEmpty &&
+      otherValues.isEmpty &&
+      portions == null &&
+      finishedGrams == null;
+
+  final added = <OpenIngredient>[];
+  final takenOut = <OpenIngredient>[];
+  final otherAmounts = <OpenIngredient>[];
+
+  /// Foods that have other values per 100 g now.
+  final otherValues = <OpenIngredient>[];
+
+  /// Null if they are the same.
+  final ({int before, int now})? portions;
+
+  /// Null if it is the same. In it null, if there is no weight any more.
+  final ({double? now})? finishedGrams;
+
+  static Map<(String, String), List<OpenIngredient>> _byFood(OpenMeal meal) {
+    final foods = <(String, String), List<OpenIngredient>>{};
+    for (final it in meal.ingredients) {
+      (foods[(it.foodSource, it.foodKey)] ??= []).add(it);
+    }
+    return foods;
+  }
+
+  static String _amounts(List<OpenIngredient> its) =>
+      ([for (final it in its) it.grams]..sort()).join(' ');
+
+  static Set<String> _values(List<OpenIngredient> its) => {
+    for (final it in its) _valuesOf(it),
+  };
+
+  static String _both(List<OpenIngredient> its) =>
+      ([for (final it in its) '${it.grams} ${_valuesOf(it)}']..sort()).join();
+
+  /// One that is missing is the same as one that is unknown.
+  static String _valuesOf(OpenIngredient it) =>
+      '${[for (final nutrient in Nutrient.all) it.ingredient.per100Grams[nutrient]]}';
+}
+
+/// Reads and writes the saved recipes. As in [OpenMealStore] all of a change
+/// happens or nothing, and all throw a StoreException.
+///
+/// A recipe is changed in a copy of its own, a `draft` whose `origin_id` is the
+/// recipe. So the recipe stays as it is until the user keeps the changes, and a
+/// killed app loses none of them. The open meal of the tab Cook is a `draft`
+/// without `origin_id`; the two never meet.
+final class RecipeStore {
+  const RecipeStore(this._store);
+
+  final AppDatabase _store;
+
+  static const _changesOf =
+      "kind = 'draft' AND origin_id IS NOT NULL AND deleted_at IS NULL";
+
+  /// All saved recipes, in no order.
+  Future<List<ListedRecipe>> readAll() async {
+    final rows = await _store.select('''
+SELECT id, name, portions FROM recipe
+  WHERE kind = 'saved' AND deleted_at IS NULL''');
+    final begun = await _store.select(
+      'SELECT DISTINCT origin_id FROM recipe WHERE $_changesOf',
+    );
+    final changed = {
+      for (final row in begun)
+        if (await _isChanged(_store.select, row['origin_id']! as String))
+          row['origin_id'],
+    };
+    return [
+      for (final row in rows)
+        (
+          id: row['id']! as String,
+          name: row['name'] as String? ?? '',
+          portions: shownPortions(row['portions']! as num),
+          isChanged: changed.contains(row['id']),
+        ),
+    ];
+  }
+
+  /// The calories of one portion of each of [recipes]. For some at a time: the
+  /// values of all ingredients are read for it. The number of portions is read
+  /// together with them, because that of the list may be an older one.
+  Future<Map<String, Amount>> readCalories(List<ListedRecipe> recipes) async {
+    final rows = await _store.select(
+      '''
+SELECT r.id, r.portions, i.nutrients, i.grams
+  FROM recipe r LEFT JOIN recipe_ingredient i
+    ON i.recipe_id = r.id AND i.deleted_at IS NULL
+  WHERE r.id IN (${recipes.map((_) => '?').join(', ')})
+  ORDER BY i.position, i.id''',
+      [for (final it in recipes) it.id],
+    );
+    final ingredients = <String, List<Ingredient>>{};
+    final portions = <String, int>{};
+    for (final row in rows) {
+      final id = row['id']! as String;
+      portions[id] = shownPortions(row['portions']! as num);
+      final its = ingredients[id] ??= [];
+      // An empty recipe has one row without an ingredient.
+      if (row['nutrients'] == null) continue;
+      its.add(
+        Ingredient(
+          per100Grams: decodeAmounts(row['nutrients']! as String),
+          grams: (row['grams']! as num).toDouble(),
+        ),
+      );
+    }
+    return {
+      // Also for one that is gone, or it would be asked for again and again.
+      for (final it in recipes)
+        it.id: Meal(ingredients[it.id] ?? const [])
+            .portion(portions[it.id] ?? leastPortions)[Nutrient.calories],
+    };
+  }
+
+  Future<SavedRecipe> read(String id) => _read(_store.select, id);
+
+  /// Makes the open meal [mealId] a recipe. Its page and the list have it from
+  /// then on, and no meal is open.
+  Future<void> save(String mealId, String name, {int? portions}) =>
+      _store.write(
+        (change) => change.update(SyncedTable.recipe, mealId, {
+          'kind': 'saved',
+          'name': name,
+          'portions': ?portions,
+        }),
+      );
+
+  Future<void> rename(String id, String name) => _store.write(
+    (change) => change.update(SyncedTable.recipe, id, {'name': name}),
+  );
+
+  /// Returns the id of the new recipe. Changes that nobody has kept yet are not
+  /// in it.
+  Future<String> copy(String id, String name) => _store.write((change) async {
+    final recipe = await _row(change.select, id);
+    final copy = await change.insert(SyncedTable.recipe, {
+      'kind': 'saved',
+      'origin_id': id,
+      'name': name,
+      for (final column in _copied) column: recipe[column],
+    });
+    await _copyIngredients(change, from: id, to: copy);
+    return copy;
+  });
+
+  /// The recipe [id] and the copy in which it is changed. If somebody began to
+  /// change it before, it goes on there.
+  Future<({SavedRecipe recipe, OpenMeal draft})> change(String id) =>
+      _store.write((change) async {
+        final recipe = await _read(change.select, id);
+        var draft = await _changes(change.select, id);
+        if (draft == null) {
+          final row = await _row(change.select, id);
+          draft = await change.insert(SyncedTable.recipe, {
+            'kind': 'draft',
+            'origin_id': id,
+            for (final column in _copied) column: row[column],
+          });
+          await _copyIngredients(change, from: id, to: draft);
+        }
+        return (recipe: recipe, draft: await readMeal(change.select, draft));
+      });
+
+  /// The recipe becomes what its copy [draftId] is, and the copy goes to the
+  /// bin. Only the ingredients that differ are written.
+  Future<void> keep(String draftId, {int? portions}) => _store.write((
+    change,
+  ) async {
+    final draft = await _row(change.select, draftId);
+    final id = draft['origin_id'] as String?;
+    if (id == null) throw const StoreException(StoreProblem.other);
+    final before = {
+      for (final row in await _ingredients(change.select, id)) _place(row): row,
+    };
+    for (final row in await _ingredients(change.select, draftId)) {
+      final old = before.remove(_place(row));
+      if (old == null) {
+        await change.insert(SyncedTable.recipeIngredient, {
+          ..._valuesOf(row),
+          'recipe_id': id,
+        });
+      } else if (_columns.any((column) => row[column] != old[column])) {
+        await change.update(
+          SyncedTable.recipeIngredient,
+          old['id']! as String,
+          _valuesOf(row),
+        );
+      }
+    }
+    for (final row in before.values) {
+      await change.delete(SyncedTable.recipeIngredient, row['id']! as String);
+    }
+    await change.update(SyncedTable.recipe, id, {
+      'portions': portions ?? draft['portions'],
+      'finished_weight_g': draft['finished_weight_g'],
+    });
+    await change.delete(SyncedTable.recipe, draftId);
+  });
+
+  /// The copy [draftId] goes to the bin, and the recipe stays as it is.
+  Future<void> forget(String draftId) =>
+      _store.write((change) => change.delete(SyncedTable.recipe, draftId));
+
+  static const _copied = ['portions', 'meals_per_day', 'finished_weight_g'];
+
+  /// What makes an ingredient, apart from the recipe it is in. Copied as it is
+  /// stored, so that nothing is lost that this version does not know.
+  static const _columns = [
+    'position', 'food_source', 'food_key', 'food_name', 'nutrients', //
+    'amount', 'unit', 'grams',
+  ];
+
+  static Map<String, Object?> _valuesOf(Map<String, Object?> row) => {
+    for (final column in _columns) column: row[column],
+  };
+
+  /// The same in a recipe and its copy, which keeps all positions.
+  static Object _place(Map<String, Object?> row) =>
+      (row['position'], row['food_source'], row['food_key']);
+
+  static Future<Map<String, Object?>> _row(Select select, String id) async {
+    final rows = await select('SELECT * FROM recipe WHERE id = ?', [id]);
+    return rows.firstOrNull ?? (throw const StoreException(StoreProblem.other));
+  }
+
+  static Future<List<Map<String, Object?>>> _ingredients(
+    Select select,
+    String id,
+  ) => select(
+    '''
+SELECT * FROM recipe_ingredient WHERE recipe_id = ? AND deleted_at IS NULL
+  ORDER BY position, id''',
+    [id],
+  );
+
+  static Future<void> _copyIngredients(
+    Change change, {
+    required String from,
+    required String to,
+  }) async {
+    for (final row in await _ingredients(change.select, from)) {
+      await change.insert(SyncedTable.recipeIngredient, {
+        ..._valuesOf(row),
+        'recipe_id': to,
+      });
+    }
+  }
+
+  static Future<SavedRecipe> _read(Select select, String id) async => (
+    name: (await _row(select, id))['name'] as String? ?? '',
+    meal: await readMeal(select, id),
+    isChanged: await _isChanged(select, id),
+  );
+
+  /// The id of the copy in which the recipe [id] is being changed.
+  static Future<String?> _changes(Select select, String id) async {
+    final rows = await select(
+      '''
+SELECT id FROM recipe WHERE $_changesOf AND origin_id = ?
+  ORDER BY edited_at DESC, edited_no DESC LIMIT 1''',
+      [id],
+    );
+    return rows.firstOrNull?['id'] as String?;
+  }
+
+  /// Killed right after opening it, the copy is there without any change.
+  static Future<bool> _isChanged(Select select, String id) async {
+    final draft = await _changes(select, id);
+    return draft != null &&
+        !RecipeChanges(
+          from: await readMeal(select, id),
+          to: await readMeal(select, draft),
+        ).isEmpty;
+  }
+}
