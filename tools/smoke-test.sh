@@ -10,7 +10,7 @@ set -eu
 cd "$(dirname "$0")/.."
 apk=${1:-build/app/outputs/flutter-apk/app-release.apk}
 shot=${2:-build/smoke-test.png}
-app=${APP_ID:-io.github.vondor.macromamba}
+app=${APP_ID:-de.serpentsoftware.macromamba}
 if [ -n "${ANDROID_HOME:-}" ]; then
     PATH=$PATH:$ANDROID_HOME/platform-tools
 fi

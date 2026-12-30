@@ -6,7 +6,7 @@
 # To be read with `.` by them, not to be run. APP_ID is the app's id, for the
 # test version io.github.vondor.macromamba.test. The caller sets $shot, where
 # the picture of a failure goes.
-app=${APP_ID:-io.github.vondor.macromamba}
+app=${APP_ID:-de.serpentsoftware.macromamba}
 if [ -n "${ANDROID_HOME:-}" ]; then
     PATH=$PATH:$ANDROID_HOME/platform-tools
 fi

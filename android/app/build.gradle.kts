@@ -22,9 +22,10 @@ android {
     }
 
     defaultConfig {
-        // Permanent after the first release (D-015).
-        applicationId = "io.github.vondor.macromamba"
-        if (isTestBuild) applicationIdSuffix = ".test"
+        // The first is permanent after the first release. The test version keeps
+        // the id it has on phones, or it could not update itself there (D-015).
+        applicationId =
+            if (isTestBuild) "io.github.vondor.macromamba.test" else "de.serpentsoftware.macromamba"
         manifestPlaceholders["appName"] = if (isTestBuild) "Macromamba Test" else "Macromamba"
         // Android 7.0 to 16, Flutter 3.50.4's own range, written out so that a
         // Flutter update cannot move it unnoticed. CI starts the app on both.
