@@ -35,6 +35,15 @@ Each licence was read in step M2.1 (2026-12-29) in the package's own licence fil
 - **Not included: the Material icon font** of the Flutter SDK. Its licence file there is CC-BY-4.0, which the allowlist does not name. The app has icons of our own instead (`lib/widgets/app_icon.dart`), and `tools/check-apk.sh` fails if an icon font is in the APK.
 - **For tests only,** the package `sqlite3` (brought by `sqflite_common_ffi`) downloads a ready-built SQLite from its project's GitHub releases when tests run, and checks its hash. It is not in the app.
 
+## Tools of the build
+
+Used in GitHub Actions, not in the app. Actions of GitHub's own `actions/` are not listed.
+
+| Name | Version | Licence | Why | Approved (Q-n / D-n) |
+|---|---|---|---|---|
+| [r0adkll/upload-google-play](https://github.com/r0adkll/upload-google-play) | 1.1.5, commit `e738b9dd8f2476ea806d921b64aacd24f34515a5` | MIT | Uploads the app bundle to Google Play's internal test. It gets the service account, so it is pinned to the commit; read a new version before changing it | D-028 |
+| [bundletool](https://github.com/google/bundletool) | 1.18.3, SHA-256 in `tools/get-bundletool.sh` | Apache-2.0 | Google's own tool, with which `tools/check-aab.sh` looks into the app bundle | D-028 |
+
 ## Data
 
 | Name | What for | Licence | What it asks of us | Status |

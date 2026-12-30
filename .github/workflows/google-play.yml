@@ -1,0 +1,257 @@
+# Makes the store version for Google Play's internal test, signed with the upload
+# key (docs/google-play.md, D-028). After a merge into main it is uploaded too,
+# once the variable PLAY_UPLOAD is "on"; a start by hand never uploads.
+#
+# Only for main, so neither key meets code that is not merged: the secrets lie in
+# the environment "play", which GitHub opens only for a workflow running on main.
+# Only the jobs that name it can ask for them. The upload key
+# goes only to the step "Sign", whose job builds nothing and runs no code of the
+# app or its packages; the key for Google Play only to the step "Upload".
+#
+# The emulators try the very bundle that is uploaded, in this workflow. It does
+# not wait for ci.yml: that one starts no emulator after a merge, and a workflow
+# started by the end of another one (workflow_run) has the secrets even if a
+# pull request from outside started the first.
+#
+# Actions as in ci.yml, and one from outside for the upload, pinned to a commit
+# (docs/THIRD_PARTY.md).
+name: Google Play
+on:
+  push:
+    branches: [main]
+    # What tools/ci/app-changed.sh calls documentation, and the tests of the app.
+    # Left out here and not in a job, because a run that only finds out that it has
+    # nothing to do would take the place of one that waits (see below).
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - 'test/**'
+      - 'CODEOWNERS'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/PULL_REQUEST_TEMPLATE.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # One after the other, so that an older version never overtakes a newer one. Of
+  # several that wait, GitHub keeps only the newest, which holds the others'
+  # changes. Starts by hand have a line of their own: they upload nothing and must
+  # not push out a run that would.
+  group: google-play-${{ github.event_name }}
+  cancel-in-progress: false
+jobs:
+  only-main:
+    name: Only from main
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::Versions for Google Play are made from the branch main only: numbers of another branch may be higher than those of main, and Google would then refuse the next one."
+          exit 1
+  secrets:
+    name: Are the keys there?
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: play
+    timeout-minutes: 5
+    outputs:
+      sign: ${{ steps.look.outputs.sign }}
+      upload: ${{ steps.look.outputs.upload }}
+    steps:
+      # Only whether each is there, never what is in it.
+      - name: Look for the secrets
+        id: look
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 != '' }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD != '' }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+          PLAY_UPLOAD: ${{ vars.PLAY_UPLOAD }}
+        run: |
+          missing=
+          for name in SIGNING_KEYSTORE_B64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+            [ "${!name}" = true ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              echo "::error::The upload key is not complete, so nothing can be made for Google Play. Missing secrets:$missing. docs/google-play.md, step 1, says how to add them to the environment play."
+              exit 1
+            fi
+            echo "::notice::Nothing made for Google Play: these secrets are not set:$missing (docs/google-play.md)."
+            echo "sign=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "sign=true" >>"$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != push ]; then
+            echo "upload=false" >>"$GITHUB_OUTPUT"
+            echo "::notice::Started by hand: the app bundle is made and checked, but not uploaded."
+          elif [ "$PLAY_UPLOAD" != on ]; then
+            echo "upload=false" >>"$GITHUB_OUTPUT"
+            echo "::notice::The app bundle is made and checked, but not uploaded: the variable PLAY_UPLOAD is not on (docs/google-play.md, step 7)."
+          elif [ "$PLAY_SERVICE_ACCOUNT_JSON" = true ]; then
+            echo "upload=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "upload=false" >>"$GITHUB_OUTPUT"
+            echo "::notice::The app bundle is made and checked, but not uploaded: the secret PLAY_SERVICE_ACCOUNT_JSON is not set (docs/google-play.md)."
+          fi
+  build:
+    name: Build the app bundle
+    needs: secrets
+    if: needs.secrets.outputs.sign == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # With the whole history, because the version counts commits.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-flutter
+      - run: sh tools/build-aab.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: not-for-google-play-built
+          path: build/google-play/macromamba.aab
+          if-no-files-found: error
+          retention-days: 1
+  sign:
+    name: Sign and check the app bundle
+    needs: build
+    runs-on: ubuntu-latest
+    environment: play
+    timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.sum.outputs.sha256 }}
+    steps:
+      # The check compares the version with the one of this commit.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: not-for-google-play-built
+          path: build/google-play
+      - name: Sign
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: sh tools/sign-aab.sh build/google-play/macromamba.aab
+      # Compared with the certificate written down in the repository, so that a key
+      # exchanged in the secrets is noticed.
+      - name: Right key, id, version and contents
+        run: sh tools/check-aab.sh build/google-play/macromamba.aab tools/upload-certificate.sha256 build/google-play/universal.apk
+      # Kept apart from the file, so that the later jobs notice another one.
+      - name: Remember the checked file
+        id: sum
+        run: echo "sha256=$(sha256sum <build/google-play/macromamba.aab | cut -d ' ' -f 1)" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: not-for-google-play-untested
+          path: build/google-play/
+          if-no-files-found: error
+          retention-days: 1
+  try:
+    name: Try the app bundle (API ${{ matrix.api }})
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # As in ci.yml.
+        api: [24, 36]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: not-for-google-play-untested
+          path: build/google-play
+      - run: sh tools/ci/start-emulator.sh ${{ matrix.api }}
+      # The APK that tools/check-aab.sh made of the bundle.
+      - name: Start and close the app
+        run: sh tools/smoke-test.sh build/google-play/universal.apk
+      - name: Kill the app with an open meal
+        run: sh tools/meal-test.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: google-play-api-${{ matrix.api }}
+          path: |
+            build/*.png
+            build/*.xml
+            emulator.log
+          if-no-files-found: ignore
+          retention-days: 7
+  hand-out:
+    name: Hand out the app bundle
+    needs: [sign, try]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      name: ${{ steps.name.outputs.name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: not-for-google-play-untested
+          path: build/google-play
+      - name: Is it still the file that was checked?
+        env:
+          SHA256: ${{ needs.sign.outputs.sha256 }}
+        run: echo "$SHA256  build/google-play/macromamba.aab" | sha256sum -c -
+      - name: Name the file and write down its SHA-256
+        id: name
+        run: |
+          version=$(sh tools/build-version.sh)
+          name=macromamba-google-play-$version
+          mkdir "$name"
+          mv build/google-play/macromamba.aab "$name/$name.aab"
+          (cd "$name" && sha256sum "$name.aab" | tee "$name.aab.sha256")
+          echo "name=$name" >>"$GITHUB_OUTPUT"
+          {
+            echo "**$name.aab** can be downloaded below for 30 days. It is for Google Play only, a phone can't install it; docs/google-play.md says what to do with it."
+            echo
+            echo "- SHA-256 of the file: \`$(cut -d ' ' -f 1 "$name/$name.aab.sha256")\`"
+            echo "- SHA-256 of the upload key's certificate: \`$(cat tools/upload-certificate.sha256)\`"
+          } >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: ${{ steps.name.outputs.name }}/
+          if-no-files-found: error
+          retention-days: 30
+  upload:
+    name: Upload to the internal test
+    needs: [secrets, sign, hand-out]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.secrets.outputs.upload == 'true'
+    runs-on: ubuntu-latest
+    environment: play
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.hand-out.outputs.name }}
+          path: bundle
+      - name: Is it still the file that was checked?
+        env:
+          SHA256: ${{ needs.sign.outputs.sha256 }}
+        run: |
+          set -- bundle/*.aab
+          [ $# = 1 ]
+          echo "$SHA256  $1" | sha256sum -c -
+      - name: Upload
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: de.serpentsoftware.macromamba
+          releaseFiles: bundle/*.aab
+          track: internal
+          status: completed
+      - name: What to do about it
+        if: failure()
+        run: echo "::error::The app bundle is good, but it did not get to Google Play. The table in docs/google-play.md says what the usual messages mean."
