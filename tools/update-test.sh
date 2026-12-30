@@ -42,6 +42,8 @@ read_meal() {
     wait_for 'Finished weight&#10;150 g, 36 kcal per 100 g"'
     wait_for 'Onion&#10;160 g&#10;54 kcal"'
     grep -oE ' (text|content-desc)="[^"]+"' "$screen" >>"$1" || fail "an empty page"
+    # Every name once: what both views show depends on how far a swipe went.
+    sort -u -o "$1" "$1"
 }
 
 if adb shell pm list packages "$app" | tr -d '\r' | grep -qx "package:$app"; then
