@@ -37,9 +37,19 @@ fail() {
     # AndroidRuntime are only our own calls of uiautomator; they once filled
     # all lines, and the start of the app was cut off. The app says "The store
     # did not open" with the kind of problem.
+    about=$(mktemp)
     adb logcat -d -b main -b system -b crash -b events |
         grep -E "$app|[Ff]lutter|AndroidRuntime|DEBUG *(\\(|:)|ANR in|lowmemorykiller|lmkd" |
-        grep -vE '[DI][ /]AndroidRuntime' | head -n 300 >&2 || true
+        grep -vE '[DI][ /]AndroidRuntime' >"$about" || true
+    # The start tells how it began, the end what it came to.
+    if [ "$(wc -l <"$about")" -le 400 ]; then
+        cat "$about" >&2
+    else
+        head -n 200 "$about" >&2
+        echo "[...]" >&2
+        tail -n 200 "$about" >&2
+    fi
+    rm -f "$about"
     exit 1
 }
 
