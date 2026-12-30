@@ -76,8 +76,8 @@ void main() {
   }
 
   const everyDay =
-      'This is about eating about that much every day for a long time, not '
-      'about a single meal.';
+      'This matters if you eat about that much every day for a long time, not '
+      'for a single meal.';
 
   final mixedFoods = {
     'Stew': dayTimes(0.5, {

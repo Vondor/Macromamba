@@ -722,9 +722,13 @@
   "@daySummaryMaybeAbove": {
     "description": "Like daySummaryAbove, for vitamin A. The words of dayMaybeAboveUpper"
   },
-  "dayLongTime": "This is about eating about that much every day for a long time, not about a single meal.",
+  "dayLongTime": "This matters if you eat about that much every day for a long time, not for a single meal.",
   "@dayLongTime": {
-    "description": "Beside every warning about too much, and behind dayUpperIs"
+    "description": "Beside every warning about too much"
+  },
+  "dayUpperMeans": "Up to there, EFSA considers it safe, even every day for a long time.",
+  "@dayUpperMeans": {
+    "description": "Behind dayUpperIs, where there is no warning"
   },
   "dayWholePot": "This is the whole pot as one portion. Cooking for more? Set the portions.",
   "@dayWholePot": {
@@ -824,7 +828,7 @@
   },
   "dayUpperIs": "Upper limit: {amount} a day.",
   "@dayUpperIs": {
-    "description": "On the page about one nutrient. dayLongTime stands behind it or in the warning above",
+    "description": "On the page about one nutrient. dayUpperMeans stands behind it, or dayLongTime in the warning above",
     "placeholders": {
       "amount": {
         "type": "String"

@@ -70,7 +70,7 @@ class NutrientDayPage extends StatelessWidget {
           note(
             [
               texts.dayUpperIs(texts.dayNumber(nutrient, level)),
-              if (warning == null) texts.dayLongTime,
+              if (warning == null) texts.dayUpperMeans,
             ].join(' '),
           ),
         if (isIncomplete && foods.isNotEmpty)
