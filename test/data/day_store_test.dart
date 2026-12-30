@@ -1,0 +1,385 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/data/app_database.dart';
+import 'package:macromamba/data/bin_store.dart';
+import 'package:macromamba/data/day_store.dart';
+import 'package:macromamba/data/nutrients.dart';
+import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/own_food_store.dart';
+import 'package:macromamba/data/pot_store.dart';
+import 'package:macromamba/data/recipe_store.dart';
+import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
+import 'package:macromamba/domain/pot.dart';
+
+import '../domain/nutrition/example_foods.dart' as example;
+import 'store_helper.dart';
+
+NewIngredient _basic(String name, Nutrients values, double grams) => (
+  foodSource: 'basic',
+  foodKey: name.toUpperCase(),
+  foodName: name,
+  per100Grams: values,
+  grams: grams,
+);
+
+final _skyr = [
+  _basic('Skyr', example.skyr, 200),
+  _basic('Banana', example.banana, 120),
+];
+final _prep = [
+  _basic('Chicken', example.chicken, 2000),
+  _basic('Rice', example.rice, 1200),
+  _basic('Broccoli', example.broccoli, 1500),
+  _basic('Oil', example.oil, 60),
+];
+List<NewIngredient> _chili({double beef = 500}) => [
+  _basic('Beef', example.beef, beef),
+  _basic('Beans', example.beans, 255),
+  _basic('Tomatoes', example.tomatoes, 400),
+  _basic('Onion', example.onion, 160),
+  _basic('Oil', example.oil, 20),
+  _basic('Rice', example.rice, 250),
+];
+
+/// A day with the real store in a real file. What is eaten is written as the
+/// app does it.
+void main() {
+  late Directory folder;
+  late AppDatabase db;
+  late DateTime clock;
+
+  RecipeStore recipes() => RecipeStore(db);
+  OpenMealStore meals() => OpenMealStore(db);
+  PotStore pots() => PotStore(db, now: () => clock);
+  Future<Day> today() => DayStore(db).read(storedDay(clock));
+
+  setUp(() async {
+    folder = Directory.systemTemp.createTempSync('mm-day');
+    clock = DateTime(2027, 3, 3, 8, 10);
+    db = await openStore(folder);
+  });
+  tearDown(() async {
+    await db.close();
+    folder.deleteSync(recursive: true);
+  });
+
+  Future<String> recipe(
+    String name,
+    List<NewIngredient> its,
+    int portions,
+  ) async {
+    var meal = await meals().start(its.first);
+    for (final it in its.skip(1)) {
+      meal = await meals().add(meal.id, it);
+    }
+    await meals().setDivision(meal.id, (portions: portions, mealsPerDay: null));
+    await recipes().save(meal.id, name);
+    return meal.id;
+  }
+
+  Future<String> cook(String recipeId) async {
+    final it = await recipes().read(recipeId);
+    return pots().cook((
+      recipeId: recipeId,
+      name: it.name,
+      meal: it.meal,
+      division: (portions: it.meal.portions, mealsPerDay: null),
+      cookedOn: clock,
+    ));
+  }
+
+  Future<String> eat(String potId, [Portions portions = Portions.one]) =>
+      pots().take(potId, PotChangeKind.eaten, portions);
+
+  double exact(Nutrients of, Nutrient nutrient) =>
+      (of[nutrient] as KnownAmount).value;
+
+  List<String> shown(Day day) => [
+    for (final it in day.entries)
+      '${it.time} ${it.name} '
+          '${exact(it.nutrients, Nutrient.calories).round()}',
+  ];
+
+  /// The day of docs/BUILD_PLAN.md section 6: ids of recipes and pots.
+  Future<(List<String>, List<String>)> exampleDay() async {
+    final cooked = [
+      await recipe('Skyr with banana', _skyr, 1),
+      await recipe('Chicken with rice', _prep, 14),
+      await recipe('Chili', _chili(), 4),
+    ];
+    final ids = <String>[];
+    for (final (i, at) in const [(8, 10), (12, 30), (18, 45)].indexed) {
+      clock = DateTime(2027, 3, 3, at.$1, at.$2);
+      ids.add(await cook(cooked[i]));
+      await eat(ids.last);
+    }
+    return (cooked, ids);
+  }
+
+  const wholeDay = [
+    '08:10 Skyr with banana 238',
+    '12:30 Chicken with rice 524',
+    '18:45 Chili 628',
+  ];
+
+  test('skyr, chicken with rice and chili make 1,390 kcal', () async {
+    await exampleDay();
+    final day = await today();
+    expect(shown(day), wholeDay);
+    for (final (nutrient, value) in const [
+      (Nutrient.calories, 1389.8),
+      (Nutrient.protein, 103.86),
+      (Nutrient.fat, 31.2),
+      (Nutrient.carbohydrates, 165.56),
+      (Nutrient.sugar, 37.27),
+      (Nutrient.fibre, 13.55),
+      (Nutrient.salt, 1.33),
+    ]) {
+      expect(exact(day.total, nutrient), closeTo(value, 0.05));
+    }
+  });
+
+  test('a changed recipe changes no day; what is cooked after it has the new '
+      'values', () async {
+    final (cooked, _) = await exampleDay();
+    final draft = (await recipes().change(cooked.last)).draft;
+    final beef = draft.ingredients.first;
+    expect(beef.foodName, 'Beef');
+    await meals().setGrams(draft.id, beef.id, 400);
+    await recipes().keep(draft.id);
+    expect(shown(await today()), wholeDay);
+    clock = DateTime(2027, 3, 3, 20);
+    await eat(await cook(cooked.last));
+    expect(shown(await today()), [...wholeDay, '20:00 Chili 575']);
+  });
+
+  test('a deleted recipe, food or pot changes no day, also when the bin is '
+      'emptied', () async {
+    final foods = OwnFoodStore(db);
+    final own = await foods.add('Own muesli', example.rice);
+    final breakfast = await recipe('Muesli', [
+      (
+        foodSource: 'own',
+        foodKey: own.id,
+        foodName: own.name,
+        per100Grams: own.per100Grams,
+        grams: 100,
+      ),
+    ], 1);
+    final (cooked, ids) = await exampleDay();
+    clock = DateTime(2027, 3, 3, 21);
+    final muesli = await cook(breakfast);
+    await eat(muesli);
+    final whole = [...wholeDay, '21:00 Muesli 350'];
+    await foods.change(own, 'Other muesli', example.oil);
+    expect(shown(await today()), whole);
+    await foods.delete(own);
+    for (final id in [...cooked, breakfast]) {
+      await recipes().delete(id);
+    }
+    for (final id in [...ids, muesli]) {
+      await pots().delete(id);
+    }
+    expect(shown(await today()), whole);
+    await BinStore(db).empty();
+    expect(await db.select('SELECT 1 FROM pot'), isEmpty);
+    expect(shown(await today()), whole);
+  });
+
+  test('half a portion counts half, and one taken back not at all', () async {
+    final id = await cook(await recipe('Chili', _chili(), 4));
+    await eat(id, Portions.half);
+    final change = await eat(id);
+    expect(shown(await today()), ['08:10 Chili 314', '08:10 Chili 628']);
+    await pots().undo(change);
+    expect(shown(await today()), ['08:10 Chili 314']);
+  });
+
+  test('what somebody else ate or what was thrown away is in no day', () async {
+    final id = await cook(await recipe('Chili', _chili(), 4));
+    await pots().take(id, PotChangeKind.given, Portions.one);
+    await pots().count(id, Portions.two);
+    await pots().throwRest(id);
+    final day = await today();
+    expect(day.entries, isEmpty);
+    expect(day.hasOthers, isFalse);
+  });
+
+  test('23:59 and 00:01 are two days', () async {
+    final id = await cook(await recipe('Chili', _chili(), 4));
+    clock = DateTime(2027, 3, 3, 23, 59);
+    await eat(id);
+    final before = await today();
+    expect(shown(before), ['23:59 Chili 628']);
+    expect(before.hasOthers, isFalse);
+    clock = DateTime(2027, 3, 4, 0, 1);
+    final after = await today();
+    expect(after.entries, isEmpty);
+    // Nothing is known of a day without entries, which is not 0.
+    expect(after.total[Nutrient.calories], const Amount.unknown());
+    expect(after.hasOthers, isTrue);
+    await eat(id);
+    expect(shown(await today()), ['00:01 Chili 628']);
+  });
+
+  test('something without calories makes the day "at least"', () async {
+    await exampleDay();
+    final jam = _basic('Jam', Nutrients({Nutrient.fat: Amount.known(10)}), 100);
+    await eat(await cook(await recipe('Jam', [jam], 1)));
+    final day = await today();
+    expect(day.total[Nutrient.calories], isA<AtLeastAmount>());
+    expect(
+      (day.total[Nutrient.calories] as AtLeastAmount).value,
+      closeTo(1389.8, 0.05),
+    );
+    expect(
+      day.entries.last.nutrients[Nutrient.calories],
+      const Amount.unknown(),
+    );
+    expect(exact(day.total, Nutrient.fat), closeTo(41.2, 0.05));
+  });
+
+  group('rows of docs/DATA_FORMAT.md, "A day entry"', () {
+    Future<void> row(Map<String, Object?> values) => db.write(
+      (change) => change.insert(SyncedTable.dayEntry, {
+        'day': '2027-03-03',
+        'time': '12:00',
+        'name': 'Something',
+        'unit': 'g',
+        'nutrients': encodeAmounts(example.banana),
+        ...values,
+      }),
+    );
+
+    test('of every kind are read', () async {
+      for (final kind in ['basic', 'own', 'product']) {
+        await row({
+          'kind': kind,
+          'amount': 120.0,
+          'grams': 120.0,
+          'whole_grams': 100.0,
+        });
+      }
+      await row({
+        'kind': 'recipe',
+        'amount': 1.5,
+        'unit': 'portion',
+        'whole_portions': 3.0,
+      });
+      await row({'kind': 'number'});
+      final entries = (await today()).entries;
+      expect(entries.map((it) => it.kind), [
+        DayEntryKind.basic,
+        DayEntryKind.own,
+        DayEntryKind.product,
+        DayEntryKind.recipe,
+        DayEntryKind.number,
+      ]);
+      expect(
+        [for (final it in entries) exact(it.nutrients, Nutrient.calories)],
+        [111.6, 111.6, 111.6, 46.5, 93],
+      );
+    });
+
+    test('a value that can’t be read is an error, not a smaller day', () async {
+      await row({'kind': 'number'});
+      final damaged = _Damaged(db);
+      await expectLater(
+        DayStore(damaged).read('2027-03-03'),
+        throwsFormatException,
+      );
+      expect(
+        asStoreException(const FormatException()).problem,
+        StoreProblem.other,
+      );
+    });
+  });
+
+  group('the phone’s own clock', () {
+    final dart =
+        '${Platform.environment['FLUTTER_ROOT']}/bin/cache/dart-sdk/bin/dart';
+
+    /// Eats a portion at each of these [moments], in UTC, with a phone in
+    /// [zone], and returns all days with their times.
+    Future<List<String>> eatIn(String zone, List<String> moments) async {
+      final own = Directory('${folder.path}/own')..createSync();
+      final result = await Process.run(
+        dart,
+        ['run', 'test/data/store_process.dart', 'eat', own.path, ...moments],
+        environment: {'TZ': zone},
+      );
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      return (result.stdout as String).trim().split('\n');
+    }
+
+    test('23:59 and 00:01 are two days where the clock changes', () async {
+      expect(
+        await eatIn('Europe/Berlin', [
+          // One hour ahead on March 28 at 2:00.
+          '2027-03-27T22:59:00Z',
+          '2027-03-27T23:01:00Z',
+          '2027-03-28T21:59:00Z',
+          '2027-03-28T22:01:00Z',
+          // One hour back on October 31 at 3:00: 2:30 is there twice.
+          '2027-10-30T21:59:00Z',
+          '2027-10-30T22:01:00Z',
+          '2027-10-31T00:30:00Z',
+          '2027-10-31T01:30:00Z',
+          '2027-10-31T22:59:00Z',
+          '2027-10-31T23:01:00Z',
+        ]),
+        [
+          '2027-03-27 23:59',
+          '2027-03-28 00:01 23:59',
+          '2027-03-29 00:01',
+          '2027-10-30 23:59',
+          '2027-10-31 00:01 02:30 02:30 23:59',
+          '2027-11-01 00:01',
+        ],
+      );
+    });
+
+    test('a trip moves nothing to another day', () async {
+      expect(
+        await eatIn('Asia/Tokyo', [
+          '2027-05-01T14:59:00Z',
+          '2027-05-01T15:01:00Z',
+        ]),
+        ['2027-05-01 23:59', '2027-05-02 00:01'],
+      );
+      // An hour later, 13 hours behind.
+      expect(await eatIn('America/New_York', ['2027-05-01T16:01:00Z']), [
+        '2027-05-01 12:01 23:59',
+        '2027-05-02 00:01',
+      ]);
+    });
+  });
+}
+
+/// Hands out what no version of the app has written.
+class _Damaged implements AppDatabase {
+  _Damaged(this.real);
+
+  final AppDatabase real;
+
+  @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?>? arguments,
+  ]) async => [
+    for (final row in await real.select(sql, arguments))
+      {...row, if (row.containsKey('nutrients')) 'nutrients': '[]'},
+  ];
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('${invocation.memberName}');
+}
