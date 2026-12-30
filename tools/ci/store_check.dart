@@ -15,10 +15,13 @@ import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/nutrients.dart';
+import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/own_food_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/domain/often_used.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/platform/no_backup_folder.dart';
@@ -528,6 +531,34 @@ List<String> _texts() {
   return texts;
 }
 
+/// Writes, changes and deletes a food of the user's own that is in a meal, as
+/// the pages do.
+Future<void> _checkOwnFoods(AppDatabase db) async {
+  Nutrients values(double calories) =>
+      Nutrients({Nutrient.calories: Amount.known(calories)});
+  final foods = OwnFoodStore(db);
+  final meals = OpenMealStore(db);
+  final food = await foods.add('Example pasta', values(300));
+  await meals.start((
+    foodSource: food.source,
+    foodKey: food.key,
+    foodName: food.name,
+    per100Grams: food.per100Grams,
+    grams: 200,
+  ));
+  final users = await foods.usersOf(food);
+  _expect(users.isInOpenMeal, 'nobody knows that the own food is in the meal');
+  await foods.change(food, 'Example pasta, red', values(350));
+  await foods.delete(food);
+  _expect((await foods.readAll()).isEmpty, 'the own food was not deleted');
+  final it = (await meals.read())!.ingredients.single;
+  final calories = it.ingredient.per100Grams[Nutrient.calories];
+  _expect(
+    it.foodName == 'Example pasta, red' && calories == Amount.known(350),
+    'the meal has ${it.foodName}, $calories',
+  );
+}
+
 Future<void> _check() async {
   final path = '${await getDatabasesPath()}/macromamba.db';
   final idFile = DeviceIdFile(await noBackupFolder());
@@ -600,6 +631,7 @@ Future<void> _check() async {
     db = await reopen([], way);
     final found = await db.select('SELECT id FROM food');
     _expect(found.length == foods, '${way.name}: ${found.length} foods');
+    if (way == WhenLost.startEmpty) await _checkOwnFoods(db);
     await db.close();
   }
   final aside = [

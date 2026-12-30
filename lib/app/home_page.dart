@@ -81,7 +81,7 @@ class _HomePageState extends State<HomePage> {
               pages: _pages,
             ),
             RecipesPage(pages: _pages),
-            MorePage(settings: widget.settings),
+            MorePage(settings: widget.settings, ownFoods: _pages.ownFoods),
           ],
         ),
         bottomNavigationBar: AppTabs(

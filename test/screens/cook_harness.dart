@@ -64,9 +64,19 @@ final _foods = <(String, String, String, Nutrients)>[
 
 const _columns = [...example.columns, Nutrient.iron, Nutrient.alcohol];
 
-Future<FoodCatalogue> exampleFoods(String language) {
+/// [more] foods can be added, with their names.
+Future<FoodCatalogue> exampleFoods(
+  String language, {
+  Map<String, Nutrients> more = const {},
+}) {
+  final foods = [
+    ..._foods,
+    for (final MapEntry(key: name, value: nutrients) in more.entries)
+      (name, name, name, nutrients),
+  ];
   String value(Amount amount) => switch (amount) {
     KnownAmount(:final value) => '$value',
+    AtLeastAmount(:final value) => '>=$value',
     TracesAmount() => 'tr',
     _ => '-',
   };
@@ -80,14 +90,14 @@ Future<FoodCatalogue> exampleFoods(String language) {
     language,
     BasicFoods.parse(
       [
-        'macromamba-foods\t1\t${_foods.length}\tmade up',
+        'macromamba-foods\t1\t${foods.length}\tmade up',
         [
           'code',
           'name:de',
           'name:en',
           for (final it in _columns) '${it.code}[${units[it.unit]}]',
         ].join('\t'),
-        for (final (i, (en, de, _, nutrients)) in _foods.indexed)
+        for (final (i, (en, de, _, nutrients)) in foods.indexed)
           [
             'X00000$i',
             de,
@@ -98,9 +108,9 @@ Future<FoodCatalogue> exampleFoods(String language) {
     ),
     EverydayNames.parse(
       [
-        'macromamba-everyday-names\t1\t${_foods.length}',
+        'macromamba-everyday-names\t1\t${foods.length}',
         'code\tde\ten\tpl',
-        for (final (i, (en, de, pl, _)) in _foods.indexed)
+        for (final (i, (en, de, pl, _)) in foods.indexed)
           'X00000$i\t$de\t$en\t$pl',
       ].join('\n'),
     ),
@@ -130,6 +140,9 @@ class TestStore implements AppDatabase {
   /// If set, a change fails at its very end, when all of it was written.
   StoreProblem? problem;
 
+  /// How many changes still work before [problem] sets in.
+  var problemAfter = 0;
+
   /// If set, nothing can be read.
   StoreProblem? readProblem;
 
@@ -152,7 +165,10 @@ class TestStore implements AppDatabase {
     return _watch(
       () => real.write((change) async {
         final result = await action(change);
-        if (problem case final problem?) throw StoreException(problem);
+        if (problem case final problem?) {
+          if (problemAfter == 0) throw StoreException(problem);
+          problemAfter--;
+        }
         return result;
       }),
     );
@@ -219,6 +235,7 @@ class CookingTester {
     Size size = pictureScreen,
     double text = 1,
     String language = 'en',
+    void Function(TestStore store)? prepare,
   }) async {
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(store.real.close);
@@ -227,6 +244,7 @@ class CookingTester {
       size: size,
       text: text,
       language: language,
+      prepare: prepare,
     );
   }
 

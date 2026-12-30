@@ -11,8 +11,13 @@ import 'everyday_names.dart';
 import 'polish_names.dart';
 
 /// Foods that fit what was typed, the best first. [total] also counts those
-/// that are not in [foods]. [isGuess] as in [FoundFoods].
-typedef FoundBasicFoods = ({List<BasicFood> foods, int total, bool isGuess});
+/// that are not in [foods]. [ranks] and [isGuess] as in [FoundFoods].
+typedef FoundBasicFoods = ({
+  List<BasicFood> foods,
+  List<int> ranks,
+  int total,
+  bool isGuess,
+});
 
 /// The foods of the app as people of one language know and find them.
 final class FoodCatalogue {
@@ -97,6 +102,7 @@ final class FoodCatalogue {
     final found = _search.find(text, limit: limit);
     return (
       foods: [for (final code in found.codes) foods[code]!],
+      ranks: found.ranks,
       total: found.total,
       isGuess: found.isGuess,
     );

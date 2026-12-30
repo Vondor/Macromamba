@@ -167,6 +167,12 @@ class Recipes extends ChangeNotifier {
     await _reload(id);
   }
 
+  /// Reads everything again, because foods in them have changed.
+  Future<void> reloadAll() {
+    _calories.clear();
+    return load();
+  }
+
   Future<void> _reload(String id) {
     _calories.remove(id);
     return load();

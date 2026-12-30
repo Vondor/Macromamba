@@ -4,8 +4,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/app_database.dart';
+import '../data/food.dart';
 import '../data/open_meal.dart';
+import '../data/own_food_store.dart';
 import '../data/store_exception.dart';
+import '../domain/nutrition/meal.dart';
 
 /// The meal that is being cooked, as all pages see it. A change shows once it
 /// is stored, so what is on the screen is there after a restart too. Only the
@@ -172,6 +175,31 @@ class Cooking extends ChangeNotifier {
       weighing: weighing,
     ),
   );
+
+  /// Makes [ingredient] one of [food], with the same amount.
+  Future<void> setFood(OpenIngredient ingredient, Food food, String name) =>
+      _change(
+        (id, portions, _) =>
+            _meals.setFood(id, ingredient.id, food, name, portions: portions),
+      );
+
+  /// The store has given the ingredients made of [food] its new name and
+  /// values.
+  Future<void> foodChanged(OwnFood food) => _inTurn(() async {
+    for (final (i, it) in _takenOut.indexed) {
+      if (it.foodSource != food.source || it.foodKey != food.key) continue;
+      _takenOut[i] = OpenIngredient(
+        id: it.id,
+        position: it.position,
+        foodSource: it.foodSource,
+        foodKey: it.foodKey,
+        foodName: food.name,
+        ingredient: Ingredient(per100Grams: food.per100Grams, grams: it.grams),
+      );
+    }
+    if (_meal case final before?) _meal = await _meals.readAgain(before.id);
+    notifyListeners();
+  });
 
   Future<void> takeOut(OpenIngredient ingredient) async {
     await _change(

@@ -3,19 +3,20 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../app/theme.dart';
 import '../data/basic_foods.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../l10n/generated/app_texts.dart';
 import '../widgets/app_buttons.dart';
-import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
+import '../widgets/app_text.dart';
 import '../widgets/calories_number.dart';
 import '../widgets/foods_credit.dart';
 import '../widgets/navigation.dart';
 
-/// Says where the values of a basic food come from. "Copy and change" comes
-/// with step M4.3 of docs/BUILD_PLAN.md, the weight of a spoon with M3.2.
+/// Says where the values of a basic food come from. The weight of a spoon comes
+/// with step M3.2 of docs/BUILD_PLAN.md.
 class FoodInfoPage extends StatelessWidget {
   const FoodInfoPage({
     super.key,
@@ -23,6 +24,7 @@ class FoodInfoPage extends StatelessWidget {
     required this.translation,
     required this.food,
     required this.per100Grams,
+    this.onCopy,
   });
 
   /// What the app calls it.
@@ -35,6 +37,9 @@ class FoodInfoPage extends StatelessWidget {
 
   /// The values that count: those of the food, or an ingredient's own copy.
   final Nutrients per100Grams;
+
+  /// Makes a food of the user's own from it. Gets the context of this page.
+  final void Function(BuildContext context)? onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -59,33 +64,100 @@ class FoodInfoPage extends StatelessWidget {
             const FoodsCredit(),
           ],
         ),
+        if (onCopy case final onCopy?) ...[
+          AppText(
+            texts.copyAndChangeText,
+            AppTextStyle.body,
+            color: context.colors.muted,
+          ),
+          AppButton(
+            texts.copyAndChange,
+            kind: ButtonKind.secondary,
+            onTap: () => onCopy(context),
+          ),
+        ],
       ],
     );
   }
 }
 
-/// The i at the top of a page that is about [food].
-IconAction foodInfoAction(
-  BuildContext context, {
-  required String name,
-  required String? translation,
-  required BasicFood food,
-  required Nutrients per100Grams,
-  required bool Function() isSaving,
-}) => IconAction(
-  AppIcons.info,
-  label: AppTexts.of(context).whereFrom,
-  onTap: () {
-    // A page above this one would keep it from closing once it is stored.
-    if (isSaving()) return;
-    openPage(
-      context,
-      FoodInfoPage(
-        name: name,
-        translation: translation,
-        food: food,
-        per100Grams: per100Grams,
-      ),
+/// Where the values of an own food come from.
+sealed class FoodOrigin {
+  const FoodOrigin();
+}
+
+final class TypedIn extends FoodOrigin {
+  const TypedIn();
+}
+
+final class CopiedFrom extends FoodOrigin {
+  const CopiedFrom(this.name, {required this.isChanged});
+
+  /// Null if that food is no longer there.
+  final String? name;
+
+  /// Whether the values are others than those of that food.
+  final bool isChanged;
+}
+
+/// Says where the values of an own food come from, and leads to changing them.
+class OwnFoodInfoPage extends StatelessWidget {
+  const OwnFoodInfoPage({
+    super.key,
+    required this.name,
+    required this.per100Grams,
+    required this.origin,
+    required this.isFromBasicFood,
+    required this.onChange,
+  });
+
+  final String name;
+  final Nutrients per100Grams;
+
+  /// Null if the food was deleted. A meal keeps its copy.
+  final FoodOrigin? origin;
+
+  /// Then the source of the basic foods is credited here too.
+  final bool isFromBasicFood;
+
+  /// Gets the context of this page. Null if the food was deleted.
+  final void Function(BuildContext context)? onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppPage(
+      title: name,
+      subtitle: texts.whereFrom,
+      onBack: () => closePage(context),
+      children: [
+        Per100GramsNumbers(per100Grams, label: texts.hundredGramsHave),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppRow(
+              texts.yourOwnFood,
+              text: switch (origin) {
+                null => texts.foodIsDeleted,
+                TypedIn() => texts.typedInByYou,
+                CopiedFrom(name: null) => texts.copiedFromGone,
+                CopiedFrom(:final name?, isChanged: false) => texts.copiedFrom(
+                  name,
+                ),
+                CopiedFrom(:final name?) => texts.copiedAndChanged(name),
+              },
+              isLast: !isFromBasicFood,
+            ),
+            if (isFromBasicFood) const FoodsCredit(),
+          ],
+        ),
+        if (onChange case final onChange?)
+          AppButton(
+            texts.change,
+            kind: ButtonKind.secondary,
+            onTap: () => onChange(context),
+          ),
+      ],
     );
-  },
-);
+  }
+}

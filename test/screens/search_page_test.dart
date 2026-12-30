@@ -6,7 +6,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app.dart';
 import 'package:macromamba/app/theme.dart';
-import 'package:macromamba/data/basic_foods.dart';
+import 'package:macromamba/data/food.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/store_exception.dart';
@@ -21,7 +21,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
 
-void _nothing(BuildContext context, BasicFood food) {}
+void _nothing(BuildContext context, Food food) {}
 
 void main() {
   late Map<String, FoodCatalogue> catalogues;
@@ -94,7 +94,7 @@ void main() {
 
   testWidgets('the page hands over the food that was picked', (tester) async {
     setScreen(tester, size: pictureScreen);
-    BasicFood? picked;
+    Food? picked;
     await tester.pumpWidget(
       inApp(
         Builder(
@@ -130,7 +130,7 @@ void main() {
     setScreen(tester, size: pictureScreen);
     final foods = ready('en');
     final expected = foods.find('butter').foods;
-    BasicFood? picked;
+    Food? picked;
     await tester.pumpWidget(
       inApp(
         Builder(
@@ -184,7 +184,7 @@ void main() {
     await type(tester, 'a' * 300);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, 'a' * 200);
-    expect(find.byType(AppRow), findsNothing);
+    expect(rows(tester), ['Add it yourself']);
     expect(find.textContaining('Nothing found'), findsOneWidget);
   });
 
@@ -265,10 +265,25 @@ void main() {
       tester,
       store: FakeStore()
         ..rows = [
-          {'food_key': 'Q120000', 'times': 2, 'last_used': 5},
-          {'food_key': 'G480100', 'times': 7, 'last_used': 1},
+          {
+            'food_source': 'basic',
+            'food_key': 'Q120000',
+            'times': 2,
+            'last_used': 5,
+          },
+          {
+            'food_source': 'basic',
+            'food_key': 'G480100',
+            'times': 7,
+            'last_used': 1,
+          },
           // A food that a newer food file no longer has.
-          {'food_key': 'gone', 'times': 9, 'last_used': 1},
+          {
+            'food_source': 'basic',
+            'food_key': 'gone',
+            'times': 9,
+            'last_used': 1,
+          },
         ],
     );
     expect(chips(tester).take(3), ['Onion', 'Olive oil', 'Butter']);
@@ -282,8 +297,18 @@ void main() {
       store: FakeStore()
         ..rows = [
           for (var i = 0; i < 9; i++)
-            {'food_key': 'gone$i', 'times': 9, 'last_used': i},
-          {'food_key': 'Q120000', 'times': 1, 'last_used': 1},
+            {
+              'food_source': 'basic',
+              'food_key': 'gone$i',
+              'times': 9,
+              'last_used': i,
+            },
+          {
+            'food_source': 'basic',
+            'food_key': 'Q120000',
+            'times': 1,
+            'last_used': 1,
+          },
         ],
     );
     expect(chips(tester), hasLength(8));
@@ -331,7 +356,8 @@ void main() {
     expect(find.textContaining('These are the first'), findsNothing);
     setScreen(tester, size: const Size(390, 4000));
     await tester.pumpAndSettle();
-    expect(rows(tester), hasLength(20));
+    expect(rows(tester), hasLength(21));
+    expect(rows(tester).last, 'Add it yourself');
     expect(find.textContaining('These are the first 20 of '), findsOneWidget);
     await type(tester, 'pistachio');
     expect(find.textContaining('These are the first'), findsNothing);
@@ -342,7 +368,7 @@ void main() {
     await openSearch(tester);
     await type(tester, 'grandma’s jam');
     expect(find.text('Nothing found for “grandma’s jam”'), findsOneWidget);
-    expect(find.byType(AppRow), findsNothing);
+    expect(rows(tester), ['Add it yourself']);
     expect(
       [
         for (final button in tester.widgetList<AppButton>(
@@ -352,9 +378,7 @@ void main() {
       ],
       ['Search for “jam”'],
     );
-    for (final later in ['Scan', 'yourself']) {
-      expect(find.textContaining(later), findsNothing);
-    }
+    expect(find.textContaining('Scan'), findsNothing);
     await tap(tester, find.text('Search for “jam”'));
     expect(rows(tester).first, 'Jam');
     final field = tester.widget<TextField>(find.byType(TextField));
@@ -553,7 +577,9 @@ void main() {
       spoken,
       matches(
         RegExp(
-          r'Back / Add a food / Search for a food[^/]*/ \d+ foods found / Bulgur\n[^/]*kcal per 100 g',
+          r'Back / Add a food / Search for a food[^/]*/ '
+          r'Not in the list\? Add it yourself / \d+ foods found / '
+          r'Bulgur\n[^/]*kcal per 100 g',
         ),
       ),
     );

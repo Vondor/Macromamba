@@ -7,7 +7,26 @@
 String plainName(String name) => name
     .toLowerCase()
     .replaceAllMapped(_marked, (match) => _plain[match[0]] ?? '')
+    .replaceAll(_unseen, '')
     .trim();
+
+/// Whether there is something to see in [name], if only a sign or an emoji.
+bool hasVisible(String name) => _visible.hasMatch(name);
+
+/// [name] without spaces around it, also those that have no width.
+String trimmedName(String name) => name.replaceAll(_around, '');
+
+final _visible = RegExp(
+  // Two letters of Hangul and a sign of Braille are empty too.
+  '[^\\p{Cc}\\p{Cf}\\p{Z}\\p{Mn}\\s\u115f\u1160\u2800\u3164\uffa0]',
+  unicode: true,
+);
+final _around = RegExp(
+  '^[\\s\u00ad\u200b-\u200f\u2060\ufeff]+|[\\s\u00ad\u200b\u200e\u200f\u2060\ufeff]+\$',
+);
+
+/// Some keyboards add them to an emoji, others don't.
+final _unseen = RegExp('[\u00ad\u200b-\u200f\u2060\ufe0e\ufe0f\ufeff]');
 
 /// Whether each word of [typed] is somewhere in a name that went through
 /// [plainName] already.

@@ -87,7 +87,8 @@ EnergyShares sharesOf({
 class FakeStore implements AppDatabase {
   final settings = <SettingKey, String>{};
 
-  /// What reading how often foods were used finds. There is no unfinished meal.
+  /// What reading how often foods were used finds. There is no unfinished meal
+  /// and no own food.
   List<Map<String, Object?>> rows = const [];
 
   /// If set, nothing can be written.
@@ -118,7 +119,9 @@ class FakeStore implements AppDatabase {
     List<Object?>? arguments,
   ]) async {
     if (readProblem case final problem?) throw StoreException(problem);
-    return sql.contains("kind = 'draft'") ? const [] : rows;
+    return sql.contains("kind = 'draft'") || sql.contains('FROM food')
+        ? const []
+        : rows;
   }
 
   @override

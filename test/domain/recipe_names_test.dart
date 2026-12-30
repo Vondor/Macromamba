@@ -28,6 +28,28 @@ void main() {
     expect(fits('Chili', 'x'), isFalse);
   });
 
+  test('signs and emojis are names, and what nobody sees is none', () {
+    for (final empty in [
+      '',
+      ' ',
+      '\u200b',
+      '\u2060\u00a0',
+      '\ufe0f',
+      '\u3164',
+    ]) {
+      expect(hasVisible(empty), isFalse, reason: empty.codeUnits.toString());
+    }
+    for (final name in ['a', '!', '❤️', '🍕', '茶']) {
+      expect(hasVisible(name), isTrue, reason: name);
+    }
+    expect(trimmedName('\u200b Tea\ufeff '), 'Tea');
+    // The end of an emoji belongs to it.
+    expect(trimmedName('❤️ '), '❤️');
+    // With and without the sign that asks for colours.
+    expect(nameFits(plainName('❤'), plainName('❤️')), isTrue);
+    expect(nameFits(plainName('❤️'), plainName('❤')), isTrue);
+  });
+
   test('names are sorted without looking at marks', () {
     final names = ['Zupa', 'Öl', 'apple', 'Żurek', 'Obst', 'Ofen'];
     expect(names..sort((a, b) => plainName(a).compareTo(plainName(b))), [

@@ -3,11 +3,13 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/app/own_foods.dart';
 import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/screens/amount_page.dart';
 import 'package:macromamba/screens/food_info_page.dart';
+import 'package:macromamba/screens/own_food_pages.dart';
 import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/food_names.dart';
@@ -42,6 +44,7 @@ void main() {
   Widget amount(String language, String code) => AmountPage(
     food: ready(language).foods[code]!,
     openFoods: ready,
+    ownFoods: OwnFoodPages(OwnFoods(FakeStore())),
     onPut: (_) async {},
     onDone: (_) {},
   );

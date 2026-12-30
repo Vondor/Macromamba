@@ -1,11 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/own_foods.dart';
 import '../app/theme.dart';
 import '../data/basic_foods.dart';
+import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -18,6 +22,8 @@ import '../widgets/app_text.dart';
 import '../widgets/food_names.dart';
 import '../widgets/navigation.dart';
 import 'foods_gate.dart';
+import 'my_foods_page.dart';
+import 'own_food_pages.dart';
 
 /// Finds a food by what is typed. The page stays open when one is picked, so
 /// that a wrong one leads back to what was typed.
@@ -27,6 +33,7 @@ class SearchPage extends StatelessWidget {
     required this.openFoods,
     required this.oftenUsed,
     required this.onPick,
+    this.ownFoods,
     this.isNewMeal = false,
   });
 
@@ -37,7 +44,11 @@ class SearchPage extends StatelessWidget {
   final bool isNewMeal;
 
   /// Gets the context of this page, to open the next one from it.
-  final void Function(BuildContext context, BasicFood food) onPick;
+  final void Function(BuildContext context, Food food) onPick;
+
+  /// The user's own foods. Without them only the basic ones are found, and none
+  /// can be added.
+  final OwnFoodPages? ownFoods;
 
   /// The codes of the foods to offer before anything is typed.
   final List<String> oftenUsed;
@@ -53,6 +64,7 @@ class SearchPage extends StatelessWidget {
       foods: foods,
       oftenUsed: oftenUsed,
       onPick: onPick,
+      ownFoods: ownFoods,
     ),
   );
 
@@ -66,13 +78,15 @@ class _Search extends StatefulWidget {
     required this.foods,
     required this.oftenUsed,
     required this.onPick,
+    required this.ownFoods,
   });
 
   final String title;
   final bool isNewMeal;
   final FoodCatalogue foods;
   final List<String> oftenUsed;
-  final void Function(BuildContext context, BasicFood food) onPick;
+  final void Function(BuildContext context, Food food) onPick;
+  final OwnFoodPages? ownFoods;
 
   @override
   State<_Search> createState() => _SearchState();
@@ -80,7 +94,15 @@ class _Search extends StatefulWidget {
 
 class _SearchState extends State<_Search> {
   final _controller = TextEditingController();
-  late var _found = widget.foods.find('');
+  late var _found = _findAll('');
+
+  OwnFoods? get _own => widget.ownFoods?.foods;
+
+  @override
+  void initState() {
+    super.initState();
+    _own?.addListener(_onOwnFoods);
+  }
 
   @override
   void didUpdateWidget(_Search old) {
@@ -90,11 +112,25 @@ class _SearchState extends State<_Search> {
 
   @override
   void dispose() {
+    _own?.removeListener(_onOwnFoods);
     _controller.dispose();
     super.dispose();
   }
 
-  void _find() => _found = widget.foods.find(_controller.text);
+  void _onOwnFoods() => setState(_find);
+
+  void _find() => _found = _findAll(_controller.text);
+
+  FoundOfAll _findAll(String text, {int limit = 20}) {
+    if (_own case final own?) {
+      return own.findAmongAll(widget.foods, text, limit: limit);
+    }
+    final (:foods, ranks: _, :total, :isGuess) = widget.foods.find(
+      text,
+      limit: limit,
+    );
+    return (foods: foods, total: total, isGuess: isGuess);
+  }
 
   void _searchFor(String word) {
     _controller.value = TextEditingValue(
@@ -104,11 +140,21 @@ class _SearchState extends State<_Search> {
     setState(_find);
   }
 
-  void _pick(BasicFood food) => widget.onPick(context, food);
+  void _pick(Food food) => widget.onPick(context, food);
+
+  /// The new food goes straight on to its amount.
+  void _add(OwnFoodPages pages) => pages.openNew(
+    context,
+    name: asName(_controller.text),
+    onSaved: (food) {
+      if (mounted) _pick(food);
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    final pages = widget.ownFoods;
     return AppPage(
       title: widget.title,
       onBack: () => closePage(context),
@@ -125,6 +171,18 @@ class _SearchState extends State<_Search> {
           inputFormatters: [LengthLimitingTextInputFormatter(200)],
           onChanged: (_) => setState(_find),
         ),
+        if (_own case final own? when own.problem != null) ...[
+          AppNote(
+            texts.ownFoodsUnread,
+            icon: AppIcons.warning,
+            isWarning: true,
+          ),
+          AppButton(
+            texts.tryAgain,
+            kind: ButtonKind.secondary,
+            onTap: () => unawaited(own.load()),
+          ),
+        ],
         if (_controller.text.trim().isEmpty) ...[
           if (widget.isNewMeal)
             AppText(
@@ -134,14 +192,31 @@ class _SearchState extends State<_Search> {
             ),
           OftenUsed(
             foods: widget.foods,
+            ownFoods: _own,
             codes: widget.oftenUsed,
             onPick: _pick,
           ),
+          if (pages != null)
+            AppRow(
+              texts.myFoods,
+              text: texts.myFoodsText,
+              icon: AppIcons.apple,
+              isLast: true,
+              onTap: () => pages.openList(context, onPick: widget.onPick),
+            ),
         ] else if (_found.foods.isEmpty)
           _NothingFound(
             text: _controller.text.trim(),
-            foods: widget.foods,
+            finds: (word) => !_findAll(word, limit: 1).isGuess,
             onSearch: _searchFor,
+            onAdd: pages == null ? null : () => _add(pages),
+          )
+        else if (pages != null)
+          AppButton(
+            texts.notInList,
+            kind: ButtonKind.link,
+            icon: AppIcons.edit,
+            onTap: () => _add(pages),
           ),
       ],
     );
@@ -150,6 +225,7 @@ class _SearchState extends State<_Search> {
   /// Only the rows in sight are built, so a key costs no more than one screen.
   Widget _results(AppTexts texts) {
     final (:foods, :total, isGuess: _) = _found;
+    final pages = widget.ownFoods;
     if (foods.isEmpty) return const SliverToBoxAdapter();
     final hasMore = total > foods.length;
     return SliverSemantics(
@@ -158,50 +234,69 @@ class _SearchState extends State<_Search> {
       liveRegion: true,
       label: texts.foodsFound(total),
       sliver: SliverList.builder(
-        itemCount: foods.length + (hasMore ? 1 : 0),
-        itemBuilder: (context, i) => i == foods.length
-            ? Padding(
-                padding: const EdgeInsets.only(top: AppSizes.gap),
-                child: AppText(
-                  texts.firstFoods(foods.length, total),
-                  AppTextStyle.note,
-                  color: context.colors.muted,
-                ),
-              )
-            : _row(texts, foods[i], isLast: i == foods.length - 1),
+        itemCount: foods.length + 1,
+        itemBuilder: (context, i) => i < foods.length
+            ? _row(texts, foods[i], isLast: i == foods.length - 1)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (hasMore)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSizes.gap),
+                      child: AppText(
+                        texts.firstFoods(foods.length, total),
+                        AppTextStyle.note,
+                        color: context.colors.muted,
+                      ),
+                    ),
+                  // Whoever has read to the end of a long list no longer sees
+                  // the button above it.
+                  if (pages != null && foods.length > _oneScreen)
+                    AddItYourselfRow(onTap: () => _add(pages)),
+                ],
+              ),
       ),
     );
   }
 
-  Widget _row(AppTexts texts, BasicFood food, {required bool isLast}) => AppRow(
-    widget.foods.nameOf(food),
+  /// More rows than this never stand on one screen.
+  static const _oneScreen = 10;
+
+  Widget _row(AppTexts texts, Food food, {required bool isLast}) => AppRow(
+    foodName(widget.foods, food),
     text: [
-      ?exactNames(texts, widget.foods, food, inList: true),
+      if (food is BasicFood)
+        ?exactNames(texts, widget.foods, food, inList: true),
       texts.caloriesPer100Grams(food.per100Grams),
     ].join('\n'),
+    trailing: food is BasicFood ? null : AppTag(texts.mine),
     isLast: isLast,
     onTap: () => _pick(food),
   );
 }
 
 /// The page NotFound of the pictures. It offers only what works already;
-/// scanning a package and typing a food in come with M4.
+/// scanning a package comes with step M4.1 of docs/BUILD_PLAN.md.
 class _NothingFound extends StatelessWidget {
   const _NothingFound({
     required this.text,
-    required this.foods,
+    required this.finds,
     required this.onSearch,
+    required this.onAdd,
   });
 
   final String text;
-  final FoodCatalogue foods;
+
+  /// Whether there surely is something for a word.
+  final bool Function(String word) finds;
   final ValueChanged<String> onSearch;
+  final VoidCallback? onAdd;
 
   /// The words of [text] that surely find something, at most three.
   Iterable<String> get _words => {
     for (final word in text.split(RegExp(r'[\s,;/()]+')))
       if (word != text && word.length > 2) word,
-  }.where((word) => !foods.find(word, limit: 1).isGuess).take(3);
+  }.where(finds).take(3);
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +313,7 @@ class _NothingFound extends StatelessWidget {
             style: AppTextStyle.pageTitle,
           ),
         ),
+        if (onAdd case final onAdd?) AddItYourselfRow(onTap: onAdd),
         AppText(
           words.isEmpty ? texts.nothingFoundHint : texts.nothingFoundWords,
           AppTextStyle.body,
@@ -240,18 +336,24 @@ class OftenUsed extends StatelessWidget {
   const OftenUsed({
     super.key,
     required this.foods,
+    this.ownFoods,
     required this.codes,
     required this.onPick,
   });
 
   final FoodCatalogue foods;
+  final OwnFoods? ownFoods;
   final List<String> codes;
-  final ValueChanged<BasicFood> onPick;
+  final ValueChanged<Food> onPick;
 
   @override
   Widget build(BuildContext context) {
-    // A food can be missing in a newer food file.
-    final found = [for (final code in codes) ?foods.foods[code]];
+    final texts = AppTexts.of(context);
+    // A food can be missing in a newer food file, or be deleted.
+    final found = <Food>[
+      for (final code in codes)
+        ?(foods.foods[code] ?? ownFoods?.withCode(code)),
+    ];
     // No heading with nothing below it.
     if (found.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -260,10 +362,7 @@ class OftenUsed extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: AppSizes.smallGap),
-          child: AppHeading(
-            AppTexts.of(context).oftenUsed,
-            style: AppTextStyle.sectionTitle,
-          ),
+          child: AppHeading(texts.oftenUsed, style: AppTextStyle.sectionTitle),
         ),
         Wrap(
           spacing: AppSizes.smallGap,
@@ -272,9 +371,11 @@ class OftenUsed extends StatelessWidget {
             for (final food in found)
               AppChip(
                 [
-                  foods.nameOf(food),
+                  foodName(foods, food),
+                  if (food is! BasicFood)
+                    '(${texts.mine})'
                   // An everyday name is no translation.
-                  if (foods.nameOf(food) == foods.translationOf(food))
+                  else if (foods.nameOf(food) == foods.translationOf(food))
                     '(${food.originalName})',
                 ].join('\n'),
                 isSelected: null,

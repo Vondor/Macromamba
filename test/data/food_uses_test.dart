@@ -56,9 +56,15 @@ void main() {
     final uses = await readFoodUses(store);
     expect(
       {for (final use in uses) use.code: use.times},
-      {'X000001': 2, 'Q611000': 1},
+      {'X000001': 2, 'Q611000': 1, 'own:X000009': 1},
     );
     expect(uses.every((use) => use.lastUsed > 0), isTrue);
-    expect(oftenUsed(uses).take(3), ['X000001', 'Q611000', 'G480100']);
+    // The user's own foods count like all others.
+    expect(oftenUsed(uses).take(4), [
+      'X000001',
+      'Q611000',
+      'own:X000009',
+      'G480100',
+    ]);
   });
 }

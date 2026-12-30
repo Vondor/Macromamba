@@ -27,6 +27,11 @@ final class Nutrients {
   Amount operator [](Nutrient nutrient) =>
       _amounts[nutrient] ?? const Amount.unknown();
 
+  /// Whether both say the same about every nutrient. One that is missing is
+  /// unknown.
+  bool isSameAs(Nutrients other) =>
+      {...nutrients, ...other.nutrients}.every((it) => this[it] == other[it]);
+
   /// All amounts times [numerator] / [denominator]; for example half a portion
   /// is `portion.scaled(0.5)`. See [Amount.scaled].
   Nutrients scaled(num numerator, [num denominator = 1]) => Nutrients({

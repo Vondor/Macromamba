@@ -110,6 +110,7 @@ class _CookPageState extends State<CookPage> with Saving {
             if (!hasMeal) ...[
               OftenUsed(
                 foods: foods,
+                ownFoods: _pages.ownFoods.foods,
                 codes: _pages.oftenUsedOf(foods),
                 onPick: (food) => _pages.beginMealWith(context, food),
               ),
