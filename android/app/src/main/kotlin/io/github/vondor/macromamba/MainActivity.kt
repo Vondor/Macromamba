@@ -26,6 +26,14 @@ class MainActivity : FlutterActivity() {
                     else -> if (!userFiles.handle(call, result)) result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.github.vondor.macromamba/browser")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openPrivacyText" ->
+                        result.success(PrivacyText(this).open(call.argument<Boolean>("isGerman") == true))
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     @Deprecated("The older way, because FlutterActivity has no other.")

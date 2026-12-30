@@ -67,6 +67,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 ## M8: tests and store release
 
+- M8.1, early part: the page Privacy under More with the way to [`privacy.md`](privacy.md) and a private contact, because Google Play asks for it. Status: done; the page About, the licences, "Delete everything" and everything else of the step are open. The opening of the browser was not tried on a phone yet.
+
 - M8.6, only Google Play's internal test, brought forward ([`google-play.md`](google-play.md), D-028). Status: build, signing and checks are done; the maintainer's steps in GitHub and Play Console are open. PR: #24
 
 <!-- One line per step with a blank line between items, so parallel steps setting their own status never touch neighbouring lines. -->

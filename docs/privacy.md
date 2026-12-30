@@ -22,7 +22,9 @@ Macromamba (`de.serpentsoftware.macromamba`) calculates what is in the meals you
 
 **Changes:** if a later version sends or stores something else, this page changes with it. [Its history](https://github.com/Vondor/Macromamba/commits/main/docs/privacy.md) is public.
 
-**Contact:** Vondor, the maintainer, through [an issue on GitHub](https://github.com/Vondor/Macromamba/issues), which everybody can read. Please write nothing personal there.
+**The page in the app:** under More → Privacy the app says the most important of this in short. The button "Full privacy text" there opens this page in your phone's browser. The app itself loads nothing: your browser does, and GitHub, where this page lies, handles data about that under [its own privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+**Contact:** Vondor, the maintainer. For anything private, write to [dev@serpentsoftware.de](mailto:dev@serpentsoftware.de); we then have your e-mail address and what you write. You can also open [an issue on GitHub](https://github.com/Vondor/Macromamba/issues), which everybody can read, so please write nothing personal there.
 
 ---
 
@@ -50,4 +52,6 @@ Macromamba (`de.serpentsoftware.macromamba`) berechnet, was in deinen selbst gek
 
 **Änderungen:** Wenn eine spätere Version etwas anderes sendet oder speichert, ändert sich diese Seite mit. [Ihr Verlauf](https://github.com/Vondor/Macromamba/commits/main/docs/privacy.md) ist öffentlich.
 
-**Kontakt:** Vondor, der Betreuer der App, über [ein Issue auf GitHub](https://github.com/Vondor/Macromamba/issues), das alle lesen können. Schreib dort bitte nichts Persönliches hinein.
+**Die Seite in der App:** Unter Mehr → Datenschutz sagt die App das Wichtigste davon in Kürze. Der Knopf „Ganzer Text zum Datenschutz“ dort öffnet diese Seite im Browser deines Handys. Die App selbst lädt nichts: Das tut dein Browser, und GitHub, wo diese Seite liegt, verarbeitet dabei Daten nach [seiner eigenen Datenschutzerklärung (englisch)](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+**Kontakt:** Vondor, der Betreuer der App. Für alles Private schreib an [dev@serpentsoftware.de](mailto:dev@serpentsoftware.de); wir haben dann deine E-Mail-Adresse und das, was du schreibst. Du kannst auch [ein Issue auf GitHub](https://github.com/Vondor/Macromamba/issues) öffnen. Das können alle lesen, schreib dort also bitte nichts Persönliches hinein.

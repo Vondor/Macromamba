@@ -12,8 +12,10 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/foods_credit.dart';
+import '../widgets/navigation.dart';
 import 'data_file_pages.dart';
 import 'own_food_pages.dart';
+import 'privacy_page.dart';
 import 'settings_page.dart';
 
 /// The number of this build, put in by tools/build-apk.sh. Empty in a build made
@@ -71,6 +73,11 @@ class MorePage extends StatelessWidget {
               builder: (_) => SettingsPage(settings: settings),
             ),
           ),
+        ),
+        AppRow(
+          texts.privacyTitle,
+          icon: AppIcons.lock,
+          onTap: () => openPage(context, const PrivacyPage()),
         ),
         // Moves to a page of its own in step M8.1.
         AppHeading(texts.whereFrom, style: AppTextStyle.sectionTitle),
