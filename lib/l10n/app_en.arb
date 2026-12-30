@@ -34,6 +34,30 @@
   },
   "lookLight": "Light",
   "lookDark": "Dark",
+  "chartTitle": "Calorie chart",
+  "@chartTitle": {
+    "description": "Setting: which of four drawings on a meal shows how its calories split. Not a photo"
+  },
+  "chartText": "Choose how you see where the calories come from. The numbers stay the same.",
+  "@chartText": {
+    "description": "Below chartTitle, above the four choices"
+  },
+  "chartBar": "Bar",
+  "@chartBar": {
+    "description": "Choice: a bar in three parts"
+  },
+  "chartPlate": "Plate",
+  "@chartPlate": {
+    "description": "Choice: a plate with fork and knife"
+  },
+  "chartBowl": "Bowl",
+  "@chartBowl": {
+    "description": "Choice: a bowl in three layers"
+  },
+  "chartSnake": "Snake",
+  "@chartSnake": {
+    "description": "Choice: the app's snake in three parts"
+  },
   "languageGerman": "Deutsch",
   "@languageGerman": {
     "description": "Always in the language itself"
@@ -179,9 +203,17 @@
   "carbs": "Carbs",
   "fat": "Fat",
   "protein": "Protein",
+  "caloriesFrom": "The calories come from",
+  "@caloriesFrom": {
+    "description": "Above the drawing of a meal, followed by carbs, fat and protein with their grams"
+  },
+  "sharesUnknown": "Where the calories come from is unknown because a value is missing",
+  "@sharesUnknown": {
+    "description": "Seen and spoken instead of caloriesFrom and the parts of the drawing"
+  },
   "mealBar": "{carbs} of the calories from carbs, {fat} from fat, {protein} from protein",
   "@mealBar": {
-    "description": "What the screen reader says for the coloured snake. Each share is like \"35%\" or \"less than 1%\".",
+    "description": "What the screen reader says for the drawing of a meal, whichever is chosen. Each share is like \"35%\" or \"less than 1%\".",
     "placeholders": {
       "carbs": {
         "type": "String"
@@ -194,9 +226,45 @@
       }
     }
   },
-  "mealBarUnknown": "The shares of carbs, fat and protein are unknown because a value is missing",
-  "@mealBarUnknown": {
-    "description": "Spoken instead of mealBar"
+  "mealBarAlcohol": "{carbs} of the calories from carbs, {fat} from fat, {protein} from protein, {rest} from alcohol",
+  "@mealBarAlcohol": {
+    "description": "Like mealBar if alcohol gives a good part of the calories",
+    "placeholders": {
+      "carbs": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      },
+      "protein": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "mealBarOther": "{carbs} of the calories from carbs, {fat} from fat, {protein} from protein, {rest} from other things",
+  "@mealBarOther": {
+    "description": "Like mealBar if a good part of the calories comes from neither of the three, such as fibre, acids or some alcohol",
+    "placeholders": {
+      "carbs": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      },
+      "protein": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "otherCalories": "Other",
+  "@otherCalories": {
+    "description": "Fourth part of the drawing of a meal, beside carbs, fat and protein: where the other calories come from, such as fibre. Very short"
   },
   "mealBarNothing": "No carbs, fat or protein",
   "@mealBarNothing": {

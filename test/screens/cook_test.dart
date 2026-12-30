@@ -20,7 +20,7 @@ import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_icon.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_text.dart';
-import 'package:macromamba/widgets/meal_bar.dart';
+import 'package:macromamba/widgets/meal_chart_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
@@ -197,9 +197,15 @@ void main() {
       await app.restart(openFoods: (_) => foods);
       await app.tapLabel('Go on with your meal\n1 food, 54 kcal so far');
       expect(row, findsOneWidget);
-      // The script doesn't scroll, so a part of the row has to be in sight
-      // there. The emulator's screen, a Pixel 2, without Android's own bars.
+      // The script scrolls once, by 35 % of the emulator's 731 dp. Then a part
+      // of the row has to be in sight there. The screen is that of a Pixel 2
+      // without Android's own bars.
       setScreen(tester, size: const Size(411, 659));
+      await tester.pumpAndSettle();
+      await tester.dragFrom(
+        const Offset(205, 305),
+        const Offset(0, -731 * 0.35),
+      );
       await tester.pumpAndSettle();
       expect(
         tester.getRect(row).top + 10,
@@ -263,6 +269,23 @@ void main() {
       await app.tapLabel('Go on with your meal\n1 food, 54 kcal so far');
       expect(portion, findsOneWidget);
       expect(weight, findsOneWidget);
+      // The portion is in sight at once, the rest after scrolling once.
+      setScreen(tester, size: const Size(411, 659));
+      await tester.pumpAndSettle();
+      final foot = tester.getRect(find.byType(AppButton).last).top;
+      expect(tester.getRect(portion).bottom, lessThan(foot));
+      await tester.dragFrom(
+        const Offset(205, 305),
+        const Offset(0, -731 * 0.35),
+      );
+      await tester.pumpAndSettle();
+      for (final part in [
+        weight,
+        find.bySemanticsLabel('Onion\n160 g\n54 kcal'),
+      ]) {
+        expect(tester.getRect(part).top, greaterThan(0));
+        expect(tester.getRect(part).top + 10, lessThan(foot));
+      }
     });
 
     testWidgets('nothing on the pages promises what is not there', (
@@ -271,6 +294,7 @@ void main() {
       final app = CookingTester(tester);
       await app.start();
       expect(shownTexts(tester), [
+        'Macromamba',
         'What are you cooking?',
         'Butter, rice, chicken …',
         'Pick what goes into the pot. The app adds it up.',
@@ -284,12 +308,14 @@ void main() {
         'One portion (the whole pot) has',
         '48',
         'kcal',
+        'The calories come from',
         'Carbs',
         '8 g',
         'Fat',
         'less than 1 g', // 0.32
         'Protein',
         '2 g',
+        'Other', // 5 of 48 kcal, mostly fibre
         'How many portions?',
         'See all values',
         'Finished weight',
@@ -1320,9 +1346,11 @@ void main() {
     ]) {
       expect(texts[texts.indexOf(name) + 1], grams);
     }
-    // And the snake: calories of 4, 9 and 4 per gram.
-    final shares = tester.widget<MealBar>(find.byType(MealBar)).shares;
-    final expected = EnergyShares.of(
+    // And the chart: calories of 4, 9 and 4 per gram.
+    final shares = tester
+        .widget<MealChartView>(find.byType(MealChartView))
+        .shares;
+    final expected = sharesOf(
       carbs: Amount.known(64.1),
       fat: Amount.known(24.1),
       protein: Amount.known(35.6),
@@ -1335,6 +1363,21 @@ void main() {
     expect(shown.fat, closeTo(right.fat, 0.02));
     expect(shown.protein, closeTo(right.protein, 0.02));
     expect((right.fat - right.protein).abs(), greaterThan(0.1));
+  });
+
+  testWidgets('the calories of wine come from its alcohol', (tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook({'Dry wine': 200});
+    final texts = shownTexts(tester);
+    expect(texts[texts.indexOf('Alcohol') + 1], '17 g');
+    expect(
+      find.bySemanticsLabel(
+        '2% of the calories from carbs, 0% from fat, 1% from '
+        'protein, 97% from alcohol',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the plus at the top adds to the same meal', (tester) async {

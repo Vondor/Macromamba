@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/app_database.dart';
 import '../data/tables.dart';
+import 'meal_chart.dart';
 
 /// The names are what is stored (docs/DATA_FORMAT.md), so they stay.
 enum AppLanguage {
@@ -24,6 +25,7 @@ enum AppLook { phone, light, dark }
 class AppSettings extends ChangeNotifier {
   AppLanguage _language = AppLanguage.phone;
   AppLook _look = AppLook.phone;
+  MealChart _chart = MealChart.standard;
   AppDatabase? _store;
 
   /// What was chosen last in this run of the app.
@@ -32,6 +34,7 @@ class AppSettings extends ChangeNotifier {
 
   AppLanguage get language => _language;
   AppLook get look => _look;
+  MealChart get chart => _chart;
 
   /// A choice counts that could not be saved, and has not been since.
   bool get hasUnsaved => _unsaved.isNotEmpty;
@@ -41,9 +44,11 @@ class AppSettings extends ChangeNotifier {
   Future<void> load(AppDatabase store) async {
     final language = await store.readSetting(SettingKey.language);
     final look = await store.readSetting(SettingKey.look);
+    final chart = await store.readSetting(SettingKey.chart);
     _store = store;
     _language = AppLanguage.values.asNameMap()[language] ?? AppLanguage.phone;
     _look = AppLook.values.asNameMap()[look] ?? AppLook.phone;
+    _chart = MealChart.values.asNameMap()[chart] ?? MealChart.standard;
     notifyListeners();
   }
 
@@ -61,6 +66,13 @@ class AppSettings extends ChangeNotifier {
     _look = look;
     notifyListeners();
     return _save(SettingKey.look, look.name);
+  }
+
+  /// Like [setLanguage].
+  Future<void> setChart(MealChart chart) {
+    _chart = chart;
+    notifyListeners();
+    return _save(SettingKey.chart, chart.name);
   }
 
   Future<void> _save(SettingKey key, String value) async {

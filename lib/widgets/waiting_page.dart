@@ -13,9 +13,12 @@ import 'app_text.dart';
 /// What stands there until something is open. Usually that is a moment only,
 /// so for the first second it says nothing.
 class WaitingPage extends StatefulWidget {
-  const WaitingPage({super.key, this.title, this.onBack});
+  const WaitingPage({super.key, this.title, this.hasSign = false, this.onBack});
 
   final String? title;
+
+  /// As the page has it that comes, so that its title does not jump.
+  final bool hasSign;
   final VoidCallback? onBack;
 
   @override
@@ -44,6 +47,7 @@ class _WaitingPageState extends State<WaitingPage> {
   @override
   Widget build(BuildContext context) => AppPage(
     title: widget.title,
+    hasSign: widget.hasSign,
     onBack: widget.onBack,
     isCentered: true,
     children: [

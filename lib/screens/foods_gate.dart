@@ -21,6 +21,7 @@ class FoodsGate extends StatefulWidget {
     super.key,
     required this.openFoods,
     required this.title,
+    this.hasSign = false,
     this.onBack,
     required this.builder,
   });
@@ -29,6 +30,7 @@ class FoodsGate extends StatefulWidget {
 
   /// The title of the page behind the gate, for the time until it is open.
   final String title;
+  final bool hasSign;
   final VoidCallback? onBack;
   final Widget Function(BuildContext context, FoodCatalogue foods) builder;
 
@@ -79,7 +81,11 @@ class _FoodsGateState extends State<FoodsGate> {
   Widget build(BuildContext context) {
     if (_foods case final foods?) return widget.builder(context, foods);
     if (!_hasFailed) {
-      return WaitingPage(title: widget.title, onBack: widget.onBack);
+      return WaitingPage(
+        title: widget.title,
+        hasSign: widget.hasSign,
+        onBack: widget.onBack,
+      );
     }
     final texts = AppTexts.of(context);
     return AppPage(

@@ -23,14 +23,18 @@ tap 'Onion"'
 wait_for 'Type in the grams"'
 adb shell input text 160
 tap 'Put it in the pot"'
+wait_for 'One portion (the whole pot) has 54 kcal"'
+# The ingredients stand below the chart and the portions.
+scroll_down
 wait_for 'Onion&#10;160 g&#10;54 kcal"'
 echo "a meal is open"
 
 adb shell am force-stop "$app"
 start
 tap 'Go on with your meal&#10;1 food, 54 kcal so far"'
-wait_for 'Onion&#10;160 g&#10;54 kcal"'
 wait_for 'One portion (the whole pot) has 54 kcal"'
+scroll_down
+wait_for 'Onion&#10;160 g&#10;54 kcal"'
 adb exec-out screencap -p >"$shot"
 adb shell am force-stop "$app"
 echo "killed, and the meal is still there"

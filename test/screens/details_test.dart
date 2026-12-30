@@ -28,6 +28,7 @@ import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_text.dart';
 import 'package:macromamba/widgets/meal_bar.dart';
+import 'package:macromamba/widgets/meal_chart_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/harness.dart';
@@ -91,6 +92,11 @@ void main() {
 
   /// The three numbers under the calories.
   List<String> macros(WidgetTester tester) {
+    final charts = find.byType(MealChartView);
+    if (charts.evaluate().isNotEmpty) {
+      final it = tester.widget<MealChartView>(charts);
+      return [plain(it.carbs), plain(it.fat), plain(it.protein)];
+    }
     final it = tester.widget<MacroNumbers>(find.byType(MacroNumbers));
     return [plain(it.carbs), plain(it.fat), plain(it.protein)];
   }

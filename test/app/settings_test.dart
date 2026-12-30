@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app.dart';
+import 'package:macromamba/app/meal_chart.dart';
+import 'package:macromamba/app/settings.dart';
 import 'package:macromamba/app/theme.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/store_exception.dart';
@@ -108,6 +110,28 @@ void main() {
     await start(tester, store);
     expect(find.text('What are you cooking?'), findsOneWidget);
   });
+
+  test(
+    'the bar counts without a choice, or with one from another version',
+    () async {
+      for (final (stored, chart) in [
+        (null, MealChart.bar),
+        ('', MealChart.bar),
+        ('pie', MealChart.bar),
+        ('bar', MealChart.bar),
+        ('plate', MealChart.plate),
+        ('bowl', MealChart.bowl),
+        ('snake', MealChart.snake),
+      ]) {
+        final store = FakeStore();
+        if (stored != null) store.settings[SettingKey.chart] = stored;
+        final settings = AppSettings();
+        addTearDown(settings.dispose);
+        await settings.load(store);
+        expect(settings.chart, chart, reason: '$stored');
+      }
+    },
+  );
 
   testWidgets('a choice that cannot be saved counts, and the user is told', (
     tester,
@@ -291,6 +315,27 @@ void main() {
     expectCheckedIs('Same as the phone');
     await tap(tester, 'Dark');
     expectCheckedIs('Dark');
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    setScreen(tester, size: const Size(390, 3000));
+    await tap(tester, 'Calorie chart');
+    expectCheckedIs('Bar');
+    await tap(tester, 'Bowl');
+    expectCheckedIs('Bowl');
+    // The pictures say nothing, only the names.
+    expect(
+      tester.getSemantics(find.text('Bowl')),
+      isSemantics(
+        label: 'Bowl',
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: true,
+        hasTapAction: true,
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bowl'), findsOneWidget);
   });
 
   for (final language in ['de', 'en', 'pl']) {
@@ -336,15 +381,19 @@ void main() {
 
         check();
         final words = switch (language) {
-          'de' => ('Mehr', 'Einst', 'Sprache', 'Aus', 'Zur'),
-          'pl' => ('Więcej', 'Ust', 'Język', 'Wyg', 'Wstecz'),
-          _ => ('More', 'Sett', 'Language', 'Look', 'Back'),
+          'de' => ('Mehr', 'Einst', 'Sprache', 'Aus', 'Zur', 'Kal'),
+          'pl' => ('Więcej', 'Ust', 'Język', 'Wyg', 'Wstecz', 'Wykres'),
+          _ => ('More', 'Sett', 'Language', 'Look', 'Back', 'Cal'),
         };
         await open(words.$1);
         await open(words.$2);
         await open(words.$3);
         await open(words.$5);
         await open(words.$4);
+        await open(words.$5);
+        // High enough for all four pictures.
+        setScreen(tester, size: const Size(320, 3000), text: text);
+        await open(words.$6);
       });
     }
   }

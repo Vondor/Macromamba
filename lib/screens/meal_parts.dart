@@ -3,6 +3,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../app/meal_chart.dart';
 import '../app/theme.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/energy_shares.dart';
@@ -14,7 +15,7 @@ import '../widgets/app_box.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/calories_number.dart';
-import '../widgets/meal_bar.dart';
+import '../widgets/meal_chart_view.dart';
 
 /// What the page of a meal and that of a recipe have in common.
 
@@ -41,19 +42,20 @@ class PortionBox extends StatelessWidget {
           labelColor: color,
           color: color,
         ),
-        MealBar(
-          EnergyShares.of(
+        MealChartView(
+          MealChartChoice.of(context),
+          shares: EnergyShares.of(
+            calories: portion[Nutrient.calories],
             carbs: portion[Nutrient.carbohydrates],
             fat: portion[Nutrient.fat],
             protein: portion[Nutrient.protein],
+            alcohol: portion[Nutrient.alcohol],
+            fibre: portion[Nutrient.fibre],
           ),
-          onHero: true,
-        ),
-        MacroNumbers(
           carbs: shown(Nutrient.carbohydrates),
           fat: shown(Nutrient.fat),
           protein: shown(Nutrient.protein),
-          onHero: true,
+          alcohol: shown(Nutrient.alcohol),
         ),
       ],
     );
