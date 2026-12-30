@@ -94,11 +94,17 @@ Future<void> _deleteAndWait(Directory folder, DateTime deleted) async {
   );
   await db.write((change) => change.delete(SyncedTable.recipe, id));
   await db.close();
+  var started = deleted;
   for (final later in const [
     Duration(days: 27, hours: 23),
     Duration(days: 28, minutes: 1),
   ]) {
     final now = deleted.add(later);
+    // Opened every day: a time without a start makes things stay longer.
+    while (now.difference(started) > const Duration(days: 1)) {
+      started = started.add(const Duration(days: 1));
+      await (await openStore(folder, now: started)).close();
+    }
     final db = await openStore(folder, now: now);
     final left = await db.select('SELECT 1 FROM recipe');
     await db.close();

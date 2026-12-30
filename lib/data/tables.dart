@@ -102,4 +102,13 @@ enum SyncedTable {
 /// What stays on this phone. A step that needs another setting adds it here
 /// and to docs/DATA_FORMAT.md. Never: pregnancy, passwords, sign-in keys,
 /// other people's addresses.
-enum SettingKey { view, language, look, chart, daily }
+enum SettingKey {
+  view,
+  language,
+  look,
+  chart,
+  daily,
+
+  /// Not chosen by the user: written and read by clock.dart.
+  breaks,
+}

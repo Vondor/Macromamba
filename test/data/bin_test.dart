@@ -51,23 +51,34 @@ void main() {
   late Directory folder;
   late AppDatabase db;
   late DateTime clock;
+  late DateTime startedAt;
 
   RecipeStore recipes() => RecipeStore(db);
   OwnFoodStore foods() => OwnFoodStore(db);
   OpenMealStore meals() => OpenMealStore(db);
   BinStore bin() => BinStore(db, now: () => clock);
 
-  Future<void> open() async => db = await AppDatabase.open(
-    factory: databaseFactoryFfi,
-    path: storeFile(folder).path,
-    idFile: DeviceIdFile(Directory('${folder.path}/no_backup')),
-    now: () => clock,
-  );
+  Future<void> open() async {
+    startedAt = clock;
+    db = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      path: storeFile(folder).path,
+      idFile: DeviceIdFile(Directory('${folder.path}/no_backup')),
+      now: () => clock,
+    );
+  }
 
   /// The app is closed and opened again when the clock shows [later] after the
-  /// beginning.
-  Future<void> startAt(Duration later) async {
+  /// beginning. With [daily] it is also opened every day until then: a time
+  /// without a start makes things stay longer.
+  Future<void> startAt(Duration later, {bool daily = true}) async {
     await db.close();
+    while (daily &&
+        begin.add(later).difference(startedAt) > const Duration(days: 1)) {
+      clock = startedAt.add(const Duration(days: 1));
+      await open();
+      await db.close();
+    }
     clock = begin.add(later);
     await open();
   }
@@ -193,10 +204,13 @@ void main() {
       return kept == 2;
     }
 
-    /// Opens the app at each of [days] after the beginning.
-    Future<void> expectKept(Map<double, bool> days) async {
+    /// Opens the app at each of [days] after the beginning, or [daily].
+    Future<void> expectKept(
+      Map<double, bool> days, {
+      bool daily = false,
+    }) async {
       for (final MapEntry(key: day, value: kept) in days.entries) {
-        await startAt(Duration(minutes: (day * 24 * 60).round()));
+        await startAt(Duration(minutes: (day * 24 * 60).round()), daily: daily);
         expect(await isKept(), kept, reason: 'day $day');
       }
     }
@@ -205,20 +219,21 @@ void main() {
       await deleteBoth();
       await expectKept({365: true, 365.2: true, 366: true, 0.5: true});
       // The 28 days are those from the deletion on, no fewer and no more.
-      await expectKept({20: true, 27.9: true, 28.1: false});
+      await expectKept({20: true, 27.9: true, 28.1: false}, daily: true);
     });
 
     test('a year back and right again empties nothing', () async {
       await deleteBoth();
       await expectKept({-365: true, -364: true, 0.5: true});
-      await expectKept({27.9: true, 28.1: false});
+      await expectKept({27.9: true, 28.1: false}, daily: true);
     });
 
     test('at 1970 with an empty battery empties nothing', () async {
       await deleteBoth();
       final empty = DateTime.utc(1970).difference(begin).inDays.toDouble();
-      await expectKept({5: true, empty: true, 6: true, 27.9: true});
-      await expectKept({28.1: false});
+      await expectKept({5: true}, daily: true);
+      await expectKept({empty: true, 6: true});
+      await expectKept({27.9: true, 28.1: false}, daily: true);
     });
 
     for (final (name, wrong) in [
@@ -228,10 +243,11 @@ void main() {
     ]) {
       test('$name while something is deleted: it stays 28 days from the first '
           'start with the right time on', () async {
-        await startAt(Duration(days: wrong));
+        await startAt(Duration(days: wrong), daily: false);
         await deleteBoth();
         expect((await bin().readAll()).first.daysLeft, 28);
-        await expectKept({wrong + 1: true, 2: true, 29.9: true, 30.1: false});
+        await expectKept({wrong + 1: true, 2: true});
+        await expectKept({29.9: true, 30.1: false}, daily: true);
       });
 
       test('$name since the app was opened: the same', () async {
@@ -239,7 +255,8 @@ void main() {
         clock = begin.add(Duration(days: wrong));
         await deleteBoth();
         expect((await bin().readAll()).first.daysLeft, 28);
-        await expectKept({2: true, 29.9: true, 30.1: false});
+        await expectKept({2: true});
+        await expectKept({29.9: true, 30.1: false}, daily: true);
       });
     }
 
@@ -247,7 +264,8 @@ void main() {
       await startAt(const Duration(days: 20));
       clock = begin;
       await deleteBoth();
-      await expectKept({28.1: true, 56: true, 56.2: false});
+      await expectKept({28.1: true});
+      await expectKept({56: true, 56.2: false}, daily: true);
     });
 
     test('an app that is never closed erases nothing before the next start, '
@@ -255,7 +273,107 @@ void main() {
       clock = begin.add(const Duration(days: 100));
       await deleteBoth();
       // The long step is doubted for a week, then the time counts.
-      await expectKept({100: true, 107: true, 134.9: true, 135.1: false});
+      await expectKept({100: true, 107: true});
+      await expectKept({134.9: true, 135.1: false}, daily: true);
+    });
+
+    for (final behind in [1.5, 10.0, 20.0, 27.9]) {
+      test('$behind days behind for one start after something was deleted: '
+          'it has its 28 days', () async {
+        await deleteBoth();
+        await expectKept({0.1 - behind: true, 0.2: true, 0.3: true});
+        await expectKept({27.9: true}, daily: true);
+        // It goes too, later by no more than the clock was behind.
+        await expectKept({28.3 + behind: false}, daily: true);
+      });
+
+      test('$behind days behind while something is deleted, and put right: '
+          'it has its 28 days', () async {
+        // The last start was so long ago that nothing looks wrong.
+        clock = begin.add(Duration(minutes: (behind * 24 * 60).round()));
+        final deleted = behind;
+        clock = begin;
+        await deleteBoth();
+        await expectKept({deleted + 0.1: true, deleted + 0.2: true});
+        await expectKept({deleted + 27.9: true}, daily: true);
+        await expectKept({deleted + 28.3: false}, daily: true);
+      });
+
+      test('$behind days behind for some starts, with something deleted at the '
+          'first: it has its 28 days', () async {
+        await startAt(
+          Duration(minutes: ((0.1 - behind) * 24 * 60).round()),
+          daily: false,
+        );
+        // What is deleted before the last start would only be dated later.
+        await startAt(
+          Duration(minutes: ((0.2 - behind) * 24 * 60).round()),
+          daily: false,
+        );
+        await deleteBoth();
+        await expectKept({0.3 - behind: true, 0.4: true, 0.5: true});
+        await expectKept({28.2: true}, daily: true);
+        await expectKept({28.6 + behind: false}, daily: true);
+      });
+    }
+
+    test('a little behind for one start: the date of the deletion '
+        'stays', () async {
+      await deleteBoth();
+      await expectKept({-0.8: true, 0.1: true});
+      await expectKept({27.9: true, 28.1: false}, daily: true);
+    });
+
+    test('the app starts although the breaks cannot be read', () async {
+      await db.writeSetting(SettingKey.breaks, '[[1');
+      await startAt(const Duration(days: 3), daily: false);
+      expect(
+        await db.readSetting(SettingKey.breaks),
+        '[[${startedAt.millisecondsSinceEpoch},'
+        '${const Duration(days: 3).inMilliseconds}]]',
+      );
+    });
+
+    test('of a holiday the days do not count, but only the longest one, so '
+        'nothing stays for ever', () async {
+      await deleteBoth();
+      await startAt(const Duration(days: 21), daily: false);
+      expect((await bin().readAll()).first.daysLeft, 28);
+      await startAt(const Duration(days: 42), daily: false);
+      expect((await bin().readAll()).first.daysLeft, 7);
+      await expectKept({63: false});
+    });
+
+    test('somebody who opens the app once a week has things for five '
+        'weeks', () async {
+      await deleteBoth();
+      await expectKept({7: true, 14: true, 21: true, 28: true});
+      await expectKept({34.9: true, 35.1: false}, daily: true);
+      // What is deleted later than the holiday is not kept for it.
+      await startAt(const Duration(days: 60), daily: false);
+      final late = await cook('Stew', [_basic('beef', 1)]);
+      clock = clock.add(const Duration(hours: 1));
+      await recipes().delete(late);
+      await startAt(const Duration(days: 87, hours: 22));
+      expect(await inBin(), hasLength(1));
+      await startAt(const Duration(days: 88, hours: 2));
+      expect(await inBin(), isEmpty);
+    });
+
+    test('ahead while an ingredient is taken out: it goes 28 days after the '
+        'first start with the right time', () async {
+      final meal = await meals().start(_basic('beef', 500));
+      final two = await meals().add(meal.id, _basic('onion', 160));
+      await startAt(const Duration(days: 365), daily: false);
+      await meals().takeOut(meal.id, two.ingredients.last.id);
+      Future<int> left() async => (await db.select(
+        'SELECT 1 FROM recipe_ingredient WHERE deleted_at IS NOT NULL',
+      )).length;
+      await startAt(const Duration(days: 2), daily: false);
+      await startAt(const Duration(days: 29, hours: 22));
+      expect(await left(), 1);
+      await startAt(const Duration(days: 30, hours: 1));
+      expect(await left(), 0);
     });
   });
 
@@ -388,6 +506,40 @@ void main() {
       expect(await db.select('SELECT 1 FROM erased'), isEmpty);
       await recipes().change(meal.id);
     });
+  });
+
+  group('on a phone that keeps a log beside the file, no text stays in '
+      'it', () {
+    Future<void> byAge() => startAt(const Duration(days: 28, minutes: 1));
+    Future<void> byHand() => bin().empty();
+    for (final (name, erase) in [('by age', byAge), ('by hand', byHand)]) {
+      test(name, () async {
+        await plainly((plain) => plain.rawQuery('PRAGMA journal_mode = WAL'));
+        // Another connection, or SQLite removes the log on closing.
+        final other = await databaseFactoryFfi.openDatabase(
+          storeFile(folder).path,
+          options: OpenDatabaseOptions(singleInstance: false),
+        );
+        addTearDown(other.close);
+        await db.close();
+        await open();
+        final log = File('${storeFile(folder).path}-wal');
+        String text() =>
+            String.fromCharCodes(log.readAsBytesSync()).toLowerCase();
+        await recipes().delete(
+          await cook('Secretsoup', [_basic('secretbeef', 500)]),
+        );
+        expect(text(), contains('secret'));
+        await erase();
+        expect(await inBin(), isEmpty);
+        expect(text(), isNot(contains('secret')));
+        expect(
+          String.fromCharCodes(storeFile(folder).readAsBytesSync())
+              .toLowerCase(),
+          isNot(contains('secret')),
+        );
+      });
+    }
   });
 
   group('erasing that fails', () {

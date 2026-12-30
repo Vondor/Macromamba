@@ -85,20 +85,40 @@ class AppDatabase {
       if (!await isClockBelieved(db, now)) return;
       final at = now.millisecondsSinceEpoch;
       await exclusively(db, (txn) async {
-        // Not dated yet, or deleted while the clock was ahead: the time counts
-        // from now on. The user has changed nothing, so nothing else is written.
+        // Not dated yet, or deleted while the clock was far ahead: the time
+        // counts from now on. The user has changed nothing, so nothing else is
+        // written. A date that is ahead by less stays: it may be the clock that
+        // is behind now, and what was deleted would go too early.
         for (final table in [..._erasable, SyncedTable.recipeIngredient]) {
           await txn.update(
             table.sqlName,
             {'deleted_at': at},
             where: 'deleted_at > ?',
-            whereArgs: [at],
+            whereArgs: [at + believedStep.inMilliseconds],
           );
         }
-        await _erase(txn, before: at - keptFor.inMilliseconds);
+        await _erase(
+          txn,
+          before: at - keptFor.inMilliseconds,
+          breaks: await readBreaks(txn),
+        );
       });
+      await _emptyLog(db);
     } catch (_) {
       // Everything is as it was.
+    }
+  }
+
+  /// Some phones keep a log beside the file (`-wal`), and what was erased stays
+  /// in it until it is emptied. If that fails, everything is erased all the
+  /// same, and the next start tries again.
+  static Future<void> _emptyLog(Database db) async {
+    try {
+      final mode = await db.rawQuery('PRAGMA journal_mode');
+      if (mode.single.values.single != 'wal') return;
+      await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch (_) {
+      // See above.
     }
   }
 
@@ -116,12 +136,16 @@ class AppDatabase {
   /// the [Change]: a call on this object would wait for ever.
   Future<T> write<T>(Future<T> Function(Change change) action) async {
     try {
-      return await exclusively(_db, (txn) async {
+      var hasErased = false;
+      final result = await exclusively(_db, (txn) async {
         final change = _change(txn);
         final result = await action(change);
         if (change._transactionLost case final error?) throw error;
+        hasErased = change._hasErased;
         return result;
       });
+      if (hasErased) await _emptyLog(_db);
+      return result;
     } on DatabaseException catch (error) {
       throw asStoreException(error);
     }
@@ -164,17 +188,32 @@ class AppDatabase {
 const _erasable = [SyncedTable.recipe, SyncedTable.food];
 
 /// Erases what lies in the bin for good, or only what went there [before] a
-/// moment. A recipe goes with all its ingredients. Of each recipe and food an
-/// entry in `erased` is left, with the columns of the deletion as they were: a
-/// device that has brought it back in the meantime knew of the deletion, and
-/// keeps it (docs/DATA_FORMAT.md).
+/// moment and, before that, the longest of the [breaks] since. A recipe goes
+/// with all its ingredients. Of each recipe and food an entry in `erased` is
+/// left, with the columns of the deletion as they were: a device that has
+/// brought it back in the meantime knew of the deletion, and keeps it
+/// (docs/DATA_FORMAT.md).
 ///
 /// Nothing else needs what is erased here. An ingredient has its own copy of the
 /// name and values of its food, also in a recipe that lies in the bin.
-Future<void> _erase(DatabaseExecutor db, {int? before}) async {
-  final isOut =
-      'deleted_at IS NOT NULL${before == null ? '' : ' AND deleted_at < ?'}';
-  final arguments = [?before];
+Future<void> _erase(
+  DatabaseExecutor db, {
+  int? before,
+  List<Break> breaks = const [],
+}) async {
+  final isOut = [
+    'deleted_at IS NOT NULL',
+    if (before != null) ...[
+      'deleted_at < ?',
+      for (final _ in breaks) 'NOT (deleted_at < ? AND deleted_at >= ?)',
+    ],
+  ].join(' AND ');
+  final arguments = [
+    if (before != null) ...[
+      before,
+      for (final it in breaks) ...[it.at, before - it.length],
+    ],
+  ];
   // Those that were taken out of a recipe, then those of whole recipes.
   await db.rawDelete('DELETE FROM recipe_ingredient WHERE $isOut', arguments);
   await db.rawDelete(
@@ -217,6 +256,7 @@ class Change {
   /// Set if SQLite has given up the whole transaction. What followed would be
   /// written on its own.
   Object? _transactionLost;
+  var _hasErased = false;
 
   /// Everything one call does happens, or nothing, also if whoever called
   /// catches the error and goes on. One call at a time, because savepoints
@@ -359,7 +399,10 @@ class Change {
 
   /// Erases everything that lies in the bin, whenever it went there. Only for
   /// somebody who was asked.
-  Future<void> emptyBin() => _asOne(() => _erase(_txn));
+  Future<void> emptyBin() => _asOne(() async {
+    await _erase(_txn);
+    _hasErased = true;
+  });
 
   /// Brings the row back from the bin.
   Future<void> restore(SyncedTable table, String id) => _asOne(() async {

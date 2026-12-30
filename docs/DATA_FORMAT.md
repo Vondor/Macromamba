@@ -95,14 +95,14 @@ Empty is allowed only where it says "or empty".
 
 Only what carries a deletion mark is ever erased, at two occasions, each in one transaction:
 
-- **When the app starts,** what was deleted more than 28 days ago ([how they are counted](#how-28-days-are-counted)). If that fails, everything stays and the app starts all the same; the next start tries again.
+- **When the app starts,** what was deleted more than 28 days ago, not counting the longest break since then ([how they are counted](#how-28-days-are-counted)). If that fails, everything stays and the app starts all the same; the next start tries again.
 - **When the user empties the bin,** everything in it, whatever its date.
 
 So far this concerns `recipe`, `recipe_ingredient` and `food`, the tables from which something can be deleted (`_erase` in `lib/data/app_database.dart`). A step that lets people delete something else adds its table there. A recipe goes with all its ingredients. The page Bin neither shows nor counts what nobody could miss: an ingredient that was taken out, an unfinished meal without foods, and the copy in which a recipe was changed.
 
 **An own food can go at any time.** An ingredient has its own copy of the name and the values, also in a recipe that lies in the bin, so nothing needs the food any more.
 
-Each recipe and food leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. SQLite overwrites what is erased in the file (`secure_delete`).
+Each recipe and food leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. SQLite overwrites what is erased in the file (`secure_delete`). If a phone keeps a log beside the file (`-wal`), the app empties it after erasing.
 
 ### What stays after erasing
 
@@ -142,7 +142,7 @@ Something eaten that the counting device did not know of yet is still taken off,
 |---|---|
 | `own_device` | each id this database was written under on some phone, with the last change number given out: `device_id`, `last_change_no`; `is_retired`: 1 once a newer id has replaced it |
 | `clock` | one row for [How 28 days are counted](#how-28-days-are-counted): `seen_at`, `doubted_at` or empty |
-| `setting` | `name`, `value`, `set_at`. Names so far: `view`; `language`: `phone` (as the phone is set), `de`, `en` or `pl`; `look`: `phone`, `light` or `dark`; `chart`: `bar`, `plate`, `bowl` or `snake`; `daily`: `on` or `off`, whether amounts are compared with those for a day. No row, or a value this version does not know, counts as `phone`, for `chart` as `bar`, for `daily` as `on` |
+| `setting` | `name`, `value`, `set_at`. Names so far: `view`; `language`: `phone` (as the phone is set), `de`, `en` or `pl`; `look`: `phone`, `light` or `dark`; `chart`: `bar`, `plate`, `bowl` or `snake`; `daily`: `on` or `off`, whether amounts are compared with those for a day; `breaks`, which nobody chooses: the [breaks](#how-28-days-are-counted) as JSON, each `[start of the app, length]` in milliseconds. No row, or a value this version does not know, counts as `phone`, for `chart` as `bar`, for `daily` as `on`, for `breaks` as none |
 | `sync_state` | what was read from which device, per area of data: `device_id`, `area`, `change_no` up to which everything is known, `last_success_at` or empty (the device's last contact), `last_error` or empty |
 
 Android adds a table of its own, `android_metadata`.
@@ -159,11 +159,12 @@ Deleted things and the copy made before a migration are kept for 28 days of 24 h
 
 - The clock is believed if it is at most 29 days away from the last start at which it was believed (`seen_at`), before or after it.
 - A longer step in either direction is doubted, and the moment noted (`doubted_at`). The clock is believed again at once when it is back in the first range, or once it stands 7 to 180 days after that moment. If it stands before that moment or more than 180 days after it, this is another step, and the 7 days begin again.
-- What is dated in the future was made while the clock was wrong; its 28 days count from now on. **While the clock is in doubt, no date is changed either.**
+- A copy dated in the future was made while the clock was wrong; its 28 days count from now on. Of something deleted that holds only for a date more than 29 days ahead. A nearer one stays: perhaps the clock is behind now, and with a new date the thing would go too early. **While the clock is in doubt, no date is changed either.**
 - A copy or a file set aside gets its date only at a start at which the clock is believed. Until then it carries the year 2037.
 - **Something deleted** gets that year as `deleted_at` too if the clock is wrong at that moment (`dateForBin`): it was doubted at the last start, stands before the last believed one or more than 29 days after it. So something deleted while the clock is a year behind does not go as soon as the clock is right. At the next believed start `deleted_at` becomes the time of that start, and the other columns stay, because nobody edited anything.
+- **Breaks, for deleted things only.** If the clock is behind by a few days while something is deleted, nobody notices: when it is put right, that looks like days on which the app was not opened. So every believed start more than a day after the last one is noted as a break, with its length (`setting`, `breaks`), and **the longest break since the deletion does not count**, up to 29 days. Whoever opens the app daily has things for 28 days, once a week for 35, after three weeks of holiday for 49, and never for more than 57 by this rule. The page Bin counts the same way, so after a holiday it shows more days again.
 
-So turning the clock a year forward and back erases nothing, nor does a start in 1970 after the battery was empty, and somebody who was away for months keeps deleted things a week longer. A clock that was wrong for so long that it was believed is doubted for a week when it is put right, then believed. A wrong step of less than 29 days cannot be told from a holiday and is believed, and so is a wrong clock that goes on for a week. The 7, 29 and 180 days are our own choice.
+So turning the clock a year forward and back erases nothing, nor does a start in 1970 after the battery was empty, and somebody who was away for months keeps deleted things a week longer. A clock that was wrong for so long that it was believed is doubted for a week when it is put right, then believed. A wrong step of less than 29 days cannot be told from a holiday and is believed, and so is a wrong clock that goes on for a week. **What the rules don't catch:** a clock that is wrong by less than a day, or moved forward in several steps on different days, can cost a deleted thing the part that the longest break does not cover; and one that was believed while it was wrong by more than 29 days costs it more. For copies breaks do not count, so a clock that was behind by some days when a copy got its date makes it go that much earlier. The day, and the 7, 29 and 180 days, are our own choice.
 
 ## The file to take along
 

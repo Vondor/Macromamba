@@ -3,6 +3,7 @@
 
 import 'app_database.dart';
 import 'clock.dart';
+import 'tables.dart';
 
 enum BinKind {
   recipe,
@@ -64,6 +65,7 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name
       ));
     }
     final at = now();
+    final breaks = decodeBreaks(await _store.readSetting(SettingKey.breaks));
     return [
       for (final row in rows)
         if (foods[row['id']] case final its)
@@ -76,7 +78,7 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name
             others: its == null
                 ? 0
                 : {for (final it in its) (it.$1, it.$2)}.length - 1,
-            daysLeft: daysLeft(row['deleted_at']! as int, at),
+            daysLeft: daysLeft(row['deleted_at']! as int, at, breaks),
           ),
     ];
   }
