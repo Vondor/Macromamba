@@ -49,6 +49,7 @@ Used in GitHub Actions, not in the app. Actions of GitHub's own `actions/` are n
 | Name | What for | Licence | What it asks of us | Status |
 |---|---|---|---|---|
 | [Bundeslebensmittelschlüssel (BLS) 4.0](https://blsdb.de/download), Max Rubner-Institut | 7,140 basic foods and dishes, shipped with the app | CC BY 4.0 | Credit the Max Rubner-Institut, name the licence and say that we changed the data. How: below | in `assets/foods/`; foods and nutrients agreed (D-017) |
+| [FoodData Central](https://fdc.nal.usda.gov/download-datasets), U.S. Department of Agriculture (USDA) | Portion weights: what a piece, a spoon or a cup of a food weighs | public domain, CC0 1.0 | Nothing; they ask to be named as the source | 537 weights in `assets/foods/kitchen-weights.tsv`, not in the app yet (D-033) |
 | [EFSA](https://www.efsa.europa.eu), Dietary Reference Values (2017) and Overview on Tolerable Upper Intake Levels (2025) | Single numbers: how much of a vitamin, mineral or fibre a day needs, and upper levels | The overview says: "Reproduction is authorised provided the source is acknowledged." | Name EFSA as the source: at the end of the list of nutrients and on the page of each one. No logo, and no text or table of theirs | in `lib/domain/nutrition/daily_amount.dart` (D-027) |
 | [WHO](https://www.who.int/news-room/fact-sheets/detail/sodium-reduction), Sodium reduction | One number: the limit for salt | cited as a source; terms not checked | Named with what it is used for | as above |
 | Regulation (EU) 1169/2011, Annex XIII | Three numbers: calories, protein, saturated fat | cited as a source; the notice of EUR-Lex could not be opened yet | Named with what it is used for | as above |
@@ -60,7 +61,9 @@ Used in GitHub Actions, not in the app. Actions of GitHub's own `actions/` are n
 
 Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), text in `LICENSES/CC-BY-4.0.txt`. **What we changed:** 29 of 138 nutrients taken, without origin, references and notes; unknown values, traces and values that are only a lower limit marked, also where the source has a 0; vitamin B6 converted from µg to mg; stray spaces taken out of names; sorted by code; **a Polish name added for every food, which our software translated from the German one** and the Max Rubner-Institut has not checked. All other numbers are the source's own. The rules: [`FOOD_DATA.md`](FOOD_DATA.md). CC-BY-4.0 is a licence for this data only and is not on the allowlist for packages above.
 
-BLS has no weights for pieces, spoons or cups, so the project needs its own list for them (Q-006).
+**Kitchen weights** (`assets/foods/kitchen-weights.tsv`): BLS has no weights for pieces, spoons or cups, so there is a list of our own (Q-006, D-033). Its rows with the origin `fdc:` come from the USDA, converted and rounded by us; the other weights are ours, and the USDA is never named for them ([`FOOD_DATA.md`](FOOD_DATA.md#kitchen-weights)). The file is not part of the app yet. Step M3.2 puts it in and then shows this in the app too:
+
+> U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. [Internet]. [cited 2026-12-30]. Available from https://fdc.nal.usda.gov/.
 
 ## Code adapted from other projects
 
