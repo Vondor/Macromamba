@@ -1,6 +1,6 @@
 # The basic foods: what is in the file, and what the app takes from it
 
-Steps M2.2 and M2.5 of [`BUILD_PLAN.md`](BUILD_PLAN.md). The file was downloaded and read on 2026-12-29 by Claude (claude-opus-5-6). The app's own food file is described [at the end](#the-apps-food-file). The maintainer agreed to all foods and the list of nutrients (D-017).
+Steps M2.2, M2.5 and M3.1 of [`BUILD_PLAN.md`](BUILD_PLAN.md). The file was downloaded and read on 2026-12-29 by Claude (claude-opus-5-6). The app's own food file is described [at the end](#the-apps-food-file). The maintainer agreed to all foods and the list of nutrients (D-017).
 
 ## The source
 
@@ -300,6 +300,76 @@ The slowest single drawing is printed but not judged. The emulators draw without
 It begins when the keyboard is up. The first version of the check typed while the keyboard was still opening and measured more than 400 ms.
 
 An emulator is not a phone, so step M2.10 tries it by hand on a real one.
+
+## Kitchen weights
+
+`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 563 foods weighs, and how much "some" of it is (step M3.1, D-033): 1,033 weights, of which 581 are worked out from the source and 452 are our own, and 563 amounts for "some", all our own. The app does not read it yet; that is step M3.2, which
+
+- adds the file to `pubspec.yaml` and to the files that `tools/check-apk.sh` looks for;
+- **names the USDA in the app**, on the tab More and on the page that says where a food's values come from, and tells apart "from the USDA" and "our own list";
+- says that a cup is 250 ml and that spoons are level.
+
+### The source
+
+[FoodData Central](https://fdc.nal.usda.gov/download-datasets) of the U.S. Department of Agriculture (USDA). It is in the public domain, published under CC0 1.0; no permission is needed, and they ask to be named. The maintainer approved its use. Downloaded on 2026-12-30:
+
+| Data | File | Released | SHA-256 |
+|---|---|---|---|
+| SR Legacy | `FoodData_Central_sr_legacy_food_csv_2018-04.zip` | April 2018, the last one | `b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0` |
+| Survey foods (FNDDS 2021-2023) | `FoodData_Central_survey_food_csv_2024-10-31.zip` | October 2024 | `5ccc25ec2777a8982fbb61378a42f415316173eb11e48c9a8ba4cb19f5a4f29c` |
+| Foundation Foods | `FoodData_Central_foundation_food_csv_2026-10-29.zip` | October 2026 | `c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a` |
+
+Foundation Foods was only looked at; no weight comes from it. The branded foods were left out, because their data comes from companies.
+
+### Form
+
+After the comments: a line with the name of the format, its version, the number of foods and the citation, a line with the columns, then one row per food and unit, in the order of the food codes.
+
+| Column | Meaning |
+|---|---|
+| `code`, `unit`, `grams` | the food in `basic-foods.tsv`, the unit, and what one of it weighs |
+| `origin` | `own`, or `fdc:` and the id of the food in the source |
+| `source_food`, `portion`, `portion_g` | the name of that food, the portion in its own words, and the grams the source gives for it |
+| `holds` | how many pieces are in that portion, or how many ml for spoons and cups |
+| `note` | `confirmed: ...` if the weight is outside the usual range |
+
+The columns of the source are `-` for our own values. So everybody can see which food a weight comes from. Sometimes it is only a similar one, such as wheat flour for spelt flour. All liquid oils take the spoons of olive oil, so that they do not differ by rounding alone.
+
+### Definitions
+
+- **Grams are of the edible part**, like the values of the food: an egg without its shell, a banana without its peel, a cherry without its stone. Tinned food that is drained in the food file is weighed drained.
+- **Spoons are level:** a teaspoon is 5 ml, a tablespoon 15 ml. **A cup is 250 ml.** The source's cup has 236.6 ml, its tablespoon 14.8 ml and its teaspoon 4.93 ml, so its weights are converted: `portion_g` / `holds` x 5, 15 or 250. Where it has only a cup, the spoon is worked out from that.
+- **Rounding:** below 2 g to 0.1 g, below 10 g to 0.5 g, below 100 g to 1 g, from there on to 5 g. The weights are not more exact than that. One exception: a tablespoon of liquid oil is rounded to 0.5 g, because nothing has more calories per gram. It comes to 13.7 g, so it is 13.5 g and not 14 g.
+- **Units:** `piece`, `slice`, `clove`, `teaspoon`, `tablespoon`, `cup`, `handful`, `can`, `pack`, and `some`. A food has only those that somebody would use for it. Where sizes differ, one usual size is given.
+- **"Some"** is what somebody means who puts "some" of it into a dish for about two people without measuring: 20 g of butter, two carrots, a pinch of pepper. For a main ingredient it is two servings, such as 200 g of dry pasta. For finished food such as cake it is one serving.
+
+### Our own values
+
+Written by Claude (claude-opus-5-6), without a source, from what is usual in German, British and Polish kitchens and shops; none was weighed. We use one
+
+- where the source has no such portion, such as a handful, quark or a pretzel;
+- where American sizes do not fit, such as cucumbers (400 g here, 300 g there), onions, bread slices, sausages, tins and packs;
+- where the source's value is hard to believe: a cup of lamb's lettuce would weigh nearly twice as much as one of spinach.
+
+**Spoons of fat are never our own guess**, because a mistake there costs the most calories. A tablespoon is 13.5 g of oil, 14 g of butter, margarine or coconut fat, and 13 g of lard or ghee; a teaspoon is 4.5 g, of butter and margarine 5 g. The first version of the list had 10 g and 3.5 g for all of them, as the plan did; the app would have counted about 30 kcal too little per tablespoon (D-033).
+
+`B782100` is called flatbread and also pita in the search. Its piece of 80 g is a pita; a large flatbread weighs several times as much.
+
+American eggs fit: a large one has 50 g without its shell, a European one of size M weighs 53 to 63 g with it.
+
+### Checks
+
+`test/data/kitchen_weights_test.dart` runs with the other tests: every food exists, no unit twice, only known units, every origin named, the grams follow from the portion and are a plain number above 0, and the examples of the plan. **These fail** unless a note confirms them: a weight outside the usual range of its unit, a tablespoon that is not 2.5 to 3.5 teaspoons, a cup that is not 14 to 19.5 tablespoons, and a spoon or cup with more than 1.45 g per ml. `grep confirmed: assets/foods/kitchen-weights.tsv` lists those, now 35, such as a whole cabbage or a cup of popcorn.
+
+| Unit | Usual range in g | Unit | Usual range in g |
+|---|---|---|---|
+| teaspoon | 1 to 12 | handful | 10 to 100 |
+| tablespoon | 3 to 30 | can | 100 to 450 |
+| cup | 15 to 350 | pack | 5 to 500 |
+| piece | 1 to 400 | clove | 2 to 6 |
+| slice | 5 to 60 | some | 1 to 500 |
+
+`tools/check_kitchen_weights.py` compares every weight that names the source with the unpacked downloads: id, name, portion and grams. It needs them, so it is run by hand after a change to the list.
 
 ## Units and rounding
 
