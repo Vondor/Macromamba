@@ -4,7 +4,7 @@
 #
 # Installs an APK on the one connected device or emulator, starts the app,
 # waits until Flutter has drawn its first screen, closes it and looks for a
-# crash. Saves a picture of the screen.
+# crash. Saves a picture of the screen, and if it fails also the window as text.
 # Usage: [APP_ID=id] tools/smoke-test.sh [APK] [screenshot.png]
 set -eu
 cd "$(dirname "$0")/.."
@@ -23,7 +23,18 @@ resumed() {
 }
 fail() {
     echo "FAILED: $1" >&2
-    adb logcat -d -t 200 >&2 || true
+    # What was on the screen, for somebody who can't repeat it: a picture, the
+    # last window as text, and of the log only what is about this app.
+    mkdir -p "$(dirname "$shot")"
+    adb exec-out screencap -p >"$shot" || true
+    adb shell cat /sdcard/window.xml >"${shot%.png}.xml" 2>/dev/null || true
+    echo "on the screen:" >&2
+    grep -oE '(package|text|content-desc)="[^"]+"' "${shot%.png}.xml" | sort | uniq -c >&2 || true
+    echo "in front:" >&2
+    adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity)' >&2 || true
+    echo "the log about the app:" >&2
+    adb logcat -d -b main -b system -b crash |
+        grep -E "$app|[Ff]lutter|AndroidRuntime|DEBUG *(\\(|:)|ANR in|lowmemorykiller|lmkd" | tail -n 150 >&2 || true
     exit 1
 }
 
@@ -37,6 +48,7 @@ adb shell am start -W -n "$app/io.github.vondor.macromamba.MainActivity"
 # tree only once Dart runs, the store is open and Flutter has built the first
 # page. The page about a problem with the store has another one. The device has
 # to be set to English.
+adb shell rm -f /sdcard/window.xml
 drawn=no
 for _ in $(seq 1 30); do
     if adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 &&
