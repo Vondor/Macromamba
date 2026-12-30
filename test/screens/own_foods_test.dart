@@ -923,6 +923,37 @@ void main() {
   });
 
   group('deleting a food', () {
+    testWidgets('a quick second tap does not answer the question', (
+      tester,
+    ) async {
+      final app = CookingTester(tester);
+      await app.start();
+      await app.openMyFoods();
+      await app.addOwn('Example pasta', _pasta);
+      // Without the notice that it was saved.
+      await app.restart();
+      await app.openMyFoods();
+      await app.tapText('Example pasta');
+      await tester.ensureVisible(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      final question = find.byType(DeleteFoodPage);
+      // What the food is in has to be read first.
+      for (var i = 0; i < 1000 && question.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 2)),
+        );
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(
+        find.descendant(of: question, matching: find.text('Delete')),
+      );
+      await app.finish();
+      expect(find.byType(DeleteFoodPage), findsOneWidget);
+      expect((await app.storedFoods()).last, isNot(endsWith(' out')));
+    });
+
     testWidgets('leaves the meal that is open and the recipe being changed, '
         'and can be undone', (tester) async {
       final app = CookingTester(tester);

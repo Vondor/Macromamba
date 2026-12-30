@@ -91,6 +91,19 @@ Empty is allowed only where it says "or empty".
 
 **Whole recipes.** A recipe and its ingredients are one thing. A change of an ingredient also marks its recipe as changed. Devices must take over a recipe with all its ingredients or not at all, never single ingredients. Deleting a recipe marks only the recipe, so it comes back complete.
 
+### What is erased, and when
+
+Only what carries a deletion mark is ever erased, at two occasions, each in one transaction:
+
+- **When the app starts,** what was deleted more than 28 days ago, not counting the longest break since then ([how they are counted](#how-28-days-are-counted)). If that fails, everything stays and the app starts all the same; the next start tries again.
+- **When the user empties the bin,** everything in it, whatever its date.
+
+So far this concerns `recipe`, `recipe_ingredient` and `food`, the tables from which something can be deleted (`_erase` in `lib/data/app_database.dart`). A step that lets people delete something else adds its table there. A recipe goes with all its ingredients. The page Bin neither shows nor counts what nobody could miss: an ingredient that was taken out, an unfinished meal without foods, and the copy in which a recipe was changed.
+
+**An own food can go at any time.** An ingredient has its own copy of the name and the values, also in a recipe that lies in the bin, so nothing needs the food any more.
+
+Each recipe and food leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. SQLite overwrites what is erased in the file (`secure_delete`). If a phone keeps a log beside the file (`-wal`), the app empties it after erasing.
+
 ### What stays after erasing
 
 An entry in `erased` keeps the id of the row, so that other devices erase it too. A random id says nothing. The ids of [three tables](#one-thing-one-id) do: **the barcode of a deleted product, the unit and food of a deleted own weight (for a basic food its code) and the day from which a deleted target counted stay readable**, together with the time. Values and typed names never stay. Step M6.2 decides how such entries go into the cloud files.
@@ -129,7 +142,7 @@ Something eaten that the counting device did not know of yet is still taken off,
 |---|---|
 | `own_device` | each id this database was written under on some phone, with the last change number given out: `device_id`, `last_change_no`; `is_retired`: 1 once a newer id has replaced it |
 | `clock` | one row for [How 28 days are counted](#how-28-days-are-counted): `seen_at`, `doubted_at` or empty |
-| `setting` | `name`, `value`, `set_at`. Names so far: `view`; `language`: `phone` (as the phone is set), `de`, `en` or `pl`; `look`: `phone`, `light` or `dark`; `chart`: `bar`, `plate`, `bowl` or `snake`; `daily`: `on` or `off`, whether amounts are compared with those for a day. No row, or a value this version does not know, counts as `phone`, for `chart` as `bar`, for `daily` as `on` |
+| `setting` | `name`, `value`, `set_at`. Names so far: `view`; `language`: `phone` (as the phone is set), `de`, `en` or `pl`; `look`: `phone`, `light` or `dark`; `chart`: `bar`, `plate`, `bowl` or `snake`; `daily`: `on` or `off`, whether amounts are compared with those for a day; `breaks`, which nobody chooses: the [breaks](#how-28-days-are-counted) as JSON, each `[start of the app, length]` in milliseconds. No row, or a value this version does not know, counts as `phone`, for `chart` as `bar`, for `daily` as `on`, for `breaks` as none |
 | `sync_state` | what was read from which device, per area of data: `device_id`, `area`, `change_no` up to which everything is known, `last_success_at` or empty (the device's last contact), `last_error` or empty |
 
 Android adds a table of its own, `android_metadata`.
@@ -142,14 +155,16 @@ For later steps: whoever replaces the data by an older state must retire all ids
 
 ## How 28 days are counted
 
-Deleted things (M3.4) and the copy made before a migration are kept for 28 days. A phone's clock can be wrong, so at every start of the app `lib/data/clock.dart` decides whether the clock is believed. **Nothing is erased for its age at a start where it is not.**
+Deleted things and the copy made before a migration are kept for 28 days of 24 hours, so summer time changes nothing. A phone's clock can be wrong, so at every start of the app `lib/data/clock.dart` decides whether the clock is believed. **Nothing is erased for its age at a start where it is not.**
 
 - The clock is believed if it is at most 29 days away from the last start at which it was believed (`seen_at`), before or after it.
 - A longer step in either direction is doubted, and the moment noted (`doubted_at`). The clock is believed again at once when it is back in the first range, or once it stands 7 to 180 days after that moment. If it stands before that moment or more than 180 days after it, this is another step, and the 7 days begin again.
-- What is dated in the future was made while the clock was wrong; its 28 days count from now on. **While the clock is in doubt, no date is changed either.**
+- A copy dated in the future was made while the clock was wrong; its 28 days count from now on. Of something deleted that holds only for a date more than 29 days ahead. A nearer one stays: perhaps the clock is behind now, and with a new date the thing would go too early. **While the clock is in doubt, no date is changed either.**
 - A copy or a file set aside gets its date only at a start at which the clock is believed. Until then it carries the year 2037.
+- **Something deleted** gets that year as `deleted_at` too if the clock is wrong at that moment (`dateForBin`): it was doubted at the last start, stands before the last believed one or more than 29 days after it. So something deleted while the clock is a year behind does not go as soon as the clock is right. At the next believed start `deleted_at` becomes the time of that start, and the other columns stay, because nobody edited anything.
+- **Breaks, for deleted things only.** If the clock is behind by a few days while something is deleted, nobody notices: when it is put right, that looks like days on which the app was not opened. So every believed start more than a day after the last one is noted as a break, with its length (`setting`, `breaks`), and **the longest break since the deletion does not count**, up to 29 days. Whoever opens the app daily has things for 28 days, once a week for 35, after three weeks of holiday for 49, and never for more than 57 by this rule. The page Bin counts the same way, so after a holiday it shows more days again.
 
-So turning the clock a year forward and back erases nothing, nor does a start in 1970 after the battery was empty, and somebody who was away for months keeps deleted things a week longer. A clock that was wrong for so long that it was believed is doubted for a week when it is put right, then believed. A wrong step of less than 29 days cannot be told from a holiday and is believed, and so is a wrong clock that goes on for a week. The 7, 29 and 180 days are our own choice. M3.4 uses the same function for the bin.
+So turning the clock a year forward and back erases nothing, nor does a start in 1970 after the battery was empty, and somebody who was away for months keeps deleted things a week longer. A clock that was wrong for so long that it was believed is doubted for a week when it is put right, then believed. A wrong step of less than 29 days cannot be told from a holiday and is believed, and so is a wrong clock that goes on for a week. **What the rules don't catch:** a clock that is wrong by less than a day, or moved forward in several steps on different days, can cost a deleted thing the part that the longest break does not cover; and one that was believed while it was wrong by more than 29 days costs it more. For copies breaks do not count, so a clock that was behind by some days when a copy got its date makes it go that much earlier. The day, and the 7, 29 and 180 days, are our own choice.
 
 ## The file to take along
 
@@ -199,13 +214,13 @@ It is one JSON object in UTF-8, by default called `Macromamba-2026-12-27.json`:
 - `food_source` is `basic` or `own`, and `unit` is `g`. At most 32 MiB, 10,000 recipes and 10,000 foods. Numbers are not below 0 and at most 1e16, portions and meals a day at most 999. A name has at most 4,000 characters, something to see in it, and no line break. The app counts 100 letters when somebody types one, and a letter can have any number of accents, so a longer name is shortened in the file; saving never fails because of a name.
 - **One wrong or unknown field, and the whole file is refused.** So anything new in the file (a field, a unit, a source, days) needs the next `version`. A later app still reads this one. An app that meets a higher `version` looks at nothing else and says that it needs an update. For that, every later form stays a JSON object with `format` and `version`, also one with a password.
 
-**Reading a file only adds.** No row on the phone is changed or deleted, not even one in the bin, and all of it happens in one transaction. For each recipe and food of the file:
+**Reading a file only adds.** No row on the phone is changed or deleted, not even one in the bin, and all of it happens in one transaction. Something that was deleted on the phone, or erased since, comes back out of an older file as a new thing, once; what lies in the bin stays there. For each recipe and food of the file:
 
 1. The phone has the same under the same id: nothing happens. "The same" is what the user sees: name, values, amounts, portions, meals a day and finished weight. A value that is not there is the same as an unknown one, and a number that the app itself may have put behind the name does not count (below). Which own food an ingredient belongs to does not matter if its name and values are the same.
 2. The phone has the same under another id, and nothing else in the file stands for that one: nothing happens either. So the second reading finds the copies that the first one made.
 3. Otherwise it is added, under its id from the file. If that id is taken, by something else or in the bin, it gets a new one. The id of a food is also taken if an ingredient on the phone still points to it with another name or other values: the food was deleted, and this one must not take over its recipes.
 
-If something added has a name that a recipe (or food) on the phone has already, it gets a number: "Chili (2)". A name of nearly 4,000 characters is shortened for that. **A number that the user typed is part of the name:** "Cola (330)" and "Cola (500)" are two foods. The app's own is told from it by two signs. It is never higher than there are things with that name on the phone (also in the bin) and in the file, because the app counts from 2 and takes the first that is free. And the two have the same id, or one of these ids is in use on the other side too, because something added keeps its id unless that is taken.
+If something added has a name that a recipe (or food) on the phone has already, it gets a number: "Chili (2)". A name of nearly 4,000 characters is shortened for that. **A number that the user typed is part of the name:** "Cola (330)" and "Cola (500)" are two foods. The app's own is told from it by two signs. It is never higher than there are things with that name on the phone (also in the bin) and in the file, because the app counts from 2 and takes the first that is free. And the two have the same id, or one of these ids is in use on the other side too, because something added keeps its id unless that is taken. Things that were erased from the bin no longer count here. So after emptying it, "Chili (3)" may no longer be recognised as the "Chili" of an old file, which is then added once more; nothing is lost by that.
 
 An ingredient of an added recipe leads to the own food that stands for the one in the file. If the file does not have that food, because it was deleted, the ingredient has its copy of name and values, and never leads to another food of the phone that happens to have the id.
 
@@ -223,7 +238,7 @@ At the start the app compares the version of the file with its own:
 4. The copy, all missing migrations and the new version number are made in one transaction, so a kill leaves the old or the new version, and of two openings at once only one migrates.
 5. If one fails, the change is undone; if SQLite could not do that, the copy is put back. Either way the copy is gone afterwards, because the file has the same content again.
 
-The copy of the last migration is kept for 28 days, as long as the bin and [counted the same way](#how-28-days-are-counted). Emptying the bin (M3.4) and "delete everything" (M8.1) must delete it too, and everything set aside. Half-made files (`.tmp`) are deleted once they are an hour old; younger ones may belong to another opening.
+The copy of the last migration is kept for 28 days, as long as the bin and [counted the same way](#how-28-days-are-counted). **Emptying the bin does not delete it** (D-031): it also holds what nobody has deleted, and may be the only way back after a damaged file. So a copy, or a file set aside, can hold something erased for up to 28 days longer, which [`privacy.md`](privacy.md) says. "Delete everything" (M8.1) must delete it, and everything set aside. Half-made files (`.tmp`) are deleted once they are an hour old; younger ones may belong to another opening.
 
 **Version 1 is frozen since the first test version (M2.10), although the stage is Alpha:** meals lie in it on phones. `test/data/schema_test.dart` compares the tables of every version with a stored copy, `test/data/schema_v1.sql`, and fails if one changes. It sees tables and indexes, not what is written into them: a new form of `nutrients`, of an id or of a word in a column that old data does not have is a change of the format too.
 

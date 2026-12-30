@@ -187,6 +187,12 @@ class OwnFoods extends ChangeNotifier {
     _put(food);
   }
 
+  /// Brings back the food with this [id], which lies in the bin.
+  Future<void> bringBack(String id) async {
+    await _store.bringBack(id);
+    await load();
+  }
+
   Future<FoodUsers> usersOf(OwnFood food) => _store.usersOf(food);
 
   void addFollower(FoodFollower follower) => _followers.add(follower);

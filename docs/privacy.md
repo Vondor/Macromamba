@@ -6,7 +6,7 @@ Macromamba (`de.serpentsoftware.macromamba`) calculates what is in the meals you
 
 **What we collect:** nothing. The app has no account, no advertising, no analytics and no crash reports. It has no permission to use the internet and sends nothing to us or to anybody else.
 
-**What the app keeps on your phone:** the meals, recipes and own foods you enter, your settings, and a random number that the app makes up for itself. It lies in the app's private storage, where other apps can't read it.
+**What the app keeps on your phone:** the meals, recipes and own foods you enter, your settings, a random number that the app makes up for itself, and when you last opened it and after which longer breaks, to count the time in the bin. All this lies in the app's private storage, where other apps can't read it.
 
 **Files you save:** you can save your recipes and own foods as a file. It stays where you put it, also after you remove the app, and it is not encrypted: anyone who gets it can read it. If you put it into a cloud, whoever runs that cloud has it too.
 
@@ -14,7 +14,7 @@ Macromamba (`de.serpentsoftware.macromamba`) calculates what is in the meals you
 
 **How your data is protected:** it lies in the storage that Android keeps private to each app, the app has no permission to use the internet, and Android's cloud backup is switched off for it.
 
-**Deleting:** what you delete in the app disappears from its lists, but for now it stays in the app's storage on your phone. To delete everything, remove the app, or clear its storage in the phone's settings, and delete the files you saved. We have no copy, so nobody can bring it back.
+**Deleting:** what you delete in the app goes to its bin, where you can bring it back for 4 weeks. After that the app erases it for good when you open it. It waits longer if the phone's date looks wrong, or if you didn't open the app for more than a day: the longest such time is added, up to about 4 weeks. That way nothing goes too early. You can empty the bin yourself at any time. A recipe or meal that uses one of your own foods has its own copy of the food's name and values, and keeps it when the food is erased. Of each erased recipe, meal or food a short note without its name and contents stays on your phone: its random number and the app's, the number and time of the last change, the time of the deletion, and whether it was a food or a recipe. If the app had to make a safety copy of its data, for example before an update or because the data was damaged, that copy can hold something you deleted for up to 4 weeks longer. To delete everything, remove the app, or clear its storage in the phone's settings, and delete the files you saved. We have no copy, so nobody can bring it back.
 
 **Permissions:** none.
 
@@ -38,7 +38,7 @@ Macromamba (`de.serpentsoftware.macromamba`) berechnet, was in deinen selbst gek
 
 **Was wir sammeln:** nichts. Die App hat kein Konto, keine Werbung, keine Auswertung deiner Nutzung und keine Absturzberichte. Sie darf das Internet nicht benutzen und sendet nichts an uns oder an andere.
 
-**Was die App auf deinem Handy speichert:** die Mahlzeiten, Rezepte und eigenen Lebensmittel, die du eingibst, deine Einstellungen und eine zufällige Nummer, die sich die App selbst ausdenkt. Das liegt im privaten Speicher der App, den andere Apps nicht lesen können.
+**Was die App auf deinem Handy speichert:** die Mahlzeiten, Rezepte und eigenen Lebensmittel, die du eingibst, deine Einstellungen, eine zufällige Nummer, die sich die App selbst ausdenkt, und wann du sie zuletzt und nach welchen längeren Pausen geöffnet hast, um die Zeit im Papierkorb zu zählen. Das alles liegt im privaten Speicher der App, den andere Apps nicht lesen können.
 
 **Dateien, die du speicherst:** Du kannst deine Rezepte und eigenen Lebensmittel als Datei speichern. Sie bleibt dort, wo du sie hinlegst, auch wenn du die App entfernst, und sie ist nicht verschlüsselt: Wer sie bekommt, kann sie lesen. Legst du sie in eine Cloud, hat sie auch deren Anbieter.
 
@@ -46,7 +46,7 @@ Macromamba (`de.serpentsoftware.macromamba`) berechnet, was in deinen selbst gek
 
 **Wie deine Daten geschützt sind:** Sie liegen in dem Speicher, den Android für jede App privat hält, die App darf das Internet nicht benutzen, und die Cloud-Sicherung von Android ist für sie ausgeschaltet.
 
-**Löschen:** Was du in der App löschst, verschwindet aus den Listen, bleibt aber vorerst im Speicher der App auf deinem Handy. Um alles zu löschen, entferne die App oder lösche ihren Speicher in den Einstellungen des Handys, und lösche die Dateien, die du gespeichert hast. Wir haben keine Kopie, deshalb kann es niemand zurückholen.
+**Löschen:** Was du in der App löschst, kommt in ihren Papierkorb. Dort kannst du es 4 Wochen lang zurückholen. Danach löscht die App es für immer, wenn du sie öffnest. Sie wartet länger, wenn das Datum des Handys falsch aussieht oder wenn du sie mehr als einen Tag nicht geöffnet hast: Die längste solche Zeit kommt dazu, bis zu etwa 4 Wochen. So verschwindet nichts zu früh. Du kannst den Papierkorb jederzeit selbst leeren. Ein Rezept oder Essen mit einem deiner eigenen Lebensmittel hat eine eigene Kopie von dessen Namen und Werten und behält sie, wenn das Lebensmittel gelöscht wird. Von jedem gelöschten Rezept, Essen oder Lebensmittel bleibt eine kurze Notiz ohne Namen und Inhalt auf deinem Handy: seine zufällige Nummer und die der App, Nummer und Zeit der letzten Änderung, die Zeit des Löschens und ob es ein Lebensmittel oder ein Rezept war. Musste die App eine Sicherheitskopie ihrer Daten machen, zum Beispiel vor einem Update oder weil die Daten beschädigt waren, kann etwas Gelöschtes darin bis zu 4 Wochen länger stehen. Um alles zu löschen, entferne die App oder lösche ihren Speicher in den Einstellungen des Handys, und lösche die Dateien, die du gespeichert hast. Wir haben keine Kopie, deshalb kann es niemand zurückholen.
 
 **Berechtigungen:** keine.
 

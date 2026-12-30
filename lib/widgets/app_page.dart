@@ -26,8 +26,8 @@ class AppPage extends StatelessWidget {
     this.foot = const [],
     this.isCentered = false,
   }) : assert(
-         list == null || (foot.length == 0 && !isCentered),
-         'a page with a list has no foot and is not centered',
+         list == null || !isCentered,
+         'a page with a list is not centered',
        );
 
   final String? title;
@@ -99,7 +99,7 @@ class AppPage extends StatelessWidget {
             final scrollsWhole = context.hasLargeText || place.maxHeight < 480;
             final middle = list == null
                 ? _scrolling(head, bottom, scrollsWhole)
-                : _scrollingList(head, scrollsWhole);
+                : _scrollingList(head, bottom, scrollsWhole);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -153,25 +153,32 @@ class AppPage extends StatelessWidget {
         ),
       );
 
-  Widget _scrollingList(Widget? head, bool scrollsWhole) => CustomScrollView(
-    slivers: [
-      if (scrollsWhole) SliverToBoxAdapter(child: head),
-      SliverPadding(
-        key: const ValueKey('content'),
-        padding: const EdgeInsets.fromLTRB(
-          AppSizes.page,
-          6,
-          AppSizes.page,
-          AppSizes.gap,
-        ),
-        sliver: SliverToBoxAdapter(child: _content),
-      ),
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(AppSizes.page, 0, AppSizes.page, 16),
-        sliver: list,
-      ),
-    ],
-  );
+  Widget _scrollingList(Widget? head, Widget? bottom, bool scrollsWhole) =>
+      CustomScrollView(
+        slivers: [
+          if (scrollsWhole) SliverToBoxAdapter(child: head),
+          SliverPadding(
+            key: const ValueKey('content'),
+            padding: const EdgeInsets.fromLTRB(
+              AppSizes.page,
+              6,
+              AppSizes.page,
+              AppSizes.gap,
+            ),
+            sliver: SliverToBoxAdapter(child: _content),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSizes.page,
+              0,
+              AppSizes.page,
+              16,
+            ),
+            sliver: list,
+          ),
+          if (scrollsWhole) SliverToBoxAdapter(child: bottom),
+        ],
+      );
 
   Widget get _content => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

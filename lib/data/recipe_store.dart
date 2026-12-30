@@ -271,6 +271,35 @@ SELECT r.id, r.portions, i.nutrients, i.grams
   Future<void> forget(String draftId) =>
       _store.write((change) => change.delete(SyncedTable.recipe, draftId));
 
+  /// Into the bin, together with changes that nobody has kept yet. Nothing in it
+  /// changes, so it comes back as it was.
+  Future<void> delete(String id) => _store.write((change) async {
+    for (final row in await change.select(
+      'SELECT id FROM recipe WHERE $_changesOf AND origin_id = ?',
+      [id],
+    )) {
+      await change.delete(SyncedTable.recipe, row['id']! as String);
+    }
+    await change.delete(SyncedTable.recipe, id);
+  });
+
+  /// Brings the recipe back from the bin, with the changes that went there
+  /// together with it, but none that were kept or forgotten before: the numbers
+  /// of an edit are the same for all that was done in one step.
+  Future<void> bringBack(String id) => _store.write((change) async {
+    for (final row in await change.select(
+      '''
+SELECT d.id FROM recipe d JOIN recipe r ON r.id = d.origin_id
+  WHERE r.id = ? AND r.deleted_at IS NOT NULL
+    AND d.kind = 'draft' AND d.deleted_at IS NOT NULL
+    AND d.edited_by = r.edited_by AND d.edited_no = r.edited_no''',
+      [id],
+    )) {
+      await change.restore(SyncedTable.recipe, row['id']! as String);
+    }
+    await change.restore(SyncedTable.recipe, id);
+  });
+
   /// [portions] that could not be stored before. They came without days
   /// ([OpenMealStore.setPortions]).
   static Map<String, Object?> _only(int portions) =>

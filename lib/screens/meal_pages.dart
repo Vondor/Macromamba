@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../app/bin.dart';
 import '../app/cooking.dart';
 import '../app/own_foods.dart';
 import '../app/recipes.dart';
@@ -17,6 +18,7 @@ import '../data/own_food_store.dart';
 import '../domain/often_used.dart';
 import '../widgets/navigation.dart';
 import 'amount_page.dart';
+import 'bin_page.dart';
 import 'meal_page.dart';
 import 'own_food_pages.dart';
 import 'recipe_page.dart';
@@ -49,6 +51,12 @@ class MealPages extends ChangeNotifier {
   final Cooking cooking;
   final Recipes recipes;
   final OwnFoodPages ownFoods;
+  late final bin = Bin(
+    _store,
+    cooking: cooking,
+    recipes: recipes,
+    ownFoods: ownFoods.foods,
+  );
 
   /// Called when a meal was begun. It is on the tab Cook, also if it was begun
   /// from the other one.
@@ -185,6 +193,8 @@ class MealPages extends ChangeNotifier {
       ),
     ),
   );
+
+  void openBin(BuildContext from) => openPage(from, BinPage(pages: this));
 
   void openRecipe(BuildContext from, String id) =>
       openPage(from, _recipePage(id), name: RecipePage.name);

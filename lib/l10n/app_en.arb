@@ -310,7 +310,7 @@
   "@newMeal": {
     "description": "Title of the page that searches the first food of a new meal, if another meal is open"
   },
-  "openMealStays": "Your open meal stays. You can go back to it until you start another one after this.",
+  "openMealStays": "Your open meal stays. You can go back to it for 4 weeks: after this it’s in the bin, under More.",
   "@openMealStays": {
     "description": "On the page newMeal. The button is earlierMeal, and only the last meal can be reached that way."
   },
@@ -1708,7 +1708,7 @@
   "@staysThere": {
     "description": "Behind inRecipes, before a food is deleted"
   },
-  "notFoundAnyMore": "You won’t find it in the search any more. Right after deleting, you can still undo it.",
+  "notFoundAnyMore": "You won’t find it in the search any more. You can bring it back for 4 weeks: you’ll find it in the bin, under More.",
   "@notFoundAnyMore": {
     "description": "Before a food is deleted"
   },
@@ -2251,5 +2251,150 @@
   "noBrowser": "We couldn’t open a browser. The text is at this address:",
   "@noBrowser": {
     "description": "Instead of fullPrivacyTextOpens, if it did not work. The address follows on the next line"
+  },
+  "bin": "Bin",
+  "@bin": {
+    "description": "Row on the tab More and title of the page with what was deleted"
+  },
+  "binText": "What you deleted, for 4 weeks",
+  "@binText": {
+    "description": "Below bin on the tab More"
+  },
+  "binLead": "Everything here disappears for good after 4 weeks.",
+  "@binLead": {
+    "description": "At the top of the page bin"
+  },
+  "goneIn": "{count, plural, one{Gone in {count} day} other{Gone in {count} days}}",
+  "@goneIn": {
+    "description": "Below the name of something in the bin",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "goneSoon": "Gone soon",
+  "@goneSoon": {
+    "description": "Instead of goneIn, once the 4 weeks are over: it goes when the app is opened next"
+  },
+  "binFood": "Food “{name}”",
+  "@binFood": {
+    "description": "An own food in the bin. A recipe there has only its name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "binMeal": "Unfinished meal: {name}",
+  "@binMeal": {
+    "description": "A meal in the bin that was put away for another one. {name} is like suggestedName",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "openMealComesHere": "Your open meal then comes in here.",
+  "@openMealComesHere": {
+    "description": "Below binMeal, if there is an open meal: bringing this one back swaps the two"
+  },
+  "bringBack": "Bring back",
+  "@bringBack": {
+    "description": "At the end of a row in the bin. The whole row is the button"
+  },
+  "recipeIsBack": "{name}: back in your recipes",
+  "@recipeIsBack": {
+    "description": "In the place of the row after bringBack",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mealIsBack": "{name}: back in Cook",
+  "@mealIsBack": {
+    "description": "In the place of the row after bringBack. Cook is tabCook",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodIsBack": "{name}: back in My foods",
+  "@foodIsBack": {
+    "description": "In the place of the row after bringBack. My foods is myFoods",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyBin": "Empty the bin now",
+  "@emptyBin": {
+    "description": "Button at the bottom of the page bin. Leads to emptyBinQuestion"
+  },
+  "emptyBinQuestion": "Empty the bin?",
+  "@emptyBinQuestion": {
+    "description": "Title of the question"
+  },
+  "emptyBinText": "{count, plural, one{{count} thing will be gone for good. You can’t undo that.} other{{count} things will be gone for good. You can’t undo that.}}",
+  "@emptyBinText": {
+    "description": "Below emptyBinQuestion. Things are recipes, unfinished meals and own foods",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "emptyBinStays": "Everything else stays as it is, also recipes with a food you deleted.",
+  "@emptyBinStays": {
+    "description": "Below emptyBinText"
+  },
+  "emptyIt": "Empty the bin",
+  "@emptyIt": {
+    "description": "Button: yes to emptyBinQuestion"
+  },
+  "keepEverything": "Keep everything",
+  "@keepEverything": {
+    "description": "Button: no to emptyBinQuestion"
+  },
+  "binIsEmpty": "The bin is empty",
+  "@binIsEmpty": {
+    "description": "Statement on the page bin"
+  },
+  "binIsEmptyText": "When you delete a recipe or a food of your own, it stays here for 4 weeks. Until then you can bring it back.",
+  "@binIsEmptyText": {
+    "description": "Below binIsEmpty"
+  },
+  "canGetItBack": "You can get it back for 4 weeks.",
+  "@canGetItBack": {
+    "description": "Below the button that deletes a recipe"
+  },
+  "deleteRecipe": "Delete this recipe?",
+  "@deleteRecipe": {
+    "description": "Title of the question"
+  },
+  "inBinForWeeks": "You can bring it back for 4 weeks. You’ll find it in the bin, under More.",
+  "@inBinForWeeks": {
+    "description": "Below deleteRecipe. More is tabMore"
+  },
+  "changesGoAlong": "The changes you haven’t saved yet go along, and come back with it.",
+  "@changesGoAlong": {
+    "description": "Below inBinForWeeks, if somebody began to change the recipe"
+  },
+  "recipeDeleted": "Deleted. It’s in the bin, under More.",
+  "@recipeDeleted": {
+    "description": "Short message after a recipe was deleted"
+  },
+  "privacyBin": "What you delete",
+  "@privacyBin": {
+    "description": "Row on the page privacyTitle"
+  },
+  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values.",
+  "@privacyBinText": {
+    "description": "Goes on from privacyBin"
   }
 }

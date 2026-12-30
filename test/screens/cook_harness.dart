@@ -263,7 +263,9 @@ class CookingTester {
     await tester.pumpAndSettle();
   }
 
+  /// Not in haste: pages ignore the second of two quick taps.
   Future<void> tap(Finder what) async {
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(what);
     await tester.pumpAndSettle();
     await tester.tap(what);

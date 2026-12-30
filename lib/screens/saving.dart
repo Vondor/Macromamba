@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../data/store_exception.dart';
@@ -45,6 +47,24 @@ mixin Saving<T extends StatefulWidget> on State<T> {
   StoreProblem? saveProblem;
 
   bool get isSaving => _isSaving;
+
+  Timer? _hasty;
+
+  /// Whether a tap now is most likely the second one of two quick ones, meant
+  /// for what stood there before.
+  bool get isHasty => _hasty?.isActive ?? false;
+
+  /// To be called when something else comes under the finger.
+  void beginHasty() {
+    _hasty?.cancel();
+    _hasty = Timer(const Duration(milliseconds: 500), () {});
+  }
+
+  @override
+  void dispose() {
+    _hasty?.cancel();
+    super.dispose();
+  }
 
   /// For the arrow at the top.
   void goBack() {

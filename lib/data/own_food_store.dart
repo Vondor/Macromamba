@@ -136,8 +136,11 @@ SELECT id FROM recipe_ingredient WHERE food_source = ? AND food_key = ?
   Future<void> delete(OwnFood food) =>
       _store.write((change) => change.delete(SyncedTable.food, food.id));
 
-  Future<void> restore(OwnFood food) =>
-      _store.write((change) => change.restore(SyncedTable.food, food.id));
+  Future<void> restore(OwnFood food) => bringBack(food.id);
+
+  /// With the name it had, also if another food has taken that meanwhile.
+  Future<void> bringBack(String id) =>
+      _store.write((change) => change.restore(SyncedTable.food, id));
 
   /// Nothing that lies in the bin counts.
   Future<FoodUsers> usersOf(OwnFood food) async {

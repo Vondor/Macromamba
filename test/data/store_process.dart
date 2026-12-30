@@ -18,7 +18,7 @@ const recipesInOneWrite = 2000;
 
 /// A second process for the tests that kill it or fill its disk.
 Future<void> main(List<String> arguments) async {
-  final [task, path] = arguments;
+  final [task, path, ...more] = arguments;
   final folder = Directory(path);
   switch (task) {
     case 'write':
@@ -64,6 +64,8 @@ Future<void> main(List<String> arguments) async {
           ],
         ),
       );
+    case 'bin':
+      await _deleteAndWait(folder, DateTime.parse(more.single));
     case 'write-full':
       final db = await openStore(folder);
       await _reportProblem(
@@ -76,6 +78,39 @@ Future<void> main(List<String> arguments) async {
       await db.close();
   }
   exit(0);
+}
+
+/// Deletes a recipe at [deleted], a time of the phone's own clock, and prints
+/// after which time it is still there, and by how much the clock was changed in
+/// between.
+Future<void> _deleteAndWait(Directory folder, DateTime deleted) async {
+  final db = await openStore(folder, now: deleted);
+  final id = await db.write(
+    (change) => change.insert(SyncedTable.recipe, {
+      'kind': 'saved',
+      'name': 'Soup',
+      'portions': 4.0,
+    }),
+  );
+  await db.write((change) => change.delete(SyncedTable.recipe, id));
+  await db.close();
+  var started = deleted;
+  for (final later in const [
+    Duration(days: 27, hours: 23),
+    Duration(days: 28, minutes: 1),
+  ]) {
+    final now = deleted.add(later);
+    // Opened every day: a time without a start makes things stay longer.
+    while (now.difference(started) > const Duration(days: 1)) {
+      started = started.add(const Duration(days: 1));
+      await (await openStore(folder, now: started)).close();
+    }
+    final db = await openStore(folder, now: now);
+    final left = await db.select('SELECT 1 FROM recipe');
+    await db.close();
+    final changed = now.timeZoneOffset - deleted.timeZoneOffset;
+    stdout.writeln('${later.inMinutes} ${left.length} ${changed.inMinutes}');
+  }
 }
 
 final NewIngredient _onion = (

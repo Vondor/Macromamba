@@ -104,6 +104,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
             AppRow(texts.privacyData, text: texts.privacyDataText),
             AppRow(texts.privacyNoAccount, text: texts.privacyNoAccountText),
             AppRow(texts.privacyFiles, text: texts.privacyFilesText),
+            AppRow(texts.privacyBin, text: texts.privacyBinText),
             AppRow(texts.privacyDelete, text: texts.privacyDeleteText),
             AppRow(
               texts.privacyAsk,

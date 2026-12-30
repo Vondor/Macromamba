@@ -148,6 +148,8 @@ void main() {
         'Rename',
         'Make a copy',
         'Change the copy, keep the original',
+        'Delete',
+        'You can get it back for 4 weeks.',
       ]);
       await app.systemBack();
       await app.systemBack();

@@ -114,6 +114,7 @@ class _HomePageState extends State<HomePage> {
               settings: widget.settings,
               ownFoods: _pages.ownFoods,
               dataFiles: _dataFiles,
+              onOpenBin: _pages.openBin,
             ),
           ],
         ),

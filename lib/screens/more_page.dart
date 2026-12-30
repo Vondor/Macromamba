@@ -30,12 +30,14 @@ class MorePage extends StatelessWidget {
     required this.settings,
     this.ownFoods,
     this.dataFiles,
+    this.onOpenBin,
     this.version = _builtVersion,
   });
 
   final AppSettings settings;
   final OwnFoodPages? ownFoods;
   final DataFilePages? dataFiles;
+  final void Function(BuildContext from)? onOpenBin;
 
   /// Such as "0.261229.4".
   final String version;
@@ -64,6 +66,13 @@ class MorePage extends StatelessWidget {
             text: texts.withAFile,
             icon: AppIcons.share,
             onTap: () => pages.openSave(context),
+          ),
+        if (onOpenBin case final onOpen?)
+          AppRow(
+            texts.bin,
+            text: texts.binText,
+            icon: AppIcons.bin,
+            onTap: () => onOpen(context),
           ),
         AppRow(
           texts.settingsTitle,

@@ -109,6 +109,19 @@ class Cooking extends ChangeNotifier {
     },
   );
 
+  /// Brings the unfinished meal [id] back from the bin. The one that is open
+  /// goes there.
+  Future<void> bringBack(String id) =>
+      _replace((portions) => _meals.bringBack(id, openPortions: portions));
+
+  /// The bin was emptied, so there is nothing to go back to and nothing to put
+  /// back.
+  Future<void> binEmptied() => _inTurn(() async {
+    _earlier = null;
+    _takenOut.clear();
+    notifyListeners();
+  });
+
   Future<void> _replace(Future<OpenMeal> Function(int? portions) action) =>
       _inTurn(() async {
         _isReplacing = true;
