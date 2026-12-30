@@ -268,6 +268,12 @@ class Cooking extends ChangeNotifier {
     await _inTurn(_storePortions);
   }
 
+  /// Shows once it is stored, unlike [setPortions]: the page that asks for it
+  /// has a button.
+  /// A number from before that could not be stored no longer counts then.
+  Future<void> setDivision(Division division) =>
+      _change((id, _, _) => _meals.setDivision(id, division));
+
   /// The last number of several quick ones; for the others there is nothing
   /// left to do then.
   Future<void> _storePortions() async {

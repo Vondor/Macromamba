@@ -14,6 +14,18 @@ import 'tables.dart';
 const leastPortions = 1;
 const mostPortions = 999;
 
+/// How a pot is divided. [mealsPerDay] portions are eaten a day; null if it is
+/// not cooked for several days.
+typedef Division = ({int portions, int? mealsPerDay});
+
+/// The columns of `recipe` for a pot divided like that. Both are always written
+/// together: a number of meals a day that was chosen for other portions would
+/// give a wrong number of days.
+Map<String, Object?> divisionColumns(Division division) => {
+  'portions': division.portions,
+  'meals_per_day': division.mealsPerDay,
+};
+
 /// What goes into a meal: a food with its name and values, which are copied, and
 /// how much of it. [foodSource] and [foodKey] as in docs/DATA_FORMAT.md.
 typedef NewIngredient = ({
@@ -58,12 +70,17 @@ final class OpenMeal {
   OpenMeal({
     required this.id,
     required this.portions,
+    this.mealsPerDay,
     required this.ingredients,
     this.finishedGrams,
   });
 
   final String id;
   final int portions;
+
+  /// How many portions somebody eats a day, never more than there are; null if
+  /// the meal is not cooked for several days.
+  final int? mealsPerDay;
 
   /// What the whole pot weighed after cooking, or null if nobody weighed it
   /// since the last change of its ingredients.
@@ -76,7 +93,23 @@ final class OpenMeal {
 
   /// Everything in the pot. Without ingredients all of it is unknown, not 0.
   Nutrients get total => _pot.total;
-  Nutrients get portion => _pot.portion(portions);
+  Nutrients get portion => portionIf(portions);
+
+  /// One portion if the pot is divided into [portions].
+  Nutrients portionIf(int portions) => _pot.portion(portions);
+
+  /// What [mealsPerDay] portions have, or null without that number.
+  Nutrients? get perDay => switch (mealsPerDay) {
+    final meals? => _pot.perDay(mealsPerDay: meals, portions: portions),
+    null => null,
+  };
+
+  /// How many days the pot lasts, or null if the portions make no whole number
+  /// of days.
+  int? get days => switch (mealsPerDay) {
+    final meals? when portions % meals == 0 => portions ~/ meals,
+    _ => null,
+  };
 
   /// 100 g of the finished meal if the pot weighs [finishedGrams]; unknown
   /// without a weight.
@@ -99,6 +132,7 @@ final class OpenMeal {
     for (final it in ingredients) '${it.foodSource} ${it.foodKey} ${it.grams}',
   ]..sort()).join('\n');
 
+  /// Not for several days, as when they are stored.
   OpenMeal withPortions(int portions) => OpenMeal(
     id: id,
     portions: portions,
@@ -238,8 +272,18 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     weighing: weighing,
   );
 
+  /// The meal is then no longer cooked for several days, as with every number of
+  /// portions that is given to the other changes: this number of portions was
+  /// chosen without a number of days.
   Future<OpenMeal> setPortions(String id, int portions) =>
       _change(id, portions, (_) async {});
+
+  Future<OpenMeal> setDivision(String id, Division division) => _change(
+    id,
+    null,
+    (change) =>
+        change.update(SyncedTable.recipe, id, divisionColumns(division)),
+  );
 
   /// What the whole pot weighs after cooking; null takes the weight away.
   Future<OpenMeal> setFinishedGrams(
@@ -269,7 +313,7 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     Future<void> Function(Change change) action,
   ) => _store.write((change) async {
     if (portions != null) {
-      await change.update(SyncedTable.recipe, id, {'portions': portions});
+      await change.update(SyncedTable.recipe, id, _only(portions));
     }
     await action(change);
     return readMeal(change.select, id);
@@ -314,7 +358,7 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     )) {
       final id = row['id']! as String;
       if (portions != null) {
-        await change.update(SyncedTable.recipe, id, {'portions': portions});
+        await change.update(SyncedTable.recipe, id, _only(portions));
       }
       await change.delete(SyncedTable.recipe, id);
     }
@@ -341,6 +385,9 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     });
   }
 
+  static Map<String, Object?> _only(int portions) =>
+      divisionColumns((portions: portions, mealsPerDay: null));
+
   static Map<String, Object?> _amount(double grams) => {
     'amount': grams,
     'unit': 'g',
@@ -358,10 +405,18 @@ typedef Select = Future<List<Map<String, Object?>>> Function(
 int shownPortions(num stored) =>
     stored.round().clamp(leastPortions, mostPortions);
 
+/// More meals a day than there are portions can come from elsewhere. That is no
+/// day, and "per day" would be more than the pot has, so it does not count.
+int? shownMealsPerDay(Object? stored, {required int portions}) =>
+    switch (stored) {
+      final int meals when meals >= 1 && meals <= portions => meals,
+      _ => null,
+    };
+
 /// The row [id] of `recipe` with its ingredients, whatever kind it is.
 Future<OpenMeal> readMeal(Select select, String id) async {
   final recipe = await select(
-    'SELECT portions, finished_weight_g FROM recipe WHERE id = ?',
+    'SELECT portions, meals_per_day, finished_weight_g FROM recipe WHERE id = ?',
     [id],
   );
   final rows = await select(
@@ -371,9 +426,14 @@ SELECT id, position, food_source, food_key, food_name, nutrients, grams
   ORDER BY position, id''',
     [id],
   );
+  final portions = shownPortions(recipe.single['portions']! as num);
   return OpenMeal(
     id: id,
-    portions: shownPortions(recipe.single['portions']! as num),
+    portions: portions,
+    mealsPerDay: shownMealsPerDay(
+      recipe.single['meals_per_day'],
+      portions: portions,
+    ),
     finishedGrams: (recipe.single['finished_weight_g'] as num?)?.toDouble(),
     ingredients: [
       for (final row in rows)

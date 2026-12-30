@@ -18,6 +18,7 @@ class AppRow extends StatelessWidget {
     this.icon,
     this.trailing,
     this.hasArrow,
+    this.changeLabel,
     this.onTap,
     this.isLast = false,
   });
@@ -37,6 +38,10 @@ class AppRow extends StatelessWidget {
   /// Whether it has the arrow. If null, it has one if it leads somewhere and
   /// has no [trailing].
   final bool? hasArrow;
+
+  /// If what the row says is changed by tapping it: the spoken name of the
+  /// pencil it has instead of the arrow.
+  final String? changeLabel;
   final VoidCallback? onTap;
 
   /// The last row has no line below it.
@@ -91,7 +96,12 @@ class AppRow extends StatelessWidget {
           ],
           if (hasArrow ?? (onTap != null && trailing == null)) ...[
             const SizedBox(width: AppSizes.gap),
-            AppIcon(AppIcons.next, size: AppSizes.chevron, color: colors.muted),
+            AppIcon(
+              changeLabel == null ? AppIcons.next : AppIcons.edit,
+              size: AppSizes.chevron,
+              color: colors.muted,
+              label: changeLabel,
+            ),
           ],
         ],
       ),

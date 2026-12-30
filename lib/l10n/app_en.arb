@@ -529,6 +529,233 @@
       }
     }
   },
+  "cookingForDays": "Cooking for several days?",
+  "@cookingForDays": {
+    "description": "Button on the page of the meal, opens forSeveralDays"
+  },
+  "forSeveralDays": "For several days",
+  "@forSeveralDays": {
+    "description": "Title: how many days and meals a day the pot is for"
+  },
+  "forOnePerson": "For one person. Cooking for more people? Count each plate as a meal; “per day” is then for everyone together.",
+  "@forOnePerson": {
+    "description": "Below the title of forSeveralDays"
+  },
+  "unevenPot": "Your pot has {portions}. With {meals}, that doesn’t divide evenly into days. Nothing changes until you tap “{button}”.",
+  "@unevenPot": {
+    "description": "Below forOnePerson. {portions} is the text portions, {meals} is mealsEachDay, {button} is takePortions",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      },
+      "meals": {
+        "type": "String"
+      },
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "tooManyPortions": "That would be more than {count} portions.",
+  "@tooManyPortions": {
+    "description": "Below a number of days or meals a day that is too high for the other one",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "numberNotTaken": "“{typed}” wasn’t taken, it is still {value}.",
+  "@numberNotTaken": {
+    "description": "After leaving a field with a number that can’t be one. {typed} is what was typed; the reason stands below",
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "value": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "portionsListed": "{count, plural, one{{count} portion is already in the list.} other{{count} portions are already in the list.}} Type another number or go back.",
+  "@portionsListed": {
+    "description": "Instead of adding a number of portions to the ones that are compared",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daysListed": "{count, plural, one{The list is already for {count} day.} other{The list is already for {count} days.}} Type another number or go back.",
+  "@daysListed": {
+    "description": "If the comparison is for this number of days already",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daysName": "Days",
+  "@daysName": {
+    "description": "Beside the number of days"
+  },
+  "mealsPerDayName": "Meals a day",
+  "@mealsPerDayName": {
+    "description": "Beside the number of meals a day"
+  },
+  "makesPortions": "{count, plural, one{makes one portion} other{makes {count} portions}}",
+  "@makesPortions": {
+    "description": "Below the numbers of days and meals a day",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "mostPortionsNote": "At most {count} portions",
+  "@mostPortionsNote": {
+    "description": "If there can’t be more days or meals",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "onePortion": "One portion",
+  "@onePortion": {
+    "description": "Beside its calories"
+  },
+  "perDay": "Per day",
+  "@perDay": {
+    "description": "Beside the calories of all portions of a day"
+  },
+  "proteinOf": "{amount} protein",
+  "@proteinOf": {
+    "description": "Behind the calories; the amount is such as “29 g” or “at least 29 g”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "perDayCounts": "“Per day” counts only this pot, not what you eat besides.",
+  "@perDayCounts": {
+    "description": "Below perDay"
+  },
+  "compareMeals": "Compare 1, 2 or 3 meals a day",
+  "@compareMeals": {
+    "description": "Button below perDayCounts"
+  },
+  "takePortions": "{count, plural, one{Take {count} portion} other{Take {count} portions}}",
+  "@takePortions": {
+    "description": "Button: the meal gets this number of portions",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "notForDays": "Not for several days",
+  "@notForDays": {
+    "description": "Button that ends it, and a line below keepChanges"
+  },
+  "perDayPortions": "{count, plural, one{Per day, {count} portion} other{Per day, {count} portions}}",
+  "@perDayPortions": {
+    "description": "Below the calories of a portion, beside those of a day",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "dayCount": "{count, plural, one{{count} day} other{{count} days}}",
+  "@dayCount": {
+    "description": "How long the pot lasts, before mealsEachDay",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "mealsEachDay": "{count, plural, one{{count} meal a day} other{{count} meals a day}}",
+  "@mealsEachDay": {
+    "description": "Below or above the number of portions",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noWholeDays": "not a whole number of days",
+  "@noWholeDays": {
+    "description": "Behind mealsEachDay, if the portions cannot be divided by it"
+  },
+  "inWholePot": "{calories} in the whole pot",
+  "@inWholePot": {
+    "description": "Below the name of the meal on the page that compares",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "forDays": "{count, plural, one{For {count} day} other{For {count} days}}",
+  "@forDays": {
+    "description": "Heading on the page that compares, before caloriesPerDay",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "caloriesPerDay": "{calories} per day",
+  "@caloriesPerDay": {
+    "description": "Behind forDays",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "unevenDays": "not the same number every day",
+  "@unevenDays": {
+    "description": "Below a number of portions that cannot be divided by the days"
+  },
+  "otherDaysOrPortions": "Other days or portions",
+  "@otherDaysOrPortions": {
+    "description": "Button on the page that compares, and the title of what it opens"
+  },
+  "compareForDays": "{count, plural, one{Compare for {count} day} other{Compare for {count} days}}",
+  "@compareForDays": {
+    "description": "Button below another number of days",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "comparePortions": "{count, plural, one{Compare {count} portion} other{Compare {count} portions}}",
+  "@comparePortions": {
+    "description": "Button below another number of portions",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "inThePot": "In the pot",
   "@inThePot": {
     "description": "Above the amount of an ingredient, which is in g, and above the list of ingredients with their calories beside it"
