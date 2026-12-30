@@ -9,6 +9,7 @@ import '../domain/nutrition/nutrient.dart';
 import 'app_database.dart';
 import 'nutrients.dart';
 import 'open_meal.dart';
+import 'pot_store.dart';
 import 'store_exception.dart';
 import 'tables.dart';
 
@@ -183,15 +184,23 @@ SELECT r.id, r.portions, i.nutrients, i.grams
   Future<SavedRecipe> read(String id) => _read(_store.select, id);
 
   /// Makes the open meal [mealId] a recipe. Its page and the list have it from
-  /// then on, and no meal is open.
-  Future<void> save(String mealId, String name, {int? portions}) =>
-      _store.write(
-        (change) => change.update(SyncedTable.recipe, mealId, {
-          'kind': 'saved',
-          'name': name,
-          if (portions != null) ..._only(portions),
-        }),
-      );
+  /// then on, and no meal is open. With [cookedOn] it is also a pot from then
+  /// on: both happen or neither.
+  Future<void> save(
+    String mealId,
+    String name, {
+    int? portions,
+    DateTime? cookedOn,
+  }) => _store.write((change) async {
+    await change.update(SyncedTable.recipe, mealId, {
+      'kind': 'saved',
+      'name': name,
+      if (portions != null) ..._only(portions),
+    });
+    if (cookedOn != null) {
+      await PotStore.cookStored(change, mealId, cookedOn: cookedOn);
+    }
+  });
 
   Future<void> rename(String id, String name) => _store.write(
     (change) => change.update(SyncedTable.recipe, id, {'name': name}),

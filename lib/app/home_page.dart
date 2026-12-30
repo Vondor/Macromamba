@@ -112,6 +112,8 @@ class _HomePageState extends State<HomePage> {
             RecipesPage(pages: _pages),
             MorePage(
               settings: widget.settings,
+              pots: _pages.pots,
+              onOpenPots: _pages.openPots,
               ownFoods: _pages.ownFoods,
               dataFiles: _dataFiles,
               onOpenBin: _pages.openBin,

@@ -3,6 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app/pots.dart';
 import '../app/settings.dart';
 import '../app/theme.dart';
 import '../l10n/generated/app_texts.dart';
@@ -28,6 +29,8 @@ class MorePage extends StatelessWidget {
   const MorePage({
     super.key,
     required this.settings,
+    this.pots,
+    this.onOpenPots,
     this.ownFoods,
     this.dataFiles,
     this.onOpenBin,
@@ -35,6 +38,8 @@ class MorePage extends StatelessWidget {
   });
 
   final AppSettings settings;
+  final Pots? pots;
+  final void Function(BuildContext from)? onOpenPots;
   final OwnFoodPages? ownFoods;
   final DataFilePages? dataFiles;
   final void Function(BuildContext from)? onOpenBin;
@@ -43,11 +48,29 @@ class MorePage extends StatelessWidget {
   final String version;
 
   @override
-  Widget build(BuildContext context) {
+  // The whole page, because an empty part would leave a gap between the rows.
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([pots]),
+    builder: (context, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
     return AppPage(
       title: texts.tabMore,
       children: [
+        // Also with empty ones only, which nothing else leads to.
+        if ((pots, onOpenPots) case (final pots?, final onOpen?)
+            when pots.all.isNotEmpty)
+          AppRow(
+            texts.cookedAhead,
+            icon: AppIcons.pot,
+            value: switch (pots.all.where((it) => !it.isEmpty).length) {
+              0 => null,
+              final count => texts.number(count),
+            },
+            onTap: () => onOpen(context),
+          ),
         if (ownFoods case final pages?)
           ListenableBuilder(
             listenable: pages.foods,

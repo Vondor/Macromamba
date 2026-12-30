@@ -40,6 +40,8 @@ class MealPage extends StatefulWidget {
     this.store,
     required this.onSave,
     this.title,
+    this.note,
+    this.done,
     this.onLeave,
   });
 
@@ -62,6 +64,12 @@ class MealPage extends StatefulWidget {
 
   /// "My meal" if there is none.
   final String? title;
+
+  /// Says what the changes count for, above everything else.
+  final String? note;
+
+  /// The text of the button for [onSave], "Save" if there is none.
+  final String? done;
 
   /// Takes the place of going back, and closes the page itself.
   final void Function(BuildContext context)? onLeave;
@@ -194,10 +202,14 @@ class _MealPageState extends State<MealPage> with Saving {
         else
           ButtonPair(
             add,
-            AppButton(texts.save, onTap: () => unawaited(_save())),
+            AppButton(
+              widget.done ?? texts.save,
+              onTap: () => unawaited(_save()),
+            ),
           ),
       ],
       children: [
+        if (widget.note case final note?) AppNote(note),
         if (isEmpty)
           AppHeading(texts.potEmpty, style: AppTextStyle.pageTitle)
         else ...[

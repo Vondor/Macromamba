@@ -8,12 +8,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
+import '../app/pots.dart';
 import '../app/recipes.dart';
 import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_field.dart';
 import '../widgets/app_page.dart';
@@ -24,32 +26,54 @@ import 'ingredient_page.dart';
 import 'saving.dart';
 
 /// Makes the open meal a recipe with a name.
-class SaveRecipePage extends StatelessWidget {
+class SaveRecipePage extends StatefulWidget {
   const SaveRecipePage({
     super.key,
     required this.cooking,
     required this.recipes,
+    required this.pots,
     required this.openFoods,
     required this.onSaved,
   });
 
   final Cooking cooking;
   final Recipes recipes;
+  final Pots pots;
   final OpenFoods openFoods;
 
-  /// Gets the context of this page and the id of the recipe.
-  final void Function(BuildContext context, String id) onSaved;
+  /// Gets the context of this page, the id of the recipe, and whether it was
+  /// also cooked.
+  final void Function(BuildContext context, String id, {required bool isCooked})
+  onSaved;
+
+  @override
+  State<SaveRecipePage> createState() => _SaveRecipePageState();
+}
+
+class _SaveRecipePageState extends State<SaveRecipePage> {
+  var _isCooked = false;
+
+  Future<(String, bool)> _store(String name) async {
+    final isCooked = _isCooked;
+    final id = await widget.recipes.save(
+      widget.cooking,
+      name,
+      cookedOn: isCooked ? DateTime.now() : null,
+    );
+    if (isCooked) await widget.pots.load();
+    return (id, isCooked);
+  }
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     // Still there while the page closes, when the meal is a recipe already.
-    final meal = cooking.meal;
-    return RecipeNamePage<String>(
+    final meal = widget.cooking.meal;
+    return RecipeNamePage<(String, bool)>(
       title: texts.saveRecipe,
       label: texts.recipeName,
       meal: meal,
-      openFoods: openFoods,
+      openFoods: widget.openFoods,
       hint: [
         if (meal != null) ...[
           texts.recipeRemembers(meal.portions),
@@ -57,8 +81,15 @@ class SaveRecipePage extends StatelessWidget {
             texts.recipeRemembersWeight(texts.enteredGrams(grams)),
         ],
       ].join(' '),
-      store: (name) => recipes.save(cooking, name),
-      onStored: onSaved,
+      more: SwitchBox(
+        texts.cookedNow,
+        text: texts.cookedNowText,
+        isOn: _isCooked,
+        onChanged: (isOn) => setState(() => _isCooked = isOn),
+      ),
+      store: _store,
+      onStored: (from, saved) =>
+          widget.onSaved(from, saved.$1, isCooked: saved.$2),
       cancel: texts.dontSave,
       // The meal stays the open one, which the first page shows.
       onCancel: closeToFirst,
@@ -76,6 +107,7 @@ class RecipeNamePage<T> extends StatefulWidget {
     required this.meal,
     required this.openFoods,
     this.hint = '',
+    this.more,
     required this.store,
     required this.onStored,
     required this.cancel,
@@ -94,6 +126,9 @@ class RecipeNamePage<T> extends StatefulWidget {
 
   /// Below the field.
   final String hint;
+
+  /// Below the hint.
+  final Widget? more;
 
   /// Gets the name, never an empty one.
   final Future<T> Function(String name) store;
@@ -175,6 +210,7 @@ class _RecipeNamePageState<T> extends State<RecipeNamePage<T>> with Saving {
                 AppTextStyle.body,
                 color: context.colors.muted,
               ),
+            ?widget.more,
           ],
         );
       },

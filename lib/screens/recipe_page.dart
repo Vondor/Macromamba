@@ -10,9 +10,7 @@ import '../app/recipes.dart';
 import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/recipe_store.dart';
-import '../domain/nutrition/nutrient.dart';
 import '../l10n/generated/app_texts.dart';
-import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
@@ -21,13 +19,12 @@ import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
 import 'change_recipe_page.dart';
-import 'finished_page.dart';
+import 'cooked_page.dart';
+import 'delete_page.dart';
 import 'foods_gate.dart';
-import 'ingredient_page.dart';
 import 'meal_page.dart';
 import 'meal_pages.dart';
 import 'meal_parts.dart';
-import 'nutrients_page.dart';
 import 'save_recipe_page.dart';
 import 'saving.dart';
 
@@ -154,55 +151,21 @@ class _RecipePageState extends State<RecipePage> with Saving {
       ),
       foot: [
         if (saveProblem case final problem?) NotSavedNote(problem),
-        AppButton(
-          isChanged ? texts.goOnChanging : texts.change,
-          kind: ButtonKind.secondary,
-          onTap: () => unawaited(_change()),
+        ButtonPair(
+          AppButton(
+            isChanged ? texts.goOnChanging : texts.change,
+            kind: ButtonKind.secondary,
+            onTap: () => unawaited(_change()),
+          ),
+          AppButton(
+            texts.cookedIt,
+            onTap: () => _open(CookedPage(recipe: recipe, pages: widget.pages)),
+          ),
         ),
       ],
       children: [
         if (isChanged) AppNote(texts.changesNotSavedText, icon: AppIcons.edit),
-        PortionBox(meal),
-        if (meal.mealsPerDay != null) DaysRow(meal),
-        AppButton(
-          texts.seeAllValues,
-          kind: ButtonKind.link,
-          onTap: () => _open(NutrientsPage.ofRecipe(meal)),
-        ),
-        if (meal.finishedGrams case final grams?) ...[
-          AppRow(
-            texts.finishedWeight,
-            text: [
-              texts.enteredGrams(grams),
-              if (meal.canWeigh(grams))
-                texts.caloriesPer100Grams(
-                  meal.per100GramsIf(grams),
-                  isInside: true,
-                ),
-            ].join(', '),
-            isLast: true,
-          ),
-          if (!meal.canWeigh(grams)) const ImpossibleWeight(),
-        ],
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PotTotal(texts.shownServing(meal.total, Nutrient.calories)),
-            for (final (index, it) in meal.ingredients.indexed)
-              AppRow(
-                key: ValueKey(it.id),
-                ingredientName(foods, it),
-                isLast: index == meal.ingredients.length - 1,
-                trailing: AmountAndCalories(
-                  grams: texts.enteredGrams(it.grams),
-                  calories: texts.shownServing(
-                    it.ingredient.nutrients,
-                    Nutrient.calories,
-                  ),
-                ),
-              ),
-          ],
-        ),
+        ...mealContents(context, meal, foods, onOpen: _open),
       ],
     );
   }
@@ -255,11 +218,14 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
 
   void _delete() {
     if (isSaving) return;
+    final texts = AppTexts.of(context);
     final messenger = ScaffoldMessenger.of(context);
     openPage(
       context,
-      DeleteRecipePage(
-        recipe: widget.recipe,
+      DeletePage(
+        title: widget.recipe.name,
+        question: texts.deleteRecipe,
+        note: widget.recipe.isChanged ? texts.changesGoAlong : null,
         onDelete: () => _recipes.delete(_id),
         onDone: (from) {
           closeToFirst(from);
@@ -307,75 +273,6 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
             ],
           ),
           if (saveProblem case final problem?) NotSavedNote(problem),
-        ],
-      ),
-    );
-  }
-}
-
-/// Asks before a recipe goes to the bin.
-class DeleteRecipePage extends StatefulWidget {
-  const DeleteRecipePage({
-    super.key,
-    required this.recipe,
-    required this.onDelete,
-    required this.onDone,
-  });
-
-  final SavedRecipe recipe;
-  final Future<void> Function() onDelete;
-
-  /// Gets the context of this page once the recipe is in the bin.
-  final void Function(BuildContext from) onDone;
-
-  @override
-  State<DeleteRecipePage> createState() => _DeleteRecipePageState();
-}
-
-class _DeleteRecipePageState extends State<DeleteRecipePage> with Saving {
-  @override
-  void initState() {
-    super.initState();
-    // "Delete" leads here, and stood about where it stands on this page.
-    beginHasty();
-  }
-
-  Future<void> _delete() async {
-    if (isHasty) return;
-    final isDone = await save(widget.onDelete);
-    if (isDone && mounted) widget.onDone(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = AppTexts.of(context);
-    return stayWhileSaving(
-      AppPage(
-        title: widget.recipe.name,
-        onBack: goBack,
-        isCentered: true,
-        foot: [
-          if (saveProblem case final problem?) NotSavedNote(problem),
-          AppButton(texts.delete, onTap: () => unawaited(_delete())),
-          AppButton(texts.keepIt, kind: ButtonKind.secondary, onTap: goBack),
-        ],
-        children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppIcon(
-              AppIcons.bin,
-              size: AppSizes.bigIcon,
-              color: context.colors.warning,
-            ),
-          ),
-          AppHeading(texts.deleteRecipe),
-          AppText(texts.inBinForWeeks, AppTextStyle.lead),
-          if (widget.recipe.isChanged)
-            AppText(
-              texts.changesGoAlong,
-              AppTextStyle.body,
-              color: context.colors.muted,
-            ),
         ],
       ),
     );

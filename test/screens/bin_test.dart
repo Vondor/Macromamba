@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/screens/bin_page.dart';
+import 'package:macromamba/screens/delete_page.dart';
 import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 
@@ -200,7 +201,7 @@ void main() {
     await app.tapText('Save');
     await app.tapLabel('More for this recipe');
     await app.tapText('Delete');
-    expect(find.byType(DeleteRecipePage), findsOneWidget);
+    expect(find.byType(DeletePage), findsOneWidget);
     // Wherever the first one was.
     final delete = tester.getCenter(find.text('Delete'));
     await app.tapText('Keep it');
@@ -209,7 +210,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tapAt(delete);
     await app.finish();
-    expect(find.byType(DeleteRecipePage), findsOneWidget);
+    expect(find.byType(DeletePage), findsOneWidget);
     await app.tapText('Delete');
     expect(find.text('No recipes yet'), findsOneWidget);
   });

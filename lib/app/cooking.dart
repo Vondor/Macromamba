@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/app_database.dart';
 import '../data/food.dart';
+import '../data/loose_meal.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
 import '../data/store_exception.dart';
@@ -25,6 +26,13 @@ class Cooking extends ChangeNotifier {
   Cooking.ofRecipe(AppDatabase store, OpenMeal draft)
     : _meals = OpenMealStore(store),
       _meal = draft,
+      _isLoaded = true;
+
+  /// For [meal], of which nothing is stored: a recipe with other amounts for
+  /// one pot. It is gone with the page that asks for them.
+  Cooking.loose(OpenMeal meal)
+    : _meals = LooseMealStore(meal),
+      _meal = meal,
       _isLoaded = true;
 
   final OpenMealStore _meals;
@@ -210,6 +218,7 @@ class Cooking extends ChangeNotifier {
         ingredient: Ingredient(per100Grams: food.per100Grams, grams: it.grams),
       );
     }
+    if (_meals case final LooseMealStore loose) loose.foodChanged(food);
     if (_meal case final before?) _meal = await _meals.readAgain(before.id);
     notifyListeners();
   });

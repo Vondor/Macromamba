@@ -234,6 +234,7 @@ class _BinPageState extends State<BinPage> with Saving {
           BinKind.recipe => name,
           BinKind.meal => texts.binMeal(name),
           BinKind.food => texts.binFood(name),
+          BinKind.pot => texts.binPot(name),
         },
         text: [
           thing.daysLeft == 0 ? texts.goneSoon : texts.goneIn(thing.daysLeft),
@@ -259,6 +260,7 @@ class _BinPageState extends State<BinPage> with Saving {
         BinKind.recipe => texts.recipeIsBack(name),
         BinKind.meal => texts.mealIsBack(name),
         BinKind.food => texts.foodIsBack(name),
+        BinKind.pot => texts.potIsBack(name),
       };
 
   static String _nameOf(AppTexts texts, FoodCatalogue? foods, BinThing thing) {
