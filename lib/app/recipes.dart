@@ -167,6 +167,17 @@ class Recipes extends ChangeNotifier {
     await _reload(id);
   }
 
+  /// Into the bin, where [bringBack] finds it.
+  Future<void> delete(String id) async {
+    await _recipes.delete(id);
+    await _reload(id);
+  }
+
+  Future<void> bringBack(String id) async {
+    await _recipes.bringBack(id);
+    await _reload(id);
+  }
+
   /// Reads everything again, because foods in them have changed.
   Future<void> reloadAll() {
     _calories.clear();

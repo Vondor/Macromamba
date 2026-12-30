@@ -671,7 +671,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 
 **Build:** Deleting marks, "bring back", emptying, erasing after 28 days when the app starts.
 
-**Own foods came first (M4.3):** they already go to the bin and are never erased yet. This step shows them on the page Bin, brings them back (`OwnFoods.restore`), empties and erases them too, and adds the 4 weeks to the text of the question before deleting (`notFoundAnyMore`).
+**Own foods came first (M4.3):** they already went to the bin. This step shows them on the page Bin, brings them back, erases them too, and adds the 4 weeks to the question before deleting. Unfinished meals are there as well (D-031).
 
 **Accepted when:**
 

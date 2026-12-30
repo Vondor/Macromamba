@@ -3,6 +3,7 @@
 
 import 'package:sqflite/sqlite_api.dart';
 
+import 'clock.dart';
 import 'database_file.dart';
 import 'device_id.dart';
 import 'exclusively.dart';
@@ -34,10 +35,11 @@ class AppDatabase {
     DateTime Function() now = DateTime.now,
     WhenLost whenLost = WhenLost.report,
   }) async {
+    final startedAt = now();
     final db = await openDatabaseFile(
       factory: factory,
       path: path,
-      now: now(),
+      now: startedAt,
       migrations: migrations,
       copyFile: copyFile,
       hadData: await idFile.exists(),
@@ -45,7 +47,7 @@ class AppDatabase {
     );
     try {
       // One transaction, so that two openers agree on one id.
-      return await exclusively(db, (txn) async {
+      final store = await exclusively(db, (txn) async {
         final id = await idFile.read();
         if (id != null && await _isInUse(txn, id)) {
           return AppDatabase._(db, id, now);
@@ -68,9 +70,35 @@ class AppDatabase {
         await idFile.write(opened.deviceId);
         return opened;
       });
+      await _eraseOld(db, startedAt);
+      return store;
     } catch (error) {
       await db.close();
       throw asStoreException(error);
+    }
+  }
+
+  /// Erases what has been in the bin for [keptFor], if the clock is believed.
+  /// The app starts whether this works or not; the next start tries again.
+  static Future<void> _eraseOld(Database db, DateTime now) async {
+    try {
+      if (!await isClockBelieved(db, now)) return;
+      final at = now.millisecondsSinceEpoch;
+      await exclusively(db, (txn) async {
+        // Not dated yet, or deleted while the clock was ahead: the time counts
+        // from now on. The user has changed nothing, so nothing else is written.
+        for (final table in [..._erasable, SyncedTable.recipeIngredient]) {
+          await txn.update(
+            table.sqlName,
+            {'deleted_at': at},
+            where: 'deleted_at > ?',
+            whereArgs: [at],
+          );
+        }
+        await _erase(txn, before: at - keptFor.inMilliseconds);
+      });
+    } catch (_) {
+      // Everything is as it was.
     }
   }
 
@@ -129,6 +157,41 @@ class AppDatabase {
   );
 
   Future<void> close() => _db.close();
+}
+
+/// What the user can delete so far. A step that lets them delete something else
+/// adds it here.
+const _erasable = [SyncedTable.recipe, SyncedTable.food];
+
+/// Erases what lies in the bin for good, or only what went there [before] a
+/// moment. A recipe goes with all its ingredients. Of each recipe and food an
+/// entry in `erased` is left, with the columns of the deletion as they were: a
+/// device that has brought it back in the meantime knew of the deletion, and
+/// keeps it (docs/DATA_FORMAT.md).
+///
+/// Nothing else needs what is erased here. An ingredient has its own copy of the
+/// name and values of its food, also in a recipe that lies in the bin.
+Future<void> _erase(DatabaseExecutor db, {int? before}) async {
+  final isOut =
+      'deleted_at IS NOT NULL${before == null ? '' : ' AND deleted_at < ?'}';
+  final arguments = [?before];
+  // Those that were taken out of a recipe, then those of whole recipes.
+  await db.rawDelete('DELETE FROM recipe_ingredient WHERE $isOut', arguments);
+  await db.rawDelete(
+    'DELETE FROM recipe_ingredient '
+    'WHERE recipe_id IN (SELECT id FROM recipe WHERE $isOut)',
+    arguments,
+  );
+  final columns = syncColumns.join(', ');
+  for (final table in _erasable) {
+    final name = table.sqlName;
+    await db.rawInsert(
+      'INSERT OR REPLACE INTO erased ($columns, table_name) '
+      "SELECT $columns, '$name' FROM $name WHERE $isOut",
+      arguments,
+    );
+    await db.rawDelete('DELETE FROM $name WHERE $isOut', arguments);
+  }
 }
 
 /// SQLite runs one statement at a time, and one that starts with SELECT cannot
@@ -291,8 +354,12 @@ class Change {
   /// they come back with it.
   Future<void> delete(SyncedTable table, String id) => _asOne(() async {
     await _touchWhole(table, id);
-    await _update(table, id, {}, deletedAt: (_at,));
+    await _update(table, id, {}, deletedAt: (await dateForBin(_txn, _at),));
   });
+
+  /// Erases everything that lies in the bin, whenever it went there. Only for
+  /// somebody who was asked.
+  Future<void> emptyBin() => _asOne(() => _erase(_txn));
 
   /// Brings the row back from the bin.
   Future<void> restore(SyncedTable table, String id) => _asOne(() async {

@@ -14,7 +14,7 @@ Macromamba (`de.serpentsoftware.macromamba`) calculates what is in the meals you
 
 **How your data is protected:** it lies in the storage that Android keeps private to each app, the app has no permission to use the internet, and Android's cloud backup is switched off for it.
 
-**Deleting:** what you delete in the app disappears from its lists, but for now it stays in the app's storage on your phone. To delete everything, remove the app, or clear its storage in the phone's settings, and delete the files you saved. We have no copy, so nobody can bring it back.
+**Deleting:** what you delete in the app goes to its bin, where you can bring it back for 4 weeks. After that the app erases it for good when you open it; only a random number and the times of the change and the deletion are left. If the phone's date looks wrong, or you haven't opened the app for a long time, it waits a little longer, so that nothing goes too early. You can empty the bin yourself at any time. If the app had to make a safety copy of its data, for example before an update or because the data was damaged, that copy can hold something you deleted for up to 4 weeks longer. To delete everything, remove the app, or clear its storage in the phone's settings, and delete the files you saved. We have no copy, so nobody can bring it back.
 
 **Permissions:** none.
 
@@ -46,7 +46,7 @@ Macromamba (`de.serpentsoftware.macromamba`) berechnet, was in deinen selbst gek
 
 **Wie deine Daten geschützt sind:** Sie liegen in dem Speicher, den Android für jede App privat hält, die App darf das Internet nicht benutzen, und die Cloud-Sicherung von Android ist für sie ausgeschaltet.
 
-**Löschen:** Was du in der App löschst, verschwindet aus den Listen, bleibt aber vorerst im Speicher der App auf deinem Handy. Um alles zu löschen, entferne die App oder lösche ihren Speicher in den Einstellungen des Handys, und lösche die Dateien, die du gespeichert hast. Wir haben keine Kopie, deshalb kann es niemand zurückholen.
+**Löschen:** Was du in der App löschst, kommt in ihren Papierkorb. Dort kannst du es 4 Wochen lang zurückholen. Danach löscht die App es für immer, wenn du sie öffnest; übrig bleiben nur eine zufällige Nummer und die Zeiten der Änderung und des Löschens. Sieht das Datum des Handys falsch aus oder hast du die App lange nicht geöffnet, wartet sie etwas länger, damit nichts zu früh verschwindet. Du kannst den Papierkorb jederzeit selbst leeren. Musste die App eine Sicherheitskopie ihrer Daten machen, zum Beispiel vor einem Update oder weil die Daten beschädigt waren, kann etwas Gelöschtes darin bis zu 4 Wochen länger stehen. Um alles zu löschen, entferne die App oder lösche ihren Speicher in den Einstellungen des Handys, und lösche die Dateien, die du gespeichert hast. Wir haben keine Kopie, deshalb kann es niemand zurückholen.
 
 **Berechtigungen:** keine.
 

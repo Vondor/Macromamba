@@ -3,10 +3,11 @@
 
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/cooking.dart';
 import '../app/recipes.dart';
+import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/recipe_store.dart';
 import '../domain/nutrition/nutrient.dart';
@@ -16,6 +17,7 @@ import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
+import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
 import 'change_recipe_page.dart';
@@ -206,7 +208,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
   }
 }
 
-/// What else can be done with a recipe. Steps M3.4, M4.4 and M7.2 of
+/// What else can be done with a recipe. Steps M4.4 and M7.2 of
 /// docs/BUILD_PLAN.md each add their own row.
 class RecipeMenuPage extends StatefulWidget {
   const RecipeMenuPage({super.key, required this.recipe, required this.pages});
@@ -251,6 +253,22 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
     if (isCopied && mounted) widget.pages.showRecipe(context, copy);
   }
 
+  void _delete() {
+    if (isSaving) return;
+    final messenger = ScaffoldMessenger.of(context);
+    openPage(
+      context,
+      DeleteRecipePage(
+        recipe: widget.recipe,
+        onDelete: () => _recipes.delete(_id),
+        onDone: (from) {
+          closeToFirst(from);
+          showNotice(messenger, (texts) => texts.recipeDeleted);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
@@ -258,6 +276,21 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
       AppPage(
         title: widget.recipe.name,
         onBack: goBack,
+        foot: [
+          AppButton(
+            texts.delete,
+            kind: ButtonKind.secondary,
+            icon: AppIcons.bin,
+            isWarning: true,
+            onTap: _delete,
+          ),
+          AppText(
+            texts.canGetItBack,
+            AppTextStyle.note,
+            color: context.colors.muted,
+            align: TextAlign.center,
+          ),
+        ],
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -274,6 +307,67 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
             ],
           ),
           if (saveProblem case final problem?) NotSavedNote(problem),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks before a recipe goes to the bin.
+class DeleteRecipePage extends StatefulWidget {
+  const DeleteRecipePage({
+    super.key,
+    required this.recipe,
+    required this.onDelete,
+    required this.onDone,
+  });
+
+  final SavedRecipe recipe;
+  final Future<void> Function() onDelete;
+
+  /// Gets the context of this page once the recipe is in the bin.
+  final void Function(BuildContext from) onDone;
+
+  @override
+  State<DeleteRecipePage> createState() => _DeleteRecipePageState();
+}
+
+class _DeleteRecipePageState extends State<DeleteRecipePage> with Saving {
+  Future<void> _delete() async {
+    final isDone = await save(widget.onDelete);
+    if (isDone && mounted) widget.onDone(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return stayWhileSaving(
+      AppPage(
+        title: widget.recipe.name,
+        onBack: goBack,
+        isCentered: true,
+        foot: [
+          if (saveProblem case final problem?) NotSavedNote(problem),
+          AppButton(texts.delete, onTap: () => unawaited(_delete())),
+          AppButton(texts.keepIt, kind: ButtonKind.secondary, onTap: goBack),
+        ],
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppIcon(
+              AppIcons.bin,
+              size: AppSizes.bigIcon,
+              color: context.colors.warning,
+            ),
+          ),
+          AppHeading(texts.deleteRecipe),
+          AppText(texts.inBinForWeeks, AppTextStyle.lead),
+          if (widget.recipe.isChanged)
+            AppText(
+              texts.changesGoAlong,
+              AppTextStyle.body,
+              color: context.colors.muted,
+            ),
         ],
       ),
     );

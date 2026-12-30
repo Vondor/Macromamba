@@ -49,6 +49,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.3 Save recipes, change and copy them ([`ARCHITECTURE.md`](ARCHITECTURE.md#saved-recipes)). Status: done; tested by a separate agent. PR: #16
 
+- M3.4 The bin ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-bin), D-031). Status: done; not tried on a real phone yet.
+
 - M3.5 Cooking for several days and comparing portion counts ([`ARCHITECTURE.md`](ARCHITECTURE.md#several-days), D-026). Status: done. PR: #21
 
 - M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: done; a second agent translated 200 names back, 1 was another food (limit: fewer than 4). A native speaker has not read them yet. PR: #17

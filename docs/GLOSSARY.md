@@ -6,6 +6,10 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 |---|---|---|
 | Meal, recipe | recipe | Ingredients with amounts and a number of portions. In the app a meal is what is being cooked, and a recipe is a meal that was saved under a name |
 | My meal | open meal, `draft` | The one unfinished meal. Beginning something new puts it into the bin, and the app offers the way back |
+| Bin | `deleted_at`, `BinStore` | Deleted recipes, own foods and unfinished meals. They can be brought back for 4 weeks, then the app erases them when it is opened |
+| Bring back | restore | The thing is as it was before it was deleted |
+| Gone soon | `daysLeft` 0 | The 4 weeks are over, and the thing goes when the app is opened again |
+| Empty the bin | erase | Everything in it is gone for good at once |
 | Copy of a recipe | copy | A recipe of its own from the start. Changing one never changes the other |
 | Changes not saved yet | `draft` with `origin_id` | Somebody began to change a recipe and has neither kept nor forgotten the changes. The recipe is still as it was |
 | The pot | (none) | Everything in a meal together |

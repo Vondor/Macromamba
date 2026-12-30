@@ -374,7 +374,10 @@ void main() {
         }
 
         Future<void> open(String label) async {
-          await tester.tap(find.bySemanticsLabel(RegExp('^$label')).last);
+          final row = find.bySemanticsLabel(RegExp('^$label')).last;
+          await tester.ensureVisible(row);
+          await tester.pumpAndSettle();
+          await tester.tap(row);
           await tester.pumpAndSettle();
           check();
         }

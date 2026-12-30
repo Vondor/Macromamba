@@ -1159,8 +1159,8 @@ void main() {
     expect(find.text('Add a food'), findsOneWidget);
     expect(find.text('Start a new meal'), findsNothing);
     const stays =
-        'Your open meal stays. You can go back to it until you start another '
-        'one after this.';
+        'Your open meal stays. You can go back to it for 4 weeks: after this '
+        'it’s in the bin, under More.';
     expect(find.text(stays), findsNothing);
     await app.systemBack();
     await app.systemBack();

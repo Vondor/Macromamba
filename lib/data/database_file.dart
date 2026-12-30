@@ -30,10 +30,6 @@ enum WhenLost {
   startEmpty,
 }
 
-/// The date of a copy until a start of the app at which the clock is believed.
-/// Android with 32 bits cannot store a date after January 2038.
-final _notDatedYet = DateTime.utc(2037);
-
 /// Half-made files older than this are nobody's any more.
 const _halfMadeFor = Duration(hours: 1);
 
@@ -102,6 +98,8 @@ class _DatabaseFile {
       await _tidyUp(clockIsBelieved: await isClockBelieved(db, now), now: now);
       await whenFree(() => db!.execute('PRAGMA synchronous = FULL'));
       await db.execute('PRAGMA foreign_keys = ON');
+      // What is erased from the bin is written over in the file.
+      await db.rawQuery('PRAGMA secure_delete = ON');
       return db;
     } catch (error) {
       if (db != null) await _closeQuietly(db);
@@ -293,7 +291,7 @@ class _DatabaseFile {
           await _checkContent(unfinished.path) != version) {
         throw const StoreException(StoreProblem.copyFailed);
       }
-      await unfinished.setLastModified(_notDatedYet);
+      await unfinished.setLastModified(notDatedYet);
       return await unfinished.rename('$_path.v$version.copy');
     } catch (error) {
       throw asStoreException(error, StoreProblem.copyFailed);
@@ -353,7 +351,7 @@ class _DatabaseFile {
     if (whenLost == WhenLost.report) throw problem;
     if (whenLost == WhenLost.putCopyBack) return _putCopyBack(problem);
     for (final (copy, version) in await _copies()) {
-      await copy.setLastModified(_notDatedYet);
+      await copy.setLastModified(notDatedYet);
       // Under its name the copy of the next migration would replace it.
       if (!_isAside(copy)) {
         await copy.rename('$_path.v$version.${newId()}.copy');
@@ -369,7 +367,7 @@ class _DatabaseFile {
     for (final end in ['', ..._besides]) {
       final part = File('$_path$end');
       if (!await part.exists()) continue;
-      await (await part.rename('$aside$end')).setLastModified(_notDatedYet);
+      await (await part.rename('$aside$end')).setLastModified(notDatedYet);
     }
   }
 
@@ -398,7 +396,7 @@ class _DatabaseFile {
         } finally {
           await _closeQuietly(db);
         }
-        await copy.setLastModified(_notDatedYet);
+        await copy.setLastModified(notDatedYet);
         await _setAside();
         await file.rename(_path);
         return;

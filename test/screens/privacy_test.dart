@@ -114,6 +114,9 @@ void main() {
         'Files you save\nStay where you put them, even without the app. They '
             'are not encrypted: anyone who gets one can read it. If you '
             'put one into a cloud, its provider has it too.',
+        'What you delete\nStays in the bin for 4 weeks, in case you want it '
+            'back. Then the app erases it when you open it. You can also '
+            'empty the bin yourself.',
         'Deleting everything\nRemove the app, or clear its storage in the '
             'phone’s settings. This can’t be undone: we have no copy. Files '
             'you saved stay: delete those yourself.',
