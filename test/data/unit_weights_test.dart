@@ -337,7 +337,7 @@ void main() {
     var meal = await loose.add(
       recipe.id,
       basic(oil, 20),
-      entered: one(KitchenUnit.handful),
+      entered: one(KitchenUnit.can),
     );
     meal = await loose.setGrams(
       recipe.id,
@@ -347,7 +347,7 @@ void main() {
     );
     expect(
       [for (final it in meal.ingredients) it.entered],
-      [pieces(0.5), one(KitchenUnit.handful)],
+      [pieces(0.5), one(KitchenUnit.can)],
     );
     expect(
       (await RecipeStore(store).read(id)).meal.ingredients.single.grams,

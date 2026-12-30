@@ -45,6 +45,7 @@ void main() {
       for (final row in [
         'X000001\tbarrel\t80\town',
         'X000001\tsome\t80\town',
+        'X000001\thandful\t80\town',
         'X000001\tpiece\t0\town',
         'X000001\tpiece\t-1\town',
         'X000001\tpiece\tNaN\town',

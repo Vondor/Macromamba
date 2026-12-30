@@ -73,7 +73,6 @@ extension Numbers on AppTexts {
       KitchenUnit.teaspoon => countedTeaspoons(form, shown),
       KitchenUnit.tablespoon => countedTablespoons(form, shown),
       KitchenUnit.cup => countedCups(form, shown),
-      KitchenUnit.handful => countedHandfuls(form, shown),
       KitchenUnit.can => countedCans(form, shown),
       KitchenUnit.pack => countedPacks(form, shown),
     };
@@ -87,7 +86,6 @@ extension Numbers on AppTexts {
     KitchenUnit.teaspoon => headTeaspoons,
     KitchenUnit.tablespoon => headTablespoons,
     KitchenUnit.cup => headCups,
-    KitchenUnit.handful => headHandfuls,
     KitchenUnit.can => headCans,
     KitchenUnit.pack => headPacks,
   };

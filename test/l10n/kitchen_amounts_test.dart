@@ -56,7 +56,7 @@ void main() {
         ],
         [for (final it in KitchenUnit.values) texts.headOf(it)],
       ]) {
-        expect(words.toSet(), hasLength(9), reason: '$language: $words');
+        expect(words.toSet(), hasLength(8), reason: '$language: $words');
       }
     }
   });

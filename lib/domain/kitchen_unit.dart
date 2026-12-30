@@ -13,7 +13,6 @@ enum KitchenUnit {
   teaspoon,
   tablespoon,
   cup,
-  handful,
   can,
   pack;
 
@@ -27,7 +26,7 @@ enum KitchenUnit {
   static KitchenUnit? likeliest(Iterable<KitchenUnit> units) => [
     piece, can, slice, clove, //
     if (!units.contains(teaspoon)) cup,
-    tablespoon, teaspoon, cup, handful, pack,
+    tablespoon, teaspoon, cup, pack,
   ].where(units.contains).firstOrNull;
 }
 

@@ -19,7 +19,6 @@ const _plausible = <String, (double, double)>{
   'teaspoon': (1, 12),
   'tablespoon': (3, 30),
   'cup': (15, 350),
-  'handful': (10, 100),
   'can': (100, 450),
   'pack': (5, 500),
 };
@@ -105,7 +104,7 @@ void main() {
 
   test('the file has its form and names the source', () {
     final head = lines.first.split('\t');
-    expect(head.take(3), ['macromamba-kitchen-weights', '1', '563']);
+    expect(head.take(3), ['macromamba-kitchen-weights', '1', '561']);
     expect(head[3], contains('U.S. Department of Agriculture'));
     expect(head[3], contains('FoodData Central'));
     expect(lines[1], _columns);
@@ -199,7 +198,7 @@ void main() {
       }
     }
     printOnFailure(confirmed.join('\n'));
-    expect(confirmed, hasLength(35));
+    expect(confirmed, hasLength(34));
   });
 
   test('the agreed weights are in it', () {

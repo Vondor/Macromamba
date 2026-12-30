@@ -13,7 +13,7 @@ void main() {
       [for (final it in KitchenUnit.values) it.name],
       [
         'piece', 'slice', 'clove', 'teaspoon', 'tablespoon', 'cup', //
-        'handful', 'can', 'pack',
+        'can', 'pack',
       ],
     );
     expect(KitchenUnit.named('g'), isNull);
@@ -28,9 +28,8 @@ void main() {
       KitchenUnit.teaspoon,
       KitchenUnit.tablespoon,
     );
-    final (cup, handful, can, pack) = (
+    final (cup, can, pack) = (
       KitchenUnit.cup,
-      KitchenUnit.handful,
       KitchenUnit.can,
       KitchenUnit.pack,
     );
@@ -43,7 +42,7 @@ void main() {
       ([tablespoon, cup, can], can), // beans
       ([clove, teaspoon], clove),
       ([teaspoon], teaspoon),
-      ([handful, pack], handful),
+      ([cup, pack], cup),
     ]) {
       expect(of(units), first, reason: '$units');
     }

@@ -557,18 +557,6 @@
       }
     }
   },
-  "countedHandfuls": "{count, plural, one{{number} handful} other{{number} handfuls}}",
-  "@countedHandfuls": {
-    "description": "An amount, such as 2 handfuls. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      },
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "countedCans": "{count, plural, one{{number} can} other{{number} cans}}",
   "@countedCans": {
     "description": "An amount, such as 2 cans. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
@@ -615,10 +603,6 @@
   },
   "headCups": "Cups",
   "@headCups": {
-    "description": "Above the field for how many there are"
-  },
-  "headHandfuls": "Handfuls",
-  "@headHandfuls": {
     "description": "Above the field for how many there are"
   },
   "headCans": "Cans",

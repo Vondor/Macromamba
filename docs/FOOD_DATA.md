@@ -303,7 +303,7 @@ An emulator is not a phone, so step M2.10 tries it by hand on a real one.
 
 ## Kitchen weights
 
-`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 563 foods weighs (step M3.1, D-033): 1,033 weights, of which 581 are worked out from the source and 452 are our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-cups)). Beside each one the app says whether it comes from the USDA or is our own estimate, and that a spoon is level and a cup holds 250 ml.
+`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 561 foods weighs (step M3.1, D-033): 960 weights, of which 581 are worked out from the source and 379 are our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-cups)). Beside each one the app says whether it comes from the USDA or is our own estimate, and that a spoon is level and a cup holds 250 ml.
 
 ### The source
 
@@ -336,13 +336,13 @@ The columns of the source are `-` for our own values. So everybody can see which
 - **Grams are of the edible part**, like the values of the food: an egg without its shell, a banana without its peel, a cherry without its stone. Tinned food that is drained in the food file is weighed drained.
 - **Spoons are level:** a teaspoon is 5 ml, a tablespoon 15 ml. **A cup is 250 ml.** The source's cup has 236.6 ml, its tablespoon 14.8 ml and its teaspoon 4.93 ml, so its weights are converted: `portion_g` / `holds` x 5, 15 or 250. Where it has only a cup, the spoon is worked out from that.
 - **Rounding:** below 2 g to 0.1 g, below 10 g to 0.5 g, below 100 g to 1 g, from there on to 5 g. The weights are not more exact than that. One exception: a tablespoon of liquid oil is rounded to 0.5 g, because nothing has more calories per gram. It comes to 13.7 g, so it is 13.5 g and not 14 g.
-- **Units:** `piece`, `slice`, `clove`, `teaspoon`, `tablespoon`, `cup`, `handful`, `can` and `pack`. A food has only those that somebody would use for it. Where sizes differ, one usual size is given.
+- **Units:** `piece`, `slice`, `clove`, `teaspoon`, `tablespoon`, `cup`, `can` and `pack`. A food has only those that somebody would use for it. Where sizes differ, one usual size is given.
 
 ### Our own values
 
 Written by Claude (claude-opus-5-6), without a source, from what is usual in German, British and Polish kitchens and shops; none was weighed. We use one
 
-- where the source has no such portion, such as a handful, quark or a pretzel;
+- where the source has no such portion, such as quark or a pretzel;
 - where American sizes do not fit, such as cucumbers (400 g here, 300 g there), onions, bread slices, sausages, tins and packs;
 - where the source's value is hard to believe: a cup of lamb's lettuce would weigh nearly twice as much as one of spinach.
 
@@ -354,15 +354,14 @@ American eggs fit: a large one has 50 g without its shell, a European one of siz
 
 ### Checks
 
-`test/data/kitchen_weights_test.dart` runs with the other tests: every food exists, no unit twice, only known units, every origin named, the grams follow from the portion and are a plain number above 0, and the examples of the plan. **These fail** unless a note confirms them: a weight outside the usual range of its unit, a tablespoon that is not 2.5 to 3.5 teaspoons, a cup that is not 14 to 19.5 tablespoons, and a spoon or cup with more than 1.45 g per ml. `grep confirmed: assets/foods/kitchen-weights.tsv` lists those, now 35, such as a whole cabbage or a cup of popcorn.
+`test/data/kitchen_weights_test.dart` runs with the other tests: every food exists, no unit twice, only known units, every origin named, the grams follow from the portion and are a plain number above 0, and the examples of the plan. **These fail** unless a note confirms them: a weight outside the usual range of its unit, a tablespoon that is not 2.5 to 3.5 teaspoons, a cup that is not 14 to 19.5 tablespoons, and a spoon or cup with more than 1.45 g per ml. `grep confirmed: assets/foods/kitchen-weights.tsv` lists those, now 34, such as a whole cabbage or a cup of popcorn.
 
 | Unit | Usual range in g | Unit | Usual range in g |
 |---|---|---|---|
-| teaspoon | 1 to 12 | handful | 10 to 100 |
-| tablespoon | 3 to 30 | can | 100 to 450 |
-| cup | 15 to 350 | pack | 5 to 500 |
-| piece | 1 to 400 | clove | 2 to 6 |
-| slice | 5 to 60 | | |
+| teaspoon | 1 to 12 | can | 100 to 450 |
+| tablespoon | 3 to 30 | pack | 5 to 500 |
+| cup | 15 to 350 | clove | 2 to 6 |
+| piece | 1 to 400 | slice | 5 to 60 |
 
 `tools/check_kitchen_weights.py` compares every weight that names the source with the unpacked downloads: id, name, portion and grams. It needs them, so it is run by hand after a change to the list.
 
