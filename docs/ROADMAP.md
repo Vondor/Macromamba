@@ -47,7 +47,9 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 ## M3: kitchen amounts, many recipes, portions, simple and gym view
 
-- M3.1 Weights of pieces, spoons and cups ([`FOOD_DATA.md`](FOOD_DATA.md#kitchen-weights), D-033). Status: the list is done, 546 foods; a second agent and the maintainer have not looked through it yet. The app uses it from M3.2 on.
+- M3.1 Weights of pieces, spoons and cups ([`FOOD_DATA.md`](FOOD_DATA.md#kitchen-weights), D-033). Status: the list is done, 546 foods; a second agent and the maintainer have not looked through it yet. The app uses it since M3.2.
+
+- M3.2 Enter pieces, spoons, cups or "some" ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-some), D-034). Status: done; a separate agent has not tested it yet, and it was not tried on a real phone.
 
 - M3.3 Save recipes, change and copy them ([`ARCHITECTURE.md`](ARCHITECTURE.md#saved-recipes)). Status: done; tested by a separate agent. PR: #16
 

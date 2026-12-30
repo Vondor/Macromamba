@@ -13,6 +13,10 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Copy of a recipe | copy | A recipe of its own from the start. Changing one never changes the other |
 | Changes not saved yet | `draft` with `origin_id` | Somebody began to change a recipe and has neither kept nor forgotten the changes. The recipe is still as it was |
 | The pot | (none) | Everything in a meal together |
+| Piece, slice, clove, teaspoon, tablespoon, cup, handful, can, pack | `KitchenUnit` | How somebody enters an amount without scales. Spoons are level, a cup holds 250 ml |
+| Some | `some` | An amount nobody measured. We take a usual one for it, which can be changed for this pot |
+| Your own weight | `unit_weight` | What one piece or spoon of a food weighs in this kitchen. It counts before ours, from then on |
+| Our own estimate | `WeightOrigin.estimate` | A weight that comes from no database |
 | Portion | portion | One share of a cooked meal |
 | Cooked ahead | `pot`, `PotStore` | What was cooked and how many portions are left. A copy of the recipe at that moment, so a later change of the recipe changes nothing in it |
 | Set what's left | `corrected` | The user has counted the portions. What was eaten stays as it was written |
@@ -30,7 +34,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | My foods, mine | own food, `food` | Foods the user typed in or copied and changed. They stand in the search among the others |
 | Copy and change | copy | An own food that begins with the values of another one, which stays as it is |
 | Typed in, copied | `copied_from_source` | Where an own food's values come from |
-| Save or get data; save the file, get data from a file | data file, `DataFile` | All recipes and own foods in one file, to take them to another phone or another Macromamba. Reading it only adds |
+| Save or get data; save the file, get data from a file | data file, `DataFile` | All recipes, own foods and own weights in one file, to take them to another phone or another Macromamba. Reading it only adds |
 | Privacy, full privacy text | `PrivacyPage`, `docs/privacy.md` | The short page in the app, and the whole privacy policy, which opens outside the app |
 | Change it everywhere | `copyFoodInto` | The open meal and all recipes take over the food's new name and values; amounts stay |
 | At least | at least | A sum in which a value is missing; the true value may be higher |

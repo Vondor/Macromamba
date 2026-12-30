@@ -18,6 +18,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
 | `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
 | `lib/domain/label_check.dart`, `label_number.dart` | How the numbers of a package are read, and what looks wrong in the numbers somebody typed in from a package | Dart only |
+| `lib/domain/kitchen_unit.dart` | Pieces, spoons, cups and "some": the units, how many as whole thousandths (also "½"), and the grams of that | Dart only |
 | `lib/domain/grams.dart` | The steps of the plus and minus buttons for grams, the least amount, and adding and comparing weights without the noise of binary numbers | Dart only |
 | `lib/domain/pot.dart` | What is left in a pot, and `Portions`, whole thousandths of a portion | Dart only |
 | `lib/domain/recipe_names.dart` | How recipe names are sorted and searched: without capitals and accents | Dart only |
@@ -82,6 +83,20 @@ Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 - **Names need not differ.** Without a name, a recipe is called after its first food and the number of others; the page says so before.
 - **The list reads names first and calories in blocks** of 60, shortly before their rows come into sight. A row without them yet says nothing, never 0. The number of portions is read with them, never taken from the list, which may be older. If they cannot be read, the page says so with "Try again" and asks for none until then. A recipe with unknown values says "unknown" or "at least".
 - **An emptied recipe cannot be kept,** because it would have no numbers. Forget the changes or go on.
+
+## Pieces, spoons and "some"
+
+What is stored is in [`DATA_FORMAT.md`](DATA_FORMAT.md#amounts-as-entered). `KitchenWeights` is our list, `UnitWeights` puts the user's own weights before it, `AmountEntry` knows what was chosen and typed, and `AmountInput` shows it on the Amount page and on that of an ingredient. Chosen by Claude (claude-opus-5-6) in step M3.2 (D-034), open to change:
+
+- **The page opens as the food was entered last.** A food that is new opens with an empty field for the grams and the keyboard, as before, if more than half of the last five foods were weighed; otherwise with "some", or with the first unit it has. So whoever weighs taps "Grams" once, for the first food, and a home cook needs no typing at all.
+- **A food without weights has only the field for the grams,** and one quiet button to give it some.
+- **"1 tablespoon = 13.5 g" stands below the number, with who says so:** the USDA, our own estimate, the user, or "as when you put it in". The last one is for an ingredient whose weight is another one by now: it goes on with its own, or one more onion would change the others.
+- **Another weight for one piece or spoon counts from now on for this food; other grams for "some" only for this pot.** "Some" is a different amount in each dish, a spoon is not.
+- **The weight and the ingredient are stored one after the other.** If the second fails, the page says so and stays; the weight is there then, and trying again is harmless.
+- **Own weights** stand on `UnitWeightsPage`, which the page about a food, the form of an own food and the quiet button open. Its fields hold only the user's own; ours show in grey behind an empty one, so that saving never makes them the user's. An own food has to be saved before it can get weights.
+- **If the own weights can't be read,** the page suggests ours and says so. It tries again each time it is opened.
+- **The page of the meal shows what was entered, without the grams,** as in the approved pictures; the grams are one tap away.
+- **For the first half second after a page has opened, its buttons do nothing** (`Haste`): the second tap of a double tap on a food in the search would otherwise put it in the pot.
 
 ## Several days
 

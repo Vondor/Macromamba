@@ -303,11 +303,7 @@ An emulator is not a phone, so step M2.10 tries it by hand on a real one.
 
 ## Kitchen weights
 
-`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 546 foods weighs, and how much "some" of it is (step M3.1, D-033): 997 weights, of which 537 are worked out from the source and 460 are our own, and 546 amounts for "some", all our own. The app does not read it yet; that is step M3.2, which
-
-- adds the file to `pubspec.yaml` and to the files that `tools/check-apk.sh` looks for;
-- **names the USDA in the app**, on the tab More and on the page that says where a food's values come from, and tells apart "from the USDA" and "our own list";
-- says that a cup is 250 ml and that spoons are level.
+`assets/foods/kitchen-weights.tsv` says what a piece, a spoon or a cup of 546 foods weighs, and how much "some" of it is (step M3.1, D-033): 997 weights, of which 537 are worked out from the source and 460 are our own, and 546 amounts for "some", all our own. Since step M3.2 the app reads it at the start (`lib/data/kitchen_weights.dart`) and suggests these weights, which the user can change ([`ARCHITECTURE.md`](ARCHITECTURE.md#pieces-spoons-and-some)). Beside each one the app says whether it comes from the USDA or is our own estimate, and that a spoon is level and a cup holds 250 ml.
 
 ### The source
 
