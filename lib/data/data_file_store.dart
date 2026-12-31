@@ -79,9 +79,13 @@ SELECT (SELECT COUNT(*) FROM recipe
   /// same under another id that nothing else in the file stands for. So a file
   /// that is read again finds the copies it has made before.
   Future<AddedData> add(DataFile file) => _store.write((change) async {
+    // Before those of the file are among them.
+    final scanned = {
+      for (final it in await _readProducts(change.select)) it.barcode,
+    };
     final products = await _addProducts(change, file.products);
     final folders = await _addFolders(change, file.folders);
-    final foods = await _addFoods(change, file);
+    final foods = await _addFoods(change, file, scanned);
     final recipes = await _addRecipes(
       change,
       file.recipes,
@@ -160,15 +164,22 @@ SELECT (SELECT COUNT(*) FROM recipe
   ];
 
   /// A folder is known if the phone has it under the same id, whatever it is
-  /// called there, or else one with the same name. [places] says for each id in
-  /// the file which folder that is here.
+  /// called there, or else one with the same name. No folder stands for two of
+  /// the file, also if somebody gave it the name of another one. [places] says
+  /// for each id in the file which folder that is here.
   static Future<({int added, Map<String, String> places})> _addFolders(
     Change change,
     List<FileFolder> folders,
   ) async {
     final here = await _readFolders(change.select);
     final ids = {for (final it in here) it.id};
-    final byName = {for (final it in here.reversed) plainName(it.name): it.id};
+    final inFile = {for (final it in folders) it.id};
+    final byName = <String, List<String>>{};
+    for (final it in here) {
+      if (!inFile.contains(it.id)) {
+        (byName[plainName(it.name)] ??= []).add(it.id);
+      }
+    }
     final taken = {
       ...await _takenIds(change, SyncedTable.folder),
       // A folder that nobody knows any more must not get its recipes.
@@ -180,7 +191,12 @@ SELECT (SELECT COUNT(*) FROM recipe
     final places = <String, String>{};
     var added = 0;
     for (final it in folders) {
-      final known = ids.contains(it.id) ? it.id : byName[plainName(it.name)];
+      final named = byName[plainName(it.name)] ?? [];
+      final known = ids.contains(it.id)
+          ? it.id
+          : named.isEmpty
+          ? null
+          : named.removeAt(0);
       final place = known ?? (taken.contains(it.id) ? newId() : it.id);
       places[it.id] = place;
       if (known != null) continue;
@@ -254,7 +270,14 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         ),
   ];
 
-  static Future<_Foods> _addFoods(Change change, DataFile file) async {
+  /// A food keeps its barcode only if the phone knows nothing of that package:
+  /// neither an own food nor one of the products [scanned] here before. What a
+  /// scan finds and "Eaten before" offers here stays the same.
+  static Future<_Foods> _addFoods(
+    Change change,
+    DataFile file,
+    Set<String> scanned,
+  ) async {
     final here = await _readFoods(change.select);
     final taken = await _takenIds(change, SyncedTable.food);
     final values = _Values();
@@ -288,7 +311,12 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         coming: file.foods.map((it) => it.name),
       ),
     );
-    final barcodes = {for (final it in here) ?it.barcode};
+    final barcodes = {...scanned, for (final it in here) ?it.barcode};
+    final inFile = <String>{};
+    final shared = {
+      for (final it in file.foods)
+        if (it.barcode case final code? when !inFile.add(code)) code,
+    };
     final known = _pair(
       file.foods,
       here,
@@ -301,7 +329,9 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       fits: (inFile, here) =>
           inFile.barcode == here.barcode ||
           (inFile.barcode == null || here.barcode == null) &&
-              (inFile.id == here.id || barcodes.contains(inFile.barcode)),
+              (inFile.id == here.id ||
+                  barcodes.contains(inFile.barcode) ||
+                  shared.contains(inFile.barcode)),
     );
     final missing = <FileFood>[];
     for (final it in file.foods) {
@@ -323,12 +353,24 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         name: name,
       );
     }
+    // Of several for one package only one can stand for it here: the one that a
+    // scan finds on the phone the file comes from, which is the first by name
+    // (`OwnFoods.withBarcode`).
+    final missingById = {for (final it in missing) it.id: it};
+    final standsFor = <String, String>{};
+    for (final (_, _, food) in [
+      for (final it in missing) (plainName(it.name), it.name, it.id),
+    ]..sort(compareNamed)) {
+      final barcode = missingById[food]!.barcode;
+      if (barcode != null && !barcodes.contains(barcode)) {
+        standsFor[barcode] ??= food;
+      }
+    }
     for (final it in missing) {
       final place = result.places[it.id]!;
       await change.insertWhole(SyncedTable.food, place.id, {
         'name': place.name,
-        // What a scan finds on this phone stays the food that it finds now.
-        'barcode': barcodes.contains(it.barcode) ? null : it.barcode,
+        'barcode': standsFor[it.barcode] == it.id ? it.barcode : null,
         'copied_from_source': it.copiedFromSource,
         'copied_from_key': it.copiedFromSource == _own
             ? result.places[it.copiedFromKey]?.id ?? it.copiedFromKey
