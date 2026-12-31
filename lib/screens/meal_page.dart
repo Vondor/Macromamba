@@ -43,6 +43,7 @@ class MealPage extends StatefulWidget {
     this.note,
     this.done,
     this.onLeave,
+    this.isRecipe = false,
   });
 
   /// The name of its route, for the way back to it.
@@ -73,6 +74,9 @@ class MealPage extends StatefulWidget {
 
   /// Takes the place of going back, and closes the page itself.
   final void Function(BuildContext context)? onLeave;
+
+  /// Whether a saved recipe is being changed, not a pot on the stove.
+  final bool isRecipe;
 
   @override
   State<MealPage> createState() => _MealPageState();
@@ -152,7 +156,9 @@ class _MealPageState extends State<MealPage> with Saving {
     if (!isSaving) openPage(context, page);
   }
 
-  void _askDays() => _open(DaysPage(cooking: _cooking, title: _title));
+  void _askDays() => _open(
+    DaysPage(cooking: _cooking, title: _title, isRecipe: widget.isRecipe),
+  );
 
   void _weigh() => _open(FinishedPage(cooking: _cooking));
 
@@ -331,7 +337,7 @@ class _MealPageState extends State<MealPage> with Saving {
             isLast: index == all.length - 1,
             hasArrow: true,
             trailing: AmountAndCalories(
-              grams: texts.enteredAmount(it.grams, it.entered),
+              grams: texts.listedAmount(it.grams, it.entered),
               calories: texts.shownServing(
                 it.ingredient.nutrients,
                 Nutrient.calories,

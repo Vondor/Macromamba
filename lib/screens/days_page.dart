@@ -19,16 +19,25 @@ import 'compare_page.dart';
 import 'count_stepper.dart';
 import 'meal_parts.dart';
 import 'saving.dart';
+import 'scaled_pages.dart';
 
 /// Asks for how many days the pot is cooked and how many meals of it there are
 /// a day. The meal gets the number of portions only with the button.
 class DaysPage extends StatefulWidget {
-  const DaysPage({super.key, required this.cooking, required this.title});
+  const DaysPage({
+    super.key,
+    required this.cooking,
+    required this.title,
+    this.isRecipe = false,
+  });
 
   final Cooking cooking;
 
   /// What the meal is called.
   final String title;
+
+  /// Whether it is a saved recipe, not what is in the pot right now.
+  final bool isRecipe;
 
   @override
   State<DaysPage> createState() => _DaysPageState();
@@ -69,12 +78,21 @@ class _DaysPageState extends State<DaysPage> with Saving {
 
   Future<void> _take() async {
     if (isSaving || isHasty || _showsWrong()) return;
-    final isTaken = await save(
-      () => widget.cooking.setDivision((
-        portions: _days * _mealsPerDay,
-        mealsPerDay: _mealsPerDay,
-      )),
+    final division = (
+      portions: _days * _mealsPerDay,
+      mealsPerDay: _mealsPerDay,
     );
+    if (division.portions != widget.cooking.meal!.portions) {
+      return openPage(
+        context,
+        MoreOrDividePage(
+          cooking: widget.cooking,
+          division: division,
+          isRecipe: widget.isRecipe,
+        ),
+      );
+    }
+    final isTaken = await save(() => widget.cooking.setDivision(division));
     if (isTaken && mounted) closePage(context);
   }
 
@@ -173,6 +191,7 @@ class _DaysPageState extends State<DaysPage> with Saving {
               align: TextAlign.center,
             ),
           ),
+          if (portions != meal.portions) AppNote(texts.ifOnlyDivided),
           AppBox(
             children: [
               ServingValues(texts.onePortion, meal.portionIf(portions)),

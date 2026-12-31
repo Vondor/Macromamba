@@ -42,6 +42,7 @@ final class AmountEntry {
     KitchenUnit? unit,
     this.grams,
     this.entered,
+    this.portions = 1,
     this._origin = WeightOrigin.asPutIn,
   }) : _unit = entered?.unit ?? unit {
     use(const {}, ours: const {});
@@ -50,6 +51,9 @@ final class AmountEntry {
   /// Null for a new amount.
   final double? grams;
   final Entered? entered;
+
+  /// Of the meal that the amount is for.
+  final int portions;
 
   /// Where the weight of one comes from if it is only in what is stored.
   final WeightOrigin _origin;
@@ -208,10 +212,24 @@ final class AmountEntry {
   /// means grams.
   double? get _meantGrams => switch ((unit, _count, wholeGrams)) {
     (final unit?, final count?, final all?)
-        when _draft.count != null && isMeantAsGrams(unit, count, all) =>
+        when _draft.count != null && _isMeantAsGrams(unit, count, all) =>
       count.number.toDouble(),
     _ => null,
   };
+
+  bool _isMeantAsGrams(KitchenUnit unit, KitchenCount count, double all) =>
+      switch ((entered, grams)) {
+        (Entered(count: final before), final gramsBefore?) when _isAsStored =>
+          isNewlyMeantAsGrams(
+            unit,
+            count,
+            all,
+            before: before,
+            gramsBefore: gramsBefore,
+            portions: portions,
+          ),
+        _ => isMeantAsGrams(unit, count, all),
+      };
 
   void _takeAsGrams(String text) {
     _unit = null;

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import '../domain/grams.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
@@ -67,6 +69,32 @@ final class OpenIngredient {
 
   /// What counts, however it was entered.
   double get grams => ingredient.grams;
+
+  /// The same food with another amount.
+  OpenIngredient withAmount(double grams, Entered? entered) => OpenIngredient(
+    id: id,
+    position: position,
+    foodSource: foodSource,
+    foodKey: foodKey,
+    foodName: foodName,
+    ingredient: Ingredient(per100Grams: ingredient.per100Grams, grams: grams),
+    entered: entered,
+  );
+
+  /// As much for [to] portions as this is for [from].
+  OpenIngredient scaled({required int from, required int to}) {
+    if (from == to) return this;
+    final many = entered?.scaled(from: from, to: to);
+    return withAmount(switch ((entered, many)) {
+      // Of a third of a piece the weight of one is the better number.
+      (final one?, final many?) when one.count.thousandths % 10 != 0 =>
+        math.max(
+          leastGrams,
+          gramsOfCount(many.count, gramsOfOne(one.count, grams)),
+        ),
+      _ => scaledGrams(grams, from: from, to: to),
+    }, many);
+  }
 }
 
 /// A meal as its pages show it: the unfinished one, a saved recipe, or the copy
@@ -146,6 +174,31 @@ final class OpenMeal {
     id: id,
     portions: division.portions,
     mealsPerDay: division.mealsPerDay,
+    ingredients: ingredients,
+    finishedGrams: finishedGrams,
+  );
+
+  /// The same meal for another number of portions, with as much more of
+  /// everything, so that a portion stays as it is. Always worked out from this
+  /// one, so nothing adds up when it is asked for one number after the other.
+  /// What the finished meal weighed was another amount.
+  OpenMeal scaledTo(Division division) => division.portions == portions
+      ? withDivision(division)
+      : OpenMeal(
+          id: id,
+          portions: division.portions,
+          mealsPerDay: division.mealsPerDay,
+          ingredients: [
+            for (final it in ingredients)
+              it.scaled(from: portions, to: division.portions),
+          ],
+        );
+
+  /// With the amounts of [ingredients], which are for the same places.
+  OpenMeal withIngredients(List<OpenIngredient> ingredients) => OpenMeal(
+    id: id,
+    portions: portions,
+    mealsPerDay: mealsPerDay,
     ingredients: ingredients,
     finishedGrams: finishedGrams,
   );
@@ -304,6 +357,31 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     (change) =>
         change.update(SyncedTable.recipe, id, divisionColumns(division)),
   );
+
+  /// Gives every ingredient the amount that it has in [scaled], and the meal its
+  /// portions.
+  Future<OpenMeal> setAmounts(
+    String id,
+    OpenMeal scaled, {
+    Weighing? weighing,
+  }) => _change(id, null, (change) async {
+    for (final it in scaled.ingredients) {
+      await change.update(
+        SyncedTable.recipeIngredient,
+        it.id,
+        amountColumns(it.grams, it.entered),
+      );
+    }
+    await change.update(
+      SyncedTable.recipe,
+      id,
+      divisionColumns((
+        portions: scaled.portions,
+        mealsPerDay: scaled.mealsPerDay,
+      )),
+    );
+    await _checkWeight(change, id, weighing);
+  });
 
   /// What the whole pot weighs after cooking; null takes the weight away.
   Future<OpenMeal> setFinishedGrams(

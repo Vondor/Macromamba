@@ -45,7 +45,7 @@ void main() {
           await app.systemBack();
           await app.tapText(texts.tabMore);
           await app.tapText(texts.bin);
-          expect(find.text(texts.goneIn(27)), findsOneWidget);
+          expect(find.textContaining(texts.goneIn(27)), findsOneWidget);
           await check('full');
           final soon = find.textContaining(texts.goneSoon);
           await tester.scrollUntilVisible(soon, 100);

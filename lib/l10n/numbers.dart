@@ -64,11 +64,78 @@ extension Numbers on AppTexts {
   String amountInGrams(double grams, Entered? entered) =>
       entered == null || entered.count == KitchenCount.one
       ? enteredGrams(grams)
-      : oneWeighs(enteredAmount(grams, entered), enteredGrams(grams));
+      : oneWeighs(listedAmount(grams, entered), enteredGrams(grams));
+
+  /// In a list that is only looked at. An amount with three decimals, which
+  /// comes from scaling a recipe, reads like thousands where the comma is the
+  /// decimal mark; it is said as in [simpleAmount]. Any other as it was entered.
+  String listedAmount(double grams, Entered? entered) {
+    final isOdd = entered == null
+        ? grams >= 1 && (grams * 1000).round() % 10 != 0
+        : entered.count.thousandths % 10 != 0;
+    return isOdd ? simpleAmount(grams, entered) : enteredAmount(grams, entered);
+  }
+
+  /// As a cook would say it: "about 133 g" or "about 1 1/3 tablespoons". Without
+  /// "about" if that is exactly it. Nothing is calculated with it.
+  String simpleAmount(double grams, Entered? entered) {
+    if (entered == null) {
+      final tenths = (grams * 10).round();
+      if (tenths == 0) {
+        return lessThan(_onOneLine(this.grams(number(0.1, decimals: 1))));
+      }
+      final shown = tenths < 100 ? tenths / 10 : grams.roundToDouble();
+      final amount = enteredGrams(shown);
+      return shown == grams ? amount : about(_onOneLine(amount));
+    }
+    final count = entered.count;
+    if (count.thousandths % 100 == 0 ||
+        _fractions.containsKey(count.thousandths % 1000)) {
+      return counted(count, entered.unit);
+    }
+    final (shown, near) = _nearest(count);
+    final amount = _counted(shown, near, entered.unit);
+    // 0.333 is not quite a third.
+    return near == count && !shown.contains('/') ? amount : about(amount);
+  }
+
+  /// The next whole number, quarter or third if one is close, otherwise with
+  /// a decimal, or two below 1.
+  (String, KitchenCount) _nearest(KitchenCount count) {
+    final all = count.thousandths;
+    final whole = all ~/ 1000;
+    final (sign, part) =
+        const [
+          ('', 0),
+          ('¼', 250),
+          ('1/3', 333),
+          ('½', 500),
+          ('2/3', 667),
+          ('¾', 750),
+          ('', 1000),
+        ].reduce(
+          (a, b) =>
+              (all % 1000 - b.$2).abs() < (all % 1000 - a.$2).abs() ? b : a,
+        );
+    final near = KitchenCount.of((whole * 1000 + part) / 1000);
+    if (near != null && (all % 1000 - part).abs() <= 50) {
+      if (sign.isEmpty) return (kitchenCount(near), near);
+      if (whole == 0) return (sign, near);
+      // "1½", but "1 1/3": Figtree has no sign for a third.
+      final space = sign.length > 1 ? '\u00a0' : '';
+      return ('${number(whole)}$space$sign', near);
+    }
+    final step = all < 1000 ? 10 : 100;
+    final rounded =
+        KitchenCount.of((all / step).round() * step / 1000) ?? count;
+    return (kitchenCount(rounded), rounded);
+  }
 
   /// Such as "½ piece" or "2 tablespoons".
-  String counted(KitchenCount count, KitchenUnit unit) {
-    final shown = kitchenCount(count);
+  String counted(KitchenCount count, KitchenUnit unit) =>
+      _counted(kitchenCount(count), count, unit);
+
+  String _counted(String shown, KitchenCount count, KitchenUnit unit) {
     // "½ piece", not "½ pieces", as people say it. Polish has a form for it.
     final form = localeName != 'pl' && count.thousandths < 1000
         ? 1
@@ -107,9 +174,12 @@ extension Numbers on AppTexts {
     };
   }
 
-  /// The same as it stands in its field, without marks for thousands.
+  /// The same as it stands in its field, without marks for thousands, and a
+  /// third as somebody types it.
   String fieldCount(KitchenCount count) {
     final whole = count.thousandths ~/ 1000;
+    final third = const {333: '1/3', 667: '2/3'}[count.thousandths % 1000];
+    if (third != null) return whole == 0 ? third : '$whole $third';
     return switch (_fractions[count.thousandths % 1000]) {
       final sign? when whole == 0 => sign,
       final sign? => '$whole$sign',

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'grams.dart';
 import 'typed_number.dart';
 
 /// How somebody measures without scales. The names stand in the database, in
@@ -70,6 +71,29 @@ bool isMeantAsGrams(KitchenUnit unit, KitchenCount count, double grams) =>
         } ||
         grams > 2000);
 
+/// The same for a number that takes the place of [before], which belongs to a
+/// meal for so many [portions]. A recipe for 21 has 21 spoons of oil, and nobody
+/// who makes 22 of them means grams. Not if there were a lot for a single
+/// portion too, nor for more than twice as many.
+bool isNewlyMeantAsGrams(
+  KitchenUnit unit,
+  KitchenCount count,
+  double grams, {
+  required KitchenCount before,
+  required double gramsBefore,
+  required int portions,
+}) {
+  if (!isMeantAsGrams(unit, count, grams)) return false;
+  final isUsual =
+      isMeantAsGrams(unit, before, gramsBefore) &&
+      !isMeantAsGrams(
+        unit,
+        before.scaled(from: portions, to: 1)!,
+        gramsBefore / portions,
+      );
+  return !isUsual || count.thousandths > before.thousandths * 2;
+}
+
 /// How many pieces or spoons, to a thousandth. Counted in whole thousandths, so
 /// that half an onion is exactly half of one.
 extension type const KitchenCount._(int thousandths) {
@@ -125,6 +149,16 @@ extension type const KitchenCount._(int thousandths) {
   /// For the store and for showing it, never to count with.
   num get number => isWhole ? thousandths ~/ 1000 : thousandths / 1000;
 
+  /// As many for [to] portions if these are for [from], or null if that is more
+  /// than can be entered.
+  KitchenCount? scaled({required int from, required int to}) {
+    if (from == to) return this;
+    final (above, below) = fractionOf(thousandths);
+    final (many, of) = (1000 * above * to, below * from);
+    final it = (many * 2 + of) ~/ (of * 2);
+    return it > most * 1000 ? null : KitchenCount._(it > 0 ? it : 1);
+  }
+
   /// One step up, for a button: quarter, half, one, and on by whole ones.
   KitchenCount get more => thousandths < 250
       ? quarter
@@ -161,6 +195,13 @@ final class Entered {
     return unit == null || count == null ? null : Entered(unit, count);
   }
 
+  /// Null if there would be more than can be entered; the grams say it then.
+  Entered? scaled({required int from, required int to}) =>
+      switch (count.scaled(from: from, to: to)) {
+        final count? => Entered(unit, count),
+        null => null,
+      };
+
   @override
   bool operator ==(Object other) =>
       other is Entered && other.unit == unit && other.count == count;
@@ -190,7 +231,10 @@ double gramsOfCount(KitchenCount count, double gramsOfOne) =>
     (count.thousandths * _milligrams(gramsOfOne) + 500) ~/ 1000 / 1000;
 
 /// What one weighed when [count] of them were put in with [grams]: the
-/// shortest number that leads there again.
+/// shortest number that leads there again. A sixth of a piece is stored as 0.167
+/// of one, and its grams are rounded too. For such a number it is enough that
+/// the grams make as many again, and the shorter one counts of what the numbers
+/// and what the fractions behind them lead to.
 double gramsOfOne(KitchenCount count, double grams) {
   final all = _milligrams(grams);
   double rounded(int step) {
@@ -198,11 +242,44 @@ double gramsOfOne(KitchenCount count, double grams) {
     return (all * 2000 + divisor) ~/ (divisor * 2) * step / 1000;
   }
 
-  for (final step in const [1000, 100, 10]) {
-    final one = rounded(step);
-    if (one > 0 && _milligrams(gramsOfCount(count, one)) == all) return one;
+  bool isExact(double one) =>
+      one > 0 && _milligrams(gramsOfCount(count, one)) == all;
+  bool makesAsMany(double one) {
+    final each = _milligrams(one);
+    return each > 0 && (all * 2000 + each) ~/ (each * 2) == count.thousandths;
   }
-  return rounded(1);
+
+  final isRounded = count.thousandths % 10 != 0;
+  var one = rounded(1);
+  final [whole, tenths, hundredths] = [
+    for (final step in const [1000, 100, 10]) rounded(step),
+  ];
+  for (final (it, isGood) in [
+    (whole, isExact),
+    (tenths, isExact),
+    if (isRounded) ...[(whole, makesAsMany), (tenths, makesAsMany)],
+    (hundredths, isExact),
+    if (isRounded) (hundredths, makesAsMany),
+  ]) {
+    if (isGood(it)) {
+      one = it;
+      break;
+    }
+  }
+  if (!isRounded || all == 0) return one;
+  final (many, of) = fractionOf(count.thousandths);
+  final (above, below) = fractionOf(all);
+  final byFractions = (above * of * 1000 / (below * many)).round() / 1000;
+  return byFractions > 0 && _decimals(byFractions) <= _decimals(one)
+      ? byFractions
+      : one;
 }
+
+int _decimals(double grams) => switch (_milligrams(grams)) {
+  final it when it % 1000 == 0 => 0,
+  final it when it % 100 == 0 => 1,
+  final it when it % 10 == 0 => 2,
+  _ => 3,
+};
 
 int _milligrams(double grams) => (grams * 1000).round();

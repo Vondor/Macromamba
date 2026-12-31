@@ -86,9 +86,16 @@ class ValuesBox extends StatelessWidget {
 
 /// What one portion has.
 class PortionBox extends StatelessWidget {
-  const PortionBox(this.meal, {super.key});
+  const PortionBox(this.meal, {super.key, this.label, this.mealsPerDay});
 
   final OpenMeal meal;
+
+  /// Says how many portions there are if it is null.
+  final String? label;
+
+  /// How many portions are eaten a day, if that also holds for a [meal] with
+  /// other portions.
+  final int? mealsPerDay;
 
   @override
   Widget build(BuildContext context) {
@@ -96,9 +103,9 @@ class PortionBox extends StatelessWidget {
     final color = context.colors.onHero;
     return ValuesBox(
       meal.portion,
-      label: texts.portionHas(meal.portions),
+      label: label ?? texts.portionHas(meal.portions),
       more: [
-        if (meal.perDay case final perDay?) ...[
+        if (mealsPerDay ?? meal.mealsPerDay case final meals?) ...[
           // Room above, as below the line.
           const SizedBox.shrink(),
           ColoredBox(
@@ -117,12 +124,15 @@ class PortionBox extends StatelessWidget {
                 spacing: AppSizes.gap,
                 children: [
                   AppText(
-                    texts.perDayPortions(meal.mealsPerDay!),
+                    texts.perDayPortions(meals),
                     AppTextStyle.label,
                     color: color,
                   ),
                   AppText(
-                    texts.shownServing(perDay, Nutrient.calories),
+                    texts.shownServing(
+                      meal.perDay ?? meal.portion.scaled(meals),
+                      Nutrient.calories,
+                    ),
                     AppTextStyle.macroNumber,
                     color: color,
                   ),
@@ -194,10 +204,14 @@ class AmountAndCalories extends StatelessWidget {
     super.key,
     required this.grams,
     required this.calories,
+    this.isScaled = false,
   });
 
   final String grams;
   final String calories;
+
+  /// Whether the amount is another one than in the recipe.
+  final bool isScaled;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -207,7 +221,12 @@ class AmountAndCalories extends StatelessWidget {
       alignment: context.hasLargeText ? WrapAlignment.start : WrapAlignment.end,
       spacing: AppSizes.gap,
       children: [
-        AppText(grams, AppTextStyle.label, color: context.colors.muted),
+        AppText(
+          grams,
+          AppTextStyle.label,
+          color: isScaled ? context.colors.accent : context.colors.muted,
+          align: context.hasLargeText ? TextAlign.start : TextAlign.end,
+        ),
         AppText(calories, AppTextStyle.label),
       ],
     ),
@@ -280,22 +299,48 @@ List<Widget> mealContents(
       kind: ButtonKind.link,
       onTap: () => onOpen(NutrientsPage.ofRecipe(meal)),
     ),
-    if (meal.finishedGrams case final grams?) ...[
-      AppRow(
-        texts.finishedWeight,
-        text: [
-          texts.enteredGrams(grams),
-          if (meal.canWeigh(grams))
-            texts.caloriesPer100Grams(
-              meal.per100GramsIf(grams),
-              isInside: true,
-            ),
-        ].join(', '),
-        isLast: true,
-      ),
-      if (!meal.canWeigh(grams)) const ImpossibleWeight(),
-    ],
-    Column(
+    if (meal.finishedGrams case final grams?)
+      ...finishedWeight(texts, meal, grams),
+    MealIngredients(meal, foods),
+  ];
+}
+
+/// The weight of the finished meal, only to look at.
+List<Widget> finishedWeight(AppTexts texts, OpenMeal meal, double grams) => [
+  AppRow(
+    texts.finishedWeight,
+    text: [
+      texts.enteredGrams(grams),
+      if (meal.canWeigh(grams))
+        texts.caloriesPer100Grams(meal.per100GramsIf(grams), isInside: true),
+    ].join(', '),
+    isLast: true,
+  ),
+  if (!meal.canWeigh(grams)) const ImpossibleWeight(),
+];
+
+/// What is in the pot. With [onTap] the amounts are other ones than in the
+/// recipe, and one can be changed.
+class MealIngredients extends StatelessWidget {
+  const MealIngredients(
+    this.meal,
+    this.foods, {
+    super.key,
+    this.onTap,
+    this.own = const {},
+  });
+
+  final OpenMeal meal;
+  final FoodCatalogue foods;
+  final void Function(OpenIngredient ingredient)? onTap;
+
+  /// The ids of those whose amount the user has chosen.
+  final Set<String> own;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PotTotal(texts.shownServing(meal.total, Nutrient.calories)),
@@ -303,16 +348,25 @@ List<Widget> mealContents(
           AppRow(
             key: ValueKey(it.id),
             ingredientName(foods, it),
+            text: own.contains(it.id) ? texts.yourAmount : null,
             isLast: index == meal.ingredients.length - 1,
+            hasArrow: onTap != null,
             trailing: AmountAndCalories(
-              grams: texts.enteredAmount(it.grams, it.entered),
+              grams: onTap == null
+                  ? texts.listedAmount(it.grams, it.entered)
+                  : texts.simpleAmount(it.grams, it.entered),
               calories: texts.shownServing(
                 it.ingredient.nutrients,
                 Nutrient.calories,
               ),
+              isScaled: onTap != null,
             ),
+            onTap: switch (onTap) {
+              final onTap? => () => onTap(it),
+              null => null,
+            },
           ),
       ],
-    ),
-  ];
+    );
+  }
 }

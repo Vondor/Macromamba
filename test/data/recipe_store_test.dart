@@ -459,4 +459,88 @@ void main() {
       expect(days((await meals.read())!), [3, null, null]);
     });
   });
+
+  group('for another number of portions', () {
+    OpenMeal scaled(OpenMeal meal, int portions) =>
+        meal.scaledTo((portions: portions, mealsPerDay: null));
+    Future<List<String>> bin() async => [
+      for (final row in await db.select(
+        "SELECT name FROM recipe WHERE deleted_at IS NOT NULL AND kind = 'saved'",
+      ))
+        '${row['name']}',
+    ];
+
+    test('a new recipe has the amounts, and the old one stays', () async {
+      final id = await chili();
+      final seen = (await recipes.read(id)).meal;
+      final other = await recipes.saveScaled(seen, scaled(seen, 6), 'For six');
+      await restart();
+      expect(await recipe(id), saved);
+      expect(await recipe(other), [
+        'For six',
+        6,
+        null,
+        'beef 750.0',
+        'onion 240.0',
+      ]);
+      expect(await recipes.readAll(), hasLength(2));
+      expect(await bin(), isEmpty);
+    });
+
+    test('instead of the old one, which can be brought back', () async {
+      final id = await chili();
+      final seen = (await recipes.read(id)).meal;
+      await recipes.replace(seen, scaled(seen, 6));
+      await restart();
+      expect(await recipe(id), ['Chili', 6, null, 'beef 750.0', 'onion 240.0']);
+      expect(await recipes.readAll(), hasLength(1));
+      expect(await bin(), ['Chili']);
+      final before =
+          (await db.select(
+                'SELECT id FROM recipe WHERE deleted_at IS NOT NULL',
+              )).single['id']!
+              as String;
+      await db.write((change) => change.restore(SyncedTable.recipe, before));
+      expect(await recipe(before), saved);
+      expect(await recipe(id), ['Chili', 6, null, 'beef 750.0', 'onion 240.0']);
+    });
+
+    test('nothing is stored if the recipe is no longer as it was seen, is '
+        'gone, or has changes that somebody began', () async {
+      final id = await chili();
+      final seen = (await recipes.read(id)).meal;
+      Future<void> expectRefused({bool isNewToo = true}) async {
+        final before = await db.select('SELECT * FROM recipe_ingredient');
+        await expectLater(
+          recipes.replace(seen, scaled(seen, 6)),
+          throwsA(isA<StoreException>()),
+        );
+        if (isNewToo) {
+          await expectLater(
+            recipes.saveScaled(seen, scaled(seen, 6), 'For six'),
+            throwsA(isA<StoreException>()),
+          );
+        }
+        expect(await db.select('SELECT * FROM recipe_ingredient'), before);
+      }
+
+      final (recipe: _, :draft) = await recipes.change(id);
+      await meals.setGrams(draft.id, draft.ingredients.last.id, 200);
+      await expectRefused(isNewToo: false);
+      await recipes.keep(draft.id);
+      await expectRefused();
+      await recipes.delete(id);
+      await expectRefused();
+    });
+
+    test('changes that are none yet do not come back with the old '
+        'amounts', () async {
+      final id = await chili();
+      await recipes.change(id);
+      final seen = (await recipes.read(id)).meal;
+      await recipes.replace(seen, scaled(seen, 6));
+      final (recipe: _, :draft) = await recipes.change(id);
+      expect(shown(draft), [6, null, 'beef 750.0', 'onion 240.0']);
+    });
+  });
 }

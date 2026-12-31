@@ -91,6 +91,15 @@ void main() {
       expect(both.last.outdatedGrams, 700);
       await inBoth('the same again', (it) => it.setGrams(first(it), 500));
       expect(both.last.meal!.finishedGrams, 700);
+      await inBoth('more', (it) => it.cookFor((portions: 21, mealsPerDay: 3)));
+      expect(both.last.meal!.ingredients.first.grams, 1750);
+      expect(both.last.meal!.finishedGrams, isNull);
+      await inBoth(
+        'as before',
+        (it) => it.cookFor((portions: 6, mealsPerDay: 2)),
+      );
+      expect(both.last.meal!.ingredients.first.grams, 500);
+      expect(both.last.meal!.finishedGrams, 700);
       await inBoth('out', (it) => it.takeOut(first(it)));
       await inBoth('add', (it) => it.add(basic('Oil', example.oil, 20)));
       await inBoth('back', (it) => it.putBack(it.takenOut.single));

@@ -120,6 +120,7 @@ class _ChangeRecipePageState extends State<ChangeRecipePage> {
   @override
   Widget build(BuildContext context) => MealPage(
     title: widget.recipe.name,
+    isRecipe: true,
     cooking: widget.cooking,
     openFoods: widget.pages.openFoods,
     ownFoods: widget.pages.ownFoods,

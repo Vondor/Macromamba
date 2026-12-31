@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/app_database.dart';
+import '../data/open_meal.dart';
 import '../data/recipe_store.dart';
 import '../data/store_exception.dart';
 import '../domain/nutrition/amount.dart';
@@ -48,6 +49,11 @@ class Recipes extends ChangeNotifier {
           if (it.id == id) it.name,
       ].firstOrNull ??
       '';
+
+  /// Whether another one has the same name, so that a row must say more: a
+  /// recipe that was replaced and brought back stands beside the new one.
+  bool isNamedTwice(ListedRecipe recipe) =>
+      _all.where((it) => it.$2.name == recipe.name).length > 1;
 
   /// Those whose name has all [typed] words in it, sorted by name.
   List<ListedRecipe> find(String typed) {
@@ -151,6 +157,24 @@ class Recipes extends ChangeNotifier {
     final copy = await _recipes.copy(id, name);
     await _reload(copy);
     return copy;
+  }
+
+  /// Makes [scaled], which is [recipe] for another number of portions, a recipe
+  /// of its own and returns its id.
+  Future<String> saveScaled(
+    OpenMeal recipe,
+    OpenMeal scaled,
+    String name,
+  ) async {
+    final id = await _recipes.saveScaled(recipe, scaled, name);
+    await _reload(id);
+    return id;
+  }
+
+  /// [recipe] becomes [scaled]. As it was, it lies in the bin.
+  Future<void> replace(OpenMeal recipe, OpenMeal scaled) async {
+    await _recipes.replace(recipe, scaled);
+    await _reload(recipe.id);
   }
 
   /// The recipe as it is, and the meal in which it is changed. That one ends

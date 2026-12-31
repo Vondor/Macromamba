@@ -320,4 +320,38 @@ void main() {
     await meals.start(_oil);
     expect(await uses(), ['OIL 1']);
   });
+
+  test('a meal for another number of portions: a portion stays the same, in '
+      'any steps, and unknown stays unknown', () async {
+    final meal = await meals.start(_beef);
+    await meals.add(meal.id, (
+      foodSource: 'basic',
+      foodKey: 'JAM',
+      foodName: 'jam',
+      per100Grams: Nutrients({Nutrient.fat: Amount.known(10)}),
+      grams: 33.3,
+    ));
+    final recipe = await meals.setFinishedGrams(meal.id, 600, portions: 4);
+    OpenMeal of(int portions) =>
+        recipe.scaledTo((portions: portions, mealsPerDay: null));
+    for (final portions in [21, 999, 1, 3, 7]) {
+      final other = of(portions);
+      expect(other.portions, portions);
+      expect(other.finishedGrams, isNull);
+      expect(other.portion[Nutrient.calories], isA<AtLeastAmount>());
+      for (final it in Nutrient.all) {
+        final (before, after) = (recipe.portion[it], other.portion[it]);
+        switch ((before, after)) {
+          case (KnownAmount(:final value), KnownAmount(value: final now)):
+            expect(now, closeTo(value, 0.01), reason: '$portions ${it.code}');
+          case (AtLeastAmount(:final value), AtLeastAmount(value: final now)):
+            expect(now, closeTo(value, 0.01), reason: '$portions ${it.code}');
+          default:
+            expect(after, before, reason: '$portions ${it.code}');
+        }
+      }
+    }
+    expect(of(4).ingredients.map((it) => it.grams), [500, 33.3]);
+    expect(of(4).finishedGrams, 600);
+  });
 }

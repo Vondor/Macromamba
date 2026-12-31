@@ -194,6 +194,23 @@ final class LooseMealStore implements OpenMealStore {
       _meal = _meal.withDivision(division);
 
   @override
+  Future<OpenMeal> setAmounts(
+    String id,
+    OpenMeal scaled, {
+    Weighing? weighing,
+  }) {
+    _meal = _meal.withDivision((
+      portions: scaled.portions,
+      mealsPerDay: scaled.mealsPerDay,
+    ));
+    return _become(
+      ingredients: scaled.ingredients,
+      changesPot: true,
+      weighing: weighing,
+    );
+  }
+
+  @override
   Future<OpenMeal> setFinishedGrams(
     String id,
     double? grams, {

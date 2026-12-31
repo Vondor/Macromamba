@@ -465,4 +465,75 @@ void main() {
     store.readsFail = false;
     await expectAsStored(cooking, 'after all');
   });
+
+  group('cooking for more', () {
+    late Cooking cooking;
+    late _SlowStore store;
+    List<double> grams() => [
+      for (final it in cooking.meal!.ingredients) it.grams,
+    ];
+    Future<void> cookFor(int portions) =>
+        cooking.cookFor((portions: portions, mealsPerDay: null));
+    setUp(() async {
+      cooking = await begin(store = _SlowStore(db, Random(1)));
+      await cooking.start(_new('rice'));
+      await cooking.add(
+        _new('egg', grams: 26),
+        entered: const Entered(KitchenUnit.piece, KitchenCount.half),
+      );
+      await cooking.setPortions(3);
+      await cooking.setFinishedGrams(300);
+    });
+
+    test('one number after the other leads back to the first amounts, and to '
+        'the weight', () async {
+      await cookFor(21);
+      expect(grams(), [700, 182]);
+      expect('${cooking.meal!.ingredients.last.entered!.count.number}', '3.5');
+      expect(cooking.meal!.finishedGrams, isNull);
+      // It was the weight of another amount, so nobody is asked about it.
+      expect(cooking.outdatedGrams, isNull);
+      await expectAsStored(cooking, 'more');
+      for (final portions in [1, 7, 999, 2, 3]) {
+        await cookFor(portions);
+        await expectAsStored(cooking, '$portions');
+      }
+      expect(grams(), [100, 26]);
+      expect(
+        cooking.meal!.ingredients.last.entered,
+        const Entered(KitchenUnit.piece, KitchenCount.half),
+      );
+      expect(cooking.meal!.finishedGrams, 300);
+    });
+
+    test('what was changed in between is what counts', () async {
+      await cookFor(6);
+      await cooking.setGrams(cooking.meal!.ingredients.first, 300);
+      await cookFor(3);
+      expect(grams(), [150, 26]);
+      // Dividing does not change the amounts.
+      await cooking.setDivision((portions: 6, mealsPerDay: null));
+      await cookFor(12);
+      expect(grams(), [300, 52]);
+    });
+
+    test('what was taken out does not come back with its old amount', () async {
+      await cooking.takeOut(cooking.meal!.ingredients.last);
+      expect(cooking.takenOut, isNotEmpty);
+      await cookFor(6);
+      expect(cooking.takenOut, isEmpty);
+      expect(grams(), [200]);
+    });
+
+    test('a store that fails leaves everything as it was', () async {
+      store.failing = 1;
+      await expectLater(cookFor(6), throwsA(isA<StoreException>()));
+      expect(grams(), [100, 26]);
+      expect(cooking.meal!.portions, 3);
+      store.failing = 0;
+      await cookFor(6);
+      expect(grams(), [200, 52]);
+      await expectAsStored(cooking, 'after all');
+    });
+  });
 }

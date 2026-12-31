@@ -5,6 +5,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/domain/kitchen_unit.dart';
+import 'package:macromamba/domain/typed_number.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/l10n/numbers.dart';
 
@@ -71,4 +72,74 @@ void main() {
     expect(texts.fieldCount(KitchenCount.of(1500)!), '1500');
     expect(texts.fieldCount(KitchenCount.of(1.5)!), '1½');
   });
+
+  test(
+    'an amount of a scaled recipe is said simply, with "about" only if it is '
+    'not exactly that',
+    () {
+      final texts = lookupAppTexts(const Locale('en'));
+      String plain(String text) => text.replaceAll('\u00a0', ' ');
+      for (final (grams, shown) in [
+        (133.333, 'about 133 g'),
+        (2520.0, '2,520 g'),
+        (3.333, 'about 3.3 g'),
+        (3.5, '3.5 g'),
+        (9.96, 'about 10 g'),
+        (0.667, 'about 0.7 g'),
+        // Never none of it.
+        (0.02, 'less than 0.1 g'),
+      ]) {
+        expect(plain(texts.simpleAmount(grams, null)), shown);
+      }
+      for (final (count, shown) in [
+        (1.333, 'about 1 1/3 pieces'),
+        (0.667, 'about 2/3 piece'),
+        (10.5, '10½ pieces'),
+        (2.1, '2.1 pieces'),
+        (1.98, 'about 2 pieces'),
+        (1.143, 'about 1.1 pieces'),
+        (0.143, 'about 0.14 piece'),
+        (0.002, '0.002 piece'),
+      ]) {
+        expect(
+          plain(
+            texts.simpleAmount(
+              1,
+              Entered(KitchenUnit.piece, KitchenCount.of(count)!),
+            ),
+          ),
+          shown,
+        );
+      }
+      // In other lists only what reads like thousands.
+      expect(plain(texts.listedAmount(133.333, null)), 'about 133 g');
+      expect(texts.listedAmount(12.35, null), '12.35 g');
+      expect(texts.listedAmount(0.125, null), '0.125 g');
+    },
+  );
+
+  test(
+    'a field reads what it wrote as the same number, without a question',
+    () {
+      for (final language in ['de', 'en', 'pl']) {
+        final texts = lookupAppTexts(Locale(language));
+        for (final count in [0.333, 1.333, 2.667, 1.143, 12.857, 1500, 10.5]) {
+          final it = KitchenCount.of(count)!;
+          expect(
+            KitchenCount.read(texts.fieldCount(it)),
+            isA<NumberTyped>().having(
+              (it) => KitchenCount.of(it.value),
+              'count',
+              it,
+            ),
+            reason: '$language $count',
+          );
+        }
+        expect(
+          TypedNumber.read(texts.fieldNumber(133.333)),
+          isA<NumberTyped>().having((it) => it.value, 'grams', 133.333),
+        );
+      }
+    },
+  );
 }
