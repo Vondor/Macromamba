@@ -193,6 +193,7 @@ void main() {
       // Older versions show this too, and then the field for the grams at once.
       expect(find.bySemanticsLabel('How much?'), findsOneWidget);
       await app.tapLabel('Grams');
+      expect(find.bySemanticsLabel('In grams: less'), findsOneWidget);
       expect(find.bySemanticsLabel('Type in the grams'), findsOneWidget);
       expect(tester.testTextInput.isVisible, isTrue);
       await app.type('160');
