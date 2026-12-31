@@ -273,7 +273,7 @@ It is one JSON object in UTF-8, by default called `Macromamba-2026-12-27.json`:
 - **What refers to a product or a folder** (`food_key`, `copied_from_key`, `folder_id`) must find it in the file. If a recipe has a product that the phone does not know any more, the ingredient says `own`, with the barcode filled up with zeros to 32 digits as its key. **So versions 1 and 2 write every product;** when read, it is like an ingredient whose own food was deleted. A recipe that has the product and one that has it in this way count as the same, and so do one with a correction and one whose correction was deleted.
 - `saved_on` is the user's calendar day. May be left out: in a food `barcode` and the two `copied_from_...` (both or none); in a recipe `origin_id`, `folder_id`, `meals_per_day` and `finished_weight_g`. A field that is not there is empty.
 - **There are three versions, and the app writes the oldest that can hold what there is,** so that an older app can read the file. Version 1 has no `unit_weights`, and its `unit` is always `g`. Version 2 (M3.2) is written for one other unit or one own weight. Version 3 (M3.10) has `products`, `folders`, `folder_id` and the `food_source` `product`; it is written if there is a product or a folder. An older app then says, before it looks at anything else, that the file needs a newer Macromamba; it adds nothing.
-- `food_source` is `basic`, `own` or, since version 3, `product`. In an ingredient `unit` is `g` or a word of the kitchen weights, which needs an `amount` from 0.001 to 99,999. In `unit_weights` it is one of these words, the `grams` are above 0 and at most 99,999, no unit of a food stands there twice, and an own food must be in the file too. At most 32 MiB, 90,000 weights, and 10,000 each of recipes, foods, products and folders. Numbers are not below 0 and at most 1e16, portions and meals a day at most 999. A name has at most 4,000 characters, something to see in it, and no line break. The app counts 100 letters when somebody types one, and a letter can have any number of accents, so a longer name is shortened in the file; saving never fails because of a name.
+- `food_source` is `basic`, `own` or, since version 3, `product`. In an ingredient `unit` is `g` or a word of the kitchen weights, which needs an `amount` from 0.001 to 99,999. In `unit_weights` it is one of these words, the `grams` are above 0 and at most 99,999, no unit of a food stands there twice, and an own food must be in the file too. At most 32 MiB, 90,000 weights, and 10,000 each of recipes, foods, products and folders. Numbers are not below 0 and at most 1e16, portions and meals a day at most 999. A name has at most 4,000 characters, something to see in it, and no line break. Nothing is nested deeper than 32, and there are at most 4,000,000 values; both are looked at before anything is made of the file. **Signs that nobody sees or that turn the direction of a text are taken out of a name when it is read,** and a tab or another kind of space becomes a space (`honestName` in `lib/domain/recipe_names.dart`): a name could otherwise look like another one. The app counts 100 letters when somebody types one, and a letter can have any number of accents, so a longer name is shortened in the file; saving never fails because of a name.
 - **One wrong or unknown field, and the whole file is refused.** So anything new in the file (a field, a unit, a source, days) needs the next `version`. A later app still reads this one. An app that meets a higher `version` looks at nothing else and says that it needs an update. For that, every later form stays a JSON object with `format` and `version`, also one with a password.
 
 **Reading a file only adds.** No row on the phone is changed or deleted, not even one in the bin, and all of it happens in one transaction. Something that was deleted on the phone, or erased since, comes back out of an older file as a new thing, once; what lies in the bin stays there. For each recipe and food of the file:
@@ -296,7 +296,7 @@ All rows are written as changes and edits of this phone, with its own device id 
 
 ## A file for somebody else
 
-"Send to someone", "Send recipes" and "Send this folder" (M4.4, D-044) write the same form with less in it. There is no other format: "Get data from a file" reads it like any other, and the oldest version that can hold it is written. The code is `DataFileStore.readPicked`. In it are:
+"Send to someone", "Send recipes" and "Send this folder" (M4.4, D-044) write the same form with less in it. There is no other format: the page for received files and "Get data from a file" read it like any other, and the oldest version that can hold it is written. The code is `DataFileStore.readPicked`. In it are:
 
 - **the picked recipes** as they are saved, without changes that nobody has kept, with the name, key, values and amount of every ingredient
 - **the own foods in them,** and the user's weights of pieces and spoons of these and of the scanned products in them. Weights of basic foods are not needed: the recipe has the grams
@@ -310,6 +310,16 @@ Otherwise than in the file to take along:
 - The name of the file says only what is in it: `Macromamba-Chili-con-carne.json` for a recipe or folder, `Macromamba-Recipes-3.json` for several. Letters and digits of any language stay, all else becomes "-", up to 60 letters and 180 bytes.
 
 The ids of the recipes, foods and folder stay. They are random and say nothing about the phone or the user, and by them a file that is read twice adds nothing. `saved_on` is the day of sending.
+
+## A file from somebody else
+
+A file that another app hands over (M4.5, D-046) is read, checked and added by the code for the file to take along, under the rules above. Beside them:
+
+- **Before a yes nothing is written.** `DataFileStore.look` works out what would come of the file with the same code, in a read-only way. `keep` does it again in the transaction that writes, and writes only if it is still the same.
+- **Only what is new comes along.** Foods, packages and own weights that belong only to recipes that are here already are left out.
+- **The recipes go into the folder of the file,** or into the one, or none, that the user picks instead.
+- **At most 1,000 ingredients in one recipe.** "Get data from a file" has no such limit, so that everybody gets their own file back.
+- **A file to take along is told from a sent one** by what only the first can have: no recipe at all, more than one folder, recipes outside its folder, a food, package or weight that no recipe needs, or the origin of a recipe. One without any of these looks the same in both ways, and nothing is lost by taking it for a sent one.
 
 ## Migrations
 
