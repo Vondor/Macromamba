@@ -32,11 +32,16 @@ class ValuesBox extends StatelessWidget {
     this.values, {
     super.key,
     required this.label,
+    this.chart,
     this.more = const [],
   });
 
   final Nutrients values;
   final String label;
+
+  /// What the chart is drawn from, if part of the [values] has only calories: it
+  /// would look like something else than carbohydrates, fat and protein.
+  final Nutrients? chart;
 
   /// Stands below, in [AppColors.onHero].
   final List<Widget> more;
@@ -45,6 +50,7 @@ class ValuesBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     final color = context.colors.onHero;
+    final chart = this.chart ?? values;
     String shown(Nutrient nutrient) => texts.shownServing(values, nutrient);
     return AppBox(
       isHero: true,
@@ -60,12 +66,12 @@ class ValuesBox extends StatelessWidget {
         MealChartView(
           MealChartChoice.of(context),
           shares: EnergyShares.of(
-            calories: values[Nutrient.calories],
-            carbs: values[Nutrient.carbohydrates],
-            fat: values[Nutrient.fat],
-            protein: values[Nutrient.protein],
-            alcohol: values[Nutrient.alcohol],
-            fibre: values[Nutrient.fibre],
+            calories: chart[Nutrient.calories],
+            carbs: chart[Nutrient.carbohydrates],
+            fat: chart[Nutrient.fat],
+            protein: chart[Nutrient.protein],
+            alcohol: chart[Nutrient.alcohol],
+            fibre: chart[Nutrient.fibre],
           ),
           carbs: shown(Nutrient.carbohydrates),
           fat: shown(Nutrient.fat),

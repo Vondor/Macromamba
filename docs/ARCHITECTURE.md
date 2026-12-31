@@ -133,24 +133,35 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **If the pots can't be read after a change, their boxes are gone until "Try again" worked.** The old number would invite people to count the same portion twice.
 - **Taking more than is left is asked once.** The answers are to count it anyway, because it was eaten and the count was wrong, or only what was left.
 - **Where it opens:** after cooking, from a row on Cook and one on My day while something is left, and from a row in More while there is any pot. There is no tab for it, because it would be empty for most people.
-- **A tap on one pot never moves the button of another,** here and on My day, or the next tap would take from the wrong pot. What changes in a pot stands in a `SteadyPlace`, which is as high as the highest text it showed or may show next; the button of an emptied pot leaves its place empty. That something could not be stored is said at the bottom edge of the page (`AppPage.notice`). A page that gets shorter keeps its height until it is left (`KeptHeight`), because one that is scrolled down would jump. `test/screens/steady_buttons_test.dart` looks at the places on the screen after every tap.
+- **A tap on one pot never moves the button of another,** or the next tap would take from the wrong pot. What changes in a pot stands in a `SteadyPlace`, which is as high as the highest text it showed or may show next; the button of an emptied pot leaves its place empty. That something could not be stored is said at the bottom edge of the page (`AppPage.notice`). A page that gets shorter keeps its height until it is left (`KeptHeight`), because one that is scrolled down would jump. `test/screens/steady_buttons_test.dart` looks at the places on the screen after every tap.
 - **An emptied pot stays in its place until the page is left,** then it is behind "Show 1 empty pot".
 - **The day of cooking** can be any of the last 14.
 - **"Enough for 3 days"** counts whole days only, and is there only if the recipe says how many meals a day.
 
 ## The day
 
-`DayStore` reads the entries of one calendar day, `Today` holds those of today, and `DayPage` is the tab My day. Until step M5.3 only pots write entries (`PotStore`). Chosen by Claude (claude-opus-5-6) in step M5.2 (D-037), open to change:
+`DayStore` reads the entries of one calendar day, `Today` holds those of today, and `DayPage` is the tab My day. `DayStore` also writes entries, apart from new portions of a pot, which come from `PotStore`. Chosen by Claude (claude-opus-5-6) in step M5.2 (D-037), open to change:
 
 - **The day belongs to where something was logged.** `day_entry` holds the calendar day and the time as the phone showed them, and `DayStore` compares the text. No moment is converted, so neither a trip nor a changed clock moves an entry. On the day the clock goes back, 2:30 can be there twice.
 - **"Today" is asked anew** at midnight, when the app comes back to the front, and otherwise each minute, because the clock or the time zone can change under an open page. The store is read only if the day is another one. The page is then empty, and says that other days stay saved, because they have no page before step M5.4.
 - **What was eaten is computed in `eatenOf`** from the copy in the entry; the sum is `Nutrients.sum`, so a missing value makes it "at least". A day without entries has no sum, not 0.
-- **One entry that can't be read, and the page says that it can't read the day.** Leaving it out would show a wrong day as a true one. The same holds if reading fails after "I ate one": the old sum is gone until "Try again" worked. The pots stay, with "Undo", because they are read on their own.
-- **"I ate one" and "Undo" are the ones of the page Cooked ahead** (`EatingFromPots`), with the same `Haste`. A change is over only when the day was read again too. "Undo", an emptied pot and the note that something was not stored stay until another tab or Cooked ahead is opened or a new day begins; after that the way back is "Undo the last change" of the pot. At midnight they go at once, because "Undo" would take back something of yesterday that the page no longer shows.
-- **The pots stand at the top,** the other way round than in the picture. Each portion adds an entry and changes the sum, which on an empty day is not even there yet; pots below either would move under the finger. Only the button takes a portion, not the whole row.
-- **At most two pots are in reach,** so that sum and entries stay in sight: those eaten from last, then those cooked first (`Pots.likeliest`). They change places only when the page is opened anew. "Show all" leads to Cooked ahead and says how many portions are left in all pots.
-- **The box with the numbers** is the one of a portion (`ValuesBox`), with the user's chart. There is no comparison with a day's needs, as in the picture.
+- **One entry that can't be read, and the page says that it can't read the day.** Leaving it out would show a wrong day as a true one. The same holds if reading fails after "I ate one": the old sum is gone until "Try again" worked. The pots are read on their own and stay.
+- **The box with the numbers** is the one of a portion (`ValuesBox`), with the user's chart. There is no comparison with a day's needs, as in the picture. If an entry has only calories, the chart is drawn from the others.
 - **Nothing asks anybody to log.** No other page mentions the tab, and the empty day begins with the sentence that whoever only calculates never needs it.
+
+## Logging what was eaten
+
+`Eating` writes entries, corrects them and knows what was eaten before; `EatingPages` opens the pages; `Eaten` is an entry before it has a day, with the copy of the whole. Chosen by Claude (claude-opus-5-6) in step M5.3 (D-038), open to change:
+
+- **Few taps are the yardstick,** counted from My day and back to it in `test/screens/eating_test.dart`: 2 for something eaten before, 3 if it is behind "Show more", 2 from a pot, 4 for a portion of a recipe, 4 or 5 for a new food, 4 for a guessed number.
+- **What was eaten before comes from the entries** (`DayStore.readAgain`, `likeliestAgain`), at most 200 things. It needs no recipe or food that is still there, because each entry holds a copy; an own food or a saved recipe that is there gives its values of now. So `Eating` reads it again whenever one of them was changed, deleted or brought back (`sourcesChanged`), and offers nothing until that is done. Otherwise the lists stay as they were when their page opened, so nothing moves under the finger.
+- **A row logs only with its button.** The name leads to the same page as for something new, with the last amount, to change it.
+- **Every amount is worked out from the stored whole** (`Eaten.inPortions`, `weighed`, `inGrams`), never from what a page shows. The copy is stored as it was read, also the parts that this version does not know.
+- **`SearchPage` and `AmountPage` serve both** the pot and the day. For the day the search also leads to "just a number", with the name that was typed, and the amount has a time (`EatenAt`).
+- **A number has calories only** (`Day.numbers`). `Day.total` adds it to the calories, and leaves it out of everything else instead of calling all of that "at least"; the page says so.
+- **A portion from a pot has two rows.** Correcting it marks its `pot_change` as deleted and writes a new one, in the same transaction, as no change of a pot is written over. If the pot is gone, only the entry changes.
+- **"Undo" is the notice at the bottom edge of My day** (`Eating.news`), for adding and removing. It moves nothing, and goes when another page or tab is opened or a new day begins. If it could not be stored, the reason stands above it and the button stays.
+- **"Something from a package"** has its place in `AddEatenPage`, marked there; nothing of it can be seen before scanning works.
 
 ## Own foods
 
@@ -203,7 +214,7 @@ Chosen by Claude (claude-opus-5-6) in step M2.9, open to change:
 - **The page of the meal leads there** with one quiet row between the numbers and the ingredients, where the weight stands later. Without one it says what it is good for, and the page of the weight says above the field what one gets from it and that nobody has to. "Everything in it" has the button too.
 - **A new number is kept when the page is left with back,** as on the page of an ingredient.
 - **Why the weight differs is only called usual** ("usually water you added", "usually water that boiled away"), because the app cannot know it.
-- **The plate of 400 g is an example** and only there if the pot weighs that much. Weighing one's own plate comes with step M5.3.
+- **The plate of 400 g is an example** and only there if the pot weighs that much. One's own plate is weighed when it is [logged](#logging-what-was-eaten).
 
 ## Everything in it, and where values come from
 

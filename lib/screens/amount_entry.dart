@@ -38,14 +38,21 @@ final class _Draft {
 final class AmountEntry {
   /// Begins with [unit], null for grams, or with what is stored: [grams], and
   /// how they were [entered].
-  AmountEntry({KitchenUnit? unit, this.grams, this.entered})
-    : _unit = entered?.unit ?? unit {
+  AmountEntry({
+    KitchenUnit? unit,
+    this.grams,
+    this.entered,
+    this._origin = WeightOrigin.asPutIn,
+  }) : _unit = entered?.unit ?? unit {
     use(const {}, ours: const {});
   }
 
   /// Null for a new amount.
   final double? grams;
   final Entered? entered;
+
+  /// Where the weight of one comes from if it is only in what is stored.
+  final WeightOrigin _origin;
 
   KitchenUnit? _unit;
   final _drafts = <KitchenUnit?, _Draft>{};
@@ -84,7 +91,7 @@ final class AmountEntry {
               ? same!
               : (
                   grams: stored.$2,
-                  origin: WeightOrigin.asPutIn,
+                  origin: _origin,
                   size: sizeOfAny(weights[unit]?.size),
                 )
         else
@@ -504,6 +511,7 @@ extension WeightTexts on AppTexts {
       WeightOrigin.estimate => weightEstimate,
       WeightOrigin.own => weightYours,
       WeightOrigin.asPutIn => weightAsPutIn,
+      WeightOrigin.asLogged => weightAsLogged,
     },
   ].join('\n');
 }

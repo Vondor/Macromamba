@@ -69,7 +69,13 @@ class _RecipesPageState extends State<RecipesPage> {
     return AppPage(
       title: texts.tabRecipes,
       action: IconAction(AppIcons.plus, label: texts.newRecipe, onTap: _begin),
-      list: _list(texts, found, isSearch: typed.isNotEmpty),
+      list: RecipeRows(
+        _recipes,
+        found: found,
+        isSearch: typed.isNotEmpty,
+        showsChanges: true,
+        onTap: (it) => widget.pages.openRecipe(context, it.id),
+      ),
       children: [
         if (_recipes.problem != null) ...[
           AppNote(texts.recipesUnread, icon: AppIcons.warning, isWarning: true),
@@ -80,14 +86,9 @@ class _RecipesPageState extends State<RecipesPage> {
           ),
         ],
         if (!_recipes.isEmpty)
-          AppField(
-            texts.searchRecipes,
+          RecipeSearchField(
             controller: _controller,
-            hint: texts.searchRecipes,
-            icon: AppIcons.search,
-            action: TextInputAction.search,
-            inputFormatters: [LengthLimitingTextInputFormatter(100)],
-            onChanged: (_) => setState(() {}),
+            onChanged: () => setState(() {}),
           )
         else if (_recipes.problem == null) ...[
           const SizedBox(height: AppSizes.page),
@@ -114,13 +115,56 @@ class _RecipesPageState extends State<RecipesPage> {
       ],
     );
   }
+}
 
-  /// Only the rows in sight are built, and only for them the calories read.
-  Widget _list(
-    AppTexts texts,
-    List<ListedRecipe> found, {
-    required bool isSearch,
-  }) {
+class RecipeSearchField extends StatelessWidget {
+  const RecipeSearchField({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppField(
+      texts.searchRecipes,
+      controller: controller,
+      hint: texts.searchRecipes,
+      icon: AppIcons.search,
+      action: TextInputAction.search,
+      inputFormatters: [LengthLimitingTextInputFormatter(100)],
+      onChanged: (_) => onChanged(),
+    );
+  }
+}
+
+/// The [found] recipes with the calories of a portion, for [AppPage.list]. Only
+/// the rows in sight are built, and only for them the calories read.
+class RecipeRows extends StatelessWidget {
+  const RecipeRows(
+    this.recipes, {
+    super.key,
+    required this.found,
+    required this.isSearch,
+    this.showsChanges = false,
+    required this.onTap,
+  });
+
+  final Recipes recipes;
+  final List<ListedRecipe> found;
+  final bool isSearch;
+
+  /// Whether a row says that its recipe has changes that are not saved.
+  final bool showsChanges;
+  final ValueChanged<ListedRecipe> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
     if (found.isEmpty) return const SliverToBoxAdapter();
     return SliverSemantics(
       container: true,
@@ -133,18 +177,18 @@ class _RecipesPageState extends State<RecipesPage> {
           key: ValueKey(found[i].id),
           found[i].name,
           text: [
-            _calories(texts, found, i),
-            if (found[i].isChanged) texts.changesNotSaved,
+            _calories(texts, i),
+            if (showsChanges && found[i].isChanged) texts.changesNotSaved,
           ].join('\n'),
           isLast: i == found.length - 1,
-          onTap: () => widget.pages.openRecipe(context, found[i].id),
+          onTap: () => onTap(found[i]),
         ),
       ),
     );
   }
 
-  String _calories(AppTexts texts, List<ListedRecipe> found, int i) {
-    final amount = _recipes.caloriesAt(found, i);
+  String _calories(AppTexts texts, int i) {
+    final amount = recipes.caloriesAt(found, i);
     // For a moment only. The line keeps its place, so that nothing jumps.
     if (amount == null) return '…';
     const calories = Nutrient.calories;

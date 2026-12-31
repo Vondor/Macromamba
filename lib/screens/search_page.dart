@@ -35,9 +35,14 @@ class SearchPage extends StatelessWidget {
     required this.onPick,
     this.ownFoods,
     this.isNewMeal = false,
+    this.onJustNumber,
   });
 
   final OpenFoods openFoods;
+
+  /// If somebody wants to log what they ate: it leads to a number of calories
+  /// without a food, and gets the name that was typed.
+  final void Function(BuildContext context, String name)? onJustNumber;
 
   /// Whether the food begins a new meal although one is open. The title says so,
   /// and a line what becomes of the open one.
@@ -65,10 +70,15 @@ class SearchPage extends StatelessWidget {
       oftenUsed: oftenUsed,
       onPick: onPick,
       ownFoods: ownFoods,
+      onJustNumber: onJustNumber,
     ),
   );
 
-  String _title(AppTexts texts) => isNewMeal ? texts.newMeal : texts.addFood;
+  String _title(AppTexts texts) => onJustNumber != null
+      ? texts.whichFood
+      : isNewMeal
+      ? texts.newMeal
+      : texts.addFood;
 }
 
 class _Search extends StatefulWidget {
@@ -79,6 +89,7 @@ class _Search extends StatefulWidget {
     required this.oftenUsed,
     required this.onPick,
     required this.ownFoods,
+    required this.onJustNumber,
   });
 
   final String title;
@@ -87,6 +98,7 @@ class _Search extends StatefulWidget {
   final List<String> oftenUsed;
   final void Function(BuildContext context, Food food) onPick;
   final OwnFoodPages? ownFoods;
+  final void Function(BuildContext context, String name)? onJustNumber;
 
   @override
   State<_Search> createState() => _SearchState();
@@ -151,6 +163,11 @@ class _SearchState extends State<_Search> {
     },
   );
 
+  VoidCallback? get _onJustNumber => switch (widget.onJustNumber) {
+    final open? => () => open(context, asName(_controller.text)),
+    null => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
@@ -210,6 +227,7 @@ class _SearchState extends State<_Search> {
             finds: (word) => !_findAll(word, limit: 1).isGuess,
             onSearch: _searchFor,
             onAdd: pages == null ? null : () => _add(pages),
+            onJustNumber: _onJustNumber,
           )
         else if (pages != null)
           AppButton(
@@ -253,6 +271,8 @@ class _SearchState extends State<_Search> {
                   // the button above it.
                   if (pages != null && foods.length > _oneScreen)
                     AddItYourselfRow(onTap: () => _add(pages)),
+                  if (_onJustNumber case final onTap?)
+                    JustNumberRow(onTap: onTap),
                 ],
               ),
       ),
@@ -283,6 +303,7 @@ class _NothingFound extends StatelessWidget {
     required this.finds,
     required this.onSearch,
     required this.onAdd,
+    required this.onJustNumber,
   });
 
   final String text;
@@ -291,6 +312,7 @@ class _NothingFound extends StatelessWidget {
   final bool Function(String word) finds;
   final ValueChanged<String> onSearch;
   final VoidCallback? onAdd;
+  final VoidCallback? onJustNumber;
 
   /// The words of [text] that surely find something, at most three.
   Iterable<String> get _words => {
@@ -314,6 +336,7 @@ class _NothingFound extends StatelessWidget {
           ),
         ),
         if (onAdd case final onAdd?) AddItYourselfRow(onTap: onAdd),
+        if (onJustNumber case final onTap?) JustNumberRow(onTap: onTap),
         AppText(
           words.isEmpty ? texts.nothingFoundHint : texts.nothingFoundWords,
           AppTextStyle.body,
@@ -327,6 +350,25 @@ class _NothingFound extends StatelessWidget {
             onTap: () => onSearch(word),
           ),
       ],
+    );
+  }
+}
+
+/// Leads to a number of calories, for whoever does not know more.
+class JustNumberRow extends StatelessWidget {
+  const JustNumberRow({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppRow(
+      texts.eatenOut,
+      text: texts.eatenOutText,
+      icon: AppIcons.edit,
+      isLast: true,
+      onTap: onTap,
     );
   }
 }

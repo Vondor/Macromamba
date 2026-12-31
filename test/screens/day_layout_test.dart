@@ -43,15 +43,23 @@ void main() {
           await app.systemBack();
           await app.tapTab(texts.tabDay);
           await check('empty, with a pot');
+          await app.tapText(texts.ateSomething);
           await app.tapText(texts.ateOne);
           await check('one eaten');
           app.store.problem = StoreProblem.diskFull;
-          await app.tapText(texts.ateOne);
+          await app.tapText(texts.takeBack);
           await check('not saved');
-          app.store
-            ..problem = null
-            ..unreadable = 'day_entry';
-          await app.tapText(texts.ateOne);
+          app.store.problem = null;
+          for (final name in [dish, '']) {
+            await app.tapText(texts.ateSomething);
+            await app.tapText(texts.eatenOut);
+            await app.type(name, into: find.byType(TextField).first);
+            await app.tapText('700');
+            await app.tapText(texts.addToMyDay);
+            await check('with a number');
+          }
+          app.store.unreadable = 'day_entry';
+          await app.tapText(texts.takeBack);
           await check('day not read');
           await app.restart(
             size: smallScreen,

@@ -176,6 +176,7 @@ const _same = {
   'niacin': {'en', 'de'},
   'biotin': {'en', 'de'},
   'calcium': {'en', 'de'},
+  'minute': {'en', 'de'},
   'magnesium': {'en', 'de'},
   'alcohol': {'de', 'pl'},
   'iodine': {'de', 'pl'},
