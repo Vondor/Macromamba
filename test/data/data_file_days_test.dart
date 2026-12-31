@@ -470,9 +470,16 @@ void main() {
       await a.pots().take(pot, PotChangeKind.eaten, Portions.two, at: _at(21));
       final result = await b.get(a);
       expect((result.removed, result.added.eaten), (1, 1));
-      expect((await b.on(21)).single.potChangeId, isNull);
-      expect(await b.store.select('SELECT * FROM pot_change'), isEmpty);
+      expect((await b.on(21)).single.potChangeId, isNotNull);
       expect(await b.store.select('SELECT * FROM pot'), isEmpty);
+      // The portions of both entries, for a phone that still has the pot.
+      expect(
+        {
+          for (final it in await b.store.select('SELECT kind FROM pot_change'))
+            it['kind'],
+        },
+        {'eaten'},
+      );
     });
 
     test('a pot whose entries came without it later counts them', () async {

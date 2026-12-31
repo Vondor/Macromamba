@@ -42,7 +42,13 @@ if printf '%s\n' "$packages" | grep -qx "package:$app"; then
 fi
 installed=yes
 sh tools/install-apk.sh "$apk"
-adb logcat -c
+# Android 7 sometimes answers "failed to clear the 'system' log".
+tries=0
+until adb logcat -c; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 5 ] || fail "the log can't be cleared"
+    sleep 2
+done
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
 adb shell am start -n "$app/io.github.vondor.macromamba.MainActivity"

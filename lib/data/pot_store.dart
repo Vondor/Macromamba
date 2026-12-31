@@ -18,6 +18,34 @@ import 'tables.dart';
 /// 1500 basic foods.
 const mostPotBytes = 1000000;
 
+/// The same for a pot out of a file. In a file a number or the key of a food can
+/// be a little longer, and whatever the app has cooked has to fit in there.
+const mostPotBytesInFile = 1250000;
+
+/// How long the ingredients of a pot are in its row. The one measure for a pot
+/// that is cooked and for one out of a file.
+final class PotSize {
+  final _lengths = <String, int>{};
+
+  static int _written(Object? it) => utf8.encode(jsonEncode(it)).length;
+
+  int _ofText(String text) => _lengths[text] ??= _written(text);
+
+  /// Of one of the [ingredients], with the comma behind it. The long texts are
+  /// measured once, however often they are there.
+  int of(Map<String, Object?> ingredient) =>
+      _written({...ingredient, 'food_name': 0, 'nutrients': 0}) -
+      1 +
+      _ofText(ingredient['food_name']! as String) +
+      _ofText(ingredient['nutrients']! as String);
+
+  /// The brackets around them count for the comma that is too much.
+  bool isTooLong(Iterable<Map<String, Object?>> ingredients, int most) {
+    var length = 1;
+    return ingredients.any((it) => (length += of(it)) > most);
+  }
+}
+
 /// A cooked pot, a row of `pot` with its changes (docs/DATA_FORMAT.md). It is a
 /// copy: whatever happens to the recipe or its foods, it stays as it is.
 final class Pot {
@@ -308,14 +336,13 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
   }) {
     // Nothing could be said about a portion of it.
     if (ingredients.isEmpty) throw const StoreException(StoreProblem.other);
-    final text = jsonEncode(ingredients);
-    if (utf8.encode(text).length > mostPotBytes) {
+    if (PotSize().isTooLong(ingredients, mostPotBytes)) {
       throw const StoreException(StoreProblem.other);
     }
     return change.insert(SyncedTable.pot, {
       'recipe_id': recipeId,
       'name': name,
-      'ingredients': text,
+      'ingredients': jsonEncode(ingredients),
       'finished_weight_g': finishedGrams,
       'cooked_on': storedDay(cookedOn),
       ...divisionColumns(division),
@@ -339,7 +366,8 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
   /// Inside of another change: writes the change [id] of a pot anew, with other
   /// [portions] or eaten [at] another time than [before]. Returns the new id.
   /// Whoever only corrects the amount does not say that the portion was eaten
-  /// after a count that had it already.
+  /// after a count that had it already. The pot can lie in the bin, so that it
+  /// is right when it comes back, or be erased.
   static Future<String> takeAnew(
     Change change,
     String potId,
@@ -348,7 +376,25 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     required DayTime before,
     required DayTime at,
   }) async {
-    final pot = await _read(change.select, potId);
+    final isThere = (await change.select('SELECT 1 FROM pot WHERE id = ?', [
+      potId,
+    ])).isNotEmpty;
+    if (!isThere) {
+      final row = (await change.select(
+        'SELECT day, time FROM pot_change WHERE id = ?',
+        [id],
+      )).single;
+      await change.delete(SyncedTable.potChange, id);
+      return _insertAt(
+        change,
+        potId,
+        portions,
+        at == before
+            ? (day: row['day']! as String, time: row['time']! as String)
+            : at,
+      );
+    }
+    final pot = await _read(change.select, potId, isInBinToo: true);
     final isAfterCount = at == before ? pot.takesOff(id) : pot.wouldTakeOff(at);
     await change.delete(SyncedTable.potChange, id);
     return _insertEaten(change, pot, portions, at, isAfterCount: isAfterCount);
@@ -360,16 +406,25 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     Portions portions,
     DayTime at, {
     required bool isAfterCount,
-  }) {
-    final place = pot._placeOf(at, isAfterCount: isAfterCount);
-    return change.insert(SyncedTable.potChange, {
-      'pot_id': pot.id,
-      'kind': PotChangeKind.eaten.name,
-      'portions': portions.number,
-      'day': place.day,
-      'time': place.time,
-    });
-  }
+  }) => _insertAt(
+    change,
+    pot.id,
+    portions,
+    pot._placeOf(at, isAfterCount: isAfterCount),
+  );
+
+  static Future<String> _insertAt(
+    Change change,
+    String potId,
+    Portions portions,
+    DayTime place,
+  ) => change.insert(SyncedTable.potChange, {
+    'pot_id': potId,
+    'kind': PotChangeKind.eaten.name,
+    'portions': portions.number,
+    'day': place.day,
+    'time': place.time,
+  });
 
   /// Inside of another change: the way back after the change [id] of a pot was
   /// deleted. It was in the last count already if not [isAfterCount]. Returns
@@ -518,9 +573,14 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     return [for (final it in all) it.row];
   }
 
-  static Future<Pot> _read(Select select, String id) async {
+  static Future<Pot> _read(
+    Select select,
+    String id, {
+    bool isInBinToo = false,
+  }) async {
     final rows = await select(
-      '$_head, ingredients FROM pot WHERE id = ? AND deleted_at IS NULL',
+      '$_head, ingredients FROM pot WHERE id = ?'
+      '${isInBinToo ? '' : ' AND deleted_at IS NULL'}',
       [id],
     );
     if (rows.isEmpty) throw const StoreException(StoreProblem.other);

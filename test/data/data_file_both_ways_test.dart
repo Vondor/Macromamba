@@ -176,9 +176,10 @@ void main() {
 
   test('of a pot erased on the other phone what was eaten counts', () async {
     await pots(b).take(pot, PotChangeKind.eaten, Portions.whole(4));
+    await pots(b).take(pot, PotChangeKind.given, Portions.one);
     await eraseAll(b);
     final bytes = await b.save();
-    expect(decodeDataFile(bytes).removedPots, isEmpty);
+    expect(decodeDataFile(bytes).removedPots.single.changes, hasLength(1));
     expect((await a.read(bytes)).filledPots, 1);
     expect(await left(a), 6);
     expect(await pots(a).readAll(), hasLength(1));
@@ -188,6 +189,109 @@ void main() {
     // Taken back on the day, it is back in the pot.
     await DayStore(a.store).remove((await day(a)).single, backInPot: true);
     expect(await left(a), 10);
+  });
+
+  test('also if the file says nothing of the pot', () async {
+    await pots(b).take(pot, PotChangeKind.eaten, Portions.whole(4));
+    await pots(b).delete(pot);
+    // A phone that has never had the pot hands the day on.
+    final c = await Phone.open();
+    await give(b, c);
+    final bytes = await c.save();
+    expect(decodeDataFile(bytes).removedPots, isEmpty);
+    await a.read(bytes);
+    expect(await left(a), 6);
+    // Nor does it count twice when the file of the phone that knows it comes.
+    await give(b, a);
+    expect(await left(a), 6);
+  });
+
+  test('nor is one lost on its way over a phone that erased the pot', () async {
+    final c = await Phone.open();
+    await give(a, c);
+    await pots(b).take(pot, PotChangeKind.eaten, Portions.one);
+    await eraseAll(b);
+    await pots(a).take(pot, PotChangeKind.eaten, Portions.two);
+    await give(a, b);
+    await give(b, c);
+    expect(await left(c), 7);
+    await give(c, a);
+    expect(await left(a), 7);
+  });
+
+  test(
+    'a portion on a day stays when its pot is erased, and no longer',
+    () async {
+      Future<int> kept() async =>
+          (await b.store.select('SELECT id FROM pot_change')).length;
+      await pots(b).take(pot, PotChangeKind.eaten, Portions.one);
+      await eraseAll(b);
+      expect(await kept(), 1);
+      final entry = (await day(b)).single;
+      await DayStore(b.store)
+          .change(entry, entry.eaten.inPortions(3), entry.at);
+      await give(b, a);
+      expect(await left(a), 7);
+      await DayStore(b.store).remove((await day(b)).single);
+      await b.store.write((change) => change.emptyBin());
+      expect(await kept(), 0);
+    },
+  );
+
+  for (final isErased in [false, true]) {
+    test('counted, clock set back, eaten, the pot '
+        '${isErased ? 'erased' : 'in the bin and back'}', () async {
+      final early = _evening.subtract(const Duration(hours: 5));
+      final c = await Phone.open();
+      await pots(a).count(pot, Portions.whole(6));
+      if (isErased) await give(a, c);
+      await pots(a, early).take(pot, PotChangeKind.eaten, Portions.one);
+      expect(await left(a), 5);
+      if (isErased) {
+        await eraseAll(a);
+      } else {
+        await pots(a).delete(pot);
+      }
+      await give(a, c);
+      if (!isErased) {
+        await pots(a).bringBack(pot);
+        await give(a, c);
+        expect(await tieOf(c), await tieOf(a));
+      }
+      expect(await left(c), 5);
+      expect((await day(c)).single.at.time, '13:30');
+    });
+  }
+
+  test('and with an amount that was corrected here meanwhile', () async {
+    final early = _evening.subtract(const Duration(hours: 5));
+    final c = await Phone.open();
+    await pots(a).count(pot, Portions.whole(6));
+    await pots(a, early).take(pot, PotChangeKind.eaten, Portions.one);
+    await pots(a).delete(pot);
+    await give(a, c);
+    final entry = (await day(c)).single;
+    await DayStore(c.store).change(entry, entry.eaten.inPortions(3), entry.at);
+    await pots(a).bringBack(pot);
+    await give(a, c);
+    expect(await left(c), 3);
+  });
+
+  test('an entry that is corrected while its pot is in the bin', () async {
+    await pots(a).take(pot, PotChangeKind.eaten, Portions.one);
+    await pots(a).delete(pot);
+    final entry = (await day(a)).single;
+    await DayStore(a.store).change(entry, entry.eaten.inPortions(3), entry.at);
+    await pots(a).bringBack(pot);
+    expect(await left(a), 7);
+    expect(await tieOf(a), isNotNull);
+    // Of one that somebody had counted since, the number stays.
+    await pots(a).count(pot, Portions.whole(6));
+    await pots(a).delete(pot);
+    final now = (await day(a)).single;
+    await DayStore(a.store).change(now, now.eaten.inPortions(1), now.at);
+    await pots(a).bringBack(pot);
+    expect(await left(a), 6);
   });
 
   group('for what the values are is never guessed', () {
@@ -363,14 +467,25 @@ void main() {
         division: (portions: 10, mealsPerDay: 2),
         cookedOn: _evening,
       ));
-      await cook(1500);
-      await expectLater(cook(8000), throwsA(isA<StoreException>()));
+      // The largest one, found as somebody would who adds one food at a time.
+      var (fits, isTooMany) = (1500, 20000);
+      while (isTooMany - fits > 1) {
+        final count = (fits + isTooMany) ~/ 2;
+        try {
+          await pots(a).delete(await cook(count));
+          await a.store.write((change) => change.emptyBin());
+          fits = count;
+        } on StoreException {
+          isTooMany = count;
+        }
+      }
+      await cook(fits);
       final longest =
           (await a.store.select(
-                'SELECT MAX(length(ingredients)) AS most FROM pot',
+                'SELECT MAX(length(CAST(ingredients AS BLOB))) AS most FROM pot',
               )).single['most']!
               as int;
-      expect(longest, lessThan(mostPotBytes));
+      expect(longest, inInclusiveRange(mostPotBytes - 1000, mostPotBytes));
       final c = await Phone.open();
       expect((await give(a, c)).added.pots, 2);
     });
