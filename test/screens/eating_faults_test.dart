@@ -421,7 +421,42 @@ SELECT name, amount, unit FROM day_entry WHERE deleted_at IS NULL
         now: () => DateTime(2027, 3, 3, 0, 10),
       );
       await tap(tester, 'Hour: more');
-      expectTime('23:59');
+      expect(find.text('Take yesterday, 23:59'), findsOneWidget);
+    });
+
+    testWidgets('the day goes back and on, but never past today', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        value: (day: '2027-03-02', time: '18:40'),
+        now: () => DateTime(2027, 3, 3, 13, 7),
+      );
+      expect(find.text('Take yesterday, 18:40'), findsOneWidget);
+      await tap(tester, 'The day after');
+      // Not later than now, but the time is not forgotten.
+      expectTime('13:07');
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('The day after')),
+        isSemantics(isButton: true, isEnabled: false, hasTapAction: false),
+      );
+      await tap(tester, 'The day before');
+      expect(find.text('Take yesterday, 18:40'), findsOneWidget);
+      await tap(tester, 'The day before');
+      await tap(tester, 'The day before');
+      expect(find.text('Take Sunday, 18:40'), findsOneWidget);
+    });
+
+    testWidgets('29 February can be chosen, and what is long ago says its '
+        'date', (tester) async {
+      await open(
+        tester,
+        value: (day: '2028-03-01', time: '18:40'),
+        now: () => DateTime(2028, 3, 20, 13, 7),
+      );
+      expect(find.text('1 Mar'), findsOneWidget);
+      await tap(tester, 'The day before');
+      expect(find.text('29 Feb'), findsOneWidget);
     });
 
     testWidgets('later than now can stay, but gets no later', (tester) async {

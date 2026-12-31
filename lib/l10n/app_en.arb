@@ -4148,6 +4148,344 @@
   "@notBackInPot": {
     "description": "Button"
   },
+  "dayBefore": "The day before",
+  "@dayBefore": {
+    "description": "Read out for the arrow to the left, on the page of a day"
+  },
+  "dayAfter": "The day after",
+  "@dayAfter": {
+    "description": "Like dayBefore, for the arrow to the right"
+  },
+  "eatenOnDay": "Eaten",
+  "@eatenOnDay": {
+    "description": "Above the calories of an earlier day, in the place of eatenSoFar"
+  },
+  "eatenThatDay": "Eaten that day",
+  "@eatenThatDay": {
+    "description": "Heading above what was eaten on an earlier day, in the place of eatenToday"
+  },
+  "nothingThatDay": "Nothing logged",
+  "@nothingThatDay": {
+    "description": "Statement on the page of an earlier day without entries"
+  },
+  "forgotSomething": "Forgot something? Tap “Add to this day”.",
+  "@forgotSomething": {
+    "description": "Below nothingThatDay. The words in quotes are addToThisDay"
+  },
+  "addToThisDay": "Add to this day",
+  "@addToThisDay": {
+    "description": "Button on the page of an earlier day, in the place of ateSomething, and at the end of adding something there"
+  },
+  "earlierUnread": "We can’t read what you ate that day right now. Try again. If that doesn’t help, close the app and open it again.",
+  "@earlierUnread": {
+    "description": "As dayUnread, for an earlier day"
+  },
+  "newsMoved": "Moved: {name}",
+  "@newsMoved": {
+    "description": "Like newsAdded, when an entry was put on another day, which stands behind it",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newsOnDay": "{news} ({day})",
+  "@newsOnDay": {
+    "description": "Behind newsAdded or newsMoved: the day of the entry, such as Yesterday, if another one is shown",
+    "placeholders": {
+      "news": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "whenDay": "Day",
+  "@whenDay": {
+    "description": "Above the day on the page whenEaten"
+  },
+  "goToDay": "Go to a day",
+  "@goToDay": {
+    "description": "Title of the page with a month, and read out for the sign that leads there"
+  },
+  "monthBefore": "The month before",
+  "@monthBefore": {
+    "description": "Read out for the arrow to the left"
+  },
+  "monthAfter": "The month after",
+  "@monthAfter": {
+    "description": "Read out for the arrow to the right"
+  },
+  "somethingLogged": "Something is logged",
+  "@somethingLogged": {
+    "description": "Below the days of a month, beside the dot that means it"
+  },
+  "loggedDay": "{day}, something is logged",
+  "@loggedDay": {
+    "description": "Read out for a day of the month with a dot",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyDay": "{day}, nothing logged",
+  "@emptyDay": {
+    "description": "Read out for a day of the month without a dot",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "monthUnread": "We can’t read right now on which days something is logged. You can still open each day.",
+  "@monthUnread": {
+    "description": "Warning on the page goToDay"
+  },
+  "weeks": "Weeks",
+  "@weeks": {
+    "description": "Title of the page with how much was eaten per day in a week, and read out for the sign with bars that leads there"
+  },
+  "thisWeek": "This week",
+  "@thisWeek": {
+    "description": "Between the arrows of the page weeks, above weekRange"
+  },
+  "lastWeek": "Last week",
+  "@lastWeek": {
+    "description": "Like thisWeek"
+  },
+  "weeksAgo": "{count, plural, one{{count} week ago} other{{count} weeks ago}}",
+  "@weeksAgo": {
+    "description": "Like thisWeek, below the dates of an earlier week",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "weekBefore": "The week before",
+  "@weekBefore": {
+    "description": "Read out for the arrow to the left"
+  },
+  "weekAfter": "The week after",
+  "@weekAfter": {
+    "description": "Read out for the arrow to the right"
+  },
+  "averagePerDay": "On average per day",
+  "@averagePerDay": {
+    "description": "Above the calories of a week"
+  },
+  "overDays": "{count, plural, one{Over {count} day} other{Over {count} days}}",
+  "@overDays": {
+    "description": "Below averagePerDay: of how many days it is the average",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "overDaysOf": "Over {count} of {all} days",
+  "@overDaysOf": {
+    "description": "The same if some days of the week don’t count",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "overDaysWithoutToday": "{count, plural, one{Over {count} day, without today} other{Over {count} days, without today}}",
+  "@overDaysWithoutToday": {
+    "description": "The same for this week",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noAverage": "No average",
+  "@noAverage": {
+    "description": "In the place of the average if a day of the week can’t be read"
+  },
+  "averageTomorrow": "The average comes tomorrow",
+  "@averageTomorrow": {
+    "description": "In the place of the average if something was logged today, but on no day of the week before today"
+  },
+  "caloriesEachDay": "kcal each day",
+  "@caloriesEachDay": {
+    "description": "Heading above the bars"
+  },
+  "tapDay": "Tap a day to open it.",
+  "@tapDay": {
+    "description": "Below the bars"
+  },
+  "todayNotOver": "Today isn’t over yet, so it doesn’t count.",
+  "@todayNotOver": {
+    "description": "Below the bars: why today is not in the average"
+  },
+  "daysLeftOut": "{count, plural, one{{days}: something has no calories, so there may be more. The average leaves this day out.} other{{days}: something has no calories, so there may be more. The average leaves these days out.}}",
+  "@daysLeftOut": {
+    "description": "Below the bars, beside a striped piece of a bar. {days} is such as “Tue, Thu”",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "daysNotComplete": "{days}: something has no calories, so there may be more.",
+  "@daysNotComplete": {
+    "description": "The same if no day of the week is complete, so that these are in the average",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "daysNothing": "{days}: nothing logged.",
+  "@daysNothing": {
+    "description": "Below the bars, beside a dash",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "daysUnread": "{days}: we can’t read this right now, so there is no average. Try again. If that doesn’t help, close the app and open it again.",
+  "@daysUnread": {
+    "description": "Below the bars, above tryAgain",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "macrosAll": "{count, plural, one{{names}: over {count} day.} other{{names}: over {count} days.}}",
+  "@macrosAll": {
+    "description": "Like macrosOver, if all of it is known on these days, but not all calories",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "daysToCome": "Logged for days to come",
+  "@daysToCome": {
+    "description": "Heading on the page weeks above days after today, which are there only if the phone’s clock was ahead"
+  },
+  "daysToComeText": "Your phone’s clock was probably ahead. These days count neither for today nor for an average. Open one to move or remove what is in it.",
+  "@daysToComeText": {
+    "description": "Below daysToCome"
+  },
+  "dayToCome": "This day is still to come, so it doesn’t count. Tap something to move it to another day or to remove it.",
+  "@dayToCome": {
+    "description": "On the page of a day after today"
+  },
+  "potLater": "This was cooked later, on {day}. You can save it anyway.",
+  "@potLater": {
+    "description": "When a portion from a pot is put on a day before it was cooked. {day} is such as “31 December”",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "macrosOver": "{count, plural, one{{names}: over {count} day. Not every value is known for: {days}.} other{{names}: over {count} days. Not every value is known for: {days}.}}",
+  "@macrosOver": {
+    "description": "Below the bars. {names} is such as “Carbs, Fat, Protein”, {days} such as “Fri”",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "names": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "macrosNotComplete": "{names}: not every value is known on any day.",
+  "@macrosNotComplete": {
+    "description": "The same if there is no day on which all is known",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "weeksBefore": "The weeks before",
+  "@weeksBefore": {
+    "description": "Heading above the list of earlier weeks"
+  },
+  "unitPerDay": "kcal per day",
+  "@unitPerDay": {
+    "description": "Beside weeksBefore: what the numbers are"
+  },
+  "perDayInside": "{amount} per day",
+  "@perDayInside": {
+    "description": "Read out for a week in the list. {amount} is such as “2,201 kcal”, or caloriesUnknownInside",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notReadable": "can’t be read right now",
+  "@notReadable": {
+    "description": "Beside a day or a week, in the place of its number"
+  },
+  "todayUntilNow": "Today, {amount} so far",
+  "@todayUntilNow": {
+    "description": "Read out for the bar of today",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAnd": "{day}, {state}",
+  "@dayAnd": {
+    "description": "Read out for the bar of a day, such as “Monday, 21 December, 1,905 kcal”",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "weeksUnread": "We can’t read your weeks right now. Try again. If that doesn’t help, close the app and open it again.",
+  "@weeksUnread": {
+    "description": "On the page weeks, above tryAgain"
+  },
+  "weeksLater": "Once a day is over on which you logged something, you’ll see here how much you ate per day.",
+  "@weeksLater": {
+    "description": "On the page weeks below nothingEaten, before anything was logged"
+  },
+  "logNothing": "You don’t have to log anything to use the app.",
+  "@logNothing": {
+    "description": "Below weeksLater"
+  },
+  "goToToday": "Go to today",
+  "@goToToday": {
+    "description": "Button on the page weeks, before anything was logged"
+  },
   "onePortionHas": "One portion has",
   "@onePortionHas": {
     "description": "Above the calories on the page of a recipe, where the number of portions stands below"

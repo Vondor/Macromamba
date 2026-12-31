@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:macromamba/data/food.dart';
 import 'package:macromamba/data/folder_store.dart';
+import 'package:macromamba/data/food.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
 import 'package:macromamba/data/product_store.dart';

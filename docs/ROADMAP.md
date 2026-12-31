@@ -91,13 +91,15 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.1 The cooked pot ([`ARCHITECTURE.md`](ARCHITECTURE.md#cooked-pots), D-032). Status: done; not tried on a real phone yet. What was eaten is stored for the day (M5.2).
 
-- M5.2 The day ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-day), D-037). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. Earlier days come with M5.4.
+- M5.2 The day ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-day), D-037). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone.
 
 - M5.3 What did you eat? ([`ARCHITECTURE.md`](ARCHITECTURE.md#logging-what-was-eaten), D-038). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. Scanning a package joined with M4.2.
 
+- M5.4 Earlier days ([`ARCHITECTURE.md`](ARCHITECTURE.md#earlier-days), D-045). Status: done, except that "Save the file" and "Get data from a file" still leave out pots and days: that needs a new version of the file, so a change of the format. Not tested by a separate agent and not tried on a real phone yet.
+
 - M5.9 The tab the app opens with, an extra wish. Status: done; not tried on a real phone yet.
 
-- M5.10 The last weeks, an extra wish. Status: planned.
+- M5.10 The last weeks, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-last-weeks), D-045). Status: done. The line of a target comes with M5.8. Not tested by a separate agent and not tried on a real phone yet.
 
 ## M8: tests and store release
 

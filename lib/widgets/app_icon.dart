@@ -48,6 +48,7 @@ enum AppIcons {
     '500V21M14.500 9.500V21M9.500 15h5',
   ),
   chart('M4 4v16h16M8 15l4-4 3 2 5-6'),
+  bars('M5 20v-6M12 20V4M19 20v-10', strokeWidth: 3.6),
   menu('M4 7h16M4 12h16M4 17h16'),
   chat('M4 5h16v11H11l-5 4v-4H4z'),
   cloud(

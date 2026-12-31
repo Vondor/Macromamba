@@ -34,6 +34,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.heroRest,
     required this.onHeroPart,
     required this.heroPlate,
+    required this.bar,
   });
 
   static const light = AppColors._(
@@ -62,6 +63,7 @@ class AppColors extends ThemeExtension<AppColors> {
     heroRest: Color(0xFFBFC8CA),
     onHeroPart: Color(0xFF14262A),
     heroPlate: Color(0xFF236970),
+    bar: Color(0xFF0F5C63),
   );
 
   static const dark = AppColors._(
@@ -90,6 +92,7 @@ class AppColors extends ThemeExtension<AppColors> {
     heroRest: Color(0xFFAEB9BB),
     onHeroPart: Color(0xFF14262A),
     heroPlate: Color(0xFF34434A),
+    bar: Color(0xFF58BFC6),
   );
 
   final Brightness brightness;
@@ -137,6 +140,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Dishes in a hero box, where nothing is on them.
   final Color heroPlate;
 
+  /// What was eaten on a day or in a week. Always the same: no number is good or
+  /// bad.
+  final Color bar;
+
   @override
   AppColors copyWith() => this;
 
@@ -149,6 +156,9 @@ class AppColors extends ThemeExtension<AppColors> {
 /// Every size that more than one part uses, in dp as in the pictures.
 abstract final class AppSizes {
   static const page = 20.0;
+
+  /// The same where a page needs the width.
+  static const narrowPage = 12.0;
   static const gap = 14.0;
   static const smallGap = 8.0;
 

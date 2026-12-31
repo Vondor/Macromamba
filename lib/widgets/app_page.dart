@@ -22,6 +22,9 @@ class AppPage extends StatefulWidget {
     this.onBack,
     this.moreAction,
     this.action,
+    this.tools,
+    this.topic,
+    this.margin = AppSizes.page,
     required this.children,
     this.list,
     this.foot = const [],
@@ -47,6 +50,19 @@ class AppPage extends StatefulWidget {
 
   /// Stands at the right end of the title.
   final IconAction? action;
+
+  /// Buttons that are tapped again and again, at the right end of the title. They
+  /// stay in their place however many lines the title has: with large text they
+  /// stand above it.
+  final Widget? tools;
+
+  /// What the page is about at the moment. Something else begins at its top,
+  /// while the pinned title stays as it is. With large text the title scrolls
+  /// too, so what is tapped in its [tools] stays there.
+  final Object? topic;
+
+  /// Left and right of what stands between title and buttons.
+  final double margin;
   final List<Widget> children;
 
   /// A long list below the [children], a sliver. Only the rows in sight are
@@ -143,7 +159,12 @@ class _AppPageState extends State<AppPage> {
                 if (!scrollsWhole) ?head,
                 // The keys keep a field and its focus when the keyboard comes
                 // and leaves less room.
-                Expanded(key: const ValueKey('middle'), child: middle),
+                Expanded(
+                  key: ValueKey(
+                    scrollsWhole && widget.tools != null ? null : widget.topic,
+                  ),
+                  child: middle,
+                ),
                 if (!scrollsWhole) ?bottom,
                 if (isPinned && foot.isNotEmpty)
                   _pinned(
@@ -205,10 +226,10 @@ class _AppPageState extends State<AppPage> {
                 if (scrollsWhole) ?head,
                 Padding(
                   key: const ValueKey('content'),
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSizes.page,
+                  padding: EdgeInsets.fromLTRB(
+                    widget.margin,
                     6,
-                    AppSizes.page,
+                    widget.margin,
                     16,
                   ),
                   child: _content,
@@ -257,12 +278,40 @@ class _AppPageState extends State<AppPage> {
   );
 
   Widget _head(BuildContext context, String title) {
+    final tools = widget.tools;
+    if (tools != null && context.hasLargeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSizes.page,
+              AppSizes.gap,
+              10,
+              0,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: tools,
+            ),
+          ),
+          _titleRow(context, title, null),
+        ],
+      );
+    }
+    return _titleRow(context, title, tools);
+  }
+
+  Widget _titleRow(BuildContext context, String title, Widget? tools) {
     final back = widget.onBack;
     return Padding(
       padding: EdgeInsets.fromLTRB(back == null ? AppSizes.page : 6, 14, 10, 8),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 52),
         child: Row(
+          crossAxisAlignment: tools == null
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
             if (back != null) ...[
               IconAction(
@@ -285,6 +334,8 @@ class _AppPageState extends State<AppPage> {
                       header: true,
                       // What the screen reader says when the page opens.
                       namesRoute: true,
+                      // And when a button beside it leads to another one.
+                      liveRegion: widget.tools != null,
                       child: AppText(
                         shortened(title),
                         back == null
@@ -304,6 +355,7 @@ class _AppPageState extends State<AppPage> {
             ),
             ?widget.moreAction,
             ?widget.action,
+            ?tools,
           ],
         ),
       ),
