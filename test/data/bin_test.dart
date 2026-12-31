@@ -1,6 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// `dart run` compiles the native code of the packages anew whenever the PATH or
+// the like is another one than last time, and waits while another process does.
+// That takes 40 seconds and more, and a test has 30 without this.
+@Timeout(Duration(minutes: 3))
+library;
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
