@@ -294,6 +294,23 @@ An ingredient of an added recipe leads to the own food that stands for the one i
 
 All rows are written as changes and edits of this phone, with its own device id and the current time.
 
+## A file for somebody else
+
+"Send to someone", "Send recipes" and "Send this folder" (M4.4, D-044) write the same form with less in it. There is no other format: "Get data from a file" reads it like any other, and the oldest version that can hold it is written. The code is `DataFileStore.readPicked`. In it are:
+
+- **the picked recipes** as they are saved, without changes that nobody has kept, with the name, key, values and amount of every ingredient
+- **the own foods in them,** and the user's weights of pieces and spoons of these and of the scanned products in them. Weights of basic foods are not needed: the recipe has the grams
+- **the scanned products in them** with their source and licence. If the user has corrected one, the correction goes as an own food that names the product it came from, and the product goes along with the values of Open Food Facts
+- **a folder,** only if that whole folder was picked: its id and name, and `folder_id` in its recipes
+
+Otherwise than in the file to take along:
+
+- `origin_id` is left out: nobody is told what a recipe was made from. So is `copied_from_...` if that was another own food.
+- `fetched_at` is the first moment of its month (UTC). How old the values are matters; the day and time of a scan are nobody's business.
+- The name of the file says only what is in it: `Macromamba-Chili-con-carne.json` for a recipe or folder, `Macromamba-Recipes-3.json` for several. Letters and digits of any language stay, all else becomes "-", up to 60 letters and 180 bytes.
+
+The ids of the recipes, foods and folder stay. They are random and say nothing about the phone or the user, and by them a file that is read twice adds nothing. `saved_on` is the day of sending.
+
 ## Migrations
 
 At the start the app compares the version of the file with its own:

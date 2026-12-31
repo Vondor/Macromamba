@@ -76,7 +76,7 @@ Three ways, all without a server run by the project (D-006):
 
 - the user's own devices, through their Google Drive or Nextcloud
 - one collection shared with someone else, through a shared folder there. It holds recipes and foods only, never the diary, body data or targets
-- a single recipe, sent through any messenger
+- single or several recipes, or a folder, sent through any messenger
 
 Google Drive and Nextcloud stay in the settings, for those who want them. Before anything is sent there, the app says what and where, and asks. A password can protect the data.
 

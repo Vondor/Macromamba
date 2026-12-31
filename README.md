@@ -26,6 +26,7 @@ sh tools/check-apk.sh         # its permissions and backup setting
 sh tools/smoke-test.sh        # start and close it on a connected phone or emulator
 sh tools/restart-test.sh      # on an emulator: start it anew while it opens; deletes the app's data
 sh tools/meal-test.sh         # on an emulator: kill it with an open meal; deletes the app's data
+sh tools/send-test.sh         # on an emulator: send a recipe as far as the window with the apps; deletes the app's data
 sh tools/build-store-check.sh # a second app that tries the database, for an emulator
 sh tools/store-check.sh       # run it there; it deletes the app's data
 ```
