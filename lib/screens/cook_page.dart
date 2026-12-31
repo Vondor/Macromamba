@@ -6,12 +6,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/cooking.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/app_database.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
-import '../domain/nutrition/nutrient.dart';
-import '../domain/nutrition/rounding.dart';
 import '../domain/pot.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -159,11 +158,7 @@ class _GoOnBox extends StatelessWidget {
     final texts = AppTexts.of(context);
     final muted = context.colors.muted;
     final foods = texts.foodsInMeal(meal.ingredients.length);
-    final calories = roundForDisplay(
-      meal.total[Nutrient.calories],
-      Nutrient.calories,
-      ShownFor.serving,
-    );
+    final isGym = GymView.of(context);
     return AppBox(
       onTap: onTap,
       children: [
@@ -175,12 +170,16 @@ class _GoOnBox extends StatelessWidget {
                 children: [
                   AppText(texts.goOnWithMeal, AppTextStyle.switchTitle),
                   AppText(
-                    calories is ShownUnknown
-                        ? '$foods\n${texts.caloriesUnknown}'
-                        : texts.soFar(
+                    texts.hasValues(meal.total, isGym: isGym)
+                        ? texts.soFar(
                             foods,
-                            texts.shownAmount(calories, Nutrient.calories.unit),
-                          ),
+                            texts.values(
+                              meal.total,
+                              isGym: isGym,
+                              isInside: true,
+                            ),
+                          )
+                        : '$foods\n${texts.values(meal.total, isGym: isGym)}',
                     AppTextStyle.note,
                     color: muted,
                   ),

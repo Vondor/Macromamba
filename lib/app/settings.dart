@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../data/app_database.dart';
 import '../data/tables.dart';
 import 'daily_comparison.dart';
+import 'gym_view.dart';
 import 'meal_chart.dart';
 import 'start_tab.dart';
 
@@ -30,6 +31,7 @@ class AppSettings extends ChangeNotifier {
   MealChart _chart = MealChart.standard;
   var _comparesWithDay = DailyComparison.standard;
   StartTab _startTab = StartTab.standard;
+  var _isGymView = GymView.standard;
   AppDatabase? _store;
 
   /// What was chosen last in this run of the app.
@@ -42,6 +44,9 @@ class AppSettings extends ChangeNotifier {
 
   /// Whether amounts are compared with those for a day.
   bool get comparesWithDay => _comparesWithDay;
+
+  /// Whether protein and grams come first.
+  bool get isGymView => _isGymView;
 
   /// Counts from the next start of the app.
   StartTab get startTab => _startTab;
@@ -57,6 +62,7 @@ class AppSettings extends ChangeNotifier {
     final chart = await store.readSetting(SettingKey.chart);
     final daily = await store.readSetting(SettingKey.daily);
     final start = await store.readSetting(SettingKey.start);
+    final view = await store.readSetting(SettingKey.view);
     _store = store;
     _language = AppLanguage.values.asNameMap()[language] ?? AppLanguage.phone;
     _look = AppLook.values.asNameMap()[look] ?? AppLook.phone;
@@ -67,6 +73,11 @@ class AppSettings extends ChangeNotifier {
       _ => DailyComparison.standard,
     };
     _startTab = StartTab.values.asNameMap()[start] ?? StartTab.standard;
+    _isGymView = switch (view) {
+      _gym => true,
+      _simple => false,
+      _ => GymView.standard,
+    };
     notifyListeners();
   }
 
@@ -101,6 +112,16 @@ class AppSettings extends ChangeNotifier {
     _comparesWithDay = isOn;
     notifyListeners();
     return _save(SettingKey.daily, isOn ? _on : _off);
+  }
+
+  static const _gym = 'gym';
+  static const _simple = 'simple';
+
+  /// Like [setLanguage].
+  Future<void> setGymView(bool isOn) {
+    _isGymView = isOn;
+    notifyListeners();
+    return _save(SettingKey.view, isOn ? _gym : _simple);
   }
 
   /// Throws a StoreException like [setLanguage], but then the choice is lost:

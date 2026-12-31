@@ -4,14 +4,17 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 
 import '../app/eating.dart';
+import '../app/gym_view.dart';
 import '../app/pots.dart';
 import '../app/shown_day.dart';
 import '../app/theme.dart';
 import '../data/day_store.dart';
 import '../domain/calendar.dart';
 import '../domain/nutrition/nutrient.dart';
+import '../domain/nutrition/nutrients.dart';
 import '../domain/pot.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -157,6 +160,7 @@ class _DayPageState extends State<DayPage> with Saving {
     final day = _day.day;
     final date = dateOf(_day.date), today = dateOf(_day.today);
     final isToday = _day.isToday;
+    final isGym = GymView.of(context);
     return AppPage(
       title: isToday ? texts.today : texts.dayName(date, today: today),
       subtitle: texts.belowDayName(date, today: today),
@@ -208,7 +212,7 @@ class _DayPageState extends State<DayPage> with Saving {
               else ...[
                 if (_day.isToCome) AppNote(texts.dayToCome),
                 ValuesBox(
-                  day.total,
+                  isGym ? _gymTotal(day) : day.total,
                   chart: day.withoutNumbers,
                   label: isToday ? texts.eatenSoFar : texts.eatenOnDay,
                 ),
@@ -218,7 +222,7 @@ class _DayPageState extends State<DayPage> with Saving {
                         ? texts.withoutNumber(day.numbers.single.name)
                         : texts.withoutNumbers(day.numbers.length),
                   ),
-                _entries(texts, day),
+                _entries(texts, day, isGym: isGym),
               ],
             ],
           ),
@@ -330,7 +334,7 @@ class _DayPageState extends State<DayPage> with Saving {
       ),
   ];
 
-  Widget _entries(AppTexts texts, Day day) => Column(
+  Widget _entries(AppTexts texts, Day day, {required bool isGym}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       AppHeading(
@@ -341,17 +345,19 @@ class _DayPageState extends State<DayPage> with Saving {
         AppRow(
           key: ValueKey(it.id),
           it.name,
-          text: _origin(texts, it),
+          text: _origin(texts, it, isGym: isGym),
           trailing: ConstrainedBox(
             // Beside the name it takes no more than this.
             constraints: BoxConstraints(
               maxWidth: context.hasLargeText ? 1000 : 120,
             ),
-            child: AppText(
-              texts.shownServing(it.nutrients, Nutrient.calories),
-              AppTextStyle.label,
-              align: context.hasLargeText ? null : TextAlign.end,
-            ),
+            child: isGym && it.kind != DayEntryKind.number
+                ? _GymEntry(it.nutrients)
+                : AppText(
+                    texts.shownServing(it.nutrients, Nutrient.calories),
+                    AppTextStyle.label,
+                    align: context.hasLargeText ? null : TextAlign.end,
+                  ),
           ),
           isLast: i == day.entries.length - 1,
           onTap: () => _open(() => widget.pages.openEntry(context, it)),
@@ -360,12 +366,52 @@ class _DayPageState extends State<DayPage> with Saving {
   );
 }
 
+/// The sum in the gym view. Its first number has nothing beside it that says
+/// what is left out, so the protein is "at least" as soon as an entry has
+/// calories only.
+Nutrients _gymTotal(Day day) => Nutrients({
+  for (final it in day.total.nutrients) it: day.total[it],
+  Nutrient.protein: day.wholeOf(Nutrient.protein),
+});
+
+/// Right of the name in the gym view.
+class _GymEntry extends StatelessWidget {
+  const _GymEntry(this.nutrients);
+
+  final Nutrients nutrients;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final isLarge = context.hasLargeText;
+    final align = isLarge ? null : TextAlign.end;
+    return Column(
+      crossAxisAlignment: isLarge
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      children: [
+        AppText(
+          toBeginningOfSentenceCase(texts.proteinIn(nutrients)),
+          AppTextStyle.label,
+          align: align,
+        ),
+        AppText(
+          texts.values(nutrients, isGym: false),
+          AppTextStyle.rowText,
+          color: context.colors.muted,
+          align: align,
+        ),
+      ],
+    );
+  }
+}
+
 /// When it was eaten, and how much of it.
-String _origin(AppTexts texts, DayEntry entry) => [
+String _origin(AppTexts texts, DayEntry entry, {required bool isGym}) => [
   entry.time,
   if (entry.kind == DayEntryKind.number)
     texts.caloriesOnly
-  else if (eatenAmount(texts, entry.eaten) case final amount?)
+  else if (eatenAmount(texts, entry.eaten, isGym: isGym) case final amount?)
     entry.kind == DayEntryKind.pot ? texts.fromAhead(amount) : amount,
 ].join(', ');
 

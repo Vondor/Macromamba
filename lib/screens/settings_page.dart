@@ -18,7 +18,6 @@ import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/meal_chart_view.dart';
 
-/// The switch for the gym view comes with step M3.6.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.settings});
 
@@ -36,6 +35,13 @@ class SettingsPage extends StatelessWidget {
         title: texts.settingsTitle,
         onBack: () => Navigator.of(context).pop(),
         children: [
+          SwitchBox(
+            texts.gymTitle,
+            text: texts.gymText,
+            isOn: settings.isGymView,
+            onChanged: (isOn) =>
+                _save(context, settings, () => settings.setGymView(isOn)),
+          ),
           Column(
             children: [
               AppRow(

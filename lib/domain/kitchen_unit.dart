@@ -230,6 +230,16 @@ const mostUnitGrams = 99999.0;
 double gramsOfCount(KitchenCount count, double gramsOfOne) =>
     (count.thousandths * _milligrams(gramsOfOne) + 500) ~/ 1000 / 1000;
 
+/// How many of which one weighs [gramsOfOne] are [grams], to the next thousandth,
+/// but never none, and no more than a field takes.
+KitchenCount countOfGrams(double grams, double gramsOfOne) {
+  final one = _milligrams(gramsOfOne);
+  final thousandths = (_milligrams(grams) * 2000 + one) ~/ (one * 2);
+  return KitchenCount.of(
+    thousandths.clamp(1, KitchenCount.most * 1000) / 1000,
+  )!;
+}
+
 /// What one weighed when [count] of them were put in with [grams]: the
 /// shortest number that leads there again. A sixth of a piece is stored as 0.167
 /// of one, and its grams are rounded too. For such a number it is enough that

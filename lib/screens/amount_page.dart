@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../app/unit_weights.dart';
 import '../data/basic_foods.dart';
@@ -24,6 +25,7 @@ import '../widgets/app_buttons.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
+import '../widgets/calories_number.dart';
 import '../widgets/food_names.dart';
 import '../widgets/navigation.dart';
 import 'amount_entry.dart';
@@ -111,7 +113,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
       );
     }
     final food = _food;
-    final entered = entry.enteredNow;
+    final entered = entry.enteredByButton;
     final newWeight = entry.newWeight;
     final isPut = await save(() async {
       if (newWeight.isNotEmpty) await _weights?.set(food, newWeight);
@@ -165,6 +167,8 @@ class _AmountPageState extends State<AmountPage> with Saving {
       unit: widget.last == null ? _weights?.firstUnit(foods, food.code) : null,
       grams: widget.last?.grams,
       entered: widget.last?.entered,
+      isGramsFirst: GymView.of(context),
+      isNew: true,
     );
     entry.use(
       weights,
@@ -249,12 +253,14 @@ class _AmountPageState extends State<AmountPage> with Saving {
   Widget _calories(AppTexts texts, AmountEntry entry) {
     final grams = entry.wholeGrams;
     final per100Grams = _food.per100Grams;
+    final isGym = GymView.of(context);
     if (grams == null) {
       return AppBox(
         children: [
           AppText(
-            texts.caloriesPer100Grams(
+            texts.valuesPer100Grams(
               per100Grams,
+              isGym: isGym,
               isPer100Millilitres: _food.isPer100Millilitres,
             ),
             AppTextStyle.unit,
@@ -264,6 +270,9 @@ class _AmountPageState extends State<AmountPage> with Saving {
       );
     }
     final added = Ingredient(per100Grams: per100Grams, grams: grams).nutrients;
+    // Typed grams stand in the field already.
+    final head = [texts.thatAdds, ?entry.inGrams(texts)].join('\n');
+    if (isGym) return GymBox(added, head: head);
     return MergeSemantics(
       child: AppBox(
         children: [
@@ -274,14 +283,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: AppSizes.gap,
               children: [
-                AppText(
-                  // Typed grams stand in the field already.
-                  entry.enteredNow == null
-                      ? texts.thatAdds
-                      : '${texts.thatAdds}\n${texts.amountInGrams(grams, entry.enteredNow)}',
-                  AppTextStyle.unit,
-                  color: context.colors.muted,
-                ),
+                AppText(head, AppTextStyle.unit, color: context.colors.muted),
                 AppText(
                   texts.shownServing(added, Nutrient.calories),
                   AppTextStyle.smallStepperNumber,

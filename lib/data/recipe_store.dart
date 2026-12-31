@@ -4,9 +4,9 @@
 import 'package:flutter/foundation.dart' show setEquals;
 
 import '../domain/kitchen_unit.dart';
-import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
+import '../domain/nutrition/nutrients.dart';
 import 'app_database.dart';
 import 'nutrients.dart';
 import 'open_meal.dart';
@@ -14,8 +14,8 @@ import 'pot_store.dart';
 import 'store_exception.dart';
 import 'tables.dart';
 
-/// What the list of recipes shows at once. The calories come later
-/// ([RecipeStore.readCalories]). [folderId] is that of a folder that is there:
+/// What the list of recipes shows at once. The calories and the protein come
+/// later ([RecipeStore.readValues]). [folderId] is that of a folder that is there:
 /// null if the recipe is in none, or if its folder was deleted.
 typedef ListedRecipe = ({
   String id,
@@ -161,10 +161,10 @@ SELECT r.id, r.name, r.portions, f.id AS folder_id FROM recipe r
     ];
   }
 
-  /// The calories of one portion of each of [recipes]. For some at a time: the
+  /// The calories and the protein of one portion of each of [recipes]. For some at a time: the
   /// values of all ingredients are read for it. The number of portions is read
   /// together with them, because that of the list may be an older one.
-  Future<Map<String, Amount>> readCalories(List<ListedRecipe> recipes) async {
+  Future<Map<String, Nutrients>> readValues(List<ListedRecipe> recipes) async {
     final rows = await _store.select(
       '''
 SELECT r.id, r.portions, i.nutrients, i.grams
@@ -192,10 +192,18 @@ SELECT r.id, r.portions, i.nutrients, i.grams
     return {
       // Also for one that is gone, or it would be asked for again and again.
       for (final it in recipes)
-        it.id: Meal(ingredients[it.id] ?? const [])
-            .portion(portions[it.id] ?? leastPortions)[Nutrient.calories],
+        it.id: _listedOf(
+          Meal(ingredients[it.id] ?? const [])
+              .portion(portions[it.id] ?? leastPortions),
+        ),
     };
   }
+
+  /// Only what a list shows, because it is kept for all recipes.
+  static Nutrients _listedOf(Nutrients portion) => Nutrients({
+    for (final it in const [Nutrient.calories, Nutrient.protein])
+      it: portion[it],
+  });
 
   Future<SavedRecipe> read(String id) => _read(_store.select, id);
 

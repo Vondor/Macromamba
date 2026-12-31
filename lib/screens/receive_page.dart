@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/data_file.dart';
 import '../data/data_file_store.dart';
@@ -29,6 +30,7 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
+import '../widgets/calories_number.dart';
 import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
 import 'folder_choice_pages.dart';
@@ -421,13 +423,18 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
         (context) {
           final place = file.placeOf(it.id);
           final folder = file.isBackup ? folders[it.folderId] : null;
-          final calories = _caloriesOf(texts, _mealOf(it));
+          final isGym = GymView.of(context);
+          final values = texts.valuesPerPortion(
+            _mealOf(it).portion,
+            isGym: isGym,
+            isInside: isGym && folder != null,
+          );
           return AppRow(
             key: ValueKey(it.id),
             it.name,
             text:
                 _differs(texts, it.name, place, isFood: false) ??
-                (folder == null ? calories : texts.inFolder(folder, calories)),
+                (folder == null ? values : texts.inFolder(folder, values)),
             trailing: _tag(texts, isNew: place.isNew),
             isLast: i == most - 1,
             onTap: () {
@@ -467,6 +474,13 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
   /// The own foods and scanned packages in it. Those that belong only to recipes
   /// that are here already are not added, and not named.
   List<WidgetBuilder> _foodRows(AppTexts texts, ReceivedFile file) {
+    final isGym = GymView.of(context);
+    String values(String nutrients, bool? isPer100Millilitres) =>
+        texts.valuesPer100Grams(
+          decodeAmounts(nutrients),
+          isGym: isGym,
+          isPer100Millilitres: isPer100Millilitres,
+        );
     final DataFile(:foods, :products) = file.toAdd;
     final weights = <(String, String), List<FileWeight>>{};
     for (final it in file.toAdd.weights) {
@@ -480,7 +494,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           text: [
             _differs(texts, it.name, file.fate.foods[it.id]!, isFood: true) ??
                 texts.valuesFromSender(
-                  _calories(texts, it.nutrients, it.isPer100Millilitres),
+                  values(it.nutrients, it.isPer100Millilitres),
                 ),
             if (file.fate.barcodes[it.id] case final barcode?)
               texts.scanFinds(barcode),
@@ -495,7 +509,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           text: [
             switch (file.fate.products[it.key]!) {
               Fate.added => texts.packageValues(
-                _calories(texts, it.nutrients, it.isPer100Millilitres),
+                values(it.nutrients, it.isPer100Millilitres),
               ),
               Fate.known => texts.sameHere,
               Fate.kept || Fate.removed => texts.packageStays,
@@ -746,15 +760,6 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
       [...all]
         ..sort((a, b) => plainName(nameOf(a)).compareTo(plainName(nameOf(b))));
 
-  static String _calories(
-    AppTexts texts,
-    String nutrients,
-    bool? isPer100Millilitres,
-  ) => texts.caloriesPer100Grams(
-    decodeAmounts(nutrients),
-    isPer100Millilitres: isPer100Millilitres,
-  );
-
   /// Whether something in it can't be so. A food of one's own may have such
   /// values too, so they are shown and not refused.
   static bool _isOdd(DataFile file) {
@@ -793,17 +798,6 @@ class _DoneSign extends StatelessWidget {
   );
 }
 
-String _caloriesOf(AppTexts texts, OpenMeal meal) => switch (roundForDisplay(
-  meal.portion[Nutrient.calories],
-  Nutrient.calories,
-  ShownFor.serving,
-)) {
-  ShownUnknown() => texts.caloriesUnknown,
-  final amount => texts.caloriesPerPortion(
-    texts.shownAmount(amount, Nutrient.calories.unit),
-  ),
-};
-
 /// The ingredients of a recipe that is not saved, and all else that it says.
 List<WidgetBuilder> _contents(
   BuildContext context,
@@ -811,14 +805,18 @@ List<WidgetBuilder> _contents(
   FoodCatalogue? foods,
 ) {
   final texts = AppTexts.of(context);
+  final isGym = GymView.of(context);
   final last = meal.ingredients.length - 1;
   return [
     for (final (i, it) in meal.ingredients.indexed)
       (context) => AppRow(
         foods == null ? it.foodName : ingredientName(foods, it),
-        value: it.entered == null
-            ? texts.enteredGrams(it.grams)
-            : texts.counted(it.entered!.count, it.entered!.unit),
+        text: isGym ? texts.values(it.ingredient.nutrients, isGym: true) : null,
+        value: switch (it.entered) {
+          _ when isGym => texts.shownAmountOf(it.grams, null, isGym: true),
+          null => texts.enteredGrams(it.grams),
+          final entered => texts.counted(entered.count, entered.unit),
+        },
         isLast: i == last,
       ),
     if (meal.mealsPerDay != null) (_) => DaysRow(meal),
@@ -826,7 +824,7 @@ List<WidgetBuilder> _contents(
       (_) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.gap,
-        children: finishedWeight(texts, meal, grams),
+        children: finishedWeight(texts, meal, grams, isGym: isGym),
       ),
     (context) => AppButton(
       texts.seeAllValues,
@@ -855,10 +853,15 @@ class _PortionLine extends StatelessWidget {
     return AppBox(
       children: [
         switch (calories) {
+          _ when GymView.of(context) => CaloriesNumber(
+            meal.portion,
+            label: texts.onePortionHas,
+            shownFor: ShownFor.serving,
+          ),
           ShownNumber(:final value, atLeast: false, roundedToZero: false) =>
             Semantics(
               container: true,
-              label: _caloriesOf(texts, meal),
+              label: texts.valuesPerPortion(meal.portion, isGym: false),
               child: ExcludeSemantics(
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.end,
@@ -877,7 +880,10 @@ class _PortionLine extends StatelessWidget {
                 ),
               ),
             ),
-          _ => AppText(_caloriesOf(texts, meal), AppTextStyle.title),
+          _ => AppText(
+            texts.valuesPerPortion(meal.portion, isGym: false),
+            AppTextStyle.title,
+          ),
         },
         AppText(
           '${texts.ingredientCount(meal.ingredients.length)}, '

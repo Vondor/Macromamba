@@ -10,7 +10,7 @@ import '../data/folder_store.dart';
 import '../data/open_meal.dart';
 import '../data/recipe_store.dart';
 import '../data/store_exception.dart';
-import '../domain/nutrition/amount.dart';
+import '../domain/nutrition/nutrients.dart';
 import '../domain/recipe_names.dart';
 import 'cooking.dart';
 
@@ -28,7 +28,7 @@ class Recipes extends ChangeNotifier {
   /// Sorted by name, each with its name as [nameFits] wants it.
   var _all = const <(String, ListedRecipe)>[];
   var _allFolders = const <RecipeFolder>[];
-  final _calories = <String, Amount>{};
+  final _values = <String, Nutrients>{};
   final _asked = <String>{};
   StoreProblem? _problem;
   var _isLoaded = false;
@@ -38,7 +38,7 @@ class Recipes extends ChangeNotifier {
   /// Whether it is known which recipes there are.
   bool get isLoaded => _isLoaded;
 
-  /// Why they, or the calories of some, could not be read. The list from before
+  /// Why they, or the values of some, could not be read. The list from before
   /// is still there. [load] tries again.
   StoreProblem? get problem => _problem;
 
@@ -148,12 +148,12 @@ class Recipes extends ChangeNotifier {
   static const _block = 60;
   static const _ahead = 30;
 
-  /// The calories in a portion of [shown] at [index], or null if they are not
+  /// The calories and the protein in a portion of [shown] at [index], or null if they are not
   /// read yet. Then they come soon, as those of the next ones: with many
   /// recipes it would take too long to read all of them for the first page. If
   /// they can't be read, [problem] says so, and none are asked for until [load]:
   /// asking again at once would never end.
-  Amount? caloriesAt(List<ListedRecipe> shown, int index) {
+  Nutrients? valuesAt(List<ListedRecipe> shown, int index) {
     final ahead = shown.skip(index).take(_ahead);
     if (_problem == null && ahead.any((it) => _isMissing(it.id))) {
       final next = [
@@ -161,20 +161,20 @@ class Recipes extends ChangeNotifier {
           if (_isMissing(it.id)) it,
       ];
       _asked.addAll(next.map((it) => it.id));
-      unawaited(_readCalories(next));
+      unawaited(_readValues(next));
     }
-    return _calories[shown[index].id];
+    return _values[shown[index].id];
   }
 
   bool _isMissing(String id) =>
-      !_calories.containsKey(id) && !_asked.contains(id);
+      !_values.containsKey(id) && !_asked.contains(id);
 
-  Future<void> _readCalories(List<ListedRecipe> recipes) async {
+  Future<void> _readValues(List<ListedRecipe> recipes) async {
     final version = _version;
     try {
-      final found = await _recipes.readCalories(recipes);
+      final found = await _recipes.readValues(recipes);
       // Something may have changed in the meantime.
-      if (version == _version) _calories.addAll(found);
+      if (version == _version) _values.addAll(found);
     } catch (error) {
       if (version == _version) _problem = asStoreException(error).problem;
     }
@@ -283,12 +283,12 @@ class Recipes extends ChangeNotifier {
 
   /// Reads everything again, because foods in them have changed.
   Future<void> reloadAll() {
-    _calories.clear();
+    _values.clear();
     return load();
   }
 
   Future<void> _reload(String id) {
-    _calories.remove(id);
+    _values.remove(id);
     return load();
   }
 

@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app.dart';
+import 'package:macromamba/app/gym_view.dart';
 import 'package:macromamba/app/meal_chart.dart';
 import 'package:macromamba/app/settings.dart';
 import 'package:macromamba/app/theme.dart';
@@ -218,6 +219,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sprache'), findsOneWidget);
     expect(find.textContaining('Dein Handy ist voll'), findsOneWidget);
+  });
+
+  testWidgets('the switch for the gym view is off, is stored, and says so if '
+      'it cannot be saved', (tester) async {
+    final store = FakeStore();
+    await start(tester, store);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    bool isOn() =>
+        GymView.of(tester.element(find.text('I train and count exactly')));
+    expect(isOn(), isFalse);
+    expect(store.settings, isEmpty);
+    await tap(tester, 'I train and count exactly');
+    expect(isOn(), isTrue);
+    expect(store.settings, {SettingKey.view: 'gym'});
+    await tap(tester, 'I train and count exactly');
+    expect(isOn(), isFalse);
+    expect(store.settings, {SettingKey.view: 'simple'});
+    store.problem = StoreProblem.diskFull;
+    await tap(tester, 'I train and count exactly');
+    expect(isOn(), isTrue);
+    expect(find.textContaining('Your phone is full'), findsOneWidget);
   });
 
   testWidgets('the message goes away after a choice that is saved', (

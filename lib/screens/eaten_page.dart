@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app/eating.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../app/unit_weights.dart';
 import '../data/day_store.dart';
@@ -27,6 +28,7 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
+import '../widgets/calories_number.dart';
 import '../widgets/grams_input.dart';
 import '../widgets/navigation.dart';
 import 'amount_entry.dart';
@@ -108,6 +110,10 @@ class _EatenPageState extends State<EatenPage> with Saving {
 
   late var _isWeighed = _isDish && !_first!.isInPortions;
 
+  /// The portions or the plate of a dish: what the page began with, or what was
+  /// typed before the other of the two was chosen.
+  late Eaten? _dish = _first;
+
   /// Whether the field for the weight of the finished pot is there.
   late var _asksForPot = _first?.wholeGrams == null;
 
@@ -115,6 +121,8 @@ class _EatenPageState extends State<EatenPage> with Saving {
     grams: _first?.grams,
     entered: _first?.entered,
     origin: WeightOrigin.asLogged,
+    isGramsFirst: GymView.of(context),
+    isNew: _isNew,
   );
   late final _name = TextEditingController(text: _first?.name ?? widget._name);
 
@@ -133,9 +141,50 @@ class _EatenPageState extends State<EatenPage> with Saving {
     super.dispose();
   }
 
-  KitchenCount get _firstCount => _first!.isInPortions
-      ? KitchenCount.of(_first.amount ?? 1) ?? KitchenCount.one
-      : KitchenCount.one;
+  bool get _isTyped => _portions != null || _plate != null || _pot != null;
+
+  /// Whether an entry is only looked at in the other way, as plate or portions.
+  bool get _isOnlyShown =>
+      _isDish && !_isNew && !_isTyped && _isWeighed == _dish!.isInPortions;
+
+  /// The amount of an entry in the other way, so many of [per] for each of the
+  /// [whole]. Null if nobody knows it, or if there is nothing yet to change.
+  static double? _other(num? amount, num? per, num? whole) =>
+      amount == null || per == null || whole == null || whole <= 0
+      ? null
+      : (amount * per / whole * 1000).round() / 1000;
+
+  KitchenCount get _firstCount {
+    final dish = _dish!;
+    final portions = dish.isInPortions
+        ? dish.amount
+        : _isNew
+        ? null
+        : _other(dish.grams, dish.wholePortions, dish.wholeGrams);
+    return KitchenCount.of(portions ?? 1) ?? KitchenCount.one;
+  }
+
+  double? get _firstPlate {
+    final dish = _dish!;
+    return !dish.isInPortions
+        ? dish.grams
+        : _isNew
+        ? null
+        : _other(dish.amount, dish.wholeGrams, dish.wholePortions);
+  }
+
+  /// Shows the plate instead of the portions, or the other way round. That alone
+  /// does not change an entry.
+  void _showOther() {
+    if (!_isNew && _isTyped) {
+      if (_eaten(AppTexts.of(context)) case final typed?) {
+        _dish = typed;
+        _portions = _plate = _pot = null;
+        _portionsText.text = _plateText.text = null;
+      }
+    }
+    _isWeighed = !_isWeighed;
+  }
 
   KitchenCount? get _count => switch (_portions) {
     null => _firstCount,
@@ -144,12 +193,12 @@ class _EatenPageState extends State<EatenPage> with Saving {
   };
 
   double? get _plateGrams => switch (_plate) {
-    null => _first!.isInPortions ? null : _first.grams,
+    null => _firstPlate,
     final typed => gramsOf(typed),
   };
 
   double? get _potGrams => switch (_pot) {
-    null => _first!.wholeGrams,
+    null => _dish!.wholeGrams,
     final typed => gramsOf(typed),
   };
 
@@ -174,6 +223,28 @@ class _EatenPageState extends State<EatenPage> with Saving {
   /// What would be stored, or null as long as something is missing or can't be
   /// right.
   Eaten? _eaten(AppTexts texts) {
+    final eaten = _entered(texts);
+    return eaten != null && _isOnlyShown ? _dish : eaten;
+  }
+
+  /// The same for the button, which also takes the unit, or the plate instead of
+  /// the portions, if that is exactly the amount.
+  Eaten? _byButton(AppTexts texts) {
+    if (_isFood) {
+      return switch (_food.wholeGrams) {
+        final grams? => _first!.inGrams(grams, entered: _food.enteredByButton),
+        null => null,
+      };
+    }
+    final eaten = _entered(texts);
+    return eaten != null &&
+            _isOnlyShown &&
+            !eaten.nutrients.isSameAs(_dish!.nutrients)
+        ? _dish
+        : eaten;
+  }
+
+  Eaten? _entered(AppTexts texts) {
     if (_isNumber) {
       final name = trimmedName(_name.text);
       return switch (_guess) {
@@ -228,7 +299,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
 
   Future<void> _store() async {
     final texts = AppTexts.of(context);
-    final eaten = _eaten(texts);
+    final eaten = _byButton(texts);
     if (eaten == null) {
       if (_isWeighed && (_potGrams == null || _isPotWrong)) {
         return _askForPot();
@@ -240,7 +311,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
     }
     final isStored = await save(() async {
       if (widget.entry case final entry?) {
-        if (_isChanged(texts)) {
+        if (!eaten.isSameAs(_first!) || _at.value != entry.at) {
           await _eating.change(entry, eaten, _at.value!);
         }
       } else {
@@ -315,7 +386,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
   );
 
   bool _isChanged(AppTexts texts) {
-    final eaten = _eaten(texts);
+    final eaten = _isOnlyShown ? _dish : _eaten(texts);
     return eaten == null ||
         !eaten.isSameAs(_first!) ||
         _at.value != widget.entry!.at;
@@ -467,7 +538,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
           AppButton(
             _isWeighed ? texts.countPortions : texts.weighedInstead,
             kind: ButtonKind.link,
-            onTap: () => _set(() => _isWeighed = !_isWeighed),
+            onTap: () => _set(_showOther),
           ),
       ],
       WhenRow(_at, isSaving: () => isSaving || isHasty),
@@ -514,7 +585,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
   ];
 
   List<Widget> _plateFields(AppTexts texts) {
-    final pot = _first!.wholeGrams;
+    final pot = _dish!.wholeGrams;
     return [
       if (_asksForPot) ...[
         NumberField(
@@ -531,10 +602,10 @@ class _EatenPageState extends State<EatenPage> with Saving {
       GramsInput(
         texts.onYourPlate,
         key: ValueKey(('plate', _version)),
-        initialGrams: _first.isInPortions ? null : _first.grams,
+        initialGrams: _firstPlate,
         typed: _plateText,
         focus: _focus,
-        hasFocusAtFirst: !_asksForPot && _first.isInPortions,
+        hasFocusAtFirst: !_asksForPot && _firstPlate == null,
         isIgnoring: () => isHasty || isSaving,
         onChanged: (typed) => setState(() => _plate = typed),
         onDone: () => unawaited(_store()),
@@ -583,6 +654,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
   Widget _caloriesOf(AppTexts texts) {
     final eaten = _eaten(texts);
     final pot = _potGrams;
+    final isGym = GymView.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.gap,
@@ -593,22 +665,28 @@ class _EatenPageState extends State<EatenPage> with Saving {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (eaten != null)
+              if (eaten != null && isGym)
+                GymValues(eaten.nutrients, isCentred: true)
+              else if (eaten != null)
                 AppText(
                   texts.shownServing(eaten.nutrients, Nutrient.calories),
                   AppTextStyle.smallStepperNumber,
                   align: TextAlign.center,
                 ),
-              if (_isFood && _food.enteredNow != null && eaten != null)
-                AppText(
-                  texts.amountInGrams(eaten.grams!, _food.enteredNow),
-                  AppTextStyle.unit,
-                  color: context.colors.muted,
-                  align: TextAlign.center,
-                ),
+              if (_isFood && eaten != null)
+                if (_food.inGrams(texts) case final amount?)
+                  AppText(
+                    amount,
+                    AppTextStyle.unit,
+                    color: context.colors.muted,
+                    align: TextAlign.center,
+                  ),
               if (_isWeighed && pot != null && !_isPotWrong)
                 AppText(
-                  texts.caloriesPer100Grams(_first!.whole.scaled(100, pot)),
+                  texts.valuesPer100Grams(
+                    _first!.whole.scaled(100, pot),
+                    isGym: isGym,
+                  ),
                   AppTextStyle.note,
                   color: context.colors.muted,
                   align: TextAlign.center,

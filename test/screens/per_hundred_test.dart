@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/data/food.dart';
 import 'package:macromamba/data/own_food_store.dart';
 import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/screens/amount_page.dart';
 import 'package:macromamba/screens/per_question_page.dart';
@@ -16,6 +20,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/product_answers.dart';
 import '../widgets/harness.dart';
 import 'cook_harness.dart';
+import 'file_harness.dart';
+import 'gym_harness.dart';
+import 'receive_harness.dart';
 import 'scan_harness.dart';
 import 'send_harness.dart';
 
@@ -28,26 +35,36 @@ void main() {
   setUpAll(loadFont);
 
   /// A drink, a bar, a package from before the app stored which it is, and own
-  /// foods with and without a package.
-  Future<void> fill(CookingTester app) => app.tester.runAsync(() async {
+  /// foods with and without a package. [then] gets them.
+  Future<void> fill(
+    CookingTester app, {
+    Future<void> Function(List<Food> all)? then,
+  }) => app.tester.runAsync(() async {
     final products = ProductStore(app.store.real);
     final foods = OwnFoodStore(app.store.real);
-    await products.keep(
-      oatBarcode,
-      'Oat drink',
-      ofCalories(45),
-      isPer100Millilitres: true,
-    );
-    await products.keep(
-      _bar,
-      'Oat bar',
-      ofCalories(400),
-      isPer100Millilitres: false,
-    );
-    await products.keep(_old, 'Oat old', ofCalories(300));
-    await foods.add('Oat juice', ofCalories(50), isPer100Millilitres: true);
-    await foods.add('Oat bread', ofCalories(250));
-    await foods.add('Oat mine', ofCalories(260), barcode: '2900000000049');
+    Nutrients values(double calories) => Nutrients({
+      Nutrient.calories: Amount.known(calories),
+      Nutrient.protein: Amount.known(calories / 25),
+    });
+    final all = <Food>[
+      await products.keep(
+        oatBarcode,
+        'Oat drink',
+        values(45),
+        isPer100Millilitres: true,
+      ),
+      await products.keep(
+        _bar,
+        'Oat bar',
+        values(400),
+        isPer100Millilitres: false,
+      ),
+      await products.keep(_old, 'Oat old', ofCalories(300)),
+      await foods.add('Oat juice', values(50), isPer100Millilitres: true),
+      await foods.add('Oat bread', values(250)),
+      await foods.add('Oat mine', values(260), barcode: '2900000000049'),
+    ];
+    await then?.call(all);
   });
 
   const calories = {
@@ -59,10 +76,21 @@ void main() {
     'Oat mine': '260 kcal per 100 g or 100 ml',
   };
 
-  Future<ScanTester> open(WidgetTester tester) async {
+  /// The same in the gym view, protein first.
+  const gym = {
+    'Oat drink': '1.8 g protein, 45 kcal per 100 ml',
+    'Oat bar': '16.0 g protein, 400 kcal per 100 g',
+    'Oat old': 'Protein unknown, 300 kcal per 100 g or 100 ml',
+    'Oat juice': '2.0 g protein, 50 kcal per 100 ml',
+    'Oat bread': '10.0 g protein, 250 kcal per 100 g',
+    'Oat mine': '10.4 g protein, 260 kcal per 100 g or 100 ml',
+  };
+
+  Future<ScanTester> open(WidgetTester tester, {bool isGym = false}) async {
     final app = ScanTester(tester);
     await app.start();
     await fill(app);
+    await setGym(app, isGym);
     await app.restart();
     return app;
   }
@@ -73,36 +101,66 @@ void main() {
         it.text.toPlainText().replaceAll(RegExp('[\u00a0\u202f]'), ' ') == what,
   );
 
-  testWidgets('in the search, among the foods and beside the amount', (
-    tester,
-  ) async {
-    final app = await open(tester);
-    await app.tapText('More');
-    await app.tapText('My foods');
-    for (final it in calories.values) {
-      expect(find.textContaining(it.split(' kcal ').first), findsWidgets);
-      expect(
-        tester
-            .widgetList<RichText>(find.byType(RichText))
-            .map((it) => it.text.toPlainText().replaceAll('\u00a0', ' '))
-            .where((shown) => shown == it || shown.startsWith('$it,')),
-        hasLength(1),
-        reason: it,
+  for (final (view, values) in [('simple', calories), ('gym', gym)]) {
+    testWidgets('in the search, among the foods and beside the amount, $view', (
+      tester,
+    ) async {
+      final app = await open(tester, isGym: view == 'gym');
+      await app.tapText('More');
+      await app.tapText('My foods');
+      for (final it in values.values) {
+        expect(
+          tester
+              .widgetList<RichText>(find.byType(RichText))
+              .map((it) => it.text.toPlainText().replaceAll('\u00a0', ' '))
+              .where((shown) => shown == it || shown.startsWith('$it,')),
+          hasLength(1),
+          reason: it,
+        );
+      }
+      await app.systemBack();
+      await app.tapText('Cook');
+      for (final MapEntry(key: name, value: per) in values.entries) {
+        await app.tapLabel('Search for a food');
+        await app.type(name);
+        expect(text(per), findsOneWidget, reason: name);
+        await app.tap(find.text(name).last);
+        expect(find.byType(AmountPage), findsOneWidget);
+        expect(text(per), findsOneWidget, reason: name);
+        await app.systemBack();
+        await app.systemBack();
+      }
+    });
+
+    testWidgets('among the foods somebody has sent, $view', (tester) async {
+      final file = await sentBy(
+        tester,
+        (it) => fill(
+          it,
+          then: (all) async {
+            for (final (i, name) in values.keys.indexed) {
+              await it.fillWith('With $name', all[i]);
+            }
+          },
+        ),
+        names: [for (final name in values.keys) 'With $name'],
       );
-    }
-    await app.systemBack();
-    await app.tapText('Cook');
-    for (final MapEntry(key: name, value: per) in calories.entries) {
-      await app.tapLabel('Search for a food');
-      await app.type(name);
-      expect(text(per), findsOneWidget, reason: name);
-      await app.tap(find.text(name).last);
-      expect(find.byType(AmountPage), findsOneWidget);
-      expect(text(per), findsOneWidget, reason: name);
-      await app.systemBack();
-      await app.systemBack();
-    }
-  });
+      final files = PhoneFiles(tester);
+      final app = CookingTester(tester);
+      await app.start(size: const Size(390, 3000));
+      await setGym(app, view == 'gym');
+      await app.restart(size: const Size(390, 3000));
+      await app.openFile(files, file, 'Someone sent you');
+      final shown = app.texts.join('\n').replaceAll('\u00a0', ' ');
+      for (final MapEntry(key: name, value: per) in values.entries) {
+        expect(
+          shown,
+          contains(RegExp('${RegExp.escape(per)}(,|\n|\$)')),
+          reason: name,
+        );
+      }
+    });
+  }
 
   testWidgets('on the page about a food', (tester) async {
     final app = await open(tester);
@@ -124,6 +182,31 @@ void main() {
         reason: name,
       );
       if (note != null) expect(find.textContaining(note), findsOneWidget);
+      await app.systemBack();
+      await app.systemBack();
+      await app.systemBack();
+    }
+  });
+
+  testWidgets('on the page about a food, gym: the protein leads', (
+    tester,
+  ) async {
+    final app = await open(tester, isGym: true);
+    for (final (name, says) in [
+      ('Oat drink', '100 ml have 1.8 g protein, 45 kcal'),
+      ('Oat bar', '100 g have 16.0 g protein, 400 kcal'),
+      ('Oat old', '100 g or 100 ml have protein unknown, 300 kcal'),
+      ('Oat juice', '100 ml have 2.0 g protein, 50 kcal'),
+      ('Oat mine', '100 g or 100 ml have 10.4 g protein, 260 kcal'),
+    ]) {
+      await app.tapLabel('Search for a food');
+      await app.choose(name);
+      await app.tapLabel('Where the values come from');
+      expect(
+        find.bySemanticsLabel(RegExp('^${says.replaceAll(' ', r'\s')}\$')),
+        findsOneWidget,
+        reason: name,
+      );
       await app.systemBack();
       await app.systemBack();
       await app.systemBack();
@@ -245,8 +328,12 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final size in [1.0, 2.0]) {
-      for (final language in ['de', 'en', 'pl']) {
-        final name = '$language-${brightness.name}-${(size * 100).round()}';
+      for (final (language, isGym) in [
+        for (final it in ['de', 'en', 'pl']) ...[(it, false), (it, true)],
+      ]) {
+        final name =
+            '$language-${brightness.name}-${(size * 100).round()}'
+            '${isGym ? '-gym' : ''}';
         testWidgets('all pages fit 320 x 640, $name', (tester) async {
           tester.platformDispatcher.platformBrightnessTestValue = brightness;
           addTearDown(
@@ -264,6 +351,7 @@ void main() {
 
           await app.start(size: smallScreen, text: size, language: language);
           await fill(app);
+          await setGym(app, isGym);
           await app.restart(size: smallScreen, text: size, language: language);
 
           await app.tapText(texts.scanPackage);

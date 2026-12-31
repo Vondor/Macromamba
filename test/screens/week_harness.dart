@@ -42,7 +42,8 @@ Future<void> eatFood(
 ) => DayStore(db).add(
   Eaten.food(
     source: 'basic',
-    key: name.toUpperCase(),
+    // As a key of the food file, without spaces.
+    key: name.toUpperCase().replaceAll(' ', ''),
     name: name,
     per100Grams: values,
     grams: 100,
@@ -70,7 +71,7 @@ Future<CookingTester> startOnThursday(
       final meals = OpenMealStore(db);
       final meal = await meals.start((
         foodSource: 'basic',
-        foodKey: name.toUpperCase(),
+        foodKey: name.toUpperCase().replaceAll(' ', ''),
         foodName: name,
         per100Grams: portion,
         grams: 100.0 * portions,

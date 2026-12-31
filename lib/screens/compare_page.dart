@@ -4,13 +4,13 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 
 import '../app/cooking.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/open_meal.dart';
-import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
-import '../domain/nutrition/rounding.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
@@ -110,21 +110,18 @@ class _ComparePageState extends State<ComparePage> with Saving {
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     final meal = widget.cooking.meal!;
-    const nutrient = Nutrient.calories;
-    ShownAmount shown(Amount amount) =>
-        roundForDisplay(amount, nutrient, ShownFor.serving);
-    final pot = shown(meal.total[nutrient]);
-    final day = shown(meal.portionIf(_days)[nutrient]);
+    final isGym = GymView.of(context);
+    final day = meal.portionIf(_days);
     // The unit stays on the line of its number.
     final perDay = texts
-        .shownAmount(day, nutrient.unit)
-        .replaceFirst(RegExp(r' (?=\S+$)'), '\u00a0');
+        .values(day, isGym: isGym, isInside: true)
+        .replaceFirst(RegExp(r' (?=kcal$)'), '\u00a0');
     return stayWhileSaving(
       AppPage(
         title: widget.title,
-        subtitle: pot is ShownUnknown
-            ? texts.caloriesUnknown
-            : texts.inWholePot(texts.shownAmount(pot, nutrient.unit)),
+        subtitle: texts.hasValues(meal.total, isGym: isGym)
+            ? texts.inWholePot(texts.values(meal.total, isGym: isGym))
+            : texts.values(meal.total, isGym: isGym),
         onBack: goBack,
         foot: [
           if (saveProblem case final problem?) NotSavedNote(problem),
@@ -135,7 +132,7 @@ class _ComparePageState extends State<ComparePage> with Saving {
         ],
         children: [
           AppHeading(
-            '${texts.forDays(_days)}, ${day is ShownUnknown ? texts.caloriesUnknownInside : texts.caloriesPerDay(perDay)}',
+            '${texts.forDays(_days)}, ${texts.hasValues(day, isGym: isGym) ? texts.caloriesPerDay(perDay) : perDay}',
             style: AppTextStyle.boxTitle,
           ),
           for (final portions in _all)
@@ -185,6 +182,7 @@ class _Option extends StatelessWidget {
     String shown(Nutrient nutrient) => texts
         .shownServing(portion, nutrient)
         .replaceFirst(RegExp(r' (?=\S+$)'), '\u00a0');
+    final isGym = GymView.of(context);
     final (title, text) = switch (mealsPerDay) {
       final meals? => (texts.mealsEachDay(meals), count),
       null => (count, texts.unevenDays),
@@ -216,7 +214,9 @@ class _Option extends StatelessWidget {
                   ],
                 ),
                 AppText(
-                  texts.shownServing(portion, Nutrient.calories),
+                  isGym
+                      ? toBeginningOfSentenceCase(texts.proteinIn(portion))
+                      : texts.shownServing(portion, Nutrient.calories),
                   AppTextStyle.pageTitle,
                   color: colors.accent,
                 ),
@@ -225,8 +225,13 @@ class _Option extends StatelessWidget {
             Wrap(
               spacing: AppSizes.gap,
               children: [
+                if (isGym)
+                  AppText(
+                    texts.values(portion, isGym: false),
+                    AppTextStyle.label,
+                  ),
                 for (final (name, nutrient) in [
-                  (texts.protein, Nutrient.protein),
+                  if (!isGym) (texts.protein, Nutrient.protein),
                   (texts.carbs, Nutrient.carbohydrates),
                   (texts.fat, Nutrient.fat),
                 ])
