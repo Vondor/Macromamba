@@ -345,7 +345,7 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
       null => _shownOwn(unit),
     },
     isWeight: true,
-    most: mostUnitGrams,
+    most: _units.mostGramsOfOne(unit),
     hint: switch (_others[unit]) {
       final it? => texts.fieldWeight(_units.gramsOfOne(unit, it.grams)),
       null => texts.unknown,

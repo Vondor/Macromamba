@@ -7,13 +7,20 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app/start_page.dart';
+import 'package:macromamba/data/data_file.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/kitchen_unit.dart';
 import 'package:macromamba/domain/units.dart';
 import 'package:macromamba/widgets/app_field.dart';
 
+import '../domain/nutrition/example_foods.dart' as example;
 import '../widgets/harness.dart';
 import 'cook_harness.dart';
+import 'file_harness.dart';
 import 'gym_harness.dart';
+import 'pots_harness.dart';
+import 'receive_harness.dart';
+import 'scale_harness.dart';
 
 String _shown() => find
     .byType(RichText)
@@ -252,14 +259,117 @@ void main() {
     expect((await app.storedAmounts()).single, endsWith('= 0.028 g'));
     expect(_shown(), contains('less than 0.01 oz'));
 
-    // One of something weighs at most 99,999 g, which are 3,527.4 oz.
+    // One of something weighs at most 99,999 g in the store, where a cup is
+    // the larger one. A US cup then has 3,338.1 oz.
     await add(app, 'Rice, dry', isFirst: false);
     await app.tap(find.textContaining('1 cup ='));
     final weight = find.byType(EditableText).last;
-    await app.type('3528', into: weight);
+    await app.type('3339', into: weight);
     expect(_shown(), contains('That number is too long'));
-    await app.type('3527', into: weight);
+    await app.type('3338', into: weight);
     expect(_shown(), isNot(contains('That number is too long')));
+    await app.tapText('Put it in the pot');
+    // Every weight that the app has taken goes into the file.
+    final bytes = await app.wholeFile();
+    expect(() => decodeDataFile(bytes), returnsNormally);
+  });
+
+  testWidgets('plus and minus always change the number that is there', (
+    tester,
+  ) async {
+    final app = await open(tester, units: Units.metric);
+    await app.cook({'Minced beef': 170});
+    await change(app, Units.us);
+    await app.tapText('Minced beef');
+    expect(_field(tester), '6');
+    await app.tap(find.bySemanticsLabel(RegExp('more')).first);
+    expect(_field(tester), '6.5');
+    await app.tap(find.bySemanticsLabel(RegExp('less')).first);
+    expect(_field(tester), '6');
+  });
+
+  group('a recipe for more portions', () {
+    Entered entered(KitchenUnit unit, double count) =>
+        Entered(unit, KitchenCount.of(count)!);
+
+    testWidgets('has whole US cups', (tester) async {
+      final app = await openBowl(
+        tester,
+        foods: [
+          (
+            food(5, 'Rice, dry', example.rice, 1514.165),
+            entered(KitchenUnit.cup, 7.571),
+          ),
+        ],
+      );
+      await change(app, Units.us);
+      expect(_shown(), contains('| 8 cups'));
+      await app.setPortions(2);
+      expect(_shown(), contains('| 16 cups'));
+    });
+
+    testWidgets('has the app’s own spoons as before', (tester) async {
+      final app = await openBowl(
+        tester,
+        foods: [
+          (
+            food(4, 'Oil', example.oil, 9.978),
+            entered(KitchenUnit.tablespoon, 0.739),
+          ),
+        ],
+      );
+      await app.setPortions(23);
+      expect(_shown(), contains('| 17 tablespoons'));
+    });
+
+    testWidgets('that somebody sent in US units is rounded in metric ones', (
+      tester,
+    ) async {
+      final bytes = await sentBy(
+        tester,
+        (it) async => storeRecipe(it, 'Bowl', [
+          (
+            food(5, 'Rice, dry', example.rice, 189.271),
+            entered(KitchenUnit.cup, 0.946),
+          ),
+          (food(0, 'Minced beef', example.beef, 226.796), null),
+        ]),
+        names: ['Bowl'],
+      );
+      final app = await open(tester, units: Units.metric);
+      await PhoneFiles(tester).openWith(tester, place, bytes);
+      await app.finish();
+      expect(_shown(), contains('about 227 g'));
+      expect(_shown(), isNot(contains('226.796')));
+      expect(_shown(), isNot(contains('0.946')));
+      await app.tapText('Keep it');
+      final stored = (await app.storedAmounts()).join('\n');
+      expect(stored, contains('226.796'));
+      expect(stored, contains('189.271'));
+    });
+  });
+
+  testWidgets('the ounces that stand there for the whole pot are all of it', (
+    tester,
+  ) async {
+    final app = await startWithPrep(tester);
+    await app.restart(openFoods: kitchenFoods);
+    await app.tapTab('My day');
+    await app.tapText('I ate something');
+    await app.tapText('One of my recipes');
+    await app.tapText('Chicken with rice');
+    await app.tapText('I weighed it');
+    await app.type('4000', into: find.byType(EditableText).first);
+    await change(app, Units.us);
+    await app.type('141.2', into: find.byType(EditableText).last);
+    expect(find.text('Check the numbers'), findsOne);
+    await app.type('141.1', into: find.byType(EditableText).last);
+    expect(find.text('Check the numbers'), findsNothing);
+    await app.tapText('Add to my day');
+    final stored = await tester.runAsync(
+      () => app.store.real.select('SELECT grams FROM day_entry'),
+    );
+    expect(stored!.single['grams'], 4000);
   });
 
   testWidgets('many spoons are most likely meant as ounces', (tester) async {

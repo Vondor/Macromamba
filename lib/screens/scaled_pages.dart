@@ -91,10 +91,12 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     (it) => it.id == widget.ingredient.id,
   );
 
-  /// What the recipe makes for so many portions.
+  /// What the recipe makes for so many portions. In the units that the page has
+  /// opened with, as [ScaledIngredientPage.meal].
   late final _fromRecipe = _inRecipe.scaled(
     from: widget.recipe.portions,
     to: widget.meal.portions,
+    units: _units,
   );
 
   /// The size of a cup or a spoon while the page is open, null at first.
@@ -646,7 +648,10 @@ class _MoreOrDividePageState extends State<MoreOrDividePage> with Saving {
     if (isSaving || isHasty) return;
     final isStored = await save(
       () => _isMore
-          ? widget.cooking.cookFor(widget.division)
+          ? widget.cooking.cookFor(
+              widget.division,
+              units: AppTexts.of(context).units,
+            )
           : widget.cooking.setDivision(widget.division),
     );
     if (isStored && mounted) closeUntil(context, MealPage.name);

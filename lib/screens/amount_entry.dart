@@ -650,7 +650,7 @@ class AmountInput extends StatelessWidget {
         typed: draft.weightText,
         focus: weightFocus,
         isIgnoring: isHasty,
-        most: mostUnitGrams,
+        most: entry._units.mostGramsOfOne(unit),
         onChanged: (typed) {
           entry._typeWeight(typed);
           onChanged();

@@ -15,6 +15,7 @@ import '../data/open_meal.dart';
 import '../data/recipe_store.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
@@ -121,7 +122,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
         final meals? when portions % meals == 0 => meals,
         _ => null,
       },
-    ));
+    ), units: AppTexts.of(context).units);
     final own = _ownNow;
     return own.isEmpty
         ? meal

@@ -193,10 +193,16 @@ class _EatenPageState extends State<EatenPage> with Saving {
     _ => null,
   };
 
-  double? get _plateGrams => switch (_plate) {
-    null => _firstPlate,
-    final typed => gramsOf(typed),
-  };
+  double? get _plateGrams {
+    final plate = switch (_plate) {
+      null => _firstPlate,
+      final typed => gramsOf(typed),
+    };
+    final pot = _isTyped ? _potGrams : null;
+    return plate == null || pot == null
+        ? plate
+        : AppTexts.of(context).units.weight.partOf(pot, plate);
+  }
 
   double? get _potGrams => switch (_pot) {
     null => _dish!.wholeGrams,

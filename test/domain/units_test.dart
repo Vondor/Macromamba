@@ -122,6 +122,23 @@ void main() {
       expect(oz.less(oz.gramsOf(0.05)), oz.gramsOf(0.05));
     });
 
+    test('always change the number that stands there', () {
+      for (final unit in [oz, lb]) {
+        for (var i = 1; i <= 20000; i++) {
+          final grams = i / 4;
+          final now = unit.inField(grams);
+          final more = unit.inField(unit.more(grams));
+          final less = unit.less(grams);
+          expect(more, greaterThan(now), reason: '$grams g');
+          if (less != grams) {
+            expect(unit.inField(less), lessThan(now), reason: '$grams g');
+          }
+        }
+      }
+      expect(oz.of(oz.more(170)), 6.5);
+      expect(oz.of(oz.less(170)), 5.5);
+    });
+
     test('for more at once add exactly that', () {
       var grams = 0.0;
       for (var i = 1; i <= 1000; i++) {
@@ -142,7 +159,28 @@ void main() {
     });
   });
 
+  test('what stands there for the whole means the whole', () {
+    expect(oz.partOf(4000, oz.gramsOf(141.1)), 4000);
+    expect(oz.partOf(3998, oz.gramsOf(141)), 3998);
+    expect(oz.partOf(4000, oz.gramsOf(141.2)), greaterThan(4000));
+    expect(oz.partOf(4000, oz.gramsOf(141)), oz.gramsOf(141));
+    // Typed in grams, before the units were switched.
+    expect(oz.partOf(4000, 3999), 3999);
+    // The plate is stored, and only the pot is typed again.
+    expect(oz.partOf(oz.gramsOf(141), 3998), oz.gramsOf(141));
+    expect(WeightUnit.gram.partOf(4000, 4000.1), 4000.1);
+  });
+
   group('US cups and spoons', () {
+    test('weigh no more than the store takes', () {
+      for (final units in Units.values) {
+        for (final unit in KitchenUnit.values) {
+          final most = units.mostGramsOfOne(unit);
+          expect(units.metricGramsOfOne(unit, most), mostUnitGrams);
+        }
+      }
+    });
+
     test('weigh less than the app’s', () {
       expect(us.gramsOfOne(KitchenUnit.cup, 195), 184.539);
       expect(us.gramsOfOne(KitchenUnit.tablespoon, 13.5), 13.308);
@@ -195,15 +233,13 @@ void main() {
 
     test('stay whole ones when a recipe is scaled', () {
       for (final unit in [KitchenUnit.cup, KitchenUnit.tablespoon]) {
-        for (final cups in [0.25, 0.5, 1, 1.5, 3]) {
+        for (final cups in [0.25, 0.333, 0.75, 1, 1.2, 1.5, 3, 8, 17]) {
           final one = Entered(unit, us.storedCount(unit, count(cups)));
-          // 0.71 of a cup can be ¾ of a US one or just that.
-          if (one.count.thousandths % 10 == 0) continue;
           for (final to in [2, 3, 21]) {
-            final many = one.scaled(from: 1, to: to)!;
+            final many = one.scaled(from: 1, to: to, units: us)!;
             expect(
               us.shownCount(unit, many.count),
-              count(cups * to),
+              count(cups).scaled(from: 1, to: to),
               reason: '$cups * $to',
             );
           }
@@ -218,6 +254,7 @@ void main() {
         (1.667, 3, 5.0),
         (0.071, 14, 1.0),
         (2.125, 8, 17.0),
+        (0.739, 23, 17.0),
       ]) {
         expect(
           Entered(

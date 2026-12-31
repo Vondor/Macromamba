@@ -59,6 +59,37 @@ enum Units {
     return _count(exact);
   }
 
+  /// So much can one of a [unit] weigh in a field, so that the store takes it.
+  double mostGramsOfOne(KitchenUnit unit) => gramsOfOne(unit, mostUnitGrams);
+
+  /// How many of a [unit] somebody most likely put in, if not of the app's own
+  /// ones that are [stored]: 7.571 are 8 US cups. Null if it is no plain number
+  /// of these, or one of the others.
+  KitchenCount? _putIn(KitchenUnit unit, KitchenCount stored) {
+    if (hasSameSize(unit) || stored.thousandths % 250 == 0) return null;
+    final count = shownCount(unit, stored);
+    final part = count.thousandths % 1000;
+    final isPlain =
+        part % 250 == 0 || part % 100 == 0 || part == 333 || part == 667;
+    return isPlain ? count : null;
+  }
+
+  /// [stored] for the store, for [to] portions if it is for [from]. 8 US cups
+  /// are 16 for twice as many, which the rounded numbers in the store don't
+  /// say. Null if that is more than can be entered.
+  KitchenCount? scaledCount(
+    KitchenUnit unit,
+    KitchenCount stored, {
+    required int from,
+    required int to,
+  }) => switch (_putIn(unit, stored)) {
+    null => stored.scaled(from: from, to: to),
+    final count => switch (count.scaled(from: from, to: to)) {
+      final many? => storedCount(unit, many),
+      null => null,
+    },
+  };
+
   /// Whether [grams] are [stored] of a [unit] of which one weighs [ofOne] in
   /// the store, put in as US ones.
   static bool isUsAmount(
@@ -92,26 +123,6 @@ enum Units {
 /// 231 cubic inches of 16.387064 ml; NIST SP 811, B.8), 16 tablespoons or 48
 /// teaspoons.
 const _millilitresOfUsCup = 236.5882365;
-
-/// A stored count that is nothing plain, scaled from [from] to [to] portions as
-/// what it was entered as: 0.946 is one US cup, so 21 of them stay 21. Null if
-/// it is most likely none of them.
-KitchenCount? scaledAsUs(
-  KitchenUnit unit,
-  KitchenCount stored, {
-  required int from,
-  required int to,
-}) {
-  const us = Units.us;
-  if (us.hasSameSize(unit) || stored.thousandths % 10 == 0) return null;
-  // A third, a seventh or a twelfth of the app's own.
-  if (fractionOf(stored.thousandths).$2 <= 16) return null;
-  final count = us.shownCount(unit, stored);
-  final part = count.thousandths % 1000;
-  if (part % 250 != 0 && part != 333 && part != 667) return null;
-  final scaled = count.scaled(from: from, to: to);
-  return scaled == null ? null : us.storedCount(unit, scaled);
-}
 
 /// In what a weight stands in a field. The factors are the exact ones of NIST
 /// SP 811, B.8 (pound and ounce, avoirdupois).
@@ -152,12 +163,20 @@ enum WeightUnit {
         : double.parse(value.toStringAsPrecision(1));
   }
 
-  /// One step up from [grams], for a button. In ounces by tenths below 1, by
+  /// [grams] of a [whole], or all of it if that is what stands there: 4,000 g
+  /// show as 141.1 oz, and whoever types that means no tenth of a gram more.
+  double partOf(double whole, double grams) {
+    if (this == gram || inField(grams) != inField(whole)) return grams;
+    bool isTyped(double it) => _typed(it) != null;
+    return isTyped(grams) || grams > whole && isTyped(whole) ? whole : grams;
+  }
+
+  /// One step up from what stands there for [grams], for a button. In ounces by tenths below 1, by
   /// halves below 1 lb and then by whole ones, in pounds by quarters. Each step
   /// ends on such a number.
   double more(double grams) {
     if (this == gram) return moreGrams(grams);
-    final hundredths = of(grams) * 100;
+    final hundredths = inField(grams) * 100;
     final step = _step(hundredths + _noise);
     return gramsOf(((hundredths / step + _noise).floor() + 1) * step / 100);
   }
@@ -165,7 +184,7 @@ enum WeightUnit {
   /// One step down from [grams], never to 0.
   double less(double grams) {
     if (this == gram) return lessGrams(grams);
-    final hundredths = of(grams) * 100;
+    final hundredths = inField(grams) * 100;
     final step = _step(hundredths - _noise);
     final less = ((hundredths / step - _noise).ceil() - 1) * step;
     return less > 0 ? gramsOf(less / 100) : grams;

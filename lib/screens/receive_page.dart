@@ -826,10 +826,7 @@ List<WidgetBuilder> _contents(
       (context) => AppRow(
         foods == null ? it.foodName : ingredientName(foods, it),
         text: isGym ? texts.values(it.ingredient.nutrients, isGym: true) : null,
-        value: switch (it.entered) {
-          _ when isGym => texts.shownAmountOf(it.grams, null, isGym: true),
-          final entered => texts.enteredAmount(it.grams, entered),
-        },
+        value: texts.shownAmountOf(it.grams, it.entered, isGym: isGym),
         isLast: i == last,
       ),
     if (meal.mealsPerDay != null) (_) => DaysRow(meal),

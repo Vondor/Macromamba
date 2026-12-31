@@ -199,12 +199,15 @@ final class Entered {
   }
 
   /// Null if there would be more than can be entered; the grams say it then.
-  Entered? scaled({required int from, required int to}) =>
-      switch (scaledAsUs(unit, count, from: from, to: to) ??
-      count.scaled(from: from, to: to)) {
-        final count? => Entered(unit, count),
-        null => null,
-      };
+  /// For somebody who has other [units], a plain number of those stays one.
+  Entered? scaled({
+    required int from,
+    required int to,
+    Units units = Units.standard,
+  }) => switch (units.scaledCount(unit, count, from: from, to: to)) {
+    final count? => Entered(unit, count),
+    null => null,
+  };
 
   @override
   bool operator ==(Object other) =>
