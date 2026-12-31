@@ -412,7 +412,8 @@ void main() {
     await app.openFile(files, bytes, 'Add it');
     expect(app.texts.first, 'From a file');
     expect(find.text('Someone sent you'), findsNothing);
-    expect(find.text('9 recipes'), findsOneWidget);
+    expect(find.text('Everything saved on a phone'), findsOneWidget);
+    expect(find.textContaining('9 recipes'), findsOneWidget);
     expect(app.textOf('Cheesecake'), 'In Baking, 380 kcal per portion');
     final list = find.byType(Scrollable).first;
     for (final it in ['Oat bar', 'Baking']) {
@@ -467,7 +468,7 @@ void main() {
 
     await check(
       place,
-      changed(bytes, (it) => it['version'] = 4),
+      changed(bytes, (it) => it['version'] = 5),
       'This file needs a newer Macromamba',
     );
     await check(place, Uint8List(mostBytes + 1), _bad);

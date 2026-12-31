@@ -104,12 +104,42 @@ class OwnFoods extends ChangeNotifier {
       product.barcode,
       name,
       product.per100Grams,
+      isPer100Millilitres: product.isPer100Millilitres,
     );
-    _products[kept.barcode] = kept;
-    _forget();
-    notifyListeners();
+    _putProduct(kept);
     return kept;
   }
+
+  /// Notes for what the values of a package are, which was not known.
+  Future<Food> label(Food food, {required bool isPer100Millilitres}) async {
+    if (food is OwnFood) {
+      return change(
+        food,
+        food.name,
+        food.per100Grams,
+        isPer100Millilitres: isPer100Millilitres,
+      );
+    }
+    final kept = await _productStore.label(
+      food as Product,
+      isPer100Millilitres: isPer100Millilitres,
+    );
+    _putProduct(kept);
+    return kept;
+  }
+
+  void _putProduct(Product product) {
+    _products[product.barcode] = product;
+    _forget();
+    notifyListeners();
+  }
+
+  /// Whether the values of the food with this [source] and [key] are for 100 ml, also of a
+  /// product that has been corrected. Null if it is not known, or not there.
+  bool? isPer100Millilitres(String source, String key) =>
+      source == Product.sourceName
+      ? _products[Product.barcodeOf(key)]?.isPer100Millilitres
+      : _byCode[foodCode(source, key)]?.isPer100Millilitres;
 
   /// What was made of the lists before a change.
   void _forget() {
@@ -230,6 +260,8 @@ class OwnFoods extends ChangeNotifier {
     Food? copyOf,
     String? barcode,
     bool takesPlace = false,
+    bool isFromPackage = false,
+    bool? isPer100Millilitres,
   }) async {
     final food = await _store.add(
       name,
@@ -237,6 +269,8 @@ class OwnFoods extends ChangeNotifier {
       copyOf: copyOf,
       barcode: barcode,
       takesPlace: takesPlace,
+      isFromPackage: isFromPackage,
+      isPer100Millilitres: isPer100Millilitres,
     );
     if (takesPlace) await _tellFollowers(food, before: copyOf);
     // It may have been given those of its food.
@@ -249,9 +283,15 @@ class OwnFoods extends ChangeNotifier {
   Future<OwnFood> change(
     OwnFood food,
     String name,
-    Nutrients per100Grams,
-  ) async {
-    final changed = await _store.change(food, name, per100Grams);
+    Nutrients per100Grams, {
+    bool? isPer100Millilitres,
+  }) async {
+    final changed = await _store.change(
+      food,
+      name,
+      per100Grams,
+      isPer100Millilitres: isPer100Millilitres,
+    );
     await _tellFollowers(changed);
     _put(changed);
     return changed;

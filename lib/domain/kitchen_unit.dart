@@ -115,8 +115,8 @@ extension type const KitchenCount._(int thousandths) {
 
   /// What somebody typed, with "½", "¼" and "¾" as the app writes them, and
   /// "1/2" or "1 1/2" as a keyboard does. As a [TypedNumber], so that the field
-  /// can say what is wrong with it.
-  static TypedNumber read(String text) {
+  /// can say what is wrong with it. For [written] see there.
+  static TypedNumber read(String text, {String? written}) {
     final typed = text.trim();
     final (whole, part) = switch ((
       _withSign.firstMatch(typed),
@@ -129,7 +129,9 @@ extension type const KitchenCount._(int thousandths) {
       ),
       _ => (null, 0),
     };
-    if (whole == null) return TypedNumber.read(text).upTo(most);
+    if (whole == null) {
+      return TypedNumber.read(text, written: written).upTo(most);
+    }
     if (whole.length > 5) return const NumberTooLong();
     final all = (int.tryParse(whole) ?? 0) * 1000 + part;
     // The fourth decimal keeps it from looking like thousands.

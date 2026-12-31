@@ -306,6 +306,7 @@ void main() {
     await app.tapText('Type it in');
     await app.type('My biscuits', into: field('Name'));
     await app.type('450', into: field('Calories in kcal'));
+    await app.tapText('per 100 g');
     await app.tapText('Save');
     expect(find.byType(AmountPage), findsOneWidget);
     expect((await app.rows('food')).single['barcode'], oatBarcode);
@@ -477,8 +478,8 @@ void main() {
     expect(find.text('Oat biscuits'), findsOneWidget);
   });
 
-  testWidgets('for what the values are stands above them, and later pages say '
-      'nothing false about a drink', (tester) async {
+  testWidgets('for what the values are stands above them, and on every later '
+      'page of a drink', (tester) async {
     final app = ScanTester(tester)
       ..knows(
         found(
@@ -501,15 +502,15 @@ void main() {
     await app.tapText('Yes, that’s right');
     await app.tapLabel('Where the values come from');
     expect(find.text('100 g have'), findsNothing);
-    expect(find.text('100 g or 100 ml have'), findsOneWidget);
+    expect(find.text('100 ml have'), findsOneWidget);
     expect(shows('counts 100 ml as 100 g'), isTrue);
     await app.tapText('Correct it');
-    expect(find.text('From the package, per 100 g or 100 ml'), findsOneWidget);
+    expect(find.text('From the package, per 100 ml'), findsOneWidget);
     await app.tapText('Save');
     await app.tapLabel('Where the values come from');
-    expect(find.text('100 g or 100 ml have'), findsOneWidget);
+    expect(find.text('100 ml have'), findsOneWidget);
     await app.tapText('Change');
-    expect(find.text('From the package, per 100 g or 100 ml'), findsOneWidget);
+    expect(find.text('From the package, per 100 ml'), findsOneWidget);
   });
 
   testWidgets('a name without spaces stays readable', (tester) async {

@@ -66,7 +66,8 @@ final class ListedProduct implements Food {
   @override
   final Nutrients per100Grams;
 
-  /// Then [per100Grams] are the values for 100 ml.
+  /// The list always says it.
+  @override
   final bool isPer100Millilitres;
 
   /// Whether [checkLabel] finds something in the values that looks wrong, or

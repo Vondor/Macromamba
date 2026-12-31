@@ -42,6 +42,7 @@ Future<Uint8List> _folder(WidgetTester tester, {bool isWhole = false}) =>
               Nutrient.calories: Amount.known(400),
               Nutrient.protein: Amount.known(20),
             }),
+            isPer100Millilitres: false,
           ),
           finished: 180,
         );

@@ -123,8 +123,9 @@ SELECT name, amount, unit FROM day_entry WHERE deleted_at IS NULL
     expect(await stored(app), ['Chili 400.0 g']);
   });
 
-  testWidgets('the page about the file says that what was eaten is not in it, '
-      'also without a pot', (tester) async {
+  testWidgets('what was eaten can be saved, also without a recipe', (
+    tester,
+  ) async {
     final app = await start(tester);
     await app.tapTab('My day');
     await app.tapText('I ate something');
@@ -133,20 +134,11 @@ SELECT name, amount, unit FROM day_entry WHERE deleted_at IS NULL
     await app.tapText('Add to my day');
     await app.tapTab('More');
     await app.tapText('Save or get data');
-    // It says "There’s nothing to save yet" and no more.
-    expect(find.text('There’s nothing to save yet'), findsOneWidget);
-    expect(find.textContaining('ate isn’t in the file'), findsOneWidget);
-    await app.systemBack();
-    await app.tapTab('Cook');
-    await app.cook({'Oil': 20});
-    await app.tapText('Save');
-    await app.type('Stew');
-    await app.tapText('Save');
-    await app.systemBack();
-    await app.tapTab('More');
-    await app.tapText('Save or get data');
+    expect(find.text('There’s nothing to save yet'), findsNothing);
+    expect(find.text('Entries in “My day”'), findsOneWidget);
+    expect(find.text('Cooked ahead'), findsNothing);
     expect(find.text('Save the file'), findsOneWidget);
-    expect(find.textContaining('ate isn’t in the file'), findsOneWidget);
+    expect(find.textContaining('isn’t in the file'), findsNothing);
   });
 
   testWidgets('"Again" follows an own food into the bin and back', (

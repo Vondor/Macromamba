@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../app/data_moving.dart' show countsOf;
 import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/data_file.dart';
@@ -33,6 +34,7 @@ import '../widgets/app_text.dart';
 import '../widgets/calories_number.dart';
 import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
+import 'data_file_pages.dart' show AnyData, DataCountsInWords;
 import 'folder_choice_pages.dart';
 import 'ingredient_page.dart';
 import 'meal_pages.dart';
@@ -351,9 +353,14 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           _PortionLine(_mealOf(only)),
         ] else if (recipes.isEmpty && !hasNew && file.whole.folders.isEmpty)
           AppText(texts.nothingNewText, AppTextStyle.lead)
-        else if (file.isBackup)
-          AppText(texts.addText, AppTextStyle.body, color: context.colors.muted)
-        else
+        else if (file.isBackup) ...[
+          AppText(texts.addText, AppTextStyle.body),
+          if (hasNew && file.whole.eaten.isNotEmpty)
+            AppNote(texts.eatenGoesToDays),
+          if (hasNew &&
+              (file.whole.pots.isNotEmpty || file.whole.removedPots.isNotEmpty))
+            AppNote(texts.potsAreJoined),
+        ] else
           AppText(
             texts.tapToLook,
             AppTextStyle.body,
@@ -373,6 +380,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
   Widget _head(AppTexts texts, ReceivedFile file, FileRecipe? only) {
     final DataFile(:folders, :recipes, :savedOn) = file.whole;
     final count = texts.recipeCount(recipes.length);
+    final counts = countsOf(file.whole);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -386,12 +394,17 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
         AppHeading(
           only != null
               ? only.name
-              : file.isBackup || folders.isEmpty
+              : file.isBackup
+              ? texts.wholeSavedFile
+              : folders.isEmpty
               ? count
               : '${folders.single.name}, $count',
           style: AppTextStyle.title,
           isLive: true,
         ),
+        // At the top, because what was eaten stands at the end of a long list.
+        if (file.isBackup && counts.isAny)
+          AppText(texts.dataCounts(counts), AppTextStyle.lead),
       ],
     );
   }
@@ -475,8 +488,12 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
   /// that are here already are not added, and not named.
   List<WidgetBuilder> _foodRows(AppTexts texts, ReceivedFile file) {
     final isGym = GymView.of(context);
-    String values(String nutrients) =>
-        texts.valuesPer100Grams(decodeAmounts(nutrients), isGym: isGym);
+    String values(String nutrients, bool? isPer100Millilitres) =>
+        texts.valuesPer100Grams(
+          decodeAmounts(nutrients),
+          isGym: isGym,
+          isPer100Millilitres: isPer100Millilitres,
+        );
     final DataFile(:foods, :products) = file.toAdd;
     final weights = <(String, String), List<FileWeight>>{};
     for (final it in file.toAdd.weights) {
@@ -489,7 +506,9 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           name: it.name,
           text: [
             _differs(texts, it.name, file.fate.foods[it.id]!, isFood: true) ??
-                texts.valuesFromSender(values(it.nutrients)),
+                texts.valuesFromSender(
+                  values(it.nutrients, it.isPer100Millilitres),
+                ),
             if (file.fate.barcodes[it.id] case final barcode?)
               texts.scanFinds(barcode),
             ..._weights(texts, file, weights[('own', it.id)]),
@@ -502,9 +521,11 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           name: it.name,
           text: [
             switch (file.fate.products[it.key]!) {
-              Fate.added => texts.packageValues(values(it.nutrients)),
+              Fate.added => texts.packageValues(
+                values(it.nutrients, it.isPer100Millilitres),
+              ),
               Fate.known => texts.sameHere,
-              Fate.kept => texts.packageStays,
+              Fate.kept || Fate.removed => texts.packageStays,
             },
             ..._weights(texts, file, weights[(Product.sourceName, it.key)]),
           ].join('\n'),
@@ -549,9 +570,12 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
     ];
   }
 
-  /// What only a file to take along has: folders, and own weights of basic foods.
+  /// What only a file to take along has: folders, own weights of basic foods,
+  /// cooked pots and what was eaten.
   List<WidgetBuilder> _backupRows(AppTexts texts, ReceivedFile file) {
     final folders = _sorted(file.whole.folders, (it) => it.name);
+    final DataFile(:pots, :eaten) = file.whole;
+    final counted = file.fate.counted;
     final weights = [
       for (final it in file.whole.weights)
         if (it.source == 'basic') (_basicName(it.key), it),
@@ -577,6 +601,33 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
             isNew: file.fate.weights[it.code] == Fate.added,
           ),
           isLast: i == weights.length - 1,
+        ),
+      if (pots.isNotEmpty) _section(texts.cookedAhead),
+      for (final (i, it) in pots.indexed)
+        (context) => AppRow(
+          it.name,
+          text: switch (file.fate.pots[it.id]) {
+            Fate.removed => texts.staysRemoved,
+            Fate.known when file.fate.filledPots.contains(it.id) =>
+              texts.potGetsPortions,
+            _ => null,
+          },
+          trailing: _tag(texts, isNew: file.fate.pots[it.id] == Fate.added),
+          isLast: i == pots.length - 1,
+        ),
+      if (eaten.isNotEmpty) _section(texts.tabDay),
+      if (eaten.isNotEmpty)
+        (context) => AppRow(
+          texts.entryCount(eaten.length),
+          text: [
+            if (counted.added.eaten > 0)
+              texts.addedNew(texts.entryCount(counted.added.eaten)),
+            if (counted.known.eaten > 0)
+              texts.addedKnown(texts.entryCount(counted.known.eaten)),
+            if (counted.keptEaten > 0) texts.keptEaten,
+            if (file.fate.eaten.containsValue(Fate.removed)) texts.staysRemoved,
+          ].join('\n'),
+          isLast: true,
         ),
     ];
   }

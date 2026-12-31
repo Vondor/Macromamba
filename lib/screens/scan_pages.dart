@@ -6,12 +6,15 @@ import 'package:flutter/widgets.dart';
 import '../app/built_version.dart';
 import '../data/food.dart';
 import '../data/open_food_facts.dart';
+import '../data/own_food_store.dart';
+import '../data/product_store.dart';
 import '../domain/barcode.dart';
 import '../platform/barcode_camera.dart';
 import '../platform/phone_settings.dart';
 import '../widgets/navigation.dart';
 import 'lookup_page.dart';
 import 'own_food_pages.dart';
+import 'per_question_page.dart';
 import 'scan_page.dart';
 
 typedef OpenScan = ScanPages Function(OwnFoodPages ownFoods);
@@ -93,12 +96,23 @@ final class Scanning {
   void _go(
     BuildContext page,
     String barcode,
-    void Function(LookupPage next) open,
+    void Function(Widget next) open,
     bool isTyped,
   ) {
-    if (pages.ownFoods.foods.withBarcode(barcode) case final food?) {
-      return finish(page, food);
+    final known = pages.ownFoods.foods.withBarcode(barcode);
+    if (known != null && known.isPer100Millilitres == null) {
+      return open(
+        PerQuestionPage(
+          this,
+          food: known,
+          name: switch (known) {
+            Product(:final name) || OwnFood(:final name) => name,
+            _ => barcode,
+          },
+        ),
+      );
     }
+    if (known != null) return finish(page, known);
     open(LookupPage(this, barcode: barcode, isTyped: isTyped));
   }
 

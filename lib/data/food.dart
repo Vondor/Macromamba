@@ -14,9 +14,32 @@ abstract interface class Food {
   /// ([foodCode]).
   String get code;
 
-  /// The values per 100 g of the edible part.
+  /// The values per 100 g of the edible part, or per 100 ml of a drink. The app
+  /// counts 100 ml as 100 g and never converts one into the other.
   Nutrients get per100Grams;
+
+  /// Whether [per100Grams] are for 100 ml. Null if nobody has said which of them
+  /// the package means; then the pages name both.
+  bool? get isPer100Millilitres;
 }
+
+/// The words in the columns `values_per` (docs/DATA_FORMAT.md).
+const perGrams = 'g';
+const perMillilitres = 'ml';
+
+/// What the column says. An empty one always means that nobody has said it.
+bool? readsPerMillilitres(Object? stored) => switch (stored) {
+  perMillilitres => true,
+  perGrams => false,
+  _ => null,
+};
+
+/// The other way round.
+String? storedPer(bool? isMillilitres) => switch (isMillilitres) {
+  true => perMillilitres,
+  false => perGrams,
+  null => null,
+};
 
 /// A basic food goes by its plain code, any other has its source before it.
 String foodCode(String source, String key) =>

@@ -42,7 +42,8 @@ Future<void> eatFood(
 ) => DayStore(db).add(
   Eaten.food(
     source: 'basic',
-    key: name.toUpperCase(),
+    // As a key of the food file, without spaces.
+    key: name.toUpperCase().replaceAll(' ', ''),
     name: name,
     per100Grams: values,
     grams: 100,

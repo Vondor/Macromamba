@@ -31,9 +31,11 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Often used | often used | Foods to pick without typing: the ones most often in the user's own recipes and the open meal, filled up from a fixed list. What is in the pot already is left out when adding a food |
 | (the name of a food) | everyday name | What people call a food, such as "Mince". The exact name of the food file stands below it |
 | My foods, mine | own food, `food` | Foods the user typed in or copied and changed. They stand in the search among the others |
+| per 100 g, per 100 ml | `values_per`, `isPer100Millilitres` | For what the values on a package are. The app counts 100 ml as 100 g. "Per 100 g or 100 ml" stands where nobody has said which |
+| Entries in "My day" | `day_entry`, `FileEntry` | Everything that was logged as eaten, on all days |
 | Copy and change | copy | An own food that begins with the values of another one, which stays as it is |
 | Typed in, copied | `copied_from_source` | Where an own food's values come from |
-| Save or get data; save the file, get data from a file | data file, `DataFile` | All recipes with their folders, own foods, scanned packages and own weights in one file, to take them to another phone or another Macromamba. Reading it only adds |
+| Save or get data; save the file, get data from a file | data file, `DataFile` | All recipes with their folders, own foods, scanned packages, own weights, cooked pots and days in one file, to take them to another phone or another Macromamba. Reading it only adds |
 | Send to someone, send recipes, send this folder | `Sending`, `SendPage` | Picked recipes with the own foods and scanned packages in them, as a file for somebody else |
 | New recipe, New recipes | `Receiving`, `ReceivePage` | A file that another app has handed over, beside what is on this phone; nothing is saved yet |
 | Pick a messenger | chooser | Android's own window with the apps that can send the file |

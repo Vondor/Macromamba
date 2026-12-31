@@ -6,7 +6,6 @@ import '../domain/nutrition/nutrients.dart';
 import 'app_database.dart';
 import 'food.dart';
 import 'nutrients.dart';
-import 'product_store.dart';
 import 'store_exception.dart';
 import 'stored_values.dart';
 import 'tables.dart';
@@ -20,6 +19,7 @@ final class OwnFood implements Food {
     this.barcode,
     this.copiedFromSource,
     this.copiedFromKey,
+    this._valuesPer,
   });
 
   final String id;
@@ -36,10 +36,11 @@ final class OwnFood implements Food {
 
   static const sourceName = 'own';
 
-  /// Whether its values are those of a package, which has them for 100 g or,
-  /// on a drink, for 100 ml. Which of them is not stored.
-  bool get isFromPackage =>
-      barcode != null || copiedFromSource == Product.sourceName;
+  /// As in the column.
+  final String? _valuesPer;
+
+  @override
+  bool? get isPer100Millilitres => readsPerMillilitres(_valuesPer);
 
   @override
   String get source => sourceName;
@@ -72,7 +73,8 @@ final class OwnFoodStore {
   /// All that are not in the bin, in no order.
   Future<List<OwnFood>> readAll() async => [
     for (final row in await _store.select('''
-SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients FROM food
+SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients,
+    values_per FROM food
   WHERE deleted_at IS NULL'''))
       OwnFood._(
         row['id']! as String,
@@ -81,26 +83,38 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients FROM fo
         barcode: row['barcode'] as String?,
         copiedFromSource: row['copied_from_source'] as String?,
         copiedFromKey: row['copied_from_key'] as String?,
+        valuesPer: row['values_per'] as String?,
       ),
   ];
 
   /// If it [takesPlace], every ingredient made of [copyOf] is one of the new
-  /// food from then on, as after a [change] of that.
+  /// food from then on, as after a [change] of that. If nobody says for what the
+  /// values are, that stays as it is known of [copyOf]. What was typed in is for
+  /// 100 g, as the form says, unless it [isFromPackage].
   Future<OwnFood> add(
     String name,
     Nutrients per100Grams, {
     Food? copyOf,
     String? barcode,
     bool takesPlace = false,
+    bool isFromPackage = false,
+    bool? isPer100Millilitres,
   }) => _store.write((change) async {
     final nutrients = encodeAmounts(per100Grams);
     final from = await _originOf(change, copyOf);
+    final valuesPer = storedPer(
+      isPer100Millilitres ??
+          (copyOf == null && barcode == null && !isFromPackage
+              ? false
+              : copyOf?.isPer100Millilitres),
+    );
     final id = await change.insert(SyncedTable.food, {
       'name': name,
       'nutrients': nutrients,
       'barcode': barcode,
       'copied_from_source': from.source,
       'copied_from_key': from.key,
+      'values_per': valuesPer,
     });
     for (final MapEntry(key: unit, value: grams) in from.weights.entries) {
       await change.insert(SyncedTable.unitWeight, {
@@ -131,6 +145,7 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients FROM fo
       barcode: barcode == null ? null : storedBarcode(barcode),
       copiedFromSource: from.source,
       copiedFromKey: from.key,
+      valuesPer: valuesPer,
     );
   });
 
@@ -168,47 +183,57 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients FROM fo
 
   /// Every ingredient made of the food takes over the new name and values, also
   /// those in the bin, which can come back. That is no edit of their recipes,
-  /// and their amounts and finished weights stay.
-  Future<OwnFood> change(OwnFood food, String name, Nutrients per100Grams) =>
-      _store.write((change) async {
-        final rows = await change.select(
-          'SELECT nutrients FROM food WHERE id = ? AND deleted_at IS NULL',
-          [food.id],
-        );
-        if (rows.isEmpty) throw const StoreException(StoreProblem.other);
-        final nutrients = encodeNutrients({
-          // What a later version may have stored and this one does not know.
-          for (final MapEntry(:key, :value) in decodeNutrients(
-            rows.single['nutrients']! as String,
-          ).entries)
-            if (Nutrient.withCode(key) == null) key: value,
-          ...decodeNutrients(encodeAmounts(per100Grams)),
-        });
-        await change.update(SyncedTable.food, food.id, {
-          'name': name,
-          'nutrients': nutrients,
-        });
-        for (final row in await change.select(
-          '''
+  /// and their amounts and finished weights stay. If nobody says for what the
+  /// values are, that stays as it is known.
+  Future<OwnFood> change(
+    OwnFood food,
+    String name,
+    Nutrients per100Grams, {
+    bool? isPer100Millilitres,
+  }) => _store.write((change) async {
+    final rows = await change.select(
+      'SELECT nutrients FROM food WHERE id = ? AND deleted_at IS NULL',
+      [food.id],
+    );
+    if (rows.isEmpty) throw const StoreException(StoreProblem.other);
+    final nutrients = encodeNutrients({
+      // What a later version may have stored and this one does not know.
+      for (final MapEntry(:key, :value) in decodeNutrients(
+        rows.single['nutrients']! as String,
+      ).entries)
+        if (Nutrient.withCode(key) == null) key: value,
+      ...decodeNutrients(encodeAmounts(per100Grams)),
+    });
+    final valuesPer = storedPer(
+      isPer100Millilitres ?? food.isPer100Millilitres,
+    );
+    await change.update(SyncedTable.food, food.id, {
+      'name': name,
+      'nutrients': nutrients,
+      'values_per': valuesPer,
+    });
+    for (final row in await change.select(
+      '''
 SELECT id FROM recipe_ingredient WHERE food_source = ? AND food_key = ?
   AND (food_name <> ? OR nutrients <> ?)''',
-          [_source, food.id, name, nutrients],
-        )) {
-          await change.copyFoodInto(
-            row['id']! as String,
-            foodName: name,
-            nutrients: nutrients,
-          );
-        }
-        return OwnFood._(
-          food.id,
-          name,
-          nutrients,
-          barcode: food.barcode,
-          copiedFromSource: food.copiedFromSource,
-          copiedFromKey: food.copiedFromKey,
-        );
-      });
+      [_source, food.id, name, nutrients],
+    )) {
+      await change.copyFoodInto(
+        row['id']! as String,
+        foodName: name,
+        nutrients: nutrients,
+      );
+    }
+    return OwnFood._(
+      food.id,
+      name,
+      nutrients,
+      barcode: food.barcode,
+      copiedFromSource: food.copiedFromSource,
+      copiedFromKey: food.copiedFromKey,
+      valuesPer: valuesPer,
+    );
+  });
 
   /// Into the bin. What it is in keeps its own copy of the name and values.
   Future<void> delete(OwnFood food) =>

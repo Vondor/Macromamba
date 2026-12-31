@@ -212,6 +212,7 @@ class _MyFoodsPageState extends State<MyFoodsPage> with Saving {
           final values = texts.valuesPer100Grams(
             food.per100Grams,
             isGym: GymView.of(context),
+            isPer100Millilitres: food.isPer100Millilitres,
           );
           return AppRow(
             key: ValueKey(food.code),

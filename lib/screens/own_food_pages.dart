@@ -99,6 +99,10 @@ final class OwnFoodPages {
       ProductInfoPage(
         name: name,
         per100Grams: per100Grams,
+        isPer100Millilitres: foods.isPer100Millilitres(
+          product.source,
+          product.key,
+        ),
         weights: weights,
         onCorrect: (page) {
           void done(OwnFood food) {
@@ -278,7 +282,7 @@ final class OwnFoodPages {
                           ? null
                           : FoodWeights(foods, basic, now, now.name),
                       origin: now == null ? null : _originOf(basic, now),
-                      isFromPackage: now?.isFromPackage ?? true,
+                      isPer100Millilitres: now?.isPer100Millilitres,
                       isFromBasicFood: now != null && _comesFromBasic(now),
                       onChange: now == null
                           ? null

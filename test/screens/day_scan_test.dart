@@ -207,6 +207,7 @@ void main() {
       );
       await app.type('Rusks', into: field('Name'));
       await app.type('400', into: field('Calories in kcal'));
+      await app.tapText('per 100 g');
       await app.tapText('Save');
       expect(find.byType(AmountPage), findsOneWidget);
       await app.type('25');

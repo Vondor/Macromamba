@@ -25,8 +25,8 @@ import '../widgets/waiting_page.dart';
 import 'meal_pages.dart';
 import 'saving.dart';
 
-/// Opens the pages that take recipes and own foods out of the app and back in
-/// (D-029).
+/// Opens the pages that take recipes, own foods, cooked pots and days out of the
+/// app and back in (D-029, D-048).
 final class DataFilePages {
   const DataFilePages({
     required this.meals,
@@ -218,6 +218,18 @@ class _SaveFilePageState extends State<SaveFilePage> {
     }
     final isEmpty = here != null && !here.isAny;
     final meals = widget.pages.meals;
+    final rows = [
+      if (here != null) ...[
+        (texts.tabRecipes, here.recipes),
+        // The others only for those who have some.
+        if (here.folders > 0) (texts.folders, here.folders),
+        (texts.myFoods, here.foods),
+        if (here.products > 0) (texts.scannedPackages, here.products),
+        if (here.weights > 0) (texts.ownWeights, here.weights),
+        if (here.pots > 0) (texts.cookedAhead, here.pots),
+        if (here.eaten > 0) (texts.entriesOfDays, here.eaten),
+      ],
+    ];
     return AppPage(
       title: texts.saveOrGetData,
       onBack: () => closePage(context),
@@ -251,33 +263,16 @@ class _SaveFilePageState extends State<SaveFilePage> {
           AppHeading(texts.nothingToSave),
           AppText(texts.nothingToSaveText, AppTextStyle.lead),
           if (meals.hasMeal) AppNote(texts.openMealFirst),
-          ..._notMoved(texts),
         ] else ...[
           AppHeading(texts.saveFileHead),
           AppText(texts.saveFileText, AppTextStyle.lead),
           Column(
             children: [
-              AppRow(texts.tabRecipes, value: texts.number(here!.recipes)),
-              // Only for those who have some, as below.
-              if (here.folders > 0)
-                AppRow(texts.folders, value: texts.number(here.folders)),
-              AppRow(
-                texts.myFoods,
-                value: texts.number(here.foods),
-                isLast: here.products == 0 && here.weights == 0,
-              ),
-              // Only for those who have some.
-              if (here.products > 0)
+              for (final (i, (name, count)) in rows.indexed)
                 AppRow(
-                  texts.scannedPackages,
-                  value: texts.number(here.products),
-                  isLast: here.weights == 0,
-                ),
-              if (here.weights > 0)
-                AppRow(
-                  texts.ownWeights,
-                  value: texts.number(here.weights),
-                  isLast: true,
+                  name,
+                  value: texts.number(count),
+                  isLast: i == rows.length - 1,
                 ),
             ],
           ),
@@ -285,20 +280,10 @@ class _SaveFilePageState extends State<SaveFilePage> {
           if (meals.hasMeal) AppNote(texts.openMealNotInFile),
           if (meals.recipes.find('').any((it) => it.isChanged))
             AppNote(texts.changesNotInFile),
-          ..._notMoved(texts),
         ],
       ],
     );
   }
-
-  /// Whoever changes phones has to know what the file does not take along, also
-  /// if there is nothing that it would.
-  List<Widget> _notMoved(AppTexts texts) => [
-    if (widget.pages.meals.pots.all.isNotEmpty)
-      AppNote(texts.potsNotInFile)
-    else if (widget.pages.meals.day.hasEntries)
-      AppNote(texts.eatenNotInFile),
-  ];
 
   Widget _savedPage(AppTexts texts, DataCounts saved) => _Statement(
     title: texts.saveOrGetData,
@@ -415,14 +400,21 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
             AppNote(texts.scannedNotInThisFile),
           if (file.folders.isNotEmpty && file.recipes.isNotEmpty)
             AppNote(texts.staysInFolder),
+          if (file.eaten.isNotEmpty) AppNote(texts.eatenGoesToDays),
+          if (file.pots.isNotEmpty || file.removedPots.isNotEmpty)
+            AppNote(texts.potsAreJoined),
         ],
       ],
     );
   }
 
   Widget _donePage(AppTexts texts, DataFile file, AddedData result) {
-    final hasNew = result.added.isAny;
-    final hasKept = result.keptWeights > 0 || result.keptProducts > 0;
+    final hasNew = result.added.isAny || result.filledPots > 0;
+    final hasKept =
+        result.keptWeights > 0 ||
+        result.keptProducts > 0 ||
+        result.keptEaten > 0 ||
+        result.removed > 0;
     return _Statement(
       title: texts.fromFile,
       icon: AppIcons.check,
@@ -432,13 +424,16 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
           ? texts.nothingAdded
           : texts.nothingNew,
       lines: [
-        if (hasNew) texts.addedNew(texts.dataCounts(result.added)),
+        if (result.added.isAny) texts.addedNew(texts.dataCounts(result.added)),
         if ((hasNew || hasKept) && result.known.isAny)
           texts.addedKnown(texts.dataCounts(result.known)),
         if (file.folders.isNotEmpty && result.known.recipes > 0)
           texts.staysInFolder,
         if (result.keptWeights > 0) texts.keptWeights,
         if (result.keptProducts > 0) texts.keptPackages,
+        if (result.filledPots > 0) texts.potsFilled,
+        if (result.keptEaten > 0) texts.keptEaten,
+        if (result.removed > 0) texts.removedStays,
         if (!hasNew && !hasKept) texts.nothingNewText,
       ],
       note: result.hasNumbered ? texts.addedNumbered : null,
@@ -519,14 +514,20 @@ class _Statement extends StatelessWidget {
   );
 }
 
-extension on DataCounts {
+extension AnyData on DataCounts {
   bool get isAny =>
-      recipes > 0 || folders > 0 || foods > 0 || products > 0 || weights > 0;
+      recipes > 0 ||
+      folders > 0 ||
+      foods > 0 ||
+      products > 0 ||
+      weights > 0 ||
+      pots > 0 ||
+      eaten > 0;
 }
 
-extension on AppTexts {
+extension DataCountsInWords on AppTexts {
   /// Such as "22 recipes and 4 own foods", or "22 recipes, 4 own foods and
-  /// 1 own weight". What there is none of is left out.
+  /// 1 own weight". What there is none of is left out; there has to be something.
   String dataCounts(DataCounts counts) {
     final all = [
       if (counts.recipes > 0) recipeCount(counts.recipes),
@@ -534,6 +535,8 @@ extension on AppTexts {
       if (counts.foods > 0) ownFoodCount(counts.foods),
       if (counts.products > 0) scannedCount(counts.products),
       if (counts.weights > 0) ownWeightCount(counts.weights),
+      if (counts.pots > 0) potCount(counts.pots),
+      if (counts.eaten > 0) entryCount(counts.eaten),
     ];
     final last = all.removeLast();
     return all.isEmpty ? last : bothOf(all.join(', '), last);

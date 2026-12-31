@@ -7,8 +7,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/bin_store.dart';
-import 'package:macromamba/data/data_file.dart';
-import 'package:macromamba/data/data_file_store.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
@@ -472,16 +470,6 @@ void main() {
     final erased = await rows('erased');
     expect({for (final it in erased) it['table_name']}, {'pot', 'day_entry'});
     expect(erased, hasLength(2));
-  });
-
-  test('the file for another phone has no pots and stays as it was', () async {
-    Future<List<int>> file() async =>
-        encodeDataFile(await DataFileStore(db).readAll(today: clock));
-    final recipe = await prep();
-    final before = await file();
-    final id = await cook(recipe);
-    await pots().take(id, PotChangeKind.eaten, Portions.one);
-    expect(await file(), before);
   });
 
   test('nothing of a change is there if it fails', () async {
