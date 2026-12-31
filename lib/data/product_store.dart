@@ -27,8 +27,8 @@ final class Product implements Food {
   /// The other way round.
   static String barcodeOf(String key) => key.split(':').last;
 
-  /// The key that an ingredient made of it has in a file, whose form has no
-  /// products yet (docs/DATA_FORMAT.md).
+  /// The key that an ingredient made of it has in a file that has not the product
+  /// itself, as all of the first two versions (docs/DATA_FORMAT.md).
   static String keyInFile(String key) => barcodeOf(key).padLeft(32, '0');
 
   /// Whether [key] is such a one. No barcode has more than 14 digits, and no
@@ -57,7 +57,8 @@ final class ProductStore {
   final AppDatabase _store;
   final DateTime Function() _now;
 
-  static const _openFoodFacts = 'open_food_facts';
+  /// The word in the column `source`.
+  static const openFoodFacts = 'open_food_facts';
 
   /// All, in no order.
   Future<List<Product>> readAll() async => [
@@ -78,7 +79,7 @@ final class ProductStore {
         final id = Product.keyOf(barcode);
         final columns = {
           'name': name,
-          'source': _openFoodFacts,
+          'source': openFoodFacts,
           'fetched_at': _now().millisecondsSinceEpoch,
           'nutrients': encodeAmounts(per100Grams),
         };

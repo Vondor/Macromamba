@@ -14,21 +14,30 @@ import 'product_store.dart';
 import 'tables.dart';
 
 /// How many there are of each. [weights] are the user's own ones of pieces and
-/// spoons.
-typedef DataCounts = ({int recipes, int foods, int weights});
+/// spoons, and [products] the scanned packages, also those that an own food has
+/// corrected.
+typedef DataCounts = ({
+  int recipes,
+  int foods,
+  int products,
+  int weights,
+  int folders,
+});
 
 /// What [DataFileStore.add] did. [known] was on the phone already. [hasNumbered]
 /// says that something got a number behind its name, because the phone has
 /// something else with that name. [keptWeights] is how many weights of the file
-/// count for nothing, because somebody has set something else on this phone.
+/// count for nothing, because somebody has set something else on this phone, and
+/// [keptProducts] the same for packages that have other values here.
 typedef AddedData = ({
   DataCounts added,
   DataCounts known,
   bool hasNumbered,
   int keptWeights,
+  int keptProducts,
 });
 
-/// Takes the recipes and own foods out of the store and adds those of a file.
+/// Takes the recipes and foods out of the store and adds those of a file.
 /// All throw a StoreException.
 final class DataFileStore {
   const DataFileStore(this._store);
@@ -40,10 +49,14 @@ final class DataFileStore {
     final rows = await _store.select('''
 SELECT (SELECT COUNT(*) FROM recipe
     WHERE kind = 'saved' AND deleted_at IS NULL) AS recipes,
-  (SELECT COUNT(*) FROM food WHERE deleted_at IS NULL) AS foods''');
+  (SELECT COUNT(*) FROM food WHERE deleted_at IS NULL) AS foods,
+  (SELECT COUNT(*) FROM product WHERE deleted_at IS NULL) AS products,
+  (SELECT COUNT(*) FROM folder WHERE deleted_at IS NULL) AS folders''');
     return (
       recipes: rows.single['recipes']! as int,
       foods: rows.single['foods']! as int,
+      products: rows.single['products']! as int,
+      folders: rows.single['folders']! as int,
       weights: (await _readWeights(_store.select)).length,
     );
   }
@@ -55,6 +68,8 @@ SELECT (SELECT COUNT(*) FROM recipe
     foods: await _readFoods(_store.select),
     recipes: await _readRecipes(_store.select),
     weights: await _readWeights(_store.select),
+    products: await _readProducts(_store.select),
+    folders: await _readFolders(_store.select),
   );
 
   /// Adds what the phone does not have yet: all of it or, if that fails,
@@ -64,24 +79,126 @@ SELECT (SELECT COUNT(*) FROM recipe
   /// same under another id that nothing else in the file stands for. So a file
   /// that is read again finds the copies it has made before.
   Future<AddedData> add(DataFile file) => _store.write((change) async {
+    final products = await _addProducts(change, file.products);
+    final folders = await _addFolders(change, file.folders);
     final foods = await _addFoods(change, file);
-    final recipes = await _addRecipes(change, file.recipes, foods);
+    final recipes = await _addRecipes(
+      change,
+      file.recipes,
+      foods,
+      folders.places,
+    );
     final weights = await _addWeights(change, file.weights, foods);
     return (
       added: (
         recipes: recipes.added,
         foods: foods.added,
+        products: products.added,
         weights: weights.added,
+        folders: folders.added,
       ),
       known: (
         recipes: file.recipes.length - recipes.added,
         foods: file.foods.length - foods.added,
+        products: file.products.length - products.added - products.kept,
         weights: file.weights.length - weights.added - weights.kept,
+        folders: file.folders.length - folders.added,
       ),
       hasNumbered: foods.names.hasNumbered || recipes.names.hasNumbered,
       keptWeights: weights.kept,
+      keptProducts: products.kept,
     );
   });
+
+  /// One package is one row on every phone, so what this phone has of it counts
+  /// here, whatever the file says. Those that differ are [kept].
+  static Future<({int added, int kept})> _addProducts(
+    Change change,
+    List<FileProduct> products,
+  ) async {
+    final taken = await _takenIds(change, SyncedTable.product);
+    final values = _Values();
+    final here = {
+      for (final it in await _readProducts(change.select)) it.key: it,
+    };
+    var added = 0;
+    var kept = 0;
+    for (final it in products) {
+      if (!taken.add(it.key)) {
+        final mine = here[it.key];
+        final isSame =
+            mine != null &&
+            mine.name == it.name &&
+            values.areSame(mine.nutrients, it.nutrients);
+        if (!isSame) kept++;
+        continue;
+      }
+      await change.insert(SyncedTable.product, {
+        'barcode': it.barcode,
+        'name': it.name,
+        'source': it.source,
+        'fetched_at': it.fetchedAt,
+        'nutrients': it.nutrients,
+      });
+      added++;
+    }
+    return (added: added, kept: kept);
+  }
+
+  static Future<List<FileProduct>> _readProducts(Select select) async => [
+    for (final row in await select(
+      'SELECT * FROM product WHERE deleted_at IS NULL ORDER BY id',
+    ))
+      FileProduct(
+        barcode: row['barcode']! as String,
+        name: nameForFile(row['name']! as String),
+        source: row['source']! as String,
+        // It is as wrong as the phone's clock was.
+        fetchedAt: (row['fetched_at']! as int).clamp(0, lastMoment),
+        nutrients: row['nutrients']! as String,
+      ),
+  ];
+
+  /// A folder is known if the phone has it under the same id, whatever it is
+  /// called there, or else one with the same name. [places] says for each id in
+  /// the file which folder that is here.
+  static Future<({int added, Map<String, String> places})> _addFolders(
+    Change change,
+    List<FileFolder> folders,
+  ) async {
+    final here = await _readFolders(change.select);
+    final ids = {for (final it in here) it.id};
+    final byName = {for (final it in here.reversed) plainName(it.name): it.id};
+    final taken = {
+      ...await _takenIds(change, SyncedTable.folder),
+      // A folder that nobody knows any more must not get its recipes.
+      for (final row in await change.select(
+        'SELECT DISTINCT folder_id FROM recipe WHERE folder_id IS NOT NULL',
+      ))
+        row['folder_id'],
+    };
+    final places = <String, String>{};
+    var added = 0;
+    for (final it in folders) {
+      final known = ids.contains(it.id) ? it.id : byName[plainName(it.name)];
+      final place = known ?? (taken.contains(it.id) ? newId() : it.id);
+      places[it.id] = place;
+      if (known != null) continue;
+      await change.insertWhole(SyncedTable.folder, place, {'name': it.name});
+      added++;
+    }
+    return (added: added, places: places);
+  }
+
+  static Future<List<FileFolder>> _readFolders(Select select) async => [
+    for (final row in await select(
+      'SELECT id, name FROM folder WHERE deleted_at IS NULL ORDER BY id',
+    ))
+      FileFolder(
+        id: row['id']! as String,
+        name: nameForFile(row['name']! as String),
+      ),
+  ];
 
   /// A weight that the phone has already counts here, whatever the file says,
   /// and so does that one was taken away here. Those that differ are [kept].
@@ -119,12 +236,14 @@ SELECT (SELECT COUNT(*) FROM recipe
     return (added: added, kept: kept);
   }
 
-  /// Without those of own foods that are in the bin or gone.
+  /// Without those of own foods and products that are in the bin or gone.
   static Future<List<FileWeight>> _readWeights(Select select) async => [
     for (final row in await select('''
 SELECT unit, food_source, food_key, grams FROM unit_weight
   WHERE deleted_at IS NULL AND (food_source = 'basic' OR food_source = '$_own'
-    AND food_key IN (SELECT id FROM food WHERE deleted_at IS NULL))
+    AND food_key IN (SELECT id FROM food WHERE deleted_at IS NULL)
+    OR food_source = '${Product.sourceName}'
+    AND food_key IN (SELECT id FROM product WHERE deleted_at IS NULL))
   ORDER BY id'''))
       if (KitchenUnit.named(row['unit']! as String) case final unit?)
         FileWeight(
@@ -169,15 +288,20 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         coming: file.foods.map((it) => it.name),
       ),
     );
+    final barcodes = {for (final it in here) ?it.barcode};
     final known = _pair(
       file.foods,
       here,
       numbers: numbers,
       idOf: (it) => it.id,
       nameOf: (it) => it.name,
-      contentOf: (it) =>
-          jsonEncode([it.barcode, values.numberOf(it.nutrients)]),
-      fits: (_, _) => true,
+      contentOf: (it) => '${values.numberOf(it.nutrients)}',
+      // One of them can have lost its barcode, because another food stands for
+      // the package by now.
+      fits: (inFile, here) =>
+          inFile.barcode == here.barcode ||
+          (inFile.barcode == null || here.barcode == null) &&
+              (inFile.id == here.id || barcodes.contains(inFile.barcode)),
     );
     final missing = <FileFood>[];
     for (final it in file.foods) {
@@ -203,7 +327,8 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       final place = result.places[it.id]!;
       await change.insertWhole(SyncedTable.food, place.id, {
         'name': place.name,
-        'barcode': it.barcode,
+        // What a scan finds on this phone stays the food that it finds now.
+        'barcode': barcodes.contains(it.barcode) ? null : it.barcode,
         'copied_from_source': it.copiedFromSource,
         'copied_from_key': it.copiedFromSource == _own
             ? result.places[it.copiedFromKey]?.id ?? it.copiedFromKey
@@ -219,6 +344,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     Change change,
     List<FileRecipe> recipes,
     _Foods foods,
+    Map<String, String> folders,
   ) async {
     final here = await _readRecipes(change.select);
     final taken = await _takenIds(change, SyncedTable.recipe);
@@ -262,6 +388,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
           'portions': it.portions,
           'meals_per_day': it.mealsPerDay,
           'finished_weight_g': it.finishedGrams,
+          'folder_id': folders[it.folderId],
         },
         partTable: SyncedTable.recipeIngredient,
         parts: [
@@ -323,40 +450,56 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     return parts;
   }
 
-  /// Of a product the file has the name and values that a recipe holds, and says
-  /// what it says of an own food that is gone: the form of the file has no
-  /// products yet (docs/DATA_FORMAT.md). The same product gets the same id.
+  /// Of a product that is no longer among the [products] the file has the name
+  /// and values that a recipe holds, and says what it says of an own food that is
+  /// gone, as the first two versions did of every product (docs/DATA_FORMAT.md).
   static ({String source, String key}) _foodInFile(
     Object? source,
     String key,
-  ) => source == Product.sourceName
+    Set<Object?> products,
+  ) => source == Product.sourceName && !products.contains(key)
       ? (source: _own, key: Product.keyInFile(key))
       : (source: source! as String, key: key);
 
-  static Future<List<FileFood>> _readFoods(Select select) async => [
+  static Future<Set<Object?>> _productIds(Select select) async => {
     for (final row in await select(
-      'SELECT * FROM food WHERE deleted_at IS NULL ORDER BY id',
+      'SELECT id FROM product WHERE deleted_at IS NULL',
     ))
-      FileFood(
-        id: row['id']! as String,
-        name: nameForFile(row['name']! as String),
-        nutrients: row['nutrients']! as String,
-        barcode: row['barcode'] as String?,
-        copiedFromSource: _copiedFrom(row, 'copied_from_source'),
-        copiedFromKey: _copiedFrom(row, 'copied_from_key'),
-      ),
-  ];
+      row['id'],
+  };
 
-  static String? _copiedFrom(Map<String, Object?> row, String column) =>
-      row['copied_from_source'] == Product.sourceName
-      ? null
-      : row[column] as String?;
+  static Future<List<FileFood>> _readFoods(Select select) async {
+    final products = await _productIds(select);
+    // It can't refer to a product that is not in the file.
+    String? copiedFrom(Map<String, Object?> row, String column) =>
+        row['copied_from_source'] == Product.sourceName &&
+            !products.contains(row['copied_from_key'])
+        ? null
+        : row[column] as String?;
+    return [
+      for (final row in await select(
+        'SELECT * FROM food WHERE deleted_at IS NULL ORDER BY id',
+      ))
+        FileFood(
+          id: row['id']! as String,
+          name: nameForFile(row['name']! as String),
+          nutrients: row['nutrients']! as String,
+          barcode: row['barcode'] as String?,
+          copiedFromSource: copiedFrom(row, 'copied_from_source'),
+          copiedFromKey: copiedFrom(row, 'copied_from_key'),
+        ),
+    ];
+  }
 
   static Future<List<FileRecipe>> _readRecipes(Select select) async {
     const saved = "r.kind = 'saved' AND r.deleted_at IS NULL";
     final recipes = await select('''
-SELECT id, name, origin_id, portions, meals_per_day, finished_weight_g
-  FROM recipe r WHERE $saved ORDER BY id''');
+SELECT r.id, r.name, r.origin_id, r.portions, r.meals_per_day,
+    r.finished_weight_g, f.id AS folder_id
+  FROM recipe r LEFT JOIN folder f
+    ON f.id = r.folder_id AND f.deleted_at IS NULL
+  WHERE $saved ORDER BY r.id''');
+    final products = await _productIds(select);
     final ingredients = <Object?, List<FileIngredient>>{};
     for (final row in await select('''
 SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
@@ -366,7 +509,11 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
   ORDER BY i.recipe_id, i.position, i.id''')) {
       final amount = row['amount'] as num?;
       final entered = Entered.ofStored(amount, row['unit']! as String);
-      final food = _foodInFile(row['food_source'], row['food_key']! as String);
+      final food = _foodInFile(
+        row['food_source'],
+        row['food_key']! as String,
+        products,
+      );
       (ingredients[row['recipe_id']] ??= []).add(
         FileIngredient(
           source: food.source,
@@ -385,6 +532,7 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
           id: row['id']! as String,
           name: nameForFile(row['name'] as String? ?? ''),
           originId: row['origin_id'] as String?,
+          folderId: row['folder_id'] as String?,
           portions: (row['portions']! as num).toDouble(),
           mealsPerDay: row['meals_per_day'] as int?,
           finishedGrams: (row['finished_weight_g'] as num?)?.toDouble(),
@@ -443,8 +591,10 @@ final class _Foods {
     };
   }
 
-  /// All of a recipe but its name. Of an own food that is only the beginning of
-  /// the name: it may have a number on one phone, and another id.
+  /// All of a recipe but its name and its folder: a recipe that is here stays
+  /// where it is. Of an own food that is only the beginning of the name: it may
+  /// have a number on one phone, and another id. A product is the same as in a
+  /// file of the first two versions.
   String contentOf(FileRecipe it) => jsonEncode([
     // -0.0 is 0.
     it.portions + 0.0,
@@ -452,8 +602,19 @@ final class _Foods {
     it.finishedGrams,
     for (final part in it.ingredients)
       [
-        part.source,
-        part.source == _own ? _rootOf(part.name) : [part.key, part.name],
+        ...switch (part) {
+          FileIngredient(source: Product.sourceName, :final key, :final name) =>
+            [Product.sourceName, Product.keyInFile(key), name],
+          FileIngredient(source: _own, :final key, :final name)
+              when Product.isKeyInFile(key) =>
+            [Product.sourceName, key, name],
+          FileIngredient(source: _own, :final name) => [_own, _rootOf(name)],
+          FileIngredient(:final source, :final key, :final name) => [
+            source,
+            key,
+            name,
+          ],
+        },
         part.grams + 0.0,
         part.amount == null ? null : part.amount! + 0.0,
         part.unit?.name,
@@ -468,6 +629,7 @@ final class _Foods {
         final (i, part) = it;
         final other = here.ingredients[i];
         return part.source != _own ||
+            other.source != _own ||
             part.name == other.name ||
             (numbers.mayDiffer(part.key, other.key) &&
                 numbers.areRelated(part.name, other.name));

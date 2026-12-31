@@ -339,7 +339,10 @@ Amount _readSalt(Map<String, Object?> its) {
 }
 
 /// Pure fat has 900 kcal.
-const _mostCalories = 900;
+const mostCalories = 900;
+
+/// Of anything that is weighed in grams, in 100 g.
+const mostGrams = 100;
 
 /// Values that no food has.
 class _Nonsense implements Exception {
@@ -352,7 +355,7 @@ const _energyUnits = {'kcal': 1.0, 'kj': 1 / kilojoulesPerCalorie};
 Amount _readEnergy(Map<String, Object?> its) {
   for (final name in _energies) {
     final read = _readAmount(its[name], _energyUnits);
-    if (_isMore(read, _mostCalories)) throw const _Nonsense();
+    if (_isMore(read, mostCalories)) throw const _Nonsense();
     if (read is! UnknownAmount) return read;
   }
   return const Amount.unknown();
@@ -390,7 +393,7 @@ const _gramUnits = {'g': 1.0, 'mg': 1e-3, 'µg': 1e-6};
 
 Amount _readGrams(Object? json) {
   final read = _readAmount(json, _gramUnits);
-  if (_isMore(read, 100)) throw const _Nonsense();
+  if (_isMore(read, mostGrams)) throw const _Nonsense();
   return read;
 }
 

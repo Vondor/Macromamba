@@ -2622,13 +2622,9 @@
   "@saveFileHead": {
     "description": "Heading of the page saveOrGetData, for saving"
   },
-  "saveFileText": "The file has all your recipes, your own foods and your own weights in it. You choose where it goes.",
+  "saveFileText": "The file has all your recipes, your foods and your own weights in it. You choose where it goes.",
   "@saveFileText": {
     "description": "Below saveFileHead"
-  },
-  "scannedNotInFile": "Packages you scanned aren’t in the file, only ones you corrected. Weights you set for a scanned package stay here too. Recipes keep the names and values. On the other phone, you can scan the packages again.",
-  "@scannedNotInFile": {
-    "description": "Below saveFileText and inTheFile, only if there are scanned packages"
   },
   "anyoneCanRead": "Anyone who gets the file can read it.",
   "@anyoneCanRead": {
@@ -2653,14 +2649,6 @@
   "nothingToSave": "There’s nothing to save yet",
   "@nothingToSave": {
     "description": "Heading instead of saveFileHead, if there are neither recipes nor own foods"
-  },
-  "onlyScanned": "Scanned packages can’t go into a file",
-  "@onlyScanned": {
-    "description": "Heading instead of nothingToSave, if there are only scanned packages"
-  },
-  "onlyScannedText": "You can save recipes, your own foods and your own weights for other foods, but you don’t have any yet. On another phone, scan the packages again.",
-  "@onlyScannedText": {
-    "description": "Below onlyScanned, before nothingToSaveText"
   },
   "nothingToSaveText": "Did you save a file on another phone or in another Macromamba? Then get your recipes and foods from it here.",
   "@nothingToSaveText": {
@@ -2790,6 +2778,10 @@
   "@keptWeights": {
     "description": "After a file was added. A weight on the phone counts before one from the file"
   },
+  "keptPackages": "For some scanned packages, the file has something else than this phone. What this phone has still counts here.",
+  "@keptPackages": {
+    "description": "Only if so. Like keptWeights, for packages that were scanned on both phones"
+  },
   "showRecipes": "Show my recipes",
   "@showRecipes": {
     "description": "Button: to the tab with the recipes"
@@ -2848,9 +2840,23 @@
       }
     }
   },
+  "scannedCount": "{count, plural, one{{count} scanned package} other{{count} scanned packages}}",
+  "@scannedCount": {
+    "description": "Like recipeCount: packages the user has scanned",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "ownWeights": "Own weights of pieces and spoons",
   "@ownWeights": {
     "description": "Row above the number of them, below tabRecipes and myFoods"
+  },
+  "scannedPackages": "Scanned packages",
+  "@scannedPackages": {
+    "description": "Row on the page saveOrGetData with their number"
   },
   "bothOf": "{recipes} and {foods}",
   "@bothOf": {

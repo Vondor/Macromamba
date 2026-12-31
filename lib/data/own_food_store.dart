@@ -216,9 +216,19 @@ SELECT id FROM recipe_ingredient WHERE food_source = ? AND food_key = ?
 
   Future<void> restore(OwnFood food) => bringBack(food.id);
 
-  /// With the name it had, also if another food has taken that meanwhile.
-  Future<void> bringBack(String id) =>
-      _store.write((change) => change.restore(SyncedTable.food, id));
+  /// With the name it had, also if another food has taken that meanwhile. But if
+  /// another one stands for its package by now, it comes back without the
+  /// barcode: only one can be what a scan finds, and that stays the newer one.
+  Future<void> bringBack(String id) => _store.write((change) async {
+    final isTaken = (await change.select(
+      '''
+SELECT 1 FROM food f JOIN food o ON o.barcode = f.barcode AND o.id <> f.id
+  WHERE f.id = ? AND o.deleted_at IS NULL''',
+      [id],
+    )).isNotEmpty;
+    if (isTaken) await change.update(SyncedTable.food, id, {'barcode': null});
+    await change.restore(SyncedTable.food, id);
+  });
 
   /// Nothing that lies in the bin counts. Also for a product.
   Future<FoodUsers> usersOf(Food food) async {

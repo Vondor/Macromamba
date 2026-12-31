@@ -33,7 +33,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | My foods, mine | own food, `food` | Foods the user typed in or copied and changed. They stand in the search among the others |
 | Copy and change | copy | An own food that begins with the values of another one, which stays as it is |
 | Typed in, copied | `copied_from_source` | Where an own food's values come from |
-| Save or get data; save the file, get data from a file | data file, `DataFile` | All recipes, own foods and own weights in one file, to take them to another phone or another Macromamba. Reading it only adds |
+| Save or get data; save the file, get data from a file | data file, `DataFile` | All recipes with their folders, own foods, scanned packages and own weights in one file, to take them to another phone or another Macromamba. Reading it only adds |
 | Privacy, full privacy text | `PrivacyPage`, `docs/privacy.md` | The short page in the app, and the whole privacy policy, which opens outside the app |
 | Change it everywhere | `copyFoodInto` | The open meal and all recipes take over the food's new name and values; amounts stay |
 | At least | at least | A sum in which a value is missing; the true value may be higher |
@@ -48,6 +48,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Scan a package | `ScanPages` | Read or type the barcode, to get the food's values from the phone or from Open Food Facts |
 | Scanned | `product` | A packaged food from Open Food Facts that the user compared with the package |
 | Corrected by you | own food with `copied_from_source` = `product` | A scanned food whose name or values the user changed |
+| Folder | `folder`, `FolderStore` | Where a recipe lies: in one or in none. Not visible before step M3.11 |
 | Traces | traces | There is some in it, but too little to measure |
 | Finished weight | `finished_weight_g` | What the whole pot weighs after cooking, without the pot itself; gives the values per 100 g of the finished meal |
 | Where the values come from | source | The database a food's values are from, its name there, the licence and what we changed |

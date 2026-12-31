@@ -803,11 +803,13 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Build:** The proposal for the tables comes with the step, with a copy of the file before the change and a test from the version before.
 
+**Note, 2026-12-31:** built (D-042), together with scanned products in the file (Q-010). Not tried on a real phone with an app that has data of version 1.
+
 **Accepted when:**
 
-- [ ] A store from every earlier version opens with all recipes, foods, pots and days the same, none of them in a folder.
-- [ ] Deleting a folder never deletes a recipe. It can be brought back for 4 weeks.
-- [ ] The file to take along brings folders with it. A file from a version before this step still opens.
+- [x] A store from every earlier version opens with all recipes, foods, pots and days the same, none of them in a folder.
+- [x] Deleting a folder never deletes a recipe. It can be brought back for 4 weeks.
+- [x] The file to take along brings folders with it. A file from a version before this step still opens.
 
 #### M3.11 Folders for recipes
 
@@ -820,6 +822,10 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] Without folders the page of the recipes looks as before.
 - [ ] The search finds recipes in every folder.
 - [ ] Several recipes can be moved at once.
+
+- [ ] The bin shows deleted folders and brings them back (`BinStore`, `FolderStore.bringBack`). So far it only erases them.
+- [ ] The pages for the file count folders (`DataCounts.folders`) and say that a recipe that is here stays where it is; a file with nothing but folders is not called empty.
+- [ ] The privacy policy, "What the app keeps on your phone" and "Files you save", names folders.
 
 **The maintainer:** Approved the pictures on 2026-12-31.
 
@@ -896,7 +902,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 **Accepted when:**
 
 - [ ] The file holds the recipe, its amounts and own foods, and nothing else. A test fills every table with marked words and finds none of them from the diary, body data, targets, device names or settings.
-- [ ] Values from Open Food Facts stand in their own marked part with the source and its licence.
+- [ ] Values from Open Food Facts stand in their own marked part with the source and its licence. The file to take along has this part since M3.10 (`products`).
 - [ ] Basic foods are named by their key and carry their values, so the receiver sees the same numbers even with another version of the food file.
 - [ ] The page says what is in the file before it is sent.
 - [ ] Several picked recipes or a whole folder go out as one file. Own foods, and foods the sender changed, go along with their values and own weights.

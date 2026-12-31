@@ -14,11 +14,13 @@ import 'package:macromamba/data/data_file.dart';
 import 'package:macromamba/data/data_file_store.dart';
 import 'package:macromamba/data/database_file.dart';
 import 'package:macromamba/data/device_id.dart';
+import 'package:macromamba/data/folder_store.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
+import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
@@ -634,6 +636,12 @@ Future<void> _checkDataFile(AppDatabase db) async {
       Nutrient.fat: const Amount.traces(),
     }),
   );
+  await ProductStore(db).keep(
+    '2900000000018',
+    'Example bar',
+    Nutrients({Nutrient.calories: Amount.known(452)}),
+  );
+  await FolderStore(db).make('Example folder', recipes: [meal.id]);
   final day = DateTime(2024, 2, 29);
   Future<String> content(AppDatabase store) async => String.fromCharCodes(
     encodeDataFile(await DataFileStore(store).readAll(today: day)),
@@ -643,9 +651,13 @@ Future<void> _checkDataFile(AppDatabase db) async {
   final counts = (
     recipes: file.recipes.length,
     foods: file.foods.length,
+    products: file.products.length,
     weights: file.weights.length,
+    folders: file.folders.length,
   );
-  _expect(counts.recipes == 1 && counts.foods == 1, 'the file has $counts');
+  const wanted = (recipes: 1, foods: 1, products: 1, weights: 0, folders: 1);
+  _expect(counts == wanted, 'the file has $counts');
+  _expect(file.recipes.single.folderId != null, 'the recipe is in no folder');
 
   final folder = Directory('${await getDatabasesPath()}/data-file');
   if (await folder.exists()) await folder.delete(recursive: true);
@@ -655,11 +667,12 @@ Future<void> _checkDataFile(AppDatabase db) async {
     path: '${folder.path}/other.db',
     idFile: DeviceIdFile(folder),
   );
+  const none = (recipes: 0, foods: 0, products: 0, weights: 0, folders: 0);
   try {
     for (final (store, expected) in [
-      (db, (recipes: 0, foods: 0, weights: 0)),
+      (db, none),
       (other, counts),
-      (other, (recipes: 0, foods: 0, weights: 0)),
+      (other, none),
     ]) {
       final added = (await DataFileStore(store).add(file)).added;
       _expect(added == expected, 'the file added $added, not $expected');
@@ -878,7 +891,10 @@ Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
     'unit': 'tablespoon',
     'grams': 12,
   });
+  final folder = await insert(SyncedTable.folder, {'name': 'Zupy 🍲'});
   final recipe = await insert(SyncedTable.recipe, {
+    'folder_id': folder,
+    'folder_set_at': 1709247540000,
     'kind': 'saved',
     'origin_id': null,
     'name': 'Chili',
@@ -1032,6 +1048,7 @@ Future<void> _refusesImpossible(AppDatabase db) async {
   for (final (table, values) in [
     (SyncedTable.recipe, {'kind': 'saved', 'portions': 0}),
     (SyncedTable.recipe, {'kind': 'other', 'portions': 1}),
+    (SyncedTable.recipe, {'kind': 'saved', 'portions': 1, 'folder_id': 'x'}),
     (SyncedTable.bodyData, {'age': 151}),
     (SyncedTable.target, {...target, 'valid_from': '2026-02-30'}),
     (SyncedTable.target, {...target, 'valid_from': '2026-2-1'}),

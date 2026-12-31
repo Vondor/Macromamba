@@ -33,8 +33,8 @@ Future<AppDatabase> openStore(
 
 File storeFile(Directory folder) => File('${folder.path}/macromamba.db');
 
-/// A made-up version 2 that rebuilds a filled table.
-Future<void> madeUpVersion2(Transaction db) async {
+/// A made-up next version that rebuilds a filled table.
+Future<void> madeUpNext(Transaction db) async {
   await db.execute('ALTER TABLE recipe ADD COLUMN made_up TEXT');
   await db.execute("UPDATE recipe SET made_up = 'v2', name = name || ' v2'");
   await db.execute('CREATE TABLE made_up (id TEXT)');
@@ -63,6 +63,7 @@ Map<SyncedTable, Map<String, Object?>> sampleRows(String recipeId) => {
     'unit': 'tablespoon',
     'grams': 12.0,
   },
+  SyncedTable.folder: {'name': 'Soups'},
   SyncedTable.recipe: {'kind': 'saved', 'name': 'Chili', 'portions': 4.0},
   SyncedTable.recipeIngredient: {
     'recipe_id': recipeId,

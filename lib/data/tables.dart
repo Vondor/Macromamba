@@ -46,6 +46,7 @@ const wholeNumberColumns = {
   'counted_at',
   'is_own',
   'age',
+  'folder_set_at',
 };
 
 /// The tables whose rows the app writes and that can be synced. What the
@@ -55,6 +56,7 @@ enum SyncedTable {
   food,
   product.natural(null, ['barcode']),
   unitWeight.natural('unit_weight', ['unit', 'food_source', 'food_key']),
+  folder,
   recipe,
   recipeIngredient.part(
     'recipe_ingredient',

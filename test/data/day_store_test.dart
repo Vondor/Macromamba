@@ -593,10 +593,38 @@ void main() {
       expect(own.withBarcode(barcode)!.key, isNot(first.id));
       await foods.delete(own.withBarcode(barcode)! as OwnFood);
 
+      // Also what was logged with the correction is the product again.
       await foods.delete(first);
+      expect(await again(), ['Muesli 100.0 g 350']);
+      final itself = (await days().readAgain('2027-03-03')).single;
       expect(
-        await again(),
-        unorderedEquals(['Muesli 100.0 g 350', 'Better muesli 100.0 g 93']),
+        (itself.kind, itself.sourceKey),
+        (DayEntryKind.product, product.key),
+      );
+      // Or the next correction.
+      final next = await foods.add(
+        'Best muesli',
+        example.skyr,
+        copyOf: product,
+        barcode: barcode,
+        takesPlace: true,
+      );
+      final corrected = (await days().readAgain('2027-03-03')).single;
+      expect(
+        (corrected.kind, corrected.sourceKey),
+        (DayEntryKind.own, next.id),
+      );
+      // No day changes by that.
+      expect(
+        [
+          for (final day in ['2027-03-01', '2027-03-02'])
+            for (final it in await db.select(
+              'SELECT name FROM day_entry WHERE day = ?',
+              [day],
+            ))
+              it['name'],
+        ],
+        ['Muesli', 'Better muesli'],
       );
     });
   });

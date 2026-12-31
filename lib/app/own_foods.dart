@@ -196,10 +196,6 @@ class OwnFoods extends ChangeNotifier {
     return search;
   }
 
-  /// Whether there is anything about scanned packages that is no own food: the
-  /// [products], or the user's own weights for one.
-  bool get hasScanned => products.isNotEmpty || weights.hasOfProducts;
-
   Future<void> load() => Future.wait([_load(), weights.load()]);
 
   Future<void> _load() async {
@@ -278,10 +274,7 @@ class OwnFoods extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> restore(OwnFood food) async {
-    await _store.restore(food);
-    _put(food);
-  }
+  Future<void> restore(OwnFood food) => bringBack(food.id);
 
   /// Brings back the food with this [id], which lies in the bin.
   Future<void> bringBack(String id) async {

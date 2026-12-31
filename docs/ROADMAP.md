@@ -63,7 +63,9 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.9 Cook more or less of a recipe, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#more-or-less-of-a-recipe), D-041). Status: done; not tried on a real phone yet.
 
-- M3.10 and M3.11 Folders for recipes, an extra wish. Status: planned; storing them is agreed, pictures approved.
+- M3.10 Folders in the store and in the file, an extra wish ([`DATA_FORMAT.md`](DATA_FORMAT.md#folders), D-042). Status: done; the new version of the store is not tried on a real phone yet, and nothing of it is visible before M3.11.
+
+- M3.11 Folders for recipes: the pages. Status: planned, pictures approved.
 
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
 
@@ -73,7 +75,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.1 Scan a barcode ([`ARCHITECTURE.md`](ARCHITECTURE.md#scanning-a-package), D-039). Status: built, not tried on a real phone: how fast and from which packages the camera reads is open. A test reads drawn EAN-13, EAN-8 and UPC-A codes.
 
-- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. A new package gets into the day in 4 taps from its page, a known one in 3. Open for the maintainer: Open Food Facts' usage form, Q-010 and Q-011.
+- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. A new package gets into the day in 4 taps from its page, a known one in 3. Open for the maintainer: Open Food Facts' usage form and Q-011.
 
 - M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done; correcting scanned products came with M4.2. PR: #20
 

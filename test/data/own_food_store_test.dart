@@ -312,6 +312,28 @@ void main() {
     expect(back.per100Grams.isSameAs(pasta.per100Grams), isTrue);
     expect((await meals.read())!.id, open.id);
   });
+
+  test('of two corrections of a package only one counts, also when the deleted '
+      'one comes back', () async {
+    const barcode = '2900000000018';
+    final product = await ProductStore(db)
+        .keep(barcode, 'Biscuits', _values(452));
+    Future<OwnFood> correct(String name) =>
+        foods.add(name, _values(460), copyOf: product, barcode: barcode);
+    Future<Map<String, String?>> barcodes() async => {
+      for (final it in await foods.readAll()) it.name: it.barcode,
+    };
+    final first = await correct('First');
+    await foods.delete(first);
+    final second = await correct('Second');
+    await foods.bringBack(first.id);
+    expect(await barcodes(), {'First': null, 'Second': barcode});
+    // Without another one it keeps its barcode.
+    await foods.delete(second);
+    await foods.bringBack(second.id);
+    expect(await barcodes(), {'First': null, 'Second': barcode});
+    expect((await foods.readAll()).first.copiedFromKey, product.key);
+  });
 }
 
 /// Everything is written, and then the phone is full.

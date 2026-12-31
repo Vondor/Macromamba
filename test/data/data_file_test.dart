@@ -79,6 +79,9 @@ class Phone {
       'food',
       'recipe',
       'recipe_ingredient',
+      'folder',
+      'product',
+      'unit_weight',
       'device',
       'own_device',
     ])
@@ -130,8 +133,19 @@ final _skyr = Nutrients({
   Nutrient.salt: Amount.atLeast(0.1),
 });
 
-DataCounts counts(int recipes, int foods, [int weights = 0]) =>
-    (recipes: recipes, foods: foods, weights: weights);
+DataCounts counts(
+  int recipes,
+  int foods, [
+  int weights = 0,
+  int products = 0,
+  int folders = 0,
+]) => (
+  recipes: recipes,
+  foods: foods,
+  products: products,
+  weights: weights,
+  folders: folders,
+);
 
 /// Skyr, and a chili and a bowl of it.
 Future<({OwnFood skyr, String chili, String bowl})> fill(Phone phone) async {
@@ -165,6 +179,7 @@ void main() {
         known: counts(0, 0),
         hasNumbered: false,
         keptWeights: 0,
+        keptProducts: 0,
       ));
       expect(await phone.menu(), await old.menu());
       expect(await phone.menu(), [
@@ -214,6 +229,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
           known: counts(2, 1),
           hasNumbered: false,
           keptWeights: 0,
+          keptProducts: 0,
         ));
         expect(
           (await phone.everything()).where((it) => !it.startsWith('own_dev')),
@@ -315,6 +331,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
         known: counts(1, 0),
         hasNumbered: true,
         keptWeights: 0,
+        keptProducts: 0,
       ));
       expect((await phone.menu()).where((it) => it.startsWith('Bowl')), [
         'Bowl (2): 4/null/null, Skyr (2) 200.0 -> Skyr (2), Banana 120.0',
@@ -668,8 +685,8 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
     expect(its.copiedFromKey, all.singleWhere((it) => it.name == 'Skyr').id);
   });
 
-  test('a recipe with a scanned product comes back with its name and values, '
-      'and the same file twice doubles nothing', () async {
+  test('a scanned product, its correction and a recipe with it come to the '
+      'other phone, and the same file twice doubles nothing', () async {
     final old = await Phone.open();
     final biscuits = await ProductStore(old.store)
         .keep('2900000000018', 'Oat biscuits', example.rice);
@@ -696,15 +713,36 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
     expect(await old.everything(), before);
 
     final phone = await Phone.open();
-    expect((await phone.read(file)).added, counts(1, 1));
-    expect((await phone.read(file)).added, counts(0, 0));
+    expect((await phone.read(file)).added, counts(1, 1, 1, 1));
+    final once = await phone.everything();
+    final again = await phone.read(file);
+    expect(again.added, counts(0, 0));
+    expect(again.known, counts(1, 1, 1, 1));
+    expect((again.keptWeights, again.keptProducts), (0, 0));
+    expect(
+      (await phone.everything()).where((it) => !it.startsWith('own_device')),
+      once.where((it) => !it.startsWith('own_device')),
+    );
+    const product =
+        'SELECT id, barcode, name, source, fetched_at, nutrients '
+        'FROM product';
+    expect(await phone.store.select(product), await old.store.select(product));
+    expect((await UnitWeightStore(phone.store).readAll()).single, (
+      code: biscuits.code,
+      unit: KitchenUnit.piece,
+      grams: 12,
+    ));
     final id = (await phone.recipes.readAll()).single.id;
     final it = (await phone.recipes.read(id)).meal.ingredients.first;
     expect((it.foodName, it.grams), ('Oat biscuits', 150));
+    expect((it.foodSource, it.foodKey), (biscuits.source, biscuits.key));
     expect(it.ingredient.per100Grams.isSameAs(example.rice), isTrue);
     final own = (await phone.foods.readAll()).single;
     expect((own.name, own.barcode), ('My biscuits', '2900000000018'));
-    expect(own.copiedFromSource, isNull);
+    expect(
+      (own.copiedFromSource, own.copiedFromKey),
+      (biscuits.source, biscuits.key),
+    );
     // And back again.
     expect((await old.read(await phone.save())).added, counts(0, 0));
   });
@@ -745,10 +783,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
       expect(file.savedOn, DateTime.utc(2026, 12, 27));
       expect(jsonDecode(utf8.decode(encodeDataFile(file))), jsonDecode(text));
       final phone = await Phone.open();
-      expect(
-        (await phone.data.add(file)).added,
-        counts(file.recipes.length, file.foods.length, file.weights.length),
-      );
+      expect((await phone.data.add(file)).added, counts(1, 1, 1, 1, 1));
     });
 
     test('a file from a later version is told from a damaged one', () {
@@ -756,7 +791,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
           decodeDataFile(utf8.encode(jsonEncode(json)));
       const format = 'macromamba-data';
       for (final newer in [
-        {'format': format, 'version': 3},
+        {'format': format, 'version': 4},
         {'format': format, 'version': 99, 'foods': 'other', 'secret': true},
       ]) {
         expect(() => read(newer), throwsFile(FileProblem.newerApp));
@@ -775,6 +810,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
         {'format': format, 'version': 1.0},
         {'format': format, 'version': 0},
         {'format': format, 'version': 1},
+        {'format': format, 'version': 3},
       ]) {
         expect(
           () => read(other),
