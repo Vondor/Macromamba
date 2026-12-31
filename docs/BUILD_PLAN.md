@@ -264,7 +264,7 @@ Versions, dates and licences were read from pub.dev on 2026-12-29. Every one nee
 
 ## 10. Rules this plan assumes until the maintainer decides otherwise
 
-1. **Activity.** Sitting 1.4, on the feet 1.8, hard work 2.0, plus 0.1, 0.2 or 0.3 for training 1 to 2, 3 to 4, 5 or more times a week. The pictures use 1.4 and 1.6. The source gives ranges only, so the steps in between are our own choice and go into `RESEARCH.md`.
+1. **Activity.** Sitting 1.4, on the feet 1.8, hard work 2.0, plus 0.1, 0.2 or 0.3 for training 1 to 2, 3, 4 or more times a week (changed in M5.5 after the source; it was 3 to 4 and 5 or more). The pictures use 1.4 and 1.6. The source gives ranges only, so the steps in between are our own choice and go into `RESEARCH.md`.
 2. **Formula (Q-008).** Mifflin for everyone, as in the pictures, with the note that it is less exact for athletes.
 3. **Very low wanted weight.** For a wanted weight below BMI 18.5 the app suggests no number (page NoTarget with other words); own numbers stay possible.
 4. **Slim weight** is today's weight up to BMI 25, otherwise the weight at BMI 25, rounded to whole kg before protein is computed.
@@ -1072,9 +1072,9 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 **Accepted when:**
 
 - [x] Reach a weight: woman, 34, 168 cm, wanted 65 kg, sitting: rest 1,369 kcal, times 1.4 is 1,916.6, shown as about 1,900. Protein is shown, without a target.
-- [x] Build muscle: man, 30, 182 cm, 80 kg, sitting, training 3 to 4 times (1.6): rest 1,792.5, use 2,868, target 3,228 to 3,348, shown as 3,230 to 3,350 kcal; protein 128 to 176 g.
+- [x] Build muscle: man, 30, 182 cm, 80 kg, sitting, training 3 times (1.6): rest 1,792.5, use 2,868, target 3,228 to 3,348, shown as 3,230 to 3,350 kcal; protein 128 to 176 g.
 - [x] Lose fat, keep muscle: the same man at 95 kg who wants 80 kg: 2,868, shown as 2,870 kcal. Slim weight 25 x 1.82² = 82.81, shown and used as 83 kg; protein 182.6, shown as 183 g.
-- [x] Build muscle at 110 kg, otherwise the same: rest 2,092.5, use 3,348, target 3,710 to 3,830 kcal; slim weight 83 kg; protein 133 to 183 g.
+- [x] Build muscle at 110 kg, otherwise the same: rest 2,092.5, use 3,348, shown as 3,350 kcal with nothing added, because the BMI is above 30 (D-049; was 3,710 to 3,830); slim weight 83 kg; protein 133 to 183 g.
 - [x] Age 17 gives no suggestion, 18 does. Pregnancy gives none and is not stored anywhere; a test searches the database for it.
 - [x] Every number used is in `RESEARCH.md` with a source or as our own choice; a script compares the constants in code with that file.
 
@@ -1098,7 +1098,14 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] Leaving halfway stores nothing.
 - [ ] With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
 
-**Notes from M5.5** ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-target-rules)): the pictures have no words yet for breastfeeding, too few calories, a wanted weight above today's, numbers that must be a slip, and an age the formula was not made for. LowWeight says that the range starts at about 52 kg, but 52 is refused at 168 cm, so its button should offer `lowestTaken` (53). The search of the database for a pregnancy is repeated here with the real pages.
+**Notes from M5.5** ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-target-rules)), partly other than the pictures:
+
+- All three goals ask how often somebody trains, with "not at all" as a choice, and then "1–2", "3", "4 or more". "Your day" stays without sport.
+- Result promises no weight and no date: the target leads towards 65 kg, slowly, and probably not all the way (`WeightOutlook`).
+- The question about pregnancy and the page NoTarget also need words for breastfeeding.
+- LowWeight says that the range starts at about 52 kg, but 52 is refused at 168 cm. The weight it offers is rounded up: `lowestTaken`, so 53.
+- Words are also missing for too few calories, a wanted weight above today's, numbers that must be a slip, and an age the formula was not made for. Today's weight is asked for only if the rules want it (`MissingAnswers`).
+- The search of the database for a pregnancy is repeated with the real pages.
 
 #### M5.7 Set a target: muscle, or less fat
 
@@ -1114,6 +1121,13 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] Slim weight says why it was chosen, and after a change to 90 kg the protein for losing fat is 198 g.
 - [ ] Words stay neutral: nothing calls a person fat or an amount too much.
 - [ ] A range is shown and read out as a range.
+
+**Notes from M5.5,** partly other than the pictures:
+
+- The chips for training are "not at all", "1–2", "3" and "4 or more". The numbers of the pictures belong to 3.
+- ResultLean says that the weight after a few weeks tells whether the target fits. That is too early to judge: in people with overweight who do not train, half of the change takes about a year, and for those who train no source has a number. It needs other words.
+- Both results need a neutral sentence that people with weak kidneys should ask a doctor before eating much protein ([`RESEARCH.md`](RESEARCH.md#what-the-rules-cannot-say)).
+- Words are missing for a slim weight above the limit (`SlimWeightTooHigh`) and for why nothing is added (`NoSurplus`).
 
 #### M5.8 Own numbers, and the day with a target
 

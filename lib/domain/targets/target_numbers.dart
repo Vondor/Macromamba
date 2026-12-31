@@ -39,12 +39,21 @@ abstract final class TargetNumbers {
   static const lowestBmi = 18.5;
   static const slimBmi = 25.0;
 
+  /// A slim weight somebody sets for themselves goes up to here.
+  static const mostSlimBmi = 30.0;
+
+  /// From here on nothing is added to build muscle.
+  static const noSurplusBmi = 30.0;
+
   // Who gets a suggestion.
   static const adultAge = 18;
+
+  // The least a day for losing weight.
   static const leastCaloriesWomen = 1200.0;
   static const leastCaloriesMen = 1500.0;
 
-  /// Below it, eating so little belongs into medical care.
+  /// Below it, eating so little belongs into medical care, also without losing
+  /// weight.
   static const veryFewCalories = 800.0;
 
   /// To eat more than so much less than one uses is a large step.

@@ -360,12 +360,15 @@ On `nutrients_page.dart`, for the open meal and for recipes (D-027). A single fo
 `lib/domain/targets/` is Dart only and has no words: a result is numbers and marks, a refusal is a type with the numbers a page needs. No page uses it yet (M5.6 to M5.8). The numbers, their sources and what they cannot say are in [`RESEARCH.md`](RESEARCH.md#the-numbers-of-the-targets). Chosen by Claude (claude-opus-5-6) in step M5.5 (D-049), open to change:
 
 - **`suggestForWeight`, `suggestForMuscle` and `suggestForLean`** take what somebody has answered so far and give a `SuggestedTarget` or a `NoSuggestion`. `AboutYou.refusal` says after the first page already whether there can be one.
-- **What is refused first:** an impossible age, under 18, pregnant or breastfeeding, answers that are missing, numbers that must be a slip, a weight below the normal range, and last too few calories. A missing answer is never taken for a no.
+- **What is refused first:** an impossible age, under 18, pregnant or breastfeeding, answers that are missing, numbers that must be a slip, a weight below the normal range, a slim weight that is too high (`SlimWeightTooHigh`, for today's weight or for the height), and last too few calories. A missing answer is never taken for a no, also not for training: "none" is an answer.
+- **Today's weight at "reach a weight"** changes no number. It is a missing answer only below 1,200 or 1,500 kcal, because these are for losing weight and not for staying.
+- **`noSurplus`** says why nothing is added to build muscle: BMI 30 or more, or no training.
 - **Rounding happens once,** at the end, and `calories` and `protein` are what is shown and what the day is compared with. Slim weight is rounded before, because the page shows it. Limits are checked before rounding.
 - **`EnergyNeed` keeps the steps** (at rest, what the day adds) and the range in which most people lie.
 - **`WeightTooLow.lowestTaken`** is the number to offer. The start of the range rounded to the nearest is often refused again: at 168 cm it is 52.2 kg.
 - **Pregnancy is only in `AboutYou`** and goes nowhere else; the store has no place for it.
 - **`OwnNumbers`** asks nothing about the body and refuses only slips. `isVeryLow` marks a day below 800 kcal; whether a page says something is for M5.8.
+- **Protein and fat always fit into the calories:** otherwise the answer is `ProteinDoesNotFit`. With the limit of the slim weight a test with 20,000 random people finds nobody.
 - **`MacroSplit` and `WeightOutlook`** are not in any picture. The outlook exists only where its rule holds.
 
 ## Files of the app

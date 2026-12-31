@@ -31,6 +31,18 @@ AboutYou _aged(int age, {double heightCm = 182, EnergyFormula? formula}) =>
       isPregnantOrBreastfeeding: false,
     );
 
+TargetAnswer _forWeight(
+  AboutYou you, {
+  required double? wantedKg,
+  double? todayKg,
+  Training? training = Training.none,
+}) => suggestForWeight(
+  you,
+  wantedKg: wantedKg,
+  todayKg: todayKg,
+  training: training,
+);
+
 SuggestedTarget _target(TargetAnswer answer) => answer as SuggestedTarget;
 
 final _refused = isA<NoSuggestion>();
@@ -45,7 +57,7 @@ Matcher _unlikely(BodyField field) =>
 void main() {
   group('the examples of the pictures', () {
     test('reach a weight', () {
-      final it = _target(suggestForWeight(_woman, wantedKg: 65));
+      final it = _target(_forWeight(_woman, wantedKg: 65));
       // 10 x 65 + 6.25 x 168 - 5 x 34 - 161 = 650 + 1050 - 170 - 161.
       expect(it.need.atRest, 1369);
       expect(it.need.perDay, closeTo(1916.6, 1e-9));
@@ -79,10 +91,12 @@ void main() {
         suggestForMuscle(_man, todayKg: 110, training: Training.medium),
       );
       expect(it.need.perDay, 3348);
-      expect(it.calories, (from: 3710, to: 3830));
+      // 110 / 1.82 / 1.82 = 33.2, so nothing is added.
+      expect(it.calories, (from: 3350, to: 3350));
+      expect(it.noSurplus, NoSurplus.bodyFat);
       expect(it.slimKg, 83);
       expect(it.protein, (from: 133, to: 183));
-      expect(it.cautions, contains(TargetCaution.surplusMaybeNotNeeded));
+      expect(it.cautions, {TargetCaution.trainedPeople});
     });
 
     test('lose fat, keep muscle', () {
@@ -119,7 +133,7 @@ void main() {
   group('who gets no suggestion', () {
     /// All three goals for the same person.
     List<TargetAnswer> all(AboutYou you) => [
-      suggestForWeight(you, wantedKg: 80),
+      _forWeight(you, wantedKg: 80),
       suggestForMuscle(you, todayKg: 80, training: Training.low),
       suggestForLean(you, todayKg: 85, wantedKg: 80, training: Training.low),
     ];
@@ -177,8 +191,9 @@ void main() {
     });
     Set<BodyField> missing(TargetAnswer answer) =>
         (answer as MissingAnswers).fields;
-    expect(missing(suggestForWeight(_woman, wantedKg: null)), {
+    expect(missing(_forWeight(_woman, wantedKg: null, training: null)), {
       BodyField.weightWanted,
+      BodyField.training,
     });
     expect(missing(suggestForMuscle(_man, todayKg: null, training: null)), {
       BodyField.weightToday,
@@ -194,25 +209,22 @@ void main() {
 
   group('the normal range', () {
     test('at 168 cm it begins at 52.2144 kg', () {
-      final refused = suggestForWeight(_woman, wantedKg: 52.2) as WeightTooLow;
+      final refused = _forWeight(_woman, wantedKg: 52.2) as WeightTooLow;
       expect(refused.field, BodyField.weightWanted);
       expect(refused.rangeFromKg, closeTo(52.2144, 1e-9));
       // 52, as the range is shown, is still below it.
       expect(refused.lowestTaken, 53);
-      expect(suggestForWeight(_woman, wantedKg: 52), _refused);
-      expect(suggestForWeight(_woman, wantedKg: 52.3), _suggested);
-      expect(suggestForWeight(_woman, wantedKg: 53), _suggested);
+      expect(_forWeight(_woman, wantedKg: 52), _refused);
+      expect(_forWeight(_woman, wantedKg: 52.3), _suggested);
+      expect(_forWeight(_woman, wantedKg: 53), _suggested);
     });
 
     test('exactly on the border is within it', () {
       // 18.5 x 1.8 x 1.8 = 59.94 and 18.5 x 2 x 2 = 74.
-      expect(
-        suggestForWeight(_aged(30, heightCm: 180), wantedKg: 59.94),
-        _suggested,
-      );
+      expect(_forWeight(_aged(30, heightCm: 180), wantedKg: 59.94), _suggested);
       final tall = _aged(30, heightCm: 200);
-      expect(suggestForWeight(tall, wantedKg: 74), _suggested);
-      final below = suggestForWeight(tall, wantedKg: 73.9) as WeightTooLow;
+      expect(_forWeight(tall, wantedKg: 74), _suggested);
+      final below = _forWeight(tall, wantedKg: 73.9) as WeightTooLow;
       expect(below.lowestTaken, 74);
     });
 
@@ -245,23 +257,101 @@ void main() {
     });
   });
 
-  test('too few calories', () {
+  test('training counts for every goal, and as often as the source says', () {
+    // 25 years, 170 cm, 54 kg: 540 + 1062.5 - 125 - 161 = 1,316.5 at rest.
+    final you = _aged(25, heightCm: 170, formula: EnergyFormula.women);
+    double need(Training it) =>
+        _target(_forWeight(you, wantedKg: 54, training: it)).need.perDay;
+    expect(need(Training.none), closeTo(1843.1, 1e-9));
+    expect(need(Training.low), closeTo(1974.75, 1e-9));
+    expect(need(Training.medium), closeTo(2106.4, 1e-9));
+    expect(need(Training.high), closeTo(2238.05, 1e-9));
+    final often = _target(
+      _forWeight(you, wantedKg: 54, todayKg: 54, training: Training.high),
+    );
+    expect(often.calories, (from: 2200, to: 2200));
+    expect(often.cautions, {TargetCaution.trainedPeople});
+  });
+
+  test('calories are added for muscle only where they help', () {
+    // 200 cm: BMI 30 is 120 kg and BMI 25 is 100 kg.
+    final tall = _aged(30, heightCm: 200);
+    SuggestedTarget at(double kg, [Training training = Training.low]) =>
+        _target(suggestForMuscle(tall, todayKg: kg, training: training));
+    expect(at(100).cautions, {TargetCaution.trainedPeople});
+    // 1199 + 1250 - 150 + 5 = 2,304 at rest, times 1.5 is 3,456.
+    final below = at(119.9);
+    expect(below.noSurplus, isNull);
+    expect(below.calories, (from: 3820, to: 3940));
+    expect(below.cautions, contains(TargetCaution.surplusMaybeNotNeeded));
+    final from = at(120);
+    expect(from.noSurplus, NoSurplus.bodyFat);
+    expect(from.calories, (from: 3460, to: 3460));
+    expect(from.cautions, {TargetCaution.trainedPeople});
+    // 800 + 1250 - 150 + 5 = 1,905, times 1.4 is 2,667.
+    final without = at(80, Training.none);
+    expect(without.noSurplus, NoSurplus.noTraining);
+    expect(without.calories, (from: 2670, to: 2670));
+  });
+
+  group('too few calories', () {
     // 78 years, 150 cm, sitting. Women: (10 x kg + 937.5 - 390 - 161) x 1.4
     // is 1,199.1 at 47 kg and 1,200.5 at 47.1 kg.
     final woman = _aged(78, heightCm: 150, formula: EnergyFormula.women);
-    final refused = suggestForWeight(woman, wantedKg: 47) as TooFewCalories;
-    expect(refused.leastCalories, 1200);
-    expect(_target(suggestForWeight(woman, wantedKg: 47.1)).calories, (
-      from: 1200,
-      to: 1200,
-    ));
-    // Men: + 5 instead of - 161 gives 1,498.7 at 51.8 and 1,500.1 at 51.9 kg.
     final man = _aged(78, heightCm: 150);
-    expect(
-      (suggestForWeight(man, wantedKg: 51.8) as TooFewCalories).leastCalories,
-      1500,
-    );
-    expect(suggestForWeight(man, wantedKg: 51.9), _suggested);
+
+    test('to lose weight', () {
+      final refused =
+          _forWeight(woman, wantedKg: 47, todayKg: 47.1) as TooFewCalories;
+      expect(refused.leastCalories, 1200);
+      expect(_target(_forWeight(woman, wantedKg: 47.1, todayKg: 60)).calories, (
+        from: 1200,
+        to: 1200,
+      ));
+      // Men: + 5 instead of - 161 gives 1,498.7 at 51.8, 1,500.1 at 51.9 kg.
+      final least = _forWeight(man, wantedKg: 51.8, todayKg: 60);
+      expect((least as TooFewCalories).leastCalories, 1500);
+      expect(_forWeight(man, wantedKg: 51.9, todayKg: 60), _suggested);
+    });
+
+    test('not for staying or gaining, and it asks which it is', () {
+      expect(_forWeight(woman, wantedKg: 47, todayKg: 47), _suggested);
+      expect(_forWeight(woman, wantedKg: 47, todayKg: 45), _suggested);
+      final open = _forWeight(woman, wantedKg: 47) as MissingAnswers;
+      expect(open.fields, {BodyField.weightToday});
+      expect(_forWeight(woman, wantedKg: 47.1), _suggested);
+      // (420 + 386.5) x 1.4 = 1,129 without training, x 1.5 = 1,210 with it.
+      TargetAnswer lean(double today) => suggestForLean(
+        woman,
+        todayKg: today,
+        wantedKg: 42,
+        training: Training.none,
+      );
+      expect(lean(42), _suggested);
+      expect(lean(43), isA<TooFewCalories>());
+    });
+
+    test('so few that they belong into medical care, for everybody', () {
+      // 100 years, 130 cm: (10 x kg + 812.5 - 500 - 161) x 1.4 is 799.4 at
+      // 41.95 kg and 800.1 at 42 kg.
+      final small = _aged(100, heightCm: 130, formula: EnergyFormula.women);
+      for (final today in [null, 41.95]) {
+        final refused = _forWeight(small, wantedKg: 41.95, todayKg: today);
+        expect((refused as TooFewCalories).leastCalories, 800);
+      }
+      expect(_forWeight(small, wantedKg: 42, todayKg: 42), _suggested);
+    });
+
+    test('for muscle with what is added', () {
+      // (420 + 386.5) x 1.4 = 1,129.1, and x 1.5 = 1,209.75 + 360.
+      TargetAnswer muscle(Training training, [double kg = 42]) =>
+          suggestForMuscle(woman, todayKg: kg, training: training);
+      expect(muscle(Training.none), isA<TooFewCalories>());
+      expect(_target(muscle(Training.low)).calories.from, 1570);
+      // Men: (420 + 552.5) x 1.5 = 1,458.75 alone would be too few.
+      final it = suggestForMuscle(man, todayKg: 42, training: Training.low);
+      expect(_target(it).calories, (from: 1820, to: 1940));
+    });
   });
 
   test('numbers that must be a slip', () {
@@ -275,23 +365,20 @@ void main() {
 
     for (final kg in [0.0, -80.0, 29.9, 300.1, double.infinity, double.nan]) {
       expect(
-        suggestForWeight(_man, wantedKg: kg),
+        _forWeight(_man, wantedKg: kg),
         _unlikely(BodyField.weightWanted),
         reason: '$kg',
       );
       final today = _unlikely(BodyField.weightToday);
-      expect(suggestForWeight(_man, wantedKg: 80, todayKg: kg), today);
+      expect(_forWeight(_man, wantedKg: 80, todayKg: kg), today);
       expect(
         suggestForMuscle(_man, todayKg: kg, training: Training.low),
         today,
       );
     }
     final small = _aged(30, heightCm: 130);
-    expect(
-      suggestForWeight(small, wantedKg: 30),
-      _tooLow(BodyField.weightWanted),
-    );
-    expect(suggestForWeight(_man, wantedKg: 300), _suggested);
+    expect(_forWeight(small, wantedKg: 30), _tooLow(BodyField.weightWanted));
+    expect(_forWeight(_man, wantedKg: 300), _suggested);
   });
 
   group('slim weight', () {
@@ -317,7 +404,27 @@ void main() {
       expect(muscle(61.9), _unlikely(BodyField.slimWeight));
       expect(muscle(62), _suggested);
       expect(muscle(95), _suggested);
-      expect(muscle(95.1), _unlikely(BodyField.slimWeight));
+      // 30 x 1.82 x 1.82 = 99.4, so here today's weight is the limit.
+      final above = muscle(95.1) as SlimWeightTooHigh;
+      expect((above.highest, above.limit), (95, SlimLimit.today));
+    });
+
+    test('goes no further than the height allows', () {
+      // 30 x 1.6 x 1.6 = 76.8.
+      TargetAnswer lean(double slim) => suggestForLean(
+        _aged(55, heightCm: 160, formula: EnergyFormula.women),
+        todayKg: 110,
+        wantedKg: 60,
+        training: Training.low,
+        slimKg: slim,
+      );
+      for (final kg in [76.1, 110.0]) {
+        final above = lean(kg) as SlimWeightTooHigh;
+        expect((above.highest, above.limit), (76, SlimLimit.height));
+      }
+      final it = _target(lean(76));
+      expect(it.protein, (from: 167, to: 167));
+      expect(it.split, isNotNull);
     });
 
     test('what the app suggests can always be kept', () {
@@ -337,7 +444,7 @@ void main() {
 
   test('cautions begin and end where they should', () {
     Set<TargetCaution> at(int age) =>
-        _target(suggestForWeight(_aged(age), wantedKg: 80)).cautions;
+        _target(_forWeight(_aged(age), wantedKg: 80)).cautions;
     const outside = {TargetCaution.ageOutsideFormula};
     expect(at(18), outside);
     expect(at(19), isEmpty);
@@ -354,7 +461,7 @@ void main() {
 
   test('how the weight may follow', () {
     SuggestedTarget from(double? today) =>
-        _target(suggestForWeight(_woman, wantedKg: 65, todayKg: today));
+        _target(_forWeight(_woman, wantedKg: 65, todayKg: today));
     final outlook = from(80).outlook!;
     expect(outlook.wantedKg, 15);
     // 15 kg x 10 kcal x 1.4 = 210 kcal = 878.64 kJ, and 100 kJ are 1 kg.
@@ -369,8 +476,16 @@ void main() {
     expect(from(70.56).outlook, isNotNull);
     // Not for gaining or staying.
     expect(from(65).outlook, isNull);
+    // Nor for people who train.
+    final trained = _forWeight(
+      _woman,
+      wantedKg: 65,
+      todayKg: 80,
+      training: Training.low,
+    );
+    expect(_target(trained).outlook, isNull);
     expect(from(55).outlook, isNull);
-    final staying = suggestForWeight(_woman, wantedKg: 80, todayKg: 80);
+    final staying = _forWeight(_woman, wantedKg: 80, todayKg: 80);
     expect(_target(staying).outlook, isNull);
   });
 
@@ -391,7 +506,7 @@ void main() {
     for (var i = 0; i < 20000; i++) {
       final formula = EnergyFormula.values[random.nextInt(2)];
       final activity = DailyActivity.values[random.nextInt(3)];
-      final training = Training.values[random.nextInt(3)];
+      final training = Training.values[random.nextInt(4)];
       AboutYou person(int age, double heightCm) => AboutYou(
         age: age,
         heightCm: heightCm,
@@ -402,10 +517,16 @@ void main() {
       final age = 18 + random.nextInt(82);
       final height = 130.0 + random.nextInt(100);
       final you = person(age, height);
-      final least = formula == EnergyFormula.women ? 1200 : 1500;
       final today = kg(30, 300), wanted = kg(30, 300);
+      final chosen = kg(30, 300);
+      final losing = formula == EnergyFormula.women ? 1200 : 1500;
 
-      final weight = suggestForWeight(you, wantedKg: wanted, todayKg: today);
+      final weight = _forWeight(
+        you,
+        wantedKg: wanted,
+        todayKg: today,
+        training: training,
+      );
       final answers = [
         weight,
         suggestForMuscle(you, todayKg: today, training: training),
@@ -415,11 +536,20 @@ void main() {
           wantedKg: wanted,
           training: training,
         ),
+        suggestForLean(
+          you,
+          todayKg: today,
+          wantedKg: wanted,
+          training: training,
+          slimKg: chosen,
+        ),
       ];
+      expect(answers, everyElement(isNot(isA<ProteinDoesNotFit>())));
       for (final it in answers.whereType<SuggestedTarget>()) {
         suggestions++;
         // Rounding crosses no limit.
-        expect(it.calories.from, greaterThanOrEqualTo(least));
+        final isLosing = it.goal == TargetGoal.muscle || wanted < today;
+        expect(it.calories.from, greaterThanOrEqualTo(isLosing ? losing : 800));
         expect(it.calories.to, greaterThanOrEqualTo(it.calories.from));
         expect(it.need.probablyFrom, lessThan(it.need.perDay));
         expect(it.need.probablyTo, greaterThan(it.need.perDay));
@@ -451,19 +581,24 @@ void main() {
         heightCm: it.heightCm!,
         weightKg: kg,
         activity: day ?? activity,
-        training: sport,
+        training: sport ?? Training.none,
       ).perDay;
       final now = use(you, today);
       expect(use(you, today + 0.1), greaterThan(now));
       expect(use(person(age, height + 1), today), greaterThan(now));
       expect(use(person(age + 1, height), today), lessThan(now));
-      expect(use(you, today, sport: training), greaterThan(now));
+      expect(use(you, today, sport: Training.low), greaterThan(now));
       expect(
         use(you, today, day: DailyActivity.physical),
         greaterThanOrEqualTo(now),
       );
       if (weight case SuggestedTarget(:final calories)) {
-        final heavier = suggestForWeight(you, wantedKg: min(wanted + 5, 300));
+        final heavier = _forWeight(
+          you,
+          wantedKg: min(wanted + 5, 300),
+          todayKg: min(today + 5, 300),
+          training: training,
+        );
         expect(
           _target(heavier).calories.from,
           greaterThanOrEqualTo(calories.from),
@@ -475,7 +610,7 @@ void main() {
       }
       // The number that a refusal offers is taken.
       if (weight case WeightTooLow(:final lowestTaken)) {
-        final next = suggestForWeight(you, wantedKg: lowestTaken.toDouble());
+        final next = _forWeight(you, wantedKg: lowestTaken.toDouble());
         expect(next, isNot(isA<WeightTooLow>()));
       }
     }

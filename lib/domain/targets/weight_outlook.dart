@@ -20,10 +20,12 @@ final class WeightOutlook {
     required double? todayKg,
     required double wantedKg,
     required double heightCm,
+    required Training training,
     required EnergyNeed today,
     required EnergyNeed wanted,
   }) {
     if (todayKg == null || wantedKg >= todayKg) return null;
+    if (training != Training.none) return null;
     if (isBelowBmi(todayKg, heightCm, TargetNumbers.slimBmi)) return null;
     final fewer = today.perDay - wanted.perDay;
     return WeightOutlook._(

@@ -77,7 +77,7 @@ final class AboutYou {
     );
   }
 
-  EnergyNeed _needAt(double weightKg, [Training? training]) => EnergyNeed.of(
+  EnergyNeed _needAt(double weightKg, Training training) => EnergyNeed.of(
     formula: formula!,
     age: age!,
     heightCm: heightCm!,
@@ -140,7 +140,30 @@ final class WantedAboveToday extends NoSuggestion {
   const WantedAboveToday._();
 }
 
-/// The formula gives less than what guidelines plan for adults.
+/// More than the highest slim weight that is taken: [highest].
+final class SlimWeightTooHigh extends NoSuggestion {
+  const SlimWeightTooHigh._(this.highest, this.limit);
+
+  final int highest;
+  final SlimLimit limit;
+}
+
+enum SlimLimit {
+  /// Nobody is heavier when slim than today.
+  today,
+
+  /// Hardly anybody of this height weighs more without much fat.
+  height,
+}
+
+/// The protein and the fat would have more calories than the whole target. The
+/// limit of the slim weight keeps this from happening with today's numbers.
+final class ProteinDoesNotFit extends NoSuggestion {
+  const ProteinDoesNotFit._();
+}
+
+/// Less than [leastCalories]: what guidelines plan for losing weight, or for
+/// everybody the amount below which eating belongs into medical care.
 final class TooFewCalories extends NoSuggestion {
   const TooFewCalories._(this.leastCalories);
 
@@ -173,6 +196,15 @@ enum TargetCaution {
   largeStep,
 }
 
+/// Why nothing is added to build muscle.
+enum NoSurplus {
+  /// With much body fat, muscle can grow without eating more.
+  bodyFat,
+
+  /// Without training, more food does not become muscle.
+  noTraining,
+}
+
 /// From [from] to [to], both included; the same twice if it is one number.
 typedef TargetRange = ({int from, int to});
 
@@ -184,6 +216,7 @@ final class SuggestedTarget extends TargetAnswer {
     required this.cautions,
     this.protein,
     this.slimKg,
+    this.noSurplus,
     this.outlook,
   });
 
@@ -202,6 +235,9 @@ final class SuggestedTarget extends TargetAnswer {
   /// What the protein was counted for.
   final int? slimKg;
 
+  /// Only for [TargetGoal.muscle]: [calories] are then one number, the need.
+  final NoSurplus? noSurplus;
+
   /// Only for [TargetGoal.weight], and only where a source says something.
   final WeightOutlook? outlook;
 
@@ -215,17 +251,29 @@ final class SuggestedTarget extends TargetAnswer {
       null => null,
     },
   );
+
+  TargetAnswer get _ifItFits =>
+      split == null ? const ProteinDoesNotFit._() : this;
 }
 
-/// Reach a weight: what a person of [wantedKg] uses in a day, without sport.
+/// Reach a weight: what a person of [wantedKg] uses in a day.
+///
 /// [todayKg] changes no number; with it there may be an outlook and a caution.
+/// It is asked for only if the calories are so few that it matters whether
+/// somebody wants to lose weight or to stay.
 TargetAnswer suggestForWeight(
   AboutYou you, {
   required double? wantedKg,
+  required Training? training,
   double? todayKg,
 }) {
-  final open = you.refusal ?? _missing({BodyField.weightWanted: wantedKg});
-  if (open != null || wantedKg == null) return open!;
+  final open =
+      you.refusal ??
+      _missing({
+        BodyField.weightWanted: wantedKg,
+        BodyField.training: training,
+      });
+  if (open != null || wantedKg == null || training == null) return open!;
   final refusal =
       _unlikelyWeight(BodyField.weightWanted, wantedKg) ??
       (todayKg == null
@@ -233,9 +281,16 @@ TargetAnswer suggestForWeight(
           : _unlikelyWeight(BodyField.weightToday, todayKg)) ??
       _tooLow(BodyField.weightWanted, wantedKg, you);
   if (refusal != null) return refusal;
-  final need = you._needAt(wantedKg);
-  final today = todayKg == null ? null : you._needAt(todayKg);
-  return _tooFew(need, you) ??
+  final need = you._needAt(wantedKg, training);
+  final today = todayKg == null ? null : you._needAt(todayKg, training);
+  final isLosing = todayKg != null && wantedKg < todayKg;
+  final tooFew = _tooFew(need.perDay, you, isLosing: isLosing);
+  if (tooFew == null &&
+      todayKg == null &&
+      _tooFew(need.perDay, you, isLosing: true) != null) {
+    return const MissingAnswers._({BodyField.weightToday});
+  }
+  return tooFew ??
       SuggestedTarget._(
         goal: TargetGoal.weight,
         need: need,
@@ -246,10 +301,11 @@ TargetAnswer suggestForWeight(
                 todayKg: todayKg,
                 wantedKg: wantedKg,
                 heightCm: you.heightCm!,
+                training: training,
                 today: today,
                 wanted: need,
               ),
-        cautions: _cautions(you, need, today: today),
+        cautions: _cautions(you, need, training, today: today),
       );
 }
 
@@ -263,7 +319,7 @@ TargetAnswer suggestForMuscle(
   final open =
       you.refusal ??
       _missing({BodyField.weightToday: todayKg, BodyField.training: training});
-  if (open != null || todayKg == null) return open!;
+  if (open != null || todayKg == null || training == null) return open!;
   final refusal =
       _unlikelyWeight(BodyField.weightToday, todayKg) ??
       _tooLow(BodyField.weightToday, todayKg, you) ??
@@ -271,25 +327,35 @@ TargetAnswer suggestForMuscle(
   if (refusal != null) return refusal;
   final need = you._needAt(todayKg, training);
   final slim = _slimOf(slimKg, todayKg, you);
+  final noSurplus = training == Training.none
+      ? NoSurplus.noTraining
+      : isBelowBmi(todayKg, you.heightCm!, TargetNumbers.noSurplusBmi)
+      ? null
+      : NoSurplus.bodyFat;
+  final (from, to) = noSurplus == null
+      ? (
+          need.perDay + TargetNumbers.surplusFrom,
+          need.perDay + TargetNumbers.surplusTo,
+        )
+      : (need.perDay, need.perDay);
   const step = TargetNumbers.trainingCaloriesStep;
-  return _tooFew(need, you) ??
+  return _tooFew(from, you, isLosing: true) ??
       SuggestedTarget._(
         goal: TargetGoal.muscle,
         need: need,
-        calories: (
-          from: _rounded(need.perDay + TargetNumbers.surplusFrom, step),
-          to: _rounded(need.perDay + TargetNumbers.surplusTo, step),
-        ),
+        calories: (from: _rounded(from, step), to: _rounded(to, step)),
         protein: (
           from: _rounded(slim * TargetNumbers.proteinFrom, 1),
           to: _rounded(slim * TargetNumbers.proteinTo, 1),
         ),
         slimKg: slim,
+        noSurplus: noSurplus,
         cautions: {
-          ..._cautions(you, need, training: training),
-          if (todayKg.round() > slim) TargetCaution.surplusMaybeNotNeeded,
+          ..._cautions(you, need, training),
+          if (noSurplus == null && todayKg.round() > slim)
+            TargetCaution.surplusMaybeNotNeeded,
         },
-      );
+      )._ifItFits;
 }
 
 /// Lose fat and keep muscle: what a person of [wantedKg] uses who trains as
@@ -308,7 +374,9 @@ TargetAnswer suggestForLean(
         BodyField.weightWanted: wantedKg,
         BodyField.training: training,
       });
-  if (open != null || todayKg == null || wantedKg == null) return open!;
+  if (open != null || todayKg == null || wantedKg == null || training == null) {
+    return open!;
+  }
   final refusal =
       _unlikelyWeight(BodyField.weightToday, todayKg) ??
       _unlikelyWeight(BodyField.weightWanted, wantedKg) ??
@@ -319,7 +387,7 @@ TargetAnswer suggestForLean(
   if (refusal != null) return refusal;
   final need = you._needAt(wantedKg, training);
   final slim = _slimOf(slimKg, todayKg, you);
-  return _tooFew(need, you) ??
+  return _tooFew(need.perDay, you, isLosing: wantedKg < todayKg) ??
       SuggestedTarget._(
         goal: TargetGoal.lean,
         need: need,
@@ -331,10 +399,10 @@ TargetAnswer suggestForLean(
         cautions: _cautions(
           you,
           need,
-          training: training,
+          training,
           today: you._needAt(todayKg, training),
         ),
-      );
+      )._ifItFits;
 }
 
 /// The slim weight that the app suggests, in whole kg because it is shown and
@@ -375,18 +443,28 @@ NoSuggestion? _unlikelyWeight(BodyField field, double weightKg) => _unlikely(
   TargetNumbers.highestWeight,
 );
 
-/// Nobody weighs less today than when slim, and a slim weight is not below the
-/// normal range. What the app suggests itself is always taken.
+/// A slim weight is not below the normal range, not above today's and not above
+/// the height's limit. What the app suggests itself is always taken.
 NoSuggestion? _unlikelySlim(double? slimKg, double todayKg, AboutYou you) {
   if (slimKg == null) return null;
   final height = you.heightCm!;
   final suggested = suggestedSlimWeight(todayKg: todayKg, heightCm: height);
   final lowest = weightAtBmi(TargetNumbers.lowestBmi, height);
+  final today = _rounded(todayKg, 1);
+  final forHeight = (weightAtBmi(TargetNumbers.mostSlimBmi, height) + 1e-9)
+      .floor();
+  final highest = math.min(today, forHeight);
+  if (slimKg > highest) {
+    return SlimWeightTooHigh._(
+      highest,
+      today <= forHeight ? SlimLimit.today : SlimLimit.height,
+    );
+  }
   return _unlikely(
     BodyField.slimWeight,
     slimKg,
     math.min(lowest.ceilToDouble(), suggested.toDouble()),
-    math.max(todayKg, suggested.toDouble()),
+    highest.toDouble(),
   );
 }
 
@@ -395,26 +473,28 @@ NoSuggestion? _tooLow(BodyField field, double weightKg, AboutYou you) =>
     ? WeightTooLow._(field, weightAtBmi(TargetNumbers.lowestBmi, you.heightCm!))
     : null;
 
-/// Compared before rounding. Both limits are whole hundreds, so rounding never
+/// Compared before rounding. All limits are whole hundreds, so rounding never
 /// leads below them.
-NoSuggestion? _tooFew(EnergyNeed need, AboutYou you) {
-  final least = switch (you.formula!) {
-    EnergyFormula.women => TargetNumbers.leastCaloriesWomen,
-    EnergyFormula.men => TargetNumbers.leastCaloriesMen,
-  };
-  return need.perDay < least - 1e-9 ? TooFewCalories._(least) : null;
+NoSuggestion? _tooFew(double calories, AboutYou you, {required bool isLosing}) {
+  final least = !isLosing
+      ? TargetNumbers.veryFewCalories
+      : switch (you.formula!) {
+          EnergyFormula.women => TargetNumbers.leastCaloriesWomen,
+          EnergyFormula.men => TargetNumbers.leastCaloriesMen,
+        };
+  return calories < least - 1e-9 ? TooFewCalories._(least) : null;
 }
 
 Set<TargetCaution> _cautions(
   AboutYou you,
-  EnergyNeed target, {
+  EnergyNeed target,
+  Training training, {
   EnergyNeed? today,
-  Training? training,
 }) => {
   if (you.age! < TargetNumbers.formulaFromAge ||
       you.age! > TargetNumbers.formulaToAge)
     TargetCaution.ageOutsideFormula,
-  if (training != null) TargetCaution.trainedPeople,
+  if (training != Training.none) TargetCaution.trainedPeople,
   if (today != null &&
       today.perDay - target.perDay > TargetNumbers.largeGap + 1e-9)
     TargetCaution.largeStep,

@@ -19,9 +19,10 @@ enum DailyActivity {
   final int tenths;
 }
 
-/// How often somebody trains in a week: 1 to 2, 3 to 4, 5 or more times. The
-/// names are stored in `body_data.training`.
+/// How often somebody trains in a week: not at all, 1 to 2, 3, 4 or more times.
+/// The names are stored in `body_data.training`.
 enum Training {
+  none(0),
   low(TargetNumbers.trainingLowTenths),
   medium(TargetNumbers.trainingMediumTenths),
   high(TargetNumbers.trainingHighTenths);
@@ -38,14 +39,13 @@ final class EnergyNeed {
   const EnergyNeed._(this.atRest, this._tenths);
 
   /// For checked numbers only: `suggestFor...` refuses what makes no sense.
-  /// Without [training], sport is not counted.
   factory EnergyNeed.of({
     required EnergyFormula formula,
     required int age,
     required double heightCm,
     required double weightKg,
     required DailyActivity activity,
-    Training? training,
+    required Training training,
   }) => EnergyNeed._(
     TargetNumbers.restPerKilogram * weightKg +
         TargetNumbers.restPerCentimetre * heightCm -
@@ -54,7 +54,7 @@ final class EnergyNeed {
           EnergyFormula.women => TargetNumbers.restForWomen,
           EnergyFormula.men => TargetNumbers.restForMen,
         },
-    activity.tenths + (training?.tenths ?? 0),
+    activity.tenths + training.tenths,
   );
 
   final double atRest;
