@@ -153,14 +153,27 @@ D-041. The page of a recipe has the line "Portions". `scaled_pages.dart` holds t
 
 ## The day
 
-`DayStore` reads the entries of one calendar day, `Today` holds those of today, and `DayPage` is the tab My day. `DayStore` also writes entries, apart from new portions of a pot, which come from `PotStore`. Chosen by Claude (claude-opus-5-6) in step M5.2 (D-037), open to change:
+`DayStore` reads the entries of one calendar day, `ShownDay` holds those of the day that is open, today or an earlier one, and `DayPage` is the tab My day. `DayStore` also writes entries, apart from new portions of a pot, which come from `PotStore`. Chosen by Claude (claude-opus-5-6) in step M5.2 (D-037), open to change:
 
 - **The day belongs to where something was logged.** `day_entry` holds the calendar day and the time as the phone showed them, and `DayStore` compares the text. No moment is converted, so neither a trip nor a changed clock moves an entry. On the day the clock goes back, 2:30 can be there twice.
-- **"Today" is asked anew** at midnight, when the app comes back to the front, and otherwise each minute, because the clock or the time zone can change under an open page. The store is read only if the day is another one. The page is then empty, and says that other days stay saved, because they have no page before step M5.4.
+- **"Today" is asked anew** at midnight, when the app comes back to the front, and otherwise each minute, because the clock or the time zone can change under an open page. The store is read only if the day is another one. The page is then empty, and says that other days stay saved. An earlier day that is open stays open; only its name changes.
 - **What was eaten is computed in `eatenOf`** from the copy in the entry; the sum is `Nutrients.sum`, so a missing value makes it "at least". A day without entries has no sum, not 0.
 - **One entry that can't be read, and the page says that it can't read the day.** Leaving it out would show a wrong day as a true one. The same holds if reading fails after "I ate one": the old sum is gone until "Try again" worked. The pots are read on their own and stay.
 - **The box with the numbers** is the one of a portion (`ValuesBox`), with the user's chart. There is no comparison with a day's needs, as in the picture. If an entry has only calories, the chart is drawn from the others.
 - **Nothing asks anybody to log.** No other page mentions the tab, and the empty day begins with the sentence that whoever only calculates never needs it.
+
+### Earlier days
+
+Step M5.4 (D-045), open to change:
+
+- **An earlier day is the same page** with another title, "Add to this day" in place of "I ate something", and "Today" beside it. The arrows at the top are one tap to the day before. They stay where they are, whatever the day is called (`AppPage.tools`), and are not held up by `Haste`, so three quick taps go back three days. What stands below them is.
+- **Every way leads back to today:** "Today", the tab, the phone's own back, a new start. No day to come can be opened or chosen: `ShownDay.open` takes one for today, also when a trip or the clock has made it one.
+- **Days are counted on the calendar** (`lib/domain/calendar.dart`), never in steps of 24 hours, and never as a moment of the phone's time zone: in some places a day has no midnight.
+- **The day goes along through the pages of M5.3** as `ShownDay.timeFor`. "Again" takes the time of last time (`Eaten.lastTime`), everything else 12:00, and the line "When" says so. On the page for the time the day is the first line. A time later than now is not lost on today, only held back.
+- **If the entry is on another day than the open one,** the line at the bottom names that day ("Added: Lasagne (Yesterday)").
+- **A pot is offered only for days on which it was cooked already;** for earlier ones its recipe is offered instead. On an earlier day all such pots stand in the list, as the page of all pots takes something out now.
+- **A portion of a day before the last count** changes nothing in the pot ([`DATA_FORMAT.md`](DATA_FORMAT.md#what-is-left-in-a-pot)), so there is neither the question for the rest of the pot nor the one whether it is back in there.
+- **"Go to a day"** (`MonthPage`) has a dot, spoken as "something is logged", where there are entries. Where seven columns of 48 dp have no room, and with large text, the days are rows, the last one first.
 
 ## Logging what was eaten
 

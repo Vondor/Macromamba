@@ -198,20 +198,90 @@ extension Numbers on AppTexts {
 
   /// Such as "Today", "Sunday" or "27 December 2026", beginning with a capital.
   /// [day] and [today] are calendar days.
-  String recentDay(DateTime day, {required DateTime today}) {
-    // Without the hours, of which some days have 23.
-    int number(DateTime it) =>
-        DateTime.utc(it.year, it.month, it.day).millisecondsSinceEpoch ~/
-        Duration.millisecondsPerDay;
-    return switch (number(today) - number(day)) {
-      0 => this.today,
-      1 => yesterday,
-      > 1 && < 7 => toBeginningOfSentenceCase(
-        DateFormat.EEEE(localeName).format(day),
-      ),
-      _ => this.day(day),
-    };
+  String recentDay(DateTime day, {required DateTime today}) =>
+      switch (_daysAgo(day, today)) {
+        >= 0 && < 7 => dayName(day, today: today),
+        _ => this.day(day),
+      };
+
+  /// Such as "Today", "Yesterday" or "Sunday", however long ago it was.
+  String dayName(DateTime day, {required DateTime today}) =>
+      switch (_daysAgo(day, today)) {
+        0 => this.today,
+        1 => yesterday,
+        _ => _weekday(day),
+      };
+
+  String _weekday(DateTime day) =>
+      toBeginningOfSentenceCase(DateFormat.EEEE(localeName).format(day));
+
+  /// Such as "27 December", with the year only if it is another one than now.
+  String dayAndMonth(DateTime day, {required DateTime today}) =>
+      day.year == today.year
+      ? DateFormat(
+          localeName == 'de' ? 'd. MMMM' : 'd MMMM',
+          localeName,
+        ).format(day)
+      : this.day(day);
+
+  /// Such as "Yesterday, 30 December".
+  String dayNameAndDate(DateTime day, {required DateTime today}) =>
+      '${dayName(day, today: today)}, ${dayAndMonth(day, today: today)}';
+
+  /// What stands below [dayName]: the weekday too if that does not say it.
+  String belowDayName(DateTime day, {required DateTime today}) => [
+    if (_daysAgo(day, today) < 2) _weekday(day),
+    dayAndMonth(day, today: today),
+  ].join(', ');
+
+  /// Such as "Yesterday" or "27 Dec", short enough for one line. With the year
+  /// only if it is another one than now.
+  String shortDay(DateTime day, {required DateTime today}) =>
+      switch (_daysAgo(day, today)) {
+        >= 0 && < 7 => dayName(day, today: today),
+        _ => shortDate(day, withYear: day.year != today.year),
+      };
+
+  /// Such as "27 Dec" or "27 Dec 2026".
+  String shortDate(DateTime day, {bool withYear = false}) => DateFormat(
+    '${localeName == 'de' ? 'd. MMM' : 'd MMM'}${withYear ? ' y' : ''}',
+    localeName,
+  ).format(day);
+
+  /// Such as "Take yesterday, 18:40", or only the time if it is today.
+  String takeDayTime(DateTime day, String time, {required DateTime today}) {
+    final daysAgo = _daysAgo(day, today);
+    if (daysAgo == 0) return takeTime(time);
+    final name = recentDay(day, today: today);
+    // Inside of the English and the Polish sentence.
+    final isSmall = localeName == 'en' && daysAgo == 1 || localeName == 'pl';
+    return takeTime('${isSmall ? name.toLowerCase() : name}, $time');
   }
+
+  /// Such as "December 2026".
+  String month(DateTime day) =>
+      toBeginningOfSentenceCase(DateFormat('LLLL y', localeName).format(day));
+
+  /// Such as "Thursday, 31 December", without the year.
+  String weekdayAndDate(DateTime day) =>
+      '${_weekday(day)}, ${dayAndMonth(day, today: day)}';
+
+  /// The day alone: "31", in German "31.".
+  String dayOfMonth(DateTime day) =>
+      localeName == 'de' ? '${day.day}.' : '${day.day}';
+
+  /// Such as "Mon".
+  String shortWeekday(DateTime day) => toBeginningOfSentenceCase(
+    // German and Polish have a full stop, which only takes room in a table.
+    DateFormat.E(localeName).format(day).replaceAll('.', ''),
+  );
+
+  /// In calendar days, without the hours, of which some days have 23.
+  static int _daysAgo(DateTime day, DateTime today) => DateTime.utc(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
 
   /// How much of [nutrient] an amount of food, a pot or a portion has.
   String shownServing(Nutrients nutrients, Nutrient nutrient) => shownAmount(

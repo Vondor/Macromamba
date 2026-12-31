@@ -8,26 +8,33 @@ import '../data/day_store.dart';
 import '../data/food.dart';
 import '../data/pot_store.dart';
 import '../data/store_exception.dart';
+import '../domain/calendar.dart';
 import '../domain/pot.dart';
 import 'pots.dart';
-import 'today.dart';
+import 'shown_day.dart';
 
 /// What was just done to the day.
-enum DayDeed { added, removed, takenBack, putBack }
+enum DayDeed { added, removed, takenBack, putBack, moved }
 
-/// The [deed] and what it was done with. [undo] takes it back, or is null if it
-/// is one that took something back itself.
-typedef DayNews = ({DayDeed deed, String name, Future<void> Function()? undo});
+/// The [deed] and what it was done with. [undo] takes it back, or is null if
+/// that is not offered. [day] is the calendar day on which the entry is now, if
+/// that is not the shown one.
+typedef DayNews = ({
+  DayDeed deed,
+  String name,
+  String? day,
+  Future<void> Function()? undo,
+});
 
 /// Writes what somebody ate and corrects it, and knows what they ate before.
 /// The changes throw a [StoreException] if they could not be stored; nothing has
-/// changed then. Each is over only when [today] shows it.
+/// changed then. Each is over only when [day] shows it.
 class Eating extends ChangeNotifier {
-  Eating(AppDatabase store, {required this.today, required this.pots})
+  Eating(AppDatabase store, {required this.day, required this.pots})
     : _store = DayStore(store);
 
   final DayStore _store;
-  final Today today;
+  final ShownDay day;
   final Pots pots;
 
   var _again = const <Eaten>[];
@@ -48,13 +55,22 @@ class Eating extends ChangeNotifier {
   /// Why it could not be read what was eaten before. [load] tries again.
   StoreProblem? get problem => _problem;
 
+  /// The pots with something left, the likeliest first. For an earlier day only
+  /// those that were cooked by then: nobody ate from the others.
+  Iterable<Pot> get potsInReach => pots.likeliest.where(
+    (it) =>
+        !it.isEmpty &&
+        (day.isToday || daysBetween(storedDay(it.cookedOn), day.date) >= 0),
+  );
+
   /// What was eaten before, each thing once and with its last amount, in the
   /// order in which somebody most likely eats it again. Without the dishes of
   /// which a pot has something left: there a portion has to be counted, and the
-  /// pot offers it. Empty if it can't be read.
+  /// pot offers it. Empty if it can't be read. A pot that was cooked after the
+  /// shown day says nothing about that.
   List<Eaten> get again {
     if (_problem != null) return const [];
-    final full = pots.all.where((it) => !it.isEmpty);
+    final full = potsInReach.toList();
     final recipes = {for (final it in full) it.recipeId};
     final names = {for (final it in full) it.name};
     return [
@@ -99,7 +115,7 @@ class Eating extends ChangeNotifier {
   Future<void> load() async {
     final asked = ++_asked;
     try {
-      final again = await _store.readAgain(dayTimeOf(today.now()).day);
+      final again = await _store.readAgain(day.today);
       if (asked != _asked) return;
       _again = again;
       _problem = null;
@@ -113,10 +129,11 @@ class Eating extends ChangeNotifier {
 
   /// Now, if [at] is null.
   Future<void> add(Eaten eaten, {DayTime? at}) async {
-    final id = await _store.add(eaten, at ?? dayTimeOf(today.now()));
+    final id = await _store.add(eaten, at ?? dayTimeOf(day.now()));
     _news = (
       deed: DayDeed.added,
       name: eaten.name,
+      day: _otherDay(at),
       undo: () => _undo(DayDeed.takenBack, eaten.name, () async {
         await _store.takeBack(id);
         await _read();
@@ -125,14 +142,19 @@ class Eating extends ChangeNotifier {
     await _read();
   }
 
-  /// Takes [portions] out of [pot].
-  Future<void> eatFrom(Pot pot, Portions portions) async {
-    final id = await pots.take(pot, PotChangeKind.eaten, portions);
+  /// The day of [at] if it is not the shown one, where nobody would see it.
+  String? _otherDay(DayTime? at) =>
+      at == null || at.day == day.date ? null : at.day;
+
+  /// Takes [portions] out of [pot], now if [at] is null.
+  Future<void> eatFrom(Pot pot, Portions portions, {DayTime? at}) async {
+    final id = await pots.take(pot, PotChangeKind.eaten, portions, at: at);
     // The way back is on the page of the day, not beside the pot.
     pots.forgetRecent();
     _news = (
       deed: DayDeed.added,
       name: pot.name,
+      day: _otherDay(at),
       undo: () => _undo(DayDeed.takenBack, pot.name, () async {
         await pots.undoId(id!);
         pots.forgetRecent();
@@ -146,22 +168,26 @@ class Eating extends ChangeNotifier {
 
   Future<void> change(DayEntry entry, Eaten eaten, DayTime at) async {
     await _store.change(entry, eaten, at);
-    _news = null;
+    final other = _otherDay(at);
+    _news = other == null || at.day == entry.at.day
+        ? null
+        : (deed: DayDeed.moved, name: eaten.name, day: other, undo: null);
     await _read(withPots: entry.potChangeId != null);
   }
 
   /// With [backInPot] the portion is in its pot again.
   Future<void> remove(DayEntry entry, {bool backInPot = false}) async {
-    await _store.remove(entry, backInPot: backInPot);
+    final removed = await _store.remove(entry, backInPot: backInPot);
     _news = (
       deed: DayDeed.removed,
       name: entry.name,
+      day: null,
       undo: () => _undo(DayDeed.putBack, entry.name, () async {
-        await _store.putBack(entry, backInPot: backInPot);
-        await _read(withPots: backInPot);
+        await _store.putBack(entry, removed);
+        await _read(withPots: removed != null);
       }),
     );
-    await _read(withPots: backInPot);
+    await _read(withPots: removed != null);
   }
 
   Future<void> _undo(
@@ -170,12 +196,12 @@ class Eating extends ChangeNotifier {
     Future<void> Function() action,
   ) async {
     await action();
-    _news = (deed: deed, name: name, undo: null);
+    _news = (deed: deed, name: name, day: null, undo: null);
     if (!_isDisposed) notifyListeners();
   }
 
   Future<void> _read({bool withPots = false}) =>
-      Future.wait([today.load(), load(), if (withPots) pots.load()]);
+      Future.wait([day.load(), load(), if (withPots) pots.load()]);
 
   @override
   void dispose() {

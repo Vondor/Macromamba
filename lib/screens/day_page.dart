@@ -7,9 +7,10 @@ import 'package:flutter/widgets.dart';
 
 import '../app/eating.dart';
 import '../app/pots.dart';
+import '../app/shown_day.dart';
 import '../app/theme.dart';
-import '../app/today.dart';
 import '../data/day_store.dart';
+import '../domain/calendar.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/pot.dart';
 import '../l10n/generated/app_texts.dart';
@@ -18,6 +19,7 @@ import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
+import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/steady_place.dart';
 import '../widgets/waiting_page.dart';
@@ -27,8 +29,8 @@ import 'meal_pages.dart';
 import 'meal_parts.dart';
 import 'saving.dart';
 
-/// The tab with what was eaten today, added up. From here something is logged
-/// and corrected. Nothing in the app asks anybody to come here.
+/// The tab with what was eaten today, or on an earlier day, added up. From here
+/// something is logged and corrected. Nothing in the app asks anybody to come here.
 class DayPage extends StatefulWidget {
   const DayPage({super.key, required this.pages, this.isShown = true});
 
@@ -48,7 +50,10 @@ class _DayPageState extends State<DayPage> with Saving {
   /// Goes up when the page may have another height.
   var _visit = 0;
 
-  Today get _today => widget.pages.today;
+  /// The day that the page showed last.
+  late String _date = _day.date;
+
+  ShownDay get _day => widget.pages.day;
   Eating get _eating => widget.pages.eating;
   Pots get _pots => widget.pages.pots;
 
@@ -60,6 +65,7 @@ class _DayPageState extends State<DayPage> with Saving {
       onResume: _follow,
       onHide: () => _timer?.cancel(),
     );
+    _day.addListener(_onDay);
     _wait();
   }
 
@@ -67,6 +73,14 @@ class _DayPageState extends State<DayPage> with Saving {
   void didUpdateWidget(DayPage old) {
     super.didUpdateWidget(old);
     if (widget.isShown != old.isShown) _beginVisit();
+  }
+
+  void _onDay() {
+    if (_day.date == _date) return;
+    _date = _day.date;
+    // "Undo" would take back something of a day that is no longer shown.
+    setState(_beginVisit);
+    beginHasty();
   }
 
   /// Somebody looks at the page anew, or no longer: what was just done or did
@@ -81,6 +95,7 @@ class _DayPageState extends State<DayPage> with Saving {
   @override
   void dispose() {
     _timer?.cancel();
+    _day.removeListener(_onDay);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -88,13 +103,7 @@ class _DayPageState extends State<DayPage> with Saving {
   /// "Today" becomes another day while the app is open, or while it was not in
   /// front.
   void _follow() {
-    if (_today.isOver) {
-      // "Undo" would take back something of a day that is no longer shown.
-      setState(_beginVisit);
-      _pots.beginDay();
-      beginHasty();
-      unawaited(_today.load());
-    }
+    if (_day.follow()) _pots.beginDay();
     _wait();
   }
 
@@ -102,7 +111,7 @@ class _DayPageState extends State<DayPage> with Saving {
   /// forward, and the phone can come into another time zone.
   void _wait() {
     _timer?.cancel();
-    final now = _today.now().toLocal();
+    final now = _day.now().toLocal();
     final left = DateTime(now.year, now.month, now.day + 1).difference(now);
     const longest = Duration(minutes: 1);
     _timer = Timer(left < longest ? left : longest, _follow);
@@ -115,6 +124,11 @@ class _DayPageState extends State<DayPage> with Saving {
     if (isSaving || isHasty) return;
     setState(_beginVisit);
     page();
+  }
+
+  /// Not held up by haste: whoever goes back three days taps three times.
+  void _goTo(String day) {
+    if (!isSaving) unawaited(_day.open(day));
   }
 
   Future<void> _openPots() async {
@@ -131,24 +145,46 @@ class _DayPageState extends State<DayPage> with Saving {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_today, _pots, _eating]),
-    builder: (context, _) => _today.isLoaded && _pots.isLoaded
+    listenable: Listenable.merge([_day, _pots, _eating]),
+    builder: (context, _) => _day.wasLoaded && _pots.isLoaded
         ? _page(context)
         : WaitingPage(title: AppTexts.of(context).today),
   );
 
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
-    final day = _today.day;
+    final day = _day.day;
+    final date = dateOf(_day.date), today = dateOf(_day.today);
+    final isToday = _day.isToday;
     return AppPage(
-      title: texts.today,
+      title: isToday ? texts.today : texts.dayName(date, today: today),
+      subtitle: texts.belowDayName(date, today: today),
+      topic: _day.date,
+      tools: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StepButton(
+            AppIcons.back,
+            label: texts.dayBefore,
+            onTap: _day.date.compareTo(firstDay) > 0
+                ? () => _goTo(dayAfter(_day.date, -1))
+                : null,
+          ),
+          const SizedBox(width: AppSizes.smallGap),
+          StepButton(
+            AppIcons.next,
+            label: texts.dayAfter,
+            onTap: isToday ? null : () => _goTo(dayAfter(_day.date)),
+          ),
+          IconAction(
+            AppIcons.day,
+            label: texts.goToDay,
+            onTap: () => _open(() => widget.pages.openMonth(context)),
+          ),
+        ],
+      ),
       notice: _notice(),
-      foot: [
-        AppButton(
-          texts.ateSomething,
-          onTap: () => _open(() => widget.pages.openAddEaten(context)),
-        ),
-      ],
+      foot: isToday ? [_add(texts.ateSomething)] : _earlierFoot(texts),
       children: [
         KeptHeight(
           key: ValueKey(_visit),
@@ -156,15 +192,21 @@ class _DayPageState extends State<DayPage> with Saving {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSizes.gap,
             children: [
-              if (day == null)
-                ..._unread(texts.dayUnread, _today.load)
+              if (!_day.isLoaded)
+                // The next moment it is. The title and its arrows stay.
+                const SizedBox.shrink()
+              else if (day == null)
+                ..._unread(
+                  isToday ? texts.dayUnread : texts.earlierUnread,
+                  _day.load,
+                )
               else if (day.entries.isEmpty)
-                ..._empty(texts, day)
+                ...isToday ? _empty(texts, day) : _emptyEarlier(texts)
               else ...[
                 ValuesBox(
                   day.total,
                   chart: day.withoutNumbers,
-                  label: texts.eatenSoFar,
+                  label: isToday ? texts.eatenSoFar : texts.eatenOnDay,
                 ),
                 if (day.numbers.isNotEmpty)
                   AppNote(
@@ -177,8 +219,9 @@ class _DayPageState extends State<DayPage> with Saving {
             ],
           ),
         ),
-        // Only for somebody who has cooked ahead.
-        if (_pots.problem != null || _pots.left > Portions.none)
+        // Only for somebody who has cooked ahead, and not on an earlier day:
+        // it is what is left now.
+        if (isToday && (_pots.problem != null || _pots.left > Portions.none))
           AppRow(
             texts.cookedAhead,
             icon: AppIcons.pot,
@@ -192,12 +235,42 @@ class _DayPageState extends State<DayPage> with Saving {
     );
   }
 
+  Widget _add(String text) => AppButton(
+    text,
+    onTap: () => _open(() => widget.pages.openAddEaten(context)),
+  );
+
+  List<Widget> _earlierFoot(AppTexts texts) {
+    final back = AppButton(
+      texts.today,
+      kind: ButtonKind.secondary,
+      onTap: () {
+        if (!isSaving && !isHasty) unawaited(_day.openToday());
+      },
+    );
+    final add = _add(texts.addToThisDay);
+    if (context.hasLargeText) return [add, back];
+    return [
+      Row(
+        spacing: AppSizes.smallGap,
+        children: [
+          Expanded(child: back),
+          Expanded(flex: 2, child: add),
+        ],
+      ),
+    ];
+  }
+
   /// What was just done, with the way back. It moves nothing on the page.
   /// If "Undo" could not be stored, it stays for another try.
   Widget? _notice() {
     final problem = saveProblem;
     final news = switch (_eating.news) {
-      final news? => _News(news, onUndo: (it) => unawaited(_undo(it))),
+      final news? => _News(
+        news,
+        today: _day.today,
+        onUndo: (it) => unawaited(_undo(it)),
+      ),
       null => null,
     };
     if (problem == null) return news;
@@ -241,10 +314,23 @@ class _DayPageState extends State<DayPage> with Saving {
       ),
   ];
 
+  List<Widget> _emptyEarlier(AppTexts texts) => [
+    const SizedBox(height: AppSizes.gap),
+    AppHeading(texts.nothingThatDay),
+    AppText(
+      texts.forgotSomething,
+      AppTextStyle.body,
+      color: context.colors.muted,
+    ),
+  ];
+
   Widget _entries(AppTexts texts, Day day) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AppHeading(texts.eatenToday, style: AppTextStyle.sectionTitle),
+      AppHeading(
+        _day.isToday ? texts.eatenToday : texts.eatenThatDay,
+        style: AppTextStyle.sectionTitle,
+      ),
       for (final (i, it) in day.entries.indexed)
         AppRow(
           key: ValueKey(it.id),
@@ -280,21 +366,32 @@ String _origin(AppTexts texts, DayEntry entry) => [
 /// Says what was just done with an entry. "Undo" stands beside it as long as it
 /// can be taken back.
 class _News extends StatelessWidget {
-  const _News(this.news, {required this.onUndo});
+  const _News(this.news, {required this.today, required this.onUndo});
 
   final DayNews news;
+
+  /// The calendar day.
+  final String today;
   final void Function(Future<void> Function() undo) onUndo;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    final text = switch (news.deed) {
+      DayDeed.added => texts.newsAdded(news.name),
+      DayDeed.removed => texts.newsRemoved(news.name),
+      DayDeed.takenBack => texts.newsTakenBack(news.name),
+      DayDeed.putBack => texts.newsPutBack(news.name),
+      DayDeed.moved => texts.newsMoved(news.name),
+    };
     final said = Semantics(
       liveRegion: true,
-      child: AppText(switch (news.deed) {
-        DayDeed.added => texts.newsAdded(news.name),
-        DayDeed.removed => texts.newsRemoved(news.name),
-        DayDeed.takenBack => texts.newsTakenBack(news.name),
-        DayDeed.putBack => texts.newsPutBack(news.name),
+      child: AppText(switch (news.day) {
+        final day? => texts.newsOnDay(
+          text,
+          texts.shortDay(dateOf(day), today: dateOf(today)),
+        ),
+        null => text,
       }, AppTextStyle.note),
     );
     final undo = news.undo;

@@ -149,6 +149,9 @@ class AppColors extends ThemeExtension<AppColors> {
 /// Every size that more than one part uses, in dp as in the pictures.
 abstract final class AppSizes {
   static const page = 20.0;
+
+  /// The same where a page needs the width.
+  static const narrowPage = 12.0;
   static const gap = 14.0;
   static const smallGap = 8.0;
 

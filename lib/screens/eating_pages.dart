@@ -8,17 +8,31 @@ import 'package:flutter/widgets.dart';
 import '../data/day_store.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
+import '../domain/calendar.dart';
+import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
 import '../widgets/navigation.dart';
 import 'add_eaten_page.dart';
 import 'amount_page.dart';
 import 'eaten_at.dart';
 import 'eaten_page.dart';
 import 'meal_pages.dart';
+import 'month_page.dart';
 import 'search_page.dart';
 
 /// Opens the pages from "What did you eat?" to the entry of the day, each from
 /// the one before it. All of them end on the day.
 extension EatingPages on MealPages {
+  /// Any day at all.
+  void openMonth(BuildContext from) =>
+      unawaited(openPage(from, MonthPage(pages: this)));
+
+  /// Which day something is added to, below the title of the page that asks for
+  /// it. Null for today, which needs no word.
+  String? earlierDay(AppTexts texts) => day.isToday
+      ? null
+      : texts.dayNameAndDate(dateOf(day.date), today: dateOf(day.today));
+
   void openAddEaten(BuildContext from) =>
       unawaited(openPage(from, AddEatenPage(pages: this)));
 
@@ -61,7 +75,7 @@ extension EatingPages on MealPages {
   );
 
   void openEatAmount(BuildContext from, Food food) {
-    final at = EatenAt(today.now);
+    final at = EatenAt(day.now, day.timeFor());
     final last = eating.lastOf(food.source, food.key);
     unawaited(
       openPage(

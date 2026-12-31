@@ -12,7 +12,7 @@ import '../app/own_foods.dart';
 import '../app/pots.dart';
 import '../app/recipes.dart';
 import '../app/sending.dart';
-import '../app/today.dart';
+import '../app/shown_day.dart';
 import '../data/app_database.dart';
 import '../data/data_file_store.dart';
 import '../data/food.dart';
@@ -49,7 +49,7 @@ class MealPages extends ChangeNotifier {
        cooking = Cooking(store),
        recipes = Recipes(store),
        pots = Pots(store, now: now),
-       today = Today(store, now: now),
+       day = ShownDay(store, now: now),
        sending = Sending(store, now: now),
        ownFoods = OwnFoodPages(OwnFoods(store), openFoods: openFoods) {
     scan = openScan(ownFoods);
@@ -62,10 +62,10 @@ class MealPages extends ChangeNotifier {
     unawaited(cooking.load());
     pots
       ..addListener(notifyListeners)
-      ..onEaten = () => Future.wait([today.load(), eating.load()]);
+      ..onEaten = () => Future.wait([day.load(), eating.load()]);
     unawaited(recipes.load());
     unawaited(pots.load());
-    unawaited(today.load());
+    unawaited(day.load());
     unawaited(eating.load());
   }
 
@@ -76,9 +76,11 @@ class MealPages extends ChangeNotifier {
   final Cooking cooking;
   final Recipes recipes;
   final Pots pots;
-  final Today today;
+
+  /// The one on the tab My day.
+  final ShownDay day;
   final Sending sending;
-  late final eating = Eating(_store, today: today, pots: pots);
+  late final eating = Eating(_store, day: day, pots: pots);
   final OwnFoodPages ownFoods;
   late final ScanPages scan;
   late final bin = Bin(
@@ -362,7 +364,7 @@ class MealPages extends ChangeNotifier {
     cooking.dispose();
     recipes.dispose();
     pots.dispose();
-    today.dispose();
+    day.dispose();
     eating.dispose();
     ownFoods.foods.dispose();
     super.dispose();

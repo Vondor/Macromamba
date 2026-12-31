@@ -31,6 +31,7 @@ import '../widgets/grams_input.dart';
 import '../widgets/navigation.dart';
 import 'amount_entry.dart';
 import 'eaten_at.dart';
+import 'eating_pages.dart';
 import 'finished_page.dart';
 import 'foods_gate.dart';
 import 'meal_pages.dart';
@@ -88,7 +89,10 @@ class _EatenPageState extends State<EatenPage> with Saving {
 
   /// What the page begins with; null for a new number.
   late final Eaten? _first = widget.entry?.eaten ?? widget.eaten;
-  late final _at = EatenAt(_eating.today.now, widget.entry?.at);
+  late final _at = EatenAt(
+    _eating.day.now,
+    widget.entry?.at ?? _eating.day.timeFor(_first?.lastTime),
+  );
 
   final _focus = FocusNode();
   final _otherFocus = FocusNode();
@@ -255,11 +259,14 @@ class _EatenPageState extends State<EatenPage> with Saving {
     );
   }
 
-  /// How many portions its pot counts for the entry, or null if none does.
-  Portions? _countedIn(Pot pot) => pot.changes
+  /// How many portions its pot has less because of the entry. None if somebody
+  /// has counted the pot since, and null if it doesn't know the entry.
+  Portions? _countedIn(Pot pot) => switch (pot.changes
       .where((it) => it.id == widget.entry?.potChangeId)
-      .firstOrNull
-      ?.portions;
+      .firstOrNull) {
+    final it? => pot.takesOff(it.id) ? it.portions : Portions.none,
+    null => null,
+  };
 
   /// The pot of the entry if it does not have so many more portions, as for "I
   /// ate one".
@@ -268,8 +275,13 @@ class _EatenPageState extends State<EatenPage> with Saving {
     final pot = widget.pages.pots.withId(_first!.sourceKey ?? '');
     final counted = pot == null ? null : _countedIn(pot);
     if (counted == null) return null;
+    final at = _at.value!;
+    final takesOff = at == widget.entry!.at
+        ? pot!.takesOff(widget.entry!.potChangeId)
+        : pot!.wouldTakeOff(at);
+    if (!takesOff) return null;
     final now = Portions.of(eaten.amount!);
-    return now > counted && now > pot!.left + counted ? pot : null;
+    return now > counted && now > pot.left + counted ? pot : null;
   }
 
   void _askAboutPot(Pot pot, Eaten eaten) => unawaited(
@@ -389,15 +401,15 @@ class _EatenPageState extends State<EatenPage> with Saving {
       final entry? => dayTimeText(
         texts,
         entry.at,
-        today: _eating.today.now().toLocal(),
+        today: _eating.day.now().toLocal(),
       ),
-      null => null,
+      null => widget.pages.earlierDay(texts),
     },
     onBack: _back,
     foot: [
       if (saveProblem case final problem?) NotSavedNote(problem),
       AppButton(
-        _button(texts, _isNew ? texts.addToMyDay : texts.save),
+        _button(texts, _isNew ? addButton(texts, _at) : texts.save),
         onTap: () {
           if (!isHasty) unawaited(_store());
         },

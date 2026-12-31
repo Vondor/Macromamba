@@ -82,7 +82,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
     widget.pages.meals.ownFoods.foods,
     widget.pages.meals.ownFoods.foods.weights,
     widget.pages.meals.pots,
-    widget.pages.meals.today,
+    widget.pages.meals.day,
   ]);
 
   @override
@@ -296,7 +296,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
   List<Widget> _notMoved(AppTexts texts) => [
     if (widget.pages.meals.pots.all.isNotEmpty)
       AppNote(texts.potsNotInFile)
-    else if (widget.pages.meals.today.hasEntries)
+    else if (widget.pages.meals.day.hasEntries)
       AppNote(texts.eatenNotInFile),
   ];
 

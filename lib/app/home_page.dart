@@ -31,12 +31,16 @@ class HomePage extends StatefulWidget {
     required this.store,
     required this.openFoods,
     this.openScan = ScanPages.new,
+    this.now = DateTime.now,
   });
 
   final AppSettings settings;
   final AppDatabase store;
   final OpenFoods openFoods;
   final OpenScan openScan;
+
+  /// The phone's clock, which a test sets by hand.
+  final DateTime Function() now;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -60,6 +64,7 @@ class _HomePageState extends State<HomePage> {
     store: widget.store,
     openFoods: widget.openFoods,
     openScan: widget.openScan,
+    now: widget.now,
   );
   late final _dataFiles = DataFilePages(
     meals: _pages,
@@ -104,14 +109,32 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  /// The tab My day always leads to today: that is what most people want there.
+  void _onTab(int index) {
+    if (index == _day && !_pages.day.isToday) {
+      unawaited(_pages.day.openToday());
+    }
+    _select(index);
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final texts = AppTexts.of(context);
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _pages.day,
+    builder: (context, _) => _home(
+      AppTexts.of(context),
+      hasEarlierDay: _selected == _day && !_pages.day.isToday,
+    ),
+  );
+
+  Widget _home(AppTexts texts, {required bool hasEarlierDay}) {
     return PopScope(
       // Going back leads to where the app began, and from there out of the app.
-      canPop: _selected == _start,
+      canPop: _selected == _start && !hasEarlierDay,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _select(_start);
+        if (didPop) return;
+        // From an earlier day to today, and only then to another tab.
+        if (hasEarlierDay) return unawaited(_pages.day.openToday());
+        _select(_start);
       },
       child: Scaffold(
         body: IndexedStack(
@@ -142,7 +165,7 @@ class _HomePageState extends State<HomePage> {
             (AppIcons.menu, texts.tabMore),
           ],
           selected: _selected,
-          onSelected: _select,
+          onSelected: _onTab,
         ),
       ),
     );

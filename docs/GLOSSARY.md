@@ -54,7 +54,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Traces | traces | There is some in it, but too little to measure |
 | Finished weight | `finished_weight_g` | What the whole pot weighs after cooking, without the pot itself; gives the values per 100 g of the finished meal |
 | Where the values come from | source | The database a food's values are from, its name there, the licence and what we changed |
-| My day, today | `day_entry`, `Today` | What the user logged on one calendar day, with its total. The day and the time are those of the place where it was logged |
+| My day, today | `day_entry`, `ShownDay` | What the user logged on one calendar day, with its total. Earlier days are on the same page. The day and the time are those of the place where it was logged |
 | Eaten before, again | `Eating.again` | What was logged recently and often, with its last amount. "Again" logs it once more |
 | Just a number | `number` | Something eaten of which only the calories are known, mostly a guess |
 | Goal | target mode | Reach a weight, build muscle, or lose fat and keep muscle |

@@ -282,6 +282,9 @@ class CookingTester {
   /// that needs none of them has the real ones, which nothing asks.
   OpenScan openScan = ScanPages.new;
 
+  /// The phone's clock.
+  DateTime Function() now = DateTime.now;
+
   /// How often [tap] was used, to count how many taps something takes.
   var taps = 0;
 
@@ -301,6 +304,7 @@ class CookingTester {
         key: UniqueKey(),
         openFoods: openFoods,
         openScan: openScan,
+        now: now,
         openStore: ({WhenLost whenLost = WhenLost.report}) async => store,
       ),
     );

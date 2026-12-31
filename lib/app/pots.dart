@@ -110,10 +110,14 @@ class Pots extends ChangeNotifier {
     await load();
   }
 
-  /// Takes [portions] out. [kind] says who had them. Returns the id of the
-  /// change.
-  Future<String?> take(Pot pot, PotChangeKind kind, Portions portions) =>
-      _change(pot, () => _store.take(pot.id, kind, portions));
+  /// Takes [portions] out. [kind] says who had them, and [at] when if that is
+  /// not now. Returns the id of the change.
+  Future<String?> take(
+    Pot pot,
+    PotChangeKind kind,
+    Portions portions, {
+    DayTime? at,
+  }) => _change(pot, () => _store.take(pot.id, kind, portions, at: at));
 
   Future<void> throwRest(Pot pot) =>
       _change(pot, () => _store.throwRest(pot.id));

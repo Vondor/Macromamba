@@ -4139,6 +4139,101 @@
   "@notBackInPot": {
     "description": "Button"
   },
+  "dayBefore": "The day before",
+  "@dayBefore": {
+    "description": "Read out for the arrow to the left, on the page of a day"
+  },
+  "dayAfter": "The day after",
+  "@dayAfter": {
+    "description": "Like dayBefore, for the arrow to the right"
+  },
+  "eatenOnDay": "Eaten",
+  "@eatenOnDay": {
+    "description": "Above the calories of an earlier day, in the place of eatenSoFar"
+  },
+  "eatenThatDay": "Eaten that day",
+  "@eatenThatDay": {
+    "description": "Heading above what was eaten on an earlier day, in the place of eatenToday"
+  },
+  "nothingThatDay": "Nothing logged",
+  "@nothingThatDay": {
+    "description": "Statement on the page of an earlier day without entries"
+  },
+  "forgotSomething": "Forgot something? Tap “Add to this day”.",
+  "@forgotSomething": {
+    "description": "Below nothingThatDay. The words in quotes are addToThisDay"
+  },
+  "addToThisDay": "Add to this day",
+  "@addToThisDay": {
+    "description": "Button on the page of an earlier day, in the place of ateSomething, and at the end of adding something there"
+  },
+  "earlierUnread": "We can’t read what you ate that day right now. Try again. If that doesn’t help, close the app and open it again.",
+  "@earlierUnread": {
+    "description": "As dayUnread, for an earlier day"
+  },
+  "newsMoved": "Moved: {name}",
+  "@newsMoved": {
+    "description": "Like newsAdded, when an entry was put on another day, which stands behind it",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newsOnDay": "{news} ({day})",
+  "@newsOnDay": {
+    "description": "Behind newsAdded or newsMoved: the day of the entry, such as Yesterday, if another one is shown",
+    "placeholders": {
+      "news": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "whenDay": "Day",
+  "@whenDay": {
+    "description": "Above the day on the page whenEaten"
+  },
+  "goToDay": "Go to a day",
+  "@goToDay": {
+    "description": "Title of the page with a month, and read out for the sign that leads there"
+  },
+  "monthBefore": "The month before",
+  "@monthBefore": {
+    "description": "Read out for the arrow to the left"
+  },
+  "monthAfter": "The month after",
+  "@monthAfter": {
+    "description": "Read out for the arrow to the right"
+  },
+  "somethingLogged": "Something is logged",
+  "@somethingLogged": {
+    "description": "Below the days of a month, beside the dot that means it"
+  },
+  "loggedDay": "{day}, something is logged",
+  "@loggedDay": {
+    "description": "Read out for a day of the month with a dot",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyDay": "{day}, nothing logged",
+  "@emptyDay": {
+    "description": "Read out for a day of the month without a dot",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "monthUnread": "We can’t read right now on which days something is logged. You can still open each day.",
+  "@monthUnread": {
+    "description": "Warning on the page goToDay"
+  },
   "onePortionHas": "One portion has",
   "@onePortionHas": {
     "description": "Above the calories on the page of a recipe, where the number of portions stands below"
