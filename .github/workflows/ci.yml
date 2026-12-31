@@ -96,7 +96,12 @@ jobs:
       - uses: ./.github/actions/setup-flutter
       - run: sh tools/check-analysis.sh
   tests:
-    name: Tests
+    # In three parts side by side: in one piece they reached the time limit.
+    name: Tests (part ${{ matrix.part }} of 3)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-latest
@@ -104,7 +109,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-flutter
-      - run: sh tools/check-tests.sh
+      - run: sh tools/check-tests.sh ${{ matrix.part }} 3
   licenses:
     name: Package licences
     needs: changes
