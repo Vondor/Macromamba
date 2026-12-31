@@ -4,16 +4,22 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Opens [page] above the page of [context], unless that one already has
-/// another above it: the second of two quick taps does nothing.
-void openPage(BuildContext context, Widget page, {String? name}) {
-  if (!ModalRoute.of(context)!.isCurrent) return;
+/// another above it: the second of two quick taps does nothing. Is over when
+/// [page] is closed.
+Future<void> openPage(BuildContext context, Widget page, {String? name}) {
+  if (!ModalRoute.of(context)!.isCurrent) return Future.value();
   // Otherwise the keyboard would come back together with the page below.
   FocusManager.instance.primaryFocus?.unfocus();
-  Navigator.of(context).push(_route(page, name));
+  return Navigator.of(context).push(_route(page, name));
 }
 
-/// Opens [page] above the first one and closes all between them.
-void openPageAfterFirst(BuildContext context, Widget page, {String? name}) =>
+/// Opens [page] above the first one and closes all between them. Is over when
+/// [page] is closed.
+Future<void> openPageAfterFirst(
+  BuildContext context,
+  Widget page, {
+  String? name,
+}) =>
     Navigator.of(context)
         .pushAndRemoveUntil(_route(page, name), (route) => route.isFirst);
 

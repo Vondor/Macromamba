@@ -41,6 +41,15 @@ echo "a meal is open"
 
 adb shell am force-stop "$app"
 start
+wait_for 'Go on with your meal'
+# The tab is there since step M5.2; between its two words stands a no-break
+# space. The day is read from the real store.
+if grep -qF 'content-desc="My' "$screen"; then
+    tap 'My'
+    wait_for 'Nothing logged yet"'
+    # Back leads to the first tab.
+    adb shell input keyevent 4
+fi
 tap 'Go on with your meal&#10;1 food, 54 kcal so far"'
 wait_for 'One portion (the whole pot) has 54 kcal"'
 scroll_down

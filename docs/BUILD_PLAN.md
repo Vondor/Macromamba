@@ -935,6 +935,8 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 
 **Build:** Day entries that keep copies of name, amounts and values; the page with "in the fridge". The tab My day comes into the bar in front of More, for the same reason as Recipes in M3.3.
 
+**What later steps find (D-037):** `DayStore` reads every kind of entry already. The pots on the page, with "I ate one", are there because nothing else can be logged yet; M5.3 puts them on its own page, as in its picture, and adds the words for where other entries come from. The empty page names only pots; its texts change with M5.3 too.
+
 **Accepted when:**
 
 - [ ] Skyr 200 g with banana 120 g (238 kcal), chicken with rice (524) and chili (628) make 1,390 kcal, protein 104 g, fat 31 g, carbohydrates 166 g.

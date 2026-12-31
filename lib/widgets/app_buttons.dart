@@ -178,8 +178,8 @@ class AppButton extends StatelessWidget {
 class ButtonPair extends StatelessWidget {
   const ButtonPair(this.first, this.second, {super.key});
 
-  final AppButton first;
-  final AppButton second;
+  final Widget first;
+  final Widget second;
 
   @override
   Widget build(BuildContext context) => context.hasLargeText

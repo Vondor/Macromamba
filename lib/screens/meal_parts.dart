@@ -25,6 +25,59 @@ import 'nutrients_page.dart';
 
 /// What the pages of a meal, a recipe and a cooked pot have in common.
 
+/// The box with the calories of [values], which [label] stands above, with
+/// where they come from and the grams of carbohydrates, fat and protein.
+class ValuesBox extends StatelessWidget {
+  const ValuesBox(
+    this.values, {
+    super.key,
+    required this.label,
+    this.more = const [],
+  });
+
+  final Nutrients values;
+  final String label;
+
+  /// Stands below, in [AppColors.onHero].
+  final List<Widget> more;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    final color = context.colors.onHero;
+    String shown(Nutrient nutrient) => texts.shownServing(values, nutrient);
+    return AppBox(
+      isHero: true,
+      children: [
+        CaloriesNumber(
+          values,
+          label: label,
+          shownFor: ShownFor.serving,
+          style: AppTextStyle.heroNumber,
+          labelColor: color,
+          color: color,
+        ),
+        MealChartView(
+          MealChartChoice.of(context),
+          shares: EnergyShares.of(
+            calories: values[Nutrient.calories],
+            carbs: values[Nutrient.carbohydrates],
+            fat: values[Nutrient.fat],
+            protein: values[Nutrient.protein],
+            alcohol: values[Nutrient.alcohol],
+            fibre: values[Nutrient.fibre],
+          ),
+          carbs: shown(Nutrient.carbohydrates),
+          fat: shown(Nutrient.fat),
+          protein: shown(Nutrient.protein),
+          alcohol: shown(Nutrient.alcohol),
+        ),
+        ...more,
+      ],
+    );
+  }
+}
+
 /// What one portion has.
 class PortionBox extends StatelessWidget {
   const PortionBox(this.meal, {super.key});
@@ -35,34 +88,10 @@ class PortionBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     final color = context.colors.onHero;
-    final portion = meal.portion;
-    String shown(Nutrient nutrient) => texts.shownServing(portion, nutrient);
-    return AppBox(
-      isHero: true,
-      children: [
-        CaloriesNumber(
-          portion,
-          label: texts.portionHas(meal.portions),
-          shownFor: ShownFor.serving,
-          style: AppTextStyle.heroNumber,
-          labelColor: color,
-          color: color,
-        ),
-        MealChartView(
-          MealChartChoice.of(context),
-          shares: EnergyShares.of(
-            calories: portion[Nutrient.calories],
-            carbs: portion[Nutrient.carbohydrates],
-            fat: portion[Nutrient.fat],
-            protein: portion[Nutrient.protein],
-            alcohol: portion[Nutrient.alcohol],
-            fibre: portion[Nutrient.fibre],
-          ),
-          carbs: shown(Nutrient.carbohydrates),
-          fat: shown(Nutrient.fat),
-          protein: shown(Nutrient.protein),
-          alcohol: shown(Nutrient.alcohol),
-        ),
+    return ValuesBox(
+      meal.portion,
+      label: texts.portionHas(meal.portions),
+      more: [
         if (meal.perDay case final perDay?) ...[
           // Room above, as below the line.
           const SizedBox.shrink(),

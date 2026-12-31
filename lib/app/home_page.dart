@@ -11,6 +11,7 @@ import '../l10n/generated/app_texts.dart';
 import '../screens/cook_page.dart';
 import '../platform/user_files.dart';
 import '../screens/data_file_pages.dart';
+import '../screens/day_page.dart';
 import '../screens/meal_pages.dart';
 import '../screens/more_page.dart';
 import '../screens/recipes_page.dart';
@@ -20,9 +21,7 @@ import '../widgets/navigation.dart';
 import 'data_moving.dart';
 import 'settings.dart';
 
-/// The tabs. Step M5.2 of docs/BUILD_PLAN.md adds My day before More; until then
-/// nothing leads to a page that is not there. A page opened from one of them
-/// covers the tabs.
+/// The tabs. A page opened from one of them covers them.
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
@@ -42,7 +41,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   static const _cook = 0;
   static const _recipes = 1;
-  static const _more = 2;
+  static const _day = 2;
+  static const _more = 3;
 
   var _selected = _cook;
   late final _pages = MealPages(
@@ -82,7 +82,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _select(int index) {
-    if (mounted) setState(() => _selected = index);
+    if (!mounted) return;
+    setState(() => _selected = index);
   }
 
   @override
@@ -110,6 +111,7 @@ class _HomePageState extends State<HomePage> {
               pages: _pages,
             ),
             RecipesPage(pages: _pages),
+            DayPage(pages: _pages, isShown: _selected == _day),
             MorePage(
               settings: widget.settings,
               pots: _pages.pots,
@@ -124,6 +126,7 @@ class _HomePageState extends State<HomePage> {
           tabs: [
             (AppIcons.pot, texts.tabCook),
             (AppIcons.book, texts.tabRecipes),
+            (AppIcons.day, texts.tabDay),
             (AppIcons.menu, texts.tabMore),
           ],
           selected: _selected,

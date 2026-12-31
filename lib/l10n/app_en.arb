@@ -2886,6 +2886,59 @@
       }
     }
   },
+  "tabDay": "My day",
+  "@tabDay": {
+    "description": "Tab with what was eaten today. tools/meal-test.sh taps the English text."
+  },
+  "eatenSoFar": "Eaten so far",
+  "@eatenSoFar": {
+    "description": "Above the calories of today, added up. Polish avoids forms for women and men"
+  },
+  "eatenToday": "Eaten today",
+  "@eatenToday": {
+    "description": "Heading above the list of what was eaten today"
+  },
+  "fromAhead": "{portions}, cooked ahead",
+  "@fromAhead": {
+    "description": "How much was eaten of something cooked ahead, such as \"1 portion, cooked ahead\"; portions is from \"portions\"",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "showAllPots": "Show all",
+  "@showAllPots": {
+    "description": "Row on the page of today below at most two of the pots, under the heading cookedAhead. Leads to all of them"
+  },
+  "nothingEaten": "Nothing logged yet",
+  "@nothingEaten": {
+    "description": "Statement on the page of today without entries. tools/meal-test.sh waits for the English text."
+  },
+  "dayNotNeeded": "Only want to calculate a meal? Then you never need this page.",
+  "@dayNotNeeded": {
+    "description": "Below nothingEaten: nobody has to log anything"
+  },
+  "dayFromPots": "This page adds up what you eat of what you cooked. Tap “I ate one” above, and that portion is in your day.",
+  "@dayFromPots": {
+    "description": "Below dayNotNeeded, if something cooked ahead is left; ateOne is quoted"
+  },
+  "dayWithoutPots": "This page adds up what you eat of what you cooked. Save a meal as a recipe, open it and tap “I cooked it”. Then you can take portions from it here.",
+  "@dayWithoutPots": {
+    "description": "Below dayNotNeeded, if nothing cooked ahead is left; cookedIt is quoted"
+  },
+  "otherDaysStay": "What you ate on other days stays saved.",
+  "@otherDaysStay": {
+    "description": "On the page of today without entries, if there are some on another day: after midnight nobody should think they are lost"
+  },
+  "dayUnread": "We can’t read what you ate today right now. Try again. If that doesn’t help, close the app and open it again.",
+  "@dayUnread": {
+    "description": "On the page of today, in the place of the entries"
+  },
+  "potsUnread": "We can’t read what you cooked ahead right now. Try again. If that doesn’t help, close the app and open it again.",
+  "@potsUnread": {
+    "description": "On the page of today, in the place of the cooked pots"
+  },
   "ateOne": "I ate one",
   "@ateOne": {
     "description": "Button of a cooked pot: takes one portion out"

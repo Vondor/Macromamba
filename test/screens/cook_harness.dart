@@ -196,6 +196,9 @@ class TestStore implements AppDatabase {
   /// How many changes were asked for.
   var writes = 0;
 
+  /// How often something was read.
+  var reads = 0;
+
   /// If set, a change fails at its very end, when all of it was written.
   StoreProblem? problem;
 
@@ -241,6 +244,7 @@ class TestStore implements AppDatabase {
     String sql, [
     List<Object?>? arguments,
   ]) => _watch(() {
+    reads++;
     if (readProblem case final problem?) throw StoreException(problem);
     if (unreadable case final table? when sql.contains('FROM $table')) {
       throw const StoreException(StoreProblem.other);
@@ -336,6 +340,10 @@ class CookingTester {
   }
 
   Future<void> tapText(String text) => tap(find.text(text));
+
+  /// The tab with this [name], which stands on one line.
+  Future<void> tapTab(String name) =>
+      tap(find.text(name.replaceAll(' ', '\u00a0')).last);
 
   /// [first], and 200 ms after it was done [second], which came under the
   /// finger only then.

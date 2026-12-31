@@ -3,10 +3,13 @@
 
 import 'dart:io';
 
+import 'package:macromamba/data/day_store.dart';
 import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/pot_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/pot.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../domain/nutrition/example_foods.dart' show onion;
@@ -66,6 +69,8 @@ Future<void> main(List<String> arguments) async {
       );
     case 'bin':
       await _deleteAndWait(folder, DateTime.parse(more.single));
+    case 'eat':
+      await _eat(folder, [for (final it in more) DateTime.parse(it)]);
     case 'write-full':
       final db = await openStore(folder);
       await _reportProblem(
@@ -111,6 +116,34 @@ Future<void> _deleteAndWait(Directory folder, DateTime deleted) async {
     final changed = now.timeZoneOffset - deleted.timeZoneOffset;
     stdout.writeln('${later.inMinutes} ${left.length} ${changed.inMinutes}');
   }
+}
+
+/// Takes a portion out of a pot at each of [moments] and prints every day that
+/// has something, with the times, as the app reads them.
+Future<void> _eat(Directory folder, List<DateTime> moments) async {
+  final db = await openStore(folder);
+  final meal = await OpenMealStore(db).start(_onion);
+  late DateTime clock;
+  final pots = PotStore(db, now: () => clock);
+  final pot = await pots.cook((
+    recipeId: null,
+    name: 'Onions',
+    meal: meal,
+    division: (portions: 20, mealsPerDay: null),
+    cookedOn: moments.first,
+  ));
+  for (clock in moments) {
+    await pots.take(pot, PotChangeKind.eaten, Portions.one);
+  }
+  for (final row in await db.select(
+    'SELECT DISTINCT day FROM day_entry ORDER BY day',
+  )) {
+    final day = await DayStore(db).read(row['day']! as String);
+    stdout.writeln(
+      [row['day'], for (final it in day.entries) it.time].join(' '),
+    );
+  }
+  await db.close();
 }
 
 final NewIngredient _onion = (

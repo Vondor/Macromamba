@@ -240,24 +240,27 @@ class _AmountPageState extends State<AmountPage> with Saving {
     return MergeSemantics(
       child: AppBox(
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSizes.gap,
-            children: [
-              AppText(
-                // Typed grams stand in the field already.
-                entry.enteredNow == null
-                    ? texts.thatAdds
-                    : '${texts.thatAdds}\n${texts.amountInGrams(grams, entry.enteredNow)}',
-                AppTextStyle.unit,
-                color: context.colors.muted,
-              ),
-              AppText(
-                texts.shownServing(added, Nutrient.calories),
-                AppTextStyle.smallStepperNumber,
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSizes.gap,
+              children: [
+                AppText(
+                  // Typed grams stand in the field already.
+                  entry.enteredNow == null
+                      ? texts.thatAdds
+                      : '${texts.thatAdds}\n${texts.amountInGrams(grams, entry.enteredNow)}',
+                  AppTextStyle.unit,
+                  color: context.colors.muted,
+                ),
+                AppText(
+                  texts.shownServing(added, Nutrient.calories),
+                  AppTextStyle.smallStepperNumber,
+                ),
+              ],
+            ),
           ),
         ],
       ),

@@ -202,6 +202,11 @@ void main() {
       final row = find.bySemanticsLabel('Onion\n160 g\n54 kcal');
       expect(row, findsOneWidget);
       await app.restart(openFoods: (_) => foods);
+      // The only name on the page that begins like this.
+      await app.tapLabel('My\u00a0day');
+      expect(find.bySemanticsLabel('Nothing logged yet'), findsOneWidget);
+      await app.systemBack();
+      expect(find.bySemanticsLabel(RegExp('^My')), findsOneWidget);
       await app.tapLabel('Go on with your meal\n1 food, 54 kcal so far');
       expect(row, findsOneWidget);
       // The script scrolls once, by 35 % of the emulator's 731 dp. Then a part
@@ -308,6 +313,7 @@ void main() {
         'Pick what goes into the pot. The app adds it up.',
         'Cook',
         'Recipes',
+        'My day',
         'More',
       ]);
       await app.cook({'Onion': 160});
