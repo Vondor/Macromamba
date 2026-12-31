@@ -1071,12 +1071,12 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Accepted when:**
 
-- [ ] Reach a weight: woman, 34, 168 cm, wanted 65 kg, sitting: rest 1,369 kcal, times 1.4 is 1,916.6, shown as about 1,900. Protein is shown, without a target.
-- [ ] Build muscle: man, 30, 182 cm, 80 kg, sitting, training 3 to 4 times (1.6): rest 1,792.5, use 2,868, target 3,228 to 3,348, shown as 3,230 to 3,350 kcal; protein 128 to 176 g.
-- [ ] Lose fat, keep muscle: the same man at 95 kg who wants 80 kg: 2,868, shown as 2,870 kcal. Slim weight 25 x 1.82² = 82.81, shown and used as 83 kg; protein 182.6, shown as 183 g.
-- [ ] Build muscle at 110 kg, otherwise the same: rest 2,092.5, use 3,348, target 3,710 to 3,830 kcal; slim weight 83 kg; protein 133 to 183 g.
-- [ ] Age 17 gives no suggestion, 18 does. Pregnancy gives none and is not stored anywhere; a test searches the database for it.
-- [ ] Every number used is in `RESEARCH.md` with a source or as our own choice; a script compares the constants in code with that file.
+- [x] Reach a weight: woman, 34, 168 cm, wanted 65 kg, sitting: rest 1,369 kcal, times 1.4 is 1,916.6, shown as about 1,900. Protein is shown, without a target.
+- [x] Build muscle: man, 30, 182 cm, 80 kg, sitting, training 3 to 4 times (1.6): rest 1,792.5, use 2,868, target 3,228 to 3,348, shown as 3,230 to 3,350 kcal; protein 128 to 176 g.
+- [x] Lose fat, keep muscle: the same man at 95 kg who wants 80 kg: 2,868, shown as 2,870 kcal. Slim weight 25 x 1.82² = 82.81, shown and used as 83 kg; protein 182.6, shown as 183 g.
+- [x] Build muscle at 110 kg, otherwise the same: rest 2,092.5, use 3,348, target 3,710 to 3,830 kcal; slim weight 83 kg; protein 133 to 183 g.
+- [x] Age 17 gives no suggestion, 18 does. Pregnancy gives none and is not stored anywhere; a test searches the database for it.
+- [x] Every number used is in `RESEARCH.md` with a source or as our own choice; a script compares the constants in code with that file.
 
 **The maintainer:** Decides the open points of section 10 that belong to targets.
 
@@ -1097,6 +1097,8 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] Every study named in `RESEARCH.md` that a result rests on is on the page Sources, our own choices are marked as such.
 - [ ] Leaving halfway stores nothing.
 - [ ] With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
+
+**Notes from M5.5** ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-target-rules)): the pictures have no words yet for breastfeeding, too few calories, a wanted weight above today's, numbers that must be a slip, and an age the formula was not made for. LowWeight says that the range starts at about 52 kg, but 52 is refused at 168 cm, so its button should offer `lowestTaken` (53). The search of the database for a pregnancy is repeated here with the real pages.
 
 #### M5.7 Set a target: muscle, or less fat
 
