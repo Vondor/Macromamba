@@ -3155,7 +3155,7 @@
   "@noteHint": {
     "description": "In the empty field for the note"
   },
-  "noteAsWritten": "Amounts in the note stay as written. They don’t change with the portions.",
+  "noteAsWritten": "Amounts in the note stay as written. They don’t change with the portions or the units.",
   "@noteAsWritten": {
     "description": "Above the note while the recipe is shown for other portions, and where it is saved for them"
   },
@@ -4961,6 +4961,23 @@
   "@heightField": {
     "description": "Label of a field"
   },
+  "centimetres": "{number} cm",
+  "@centimetres": {
+    "description": "A height. number: as text, already in the format of the language",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "heightInFeet": "Height in feet",
+  "@heightInFeet": {
+    "description": "Label of a field in US units, with heightAndInches beside it"
+  },
+  "heightAndInches": "and inches",
+  "@heightAndInches": {
+    "description": "Label of the field beside or below heightInFeet"
+  },
   "formulaFor": "Formula for",
   "@formulaFor": {
     "description": "Above formulaWomen and formulaMen. There are two formulas and no third one"
@@ -5078,7 +5095,7 @@
       }
     }
   },
-  "slipHeight": "Is that right? We calculate for {from} to {to} cm.",
+  "slipHeight": "Is that right? We calculate for {from} to {to}.",
   "@slipHeight": {
     "description": "A typed height that is probably a slip",
     "placeholders": {
@@ -5090,7 +5107,7 @@
       }
     }
   },
-  "slipWeight": "Is that right? We calculate for {from} to {to} kg.",
+  "slipWeight": "Is that right? We calculate for {from} to {to}.",
   "@slipWeight": {
     "description": "A typed weight that is probably a slip",
     "placeholders": {
@@ -5108,7 +5125,7 @@
   },
   "slimAboveToday": "At most {weight}, your weight today.",
   "@slimAboveToday": {
-    "description": "The typed slim weight is too high. weight: from kilograms",
+    "description": "The typed slim weight is too high. weight: with its unit",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -5117,7 +5134,7 @@
   },
   "slimAboveHeight": "At most {weight} for your height.",
   "@slimAboveHeight": {
-    "description": "The typed slim weight is too high. weight: from kilograms",
+    "description": "The typed slim weight is too high. weight: with its unit",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -5164,7 +5181,7 @@
   "@slimSame": {
     "description": "Beside the slim weight: why it is this one"
   },
-  "slimTop": "top of the normal range for {height} cm",
+  "slimTop": "top of the normal range for {height}",
   "@slimTop": {
     "description": "Beside the slim weight: why it is this one",
     "placeholders": {
@@ -5187,7 +5204,7 @@
   },
   "slimSuggested": "Take our {weight}",
   "@slimSuggested": {
-    "description": "Link: take the slim weight that the app suggests. weight: from kilograms",
+    "description": "Link: take the slim weight that the app suggests. weight: with its unit",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -5200,7 +5217,7 @@
   },
   "forWeightAbout": "For {weight}, about",
   "@forWeightAbout": {
-    "description": "Above the big number of calories. weight: from kilograms",
+    "description": "Above the big number of calories. weight: with its unit",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -5217,7 +5234,7 @@
   },
   "whatToExpectText": "If you weigh something else today, your weight moves towards {weight}. That takes time, and it probably won’t go all the way.",
   "@whatToExpectText": {
-    "description": "Promises no weight and no date. weight: from kilograms",
+    "description": "Promises no weight and no date. weight: with its unit",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -5272,7 +5289,7 @@
   },
   "wouldUse": "That’s what you would use at {weight}.",
   "@wouldUse": {
-    "description": "Behind the calories a day. weight: from kilograms",
+    "description": "Behind the calories a day. weight: with its unit",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -5281,7 +5298,7 @@
   },
   "wouldUseTraining": "That’s what you would use at {weight}, training included.",
   "@wouldUseTraining": {
-    "description": "Behind the calories a day. weight: from kilograms",
+    "description": "Behind the calories a day. weight: with its unit",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -5311,7 +5328,7 @@
   },
   "proteinPerKg": "Protein: {range} per kg of slim weight ({weight}).",
   "@proteinPerKg": {
-    "description": "range: such as 1.6 to 2.2 g. weight: from kilograms",
+    "description": "range: such as 1.6 to 2.2 g. weight: with its unit",
     "placeholders": {
       "range": {
         "type": "String"
@@ -5323,7 +5340,7 @@
   },
   "proteinForLean": "Protein: {grams} for each of your {weight} slim weight, to help keep your muscles.",
   "@proteinForLean": {
-    "description": "grams: such as 2.2 g. weight: from kilograms",
+    "description": "grams: such as 2.2 g. weight: with its unit",
     "placeholders": {
       "grams": {
         "type": "String"
@@ -5455,9 +5472,9 @@
   "@noSuggestionWeight": {
     "description": "Statement on a page: the wanted weight is too low"
   },
-  "weightTooLow": "{weight} is below the normal range for your height of {height} cm.",
+  "weightTooLow": "{weight} is below the normal range for your height of {height}.",
   "@weightTooLow": {
-    "description": "Below noSuggestionWeight. weight, from: from kilograms",
+    "description": "Below noSuggestionWeight. weight, from: with their units",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -5482,7 +5499,7 @@
   },
   "calculateFor": "Calculate for {weight}",
   "@calculateFor": {
-    "description": "Button. weight: from kilograms",
+    "description": "Button. weight: with its unit",
     "placeholders": {
       "weight": {
         "type": "String"

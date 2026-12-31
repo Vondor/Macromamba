@@ -771,7 +771,7 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 - [x] What was entered in one system shows the same grams and the same calories in the other.
 - [x] The file to take along and a sent recipe are the same with either setting.
 - [x] Spoken names say "ounces" and "pounds", not "oz" and "lb".
-- [ ] Body weight and height follow with M5.6 and use the same setting. (The conversions are there and tested.)
+- [x] Body weight and height on the pages of M5.6 use the same setting.
 
 **The maintainer:** Approves the pictures, and the way US cups are stored.
 
@@ -1124,7 +1124,7 @@ An extra wish of the maintainer, with the change of the stored data and of the f
 - [x] The result says "estimate, not medical advice" and is read out by the screen reader with its unit.
 - [x] Every study named in `RESEARCH.md` that a result rests on is on the page Sources, our own choices are marked as such.
 - [x] Leaving halfway stores nothing.
-- [ ] (not testable before M3.8 is built) With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
+- [x] With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
 
 **Notes from M5.5** ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-target-rules)), partly other than the pictures:
 

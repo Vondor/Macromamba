@@ -20,6 +20,34 @@ enum Units {
   /// In which fields take a weight, unless somebody chooses pounds.
   WeightUnit get weight => this == us ? WeightUnit.ounce : WeightUnit.gram;
 
+  /// The weight of a body in kilograms or pounds. A typed number comes back.
+  double bodyWeight(double kilograms) =>
+      this == us ? poundsOfKilograms(kilograms) : kilograms;
+
+  /// The other way round, for the store.
+  double kilogramsOf(double bodyWeight) =>
+      this == us ? kilogramsOfPounds(bodyWeight) : bodyWeight;
+
+  /// The least whole number that is no less than [kilograms]. Rounded to the
+  /// nearest, a limit would often be refused itself.
+  int bodyWeightFrom(double kilograms) {
+    final least = (_exactBodyWeight(kilograms) - _tiny).ceil();
+    return kilogramsOf(least.toDouble()) < kilograms - _tiny
+        ? least + 1
+        : least;
+  }
+
+  /// The largest whole number that is no more than [kilograms].
+  int bodyWeightUpTo(double kilograms) {
+    final most = (_exactBodyWeight(kilograms) + _tiny).floor();
+    return kilogramsOf(most.toDouble()) > kilograms + _tiny ? most - 1 : most;
+  }
+
+  double _exactBodyWeight(double kilograms) =>
+      this == us ? kilograms * 1000 / WeightUnit.pound._grams : kilograms;
+
+  static const _tiny = 1e-9;
+
   /// How many of the app's own cups or spoons one of a [unit] is.
   double _size(KitchenUnit unit) => this == metric
       ? 1
@@ -239,16 +267,28 @@ double poundsOfKilograms(double kilograms) {
 double centimetresOfFeet(int feet, double inches) =>
     _toThousandths((feet * 12 + inches) * 2.54);
 
-/// To a whole inch, unless half of one was typed. Never "5 ft 12 in".
+/// To a whole inch, unless a number with one decimal was typed. Never
+/// "5 ft 12 in".
 ({int feet, double inches}) feetOfCentimetres(double centimetres) {
   final exact = centimetres / 2.54;
-  final half = _rounded(exact, 2);
-  final all = _toThousandths(half * 2.54) == _toThousandths(centimetres)
-      ? half
-      : exact.roundToDouble();
+  final all = const [2, 10]
+      .map((parts) => _rounded(exact, parts))
+      .firstWhere(
+        (it) => _toThousandths(it * 2.54) == _toThousandths(centimetres),
+        orElse: exact.roundToDouble,
+      );
   final feet = all ~/ 12;
-  return (feet: feet, inches: all - feet * 12);
+  return (feet: feet, inches: _rounded(all - feet * 12, 10));
 }
+
+/// The least height in whole inches that is no less than [centimetres], for a
+/// limit.
+double heightFrom(double centimetres) =>
+    (centimetres / 2.54 - 1e-9).ceil() * 2.54;
+
+/// The largest one that is no more.
+double heightUpTo(double centimetres) =>
+    (centimetres / 2.54 + 1e-9).floor() * 2.54;
 
 double _rounded(double value, int parts) => (value * parts).round() / parts;
 

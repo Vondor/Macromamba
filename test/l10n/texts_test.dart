@@ -177,6 +177,7 @@ const _same = {
   'grams': {'en', 'de', 'pl'},
   'ounces': {'en', 'de', 'pl'},
   'pounds': {'en', 'de', 'pl'},
+  'centimetres': {'en', 'de', 'pl'},
   'feetAndInches': {'en', 'de', 'pl'},
   'milligrams': {'en', 'de', 'pl'},
   'micrograms': {'en', 'de', 'pl'},

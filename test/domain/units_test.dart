@@ -313,6 +313,53 @@ void main() {
       }
     });
 
+    test(
+      'inches come back with one decimal, and no centimetre looks like it',
+      () {
+        for (var i = 36 * 10; i < 100 * 10; i++) {
+          final (feet, inches) = (i ~/ 120, i % 120 / 10);
+          expect(feetOfCentimetres(centimetresOfFeet(feet, inches)), (
+            feet: feet,
+            inches: inches,
+          ));
+        }
+        for (var cm = 130; cm <= 230; cm++) {
+          expect(feetOfCentimetres(cm.toDouble()).inches % 1, 0);
+        }
+      },
+    );
+
+    test('a limit is a whole number that is taken itself', () {
+      for (var i = 300; i <= 3000; i++) {
+        final kilograms = i / 10 + 0.0123;
+        for (final units in Units.values) {
+          final from = units.bodyWeightFrom(kilograms);
+          final to = units.bodyWeightUpTo(kilograms);
+          expect(
+            units.kilogramsOf(from.toDouble()),
+            greaterThanOrEqualTo(kilograms),
+          );
+          expect(
+            units.kilogramsOf(to.toDouble()),
+            lessThanOrEqualTo(kilograms),
+          );
+          expect(from - to, inInclusiveRange(1, 2));
+        }
+      }
+      expect(us.bodyWeightFrom(30), 67);
+      expect(us.bodyWeightUpTo(300), 661);
+      expect(Units.metric.bodyWeightFrom(30), 30);
+      expect(Units.metric.bodyWeightUpTo(300), 300);
+      expect(feetOfCentimetres(heightFrom(130)), (feet: 4, inches: 4.0));
+      expect(feetOfCentimetres(heightUpTo(230)), (feet: 7, inches: 6.0));
+    });
+
+    test('kilograms stay as they are', () {
+      expect(Units.metric.bodyWeight(64.987), 64.987);
+      expect(Units.metric.kilogramsOf(64.987), 64.987);
+      expect(us.bodyWeight(us.kilogramsOf(143)), 143);
+    });
+
     test('a height in centimetres shows whole inches, and never 12', () {
       expect(feetOfCentimetres(170), (feet: 5, inches: 7.0));
       expect(feetOfCentimetres(182.5), (feet: 6, inches: 0.0));

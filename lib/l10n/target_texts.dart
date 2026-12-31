@@ -3,8 +3,10 @@
 
 import '../domain/targets/daily_target.dart';
 import '../domain/targets/target_suggestion.dart';
+import '../domain/units.dart';
 import 'generated/app_texts.dart';
 import 'numbers.dart';
+import 'weights.dart';
 
 /// The numbers of a daily target in words. A range looks like 128–176 and is
 /// read out as "128 to 176": what [isSpoken] is for the screen reader.
@@ -31,7 +33,66 @@ extension TargetTexts on AppTexts {
   String aboutKcal(double value) =>
       _together(kilocalories(number((value / 10).round() * 10)));
 
-  String kg(num value) => _together(kilograms(fieldNumber(value.toDouble())));
+  /// The weight of a body as somebody has typed it, in the chosen units.
+  String bodyWeight(num kilograms) => _together(
+    units == Units.us
+        ? usBodyWeight(kilograms.toDouble())
+        : this.kilograms(fieldNumber(kilograms.toDouble())),
+  );
+
+  /// The same for a weight that comes from the app, in whole pounds. From a
+  /// limit it must be one that is taken: see [Units.bodyWeightFrom].
+  String ourWeight(num kilograms) =>
+      _together(wholeWeight(units.bodyWeight(kilograms.toDouble()).round()));
+
+  /// So many kilograms or pounds.
+  String wholeWeight(int number) => _together(
+    units == Units.us
+        ? pounds(this.number(number))
+        : kilograms(this.number(number)),
+  );
+
+  /// The slim weight that the protein is counted for. It is counted per kg, so
+  /// these stay in sight. In pounds it is the number of the page before.
+  String slimForProtein(
+    int kilograms, {
+    double? typed,
+    required double todayKg,
+  }) => [
+    _together(this.kilograms(number(kilograms))),
+    if (units == Units.us)
+      typed == null
+          ? ourWeight(slimBeforeRounding(kilograms, todayKg))
+          : bodyWeight(typed),
+  ].join('\u00a0/\u00a0');
+
+  /// The [suggested] slim weight, or today's if that is where it comes from:
+  /// "the same as today" must not be another number of pounds.
+  double slimBeforeRounding(int suggested, double todayKg) =>
+      units == Units.us && todayKg.round() == suggested
+      ? todayKg
+      : suggested.toDouble();
+
+  /// The label of a field, which ends with "kg".
+  String weightLabel(String label) => units == Units.us
+      ? label.replaceFirst(RegExp(r'kg$'), bodyWeightSign)
+      : label;
+
+  String get bodyWeightSign => units == Units.us ? 'lb' : 'kg';
+
+  /// Such as "168 cm" or "5 ft 6 in".
+  String height(double centimetres) => units == Units.us
+      ? _together(usHeight(centimetres))
+      : this.centimetres(fieldNumber(centimetres));
+
+  /// Limits as somebody can type them.
+  String slipOfHeight(double lowest, double highest) => units == Units.us
+      ? slipHeight(height(heightFrom(lowest)), height(heightUpTo(highest)))
+      : slipHeight(number(lowest), height(highest));
+  String slipOfWeight(double lowest, double highest) => slipWeight(
+    number(units.bodyWeightFrom(lowest)),
+    wholeWeight(units.bodyWeightUpTo(highest)),
+  );
 
   /// Such as "183 g protein and 2,870 kcal".
   String amounts(

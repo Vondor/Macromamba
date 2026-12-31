@@ -84,7 +84,7 @@ One setting, "Units", stored as `units`. Metric is the default, whatever the pho
 - **What stands in the field counts:** a step begins at the number that is seen, so each press changes it, and the ounces that stand there for a whole pot mean all of it (`WeightUnit.partOf`).
 - **Limits hold for what is stored:** a US cup may weigh a little less than the metric one (`Units.mostGramsOfOne`), so that every own weight fits into the file.
 - **Spoken names:** `AppTexts.spoken` turns "1 lb 4 oz" into "1 pound 4 ounces". `AppText`, rows, buttons and fields do it by themselves.
-- **For the pages about somebody's body (M5.6)** `units.dart` has `poundsOfKilograms`, `kilogramsOfPounds`, `feetOfCentimetres` and `centimetresOfFeet`, and `weights.dart` has `usBodyWeight` and `usHeight`. No page uses them yet.
+- **Somebody's body, on the pages about a target (M5.6):** `BodyWeightField` and `FeetAndInches` give the page kilograms and centimetres, and the exact ones from before as long as the same number stands there. `target_texts.dart` writes weights and heights (`bodyWeight`, `ourWeight`, `height`). A limit in US units is the nearest whole pound or inch that is itself taken (`Units.bodyWeightFrom`, `bodyWeightUpTo`, `heightFrom`, `heightUpTo`). The target is counted in metric, so it is the same in both.
 - `test/screens/gym_data_test.dart` switches 10 times, goes through all pages in both, and compares the bytes of the database without its settings, the file to take along and a sent file.
 
 ## The unfinished meal

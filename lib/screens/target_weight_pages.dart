@@ -10,12 +10,13 @@ import '../domain/targets/target_numbers.dart';
 import '../domain/targets/target_suggestion.dart';
 import '../domain/targets/weight_outlook.dart';
 import '../domain/typed_number.dart';
+import '../domain/units.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../l10n/target_texts.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
-import '../widgets/app_field.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
@@ -57,6 +58,17 @@ mixin _Weights<T extends StatefulWidget> on State<T> {
         }
       });
 
+  Units? _units;
+
+  /// In other units the fields begin again with the weights that they had.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final units = AppTexts.of(context).units;
+    if (units != _units) _unclear.clear();
+    _units = units;
+  }
+
   /// Where a refusal about this one leads back to.
   FocusNode? fieldOf(BodyField field);
 
@@ -77,7 +89,7 @@ mixin _Weights<T extends StatefulWidget> on State<T> {
       case final SuggestedTarget it:
         _open(TargetPage(pages: pages, draft: draft, target: it));
       case final NoSuggestion it:
-        final text = refusalOnPage(texts, it);
+        final text = refusalOnPage(texts, it, draft);
         if (text == null) {
           return _open(NoTargetPage(pages: pages, draft: draft, refusal: it));
         }
@@ -139,13 +151,42 @@ class _WishPageState extends State<WishPage> with _Weights {
 
   @override
   void didChangeDependencies() {
+    final isAgain = _controller != null && _units != AppTexts.of(context).units;
     super.didChangeDependencies();
-    if (_controller != null) return;
+    if (_controller != null && !isAgain) return;
     final wanted = draft.wantedKg;
-    _controller = TextEditingController(
-      text: wanted == null ? '' : AppTexts.of(context).fieldNumber(wanted),
+    (_controller ??= TextEditingController()).clear();
+    _typed = const NothingTyped();
+    if (wanted != null) {
+      _controller!.text = _write(wanted);
+      _typed = _read(_controller!.text);
+    }
+  }
+
+  /// What the page has put into the field, and the kilograms that are meant.
+  (String, double)? _written;
+
+  String _write(double kg) {
+    final texts = AppTexts.of(context);
+    final text = texts.fieldNumber(texts.units.bodyWeight(kg));
+    _written = (text, kg);
+    return text;
+  }
+
+  /// The kilograms.
+  TypedNumber _read(String text) {
+    final texts = AppTexts.of(context);
+    final typed = TypedNumber.read(
+      text,
+      unit: texts.bodyWeightSign,
+      written: _written?.$1,
     );
-    _typed = TypedNumber.read(_controller!.text);
+    return typed.converted(
+      (it) => switch (_written) {
+        (final written, final kg) when written == text => kg,
+        _ => texts.units.kilogramsOf(it),
+      },
+    );
   }
 
   @override
@@ -164,7 +205,7 @@ class _WishPageState extends State<WishPage> with _Weights {
   };
 
   void _onTyped(String text) {
-    _typed = TypedNumber.read(text, unit: 'kg');
+    _typed = _read(text);
     typed(_wanted, _typed, (value) => draft.wantedKg = value);
   }
 
@@ -176,24 +217,29 @@ class _WishPageState extends State<WishPage> with _Weights {
   /// From nothing it goes to the middle of the normal range, or to today's
   /// weight if somebody has typed that before: only a place to begin.
   void _step(int by) {
-    final now = draft.wantedKg;
+    final units = AppTexts.of(context).units;
+    final wanted = draft.wantedKg;
+    final now = wanted == null ? null : units.bodyWeight(wanted);
     final height = draft.heightCm!;
     final next = now == null
-        ? (draft.todayKg ??
-                  (weightAtBmi(TargetNumbers.lowestBmi, height) +
-                          weightAtBmi(TargetNumbers.slimBmi, height)) /
-                      2)
+        ? units
+              .bodyWeight(
+                draft.todayKg ??
+                    (weightAtBmi(TargetNumbers.lowestBmi, height) +
+                            weightAtBmi(TargetNumbers.slimBmi, height)) /
+                        2,
+              )
               .roundToDouble()
         : (by > 0 ? now.floor() + 1 : now.ceil() - 1).toDouble();
-    final kg = next.clamp(
-      TargetNumbers.lowestWeight,
-      TargetNumbers.highestWeight,
+    final shown = next.clamp(
+      units.bodyWeightFrom(TargetNumbers.lowestWeight).toDouble(),
+      units.bodyWeightUpTo(TargetNumbers.highestWeight).toDouble(),
     );
-    _set(kg);
+    _set(units.kilogramsOf(shown));
   }
 
   void _set(double kg) {
-    final text = AppTexts.of(context).fieldNumber(kg);
+    final text = _write(kg);
     _controller!.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -216,9 +262,9 @@ class _WishPageState extends State<WishPage> with _Weights {
         AppStepper(
           texts.wantedWeight,
           value: '',
-          unit: 'kg',
+          unit: texts.bodyWeightSign,
           field: StepperField(
-            name: texts.weightWanted,
+            name: texts.weightLabel(texts.weightWanted),
             controller: _controller!,
             focus: _wanted,
             hasDecimals: true,
@@ -234,12 +280,10 @@ class _WishPageState extends State<WishPage> with _Weights {
             child: AppNote(problem, icon: AppIcons.warning, isWarning: true),
           ),
         if (draft.asksToday)
-          NumberField(
+          BodyWeightField(
             texts.weightToday,
             focus: _today,
-            initialValue: draft.todayKg,
-            unit: 'kg',
-            most: 9999,
+            initialKilograms: draft.todayKg,
             onChanged: (it) =>
                 typed(_today, it, (value) => draft.todayKg = value),
           ),
@@ -306,12 +350,10 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final today = NumberField(
+    final today = BodyWeightField(
       texts.weightToday,
       focus: _today,
-      initialValue: draft.todayKg,
-      unit: 'kg',
-      most: 9999,
+      initialKilograms: draft.todayKg,
       onChanged: (it) => typed(_today, it, (value) => draft.todayKg = value),
     );
     return AppPage(
@@ -325,13 +367,11 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
         if (draft.goal == TargetGoal.lean)
           FieldPair(
             today,
-            NumberField(
+            BodyWeightField(
               texts.weightWanted,
               key: ValueKey(_anew),
               focus: _wanted,
-              initialValue: draft.wantedKg,
-              unit: 'kg',
-              most: 9999,
+              initialKilograms: draft.wantedKg,
               onChanged: (it) =>
                   typed(_wanted, it, (value) => draft.wantedKg = value),
             ),
@@ -343,6 +383,9 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
       ],
     );
   }
+
+  double _ours(int suggested) =>
+      AppTexts.of(context).slimBeforeRounding(suggested, draft.todayKg!);
 
   /// As soon as today's weight says what the app suggests.
   Widget? _slimBox(AppTexts texts) {
@@ -360,19 +403,21 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
       children: [
         AppText(texts.slimWeight, AppTextStyle.boxTitle),
         if (_isChangingSlim) ...[
-          NumberField(
+          BodyWeightField(
             texts.slimField,
             focus: _slim,
-            initialValue: draft.slimKg,
-            hint: suggested == null ? null : texts.number(suggested),
-            unit: 'kg',
-            most: 9999,
+            initialKilograms: draft.slimKg,
+            hint: suggested == null
+                ? null
+                : texts.number(
+                    texts.units.bodyWeight(_ours(suggested)).round(),
+                  ),
             onChanged: (it) =>
                 typed(_slim, it, (value) => draft.slimKg = value),
           ),
           if (suggested != null)
             BoxLink(
-              texts.slimSuggested(texts.kg(suggested)),
+              texts.slimSuggested(texts.ourWeight(_ours(suggested))),
               onTap: () => change(() {
                 _unclear.remove(_slim);
                 draft.slimKg = null;
@@ -385,11 +430,14 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 12,
               children: [
-                AppText(texts.kg(suggested), AppTextStyle.gymCalories),
+                AppText(
+                  texts.ourWeight(_ours(suggested)),
+                  AppTextStyle.gymCalories,
+                ),
                 AppText(
                   suggested == today!.round()
                       ? texts.slimSame
-                      : texts.slimTop(texts.fieldNumber(height)),
+                      : texts.slimTop(texts.height(height)),
                   AppTextStyle.rowText,
                   color: context.colors.muted,
                 ),

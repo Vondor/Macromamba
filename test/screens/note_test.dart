@@ -22,7 +22,8 @@ import 'receive_harness.dart';
 import 'scale_harness.dart';
 
 const _asWritten =
-    'Amounts in the note stay as written. They don’t change with the portions.';
+    'Amounts in the note stay as written. They don’t change with '
+    'the portions or the units.';
 
 /// The note of a recipe, by hand in the whole app.
 void main() {

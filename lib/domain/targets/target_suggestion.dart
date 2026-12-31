@@ -454,7 +454,9 @@ NoSuggestion? _unlikelySlim(double? slimKg, double todayKg, AboutYou you) {
   final forHeight = (weightAtBmi(TargetNumbers.mostSlimBmi, height) + 1e-9)
       .floor();
   final highest = math.min(today, forHeight);
-  if (slimKg > highest) {
+  // 177 lb today are 80.29 kg, and may be typed again as the slim weight. It
+  // is counted as 80 kg all the same.
+  if (slimKg > highest && !(slimKg <= todayKg && today <= forHeight)) {
     return SlimWeightTooHigh._(
       highest,
       today <= forHeight ? SlimLimit.today : SlimLimit.height,
@@ -464,7 +466,7 @@ NoSuggestion? _unlikelySlim(double? slimKg, double todayKg, AboutYou you) {
     BodyField.slimWeight,
     slimKg,
     math.min(lowest.ceilToDouble(), suggested.toDouble()),
-    highest.toDouble(),
+    math.max(highest.toDouble(), slimKg),
   );
 }
 

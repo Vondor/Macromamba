@@ -409,6 +409,23 @@ void main() {
       expect((above.highest, above.limit), (95, SlimLimit.today));
     });
 
+    test("may be exactly today's, which 177 lb are not in whole kg", () {
+      TargetAnswer muscle(double slim, {double today = 80.29}) =>
+          suggestForMuscle(
+            _man,
+            todayKg: today,
+            training: Training.low,
+            slimKg: slim,
+          );
+      expect(_target(muscle(80.29)).slimKg, 80);
+      expect((muscle(80.3) as SlimWeightTooHigh).limit, SlimLimit.today);
+      // The height goes first: 30 x 1.82 x 1.82 = 99.4.
+      expect(
+        (muscle(99.8, today: 99.8) as SlimWeightTooHigh).limit,
+        SlimLimit.height,
+      );
+    });
+
     test('goes no further than the height allows', () {
       // 30 x 1.6 x 1.6 = 76.8.
       TargetAnswer lean(double slim) => suggestForLean(
