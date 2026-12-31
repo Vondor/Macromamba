@@ -165,7 +165,7 @@ class MealPages extends ChangeNotifier {
     for (final it in eating.foodCodes)
       if (foods == null ||
           foods.foods[it] != null ||
-          ownFoods.foods.withCode(it) != null)
+          ownFoods.foods.anyWithCode(it) != null)
         it,
     ...oftenUsedOf(foods),
   }.take(oftenUsedCount).toList();

@@ -109,6 +109,17 @@ class _LookupPageState extends State<LookupPage> with Saving {
     if (!isHasty) widget.scanning.search(context);
   }
 
+  /// For the day, when nobody has the numbers of the package at hand.
+  Widget? _justNumber(AppTexts texts) => widget.scanning.takesJustNumber
+      ? AppButton(
+          texts.justGuessCalories,
+          kind: ButtonKind.quiet,
+          onTap: () {
+            if (!isHasty) widget.scanning.justNumber(context);
+          },
+        )
+      : null;
+
   void _scanAgain() {
     if (isHasty) return;
     widget.isTyped ? goBack() : widget.scanning.scanAgain(context);
@@ -188,6 +199,7 @@ class _LookupPageState extends State<LookupPage> with Saving {
           kind: ButtonKind.secondary,
           onTap: _scanAgain,
         ),
+        ?_justNumber(texts),
       ],
       children: [
         ScanStatement(
@@ -229,6 +241,7 @@ class _LookupPageState extends State<LookupPage> with Saving {
           )
         else
           AppButton(texts.tryAgain, kind: ButtonKind.quiet, onTap: _askAgain),
+        ?_justNumber(texts),
       ],
       children: [
         ScanStatement(
