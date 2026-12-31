@@ -191,6 +191,9 @@ enum AppTextStyle {
   /// The calories in a box that is not the page's most important one.
   boxNumber(52, FontWeight.w700),
 
+  /// The calories below the protein that a page is about.
+  gymCalories(34, FontWeight.w700),
+
   /// The title of a tab's page, and a statement in the middle of a page.
   title(30, FontWeight.w700),
 

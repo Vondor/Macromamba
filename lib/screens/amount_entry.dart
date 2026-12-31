@@ -37,20 +37,26 @@ final class _Draft {
 /// what was typed. [AmountInput] shows it and changes it.
 final class AmountEntry {
   /// Begins with [unit], null for grams, or with what is stored: [grams], and
-  /// how they were [entered].
+  /// how they were [entered]. With [isGramsFirst] the field for the grams comes
+  /// first all the same. As long as nobody types there, the amount stays as it
+  /// was entered: only looking at it in grams must not change it.
   AmountEntry({
     KitchenUnit? unit,
     this.grams,
     this.entered,
     this.portions = 1,
     this._origin = WeightOrigin.asPutIn,
-  }) : _unit = entered?.unit ?? unit {
+    this.isGramsFirst = false,
+  }) : _unit = isGramsFirst ? null : entered?.unit ?? unit {
     use(const {}, ours: const {});
   }
 
   /// Null for a new amount.
   final double? grams;
   final Entered? entered;
+
+  /// In the gym view.
+  final bool isGramsFirst;
 
   /// Of the meal that the amount is for.
   final int portions;
@@ -152,6 +158,7 @@ final class AmountEntry {
 
   /// How it was entered. Only if there are [wholeGrams].
   Entered? get enteredNow => switch (unit) {
+    null when isGramsFirst && _draft.count == null => entered,
     null => null,
     final unit => Entered(unit, _count!),
   };
@@ -320,6 +327,8 @@ class AmountInput extends StatelessWidget {
   final VoidCallback onChanged;
   final VoidCallback onDone;
 
+  static const _adds = [10.0, 100.0, 500.0];
+
   void _choose(KitchenUnit? unit) {
     if (isHasty() || unit == entry.unit) return;
     entry._unit = unit;
@@ -341,9 +350,10 @@ class AmountInput extends StatelessWidget {
             spacing: AppSizes.smallGap,
             runSpacing: AppSizes.smallGap,
             children: [
+              if (entry.isGramsFirst) _chip(null, texts.chooseGrams),
               for (final unit in units)
                 _chip(unit, texts.counted(KitchenCount.one, unit)),
-              _chip(null, texts.chooseGrams),
+              if (!entry.isGramsFirst) _chip(null, texts.chooseGrams),
             ],
           ),
         switch (unit) {
@@ -356,6 +366,7 @@ class AmountInput extends StatelessWidget {
             // Whoever has chosen grams for a new amount wants to type them.
             hasFocusAtFirst: entry.grams == null,
             isIgnoring: isHasty,
+            adds: entry.isGramsFirst ? _adds : const [],
             onChanged: _typed,
             onDone: onDone,
           ),

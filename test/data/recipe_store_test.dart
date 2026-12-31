@@ -106,7 +106,7 @@ void main() {
     }
     final listed = await recipes.readAll();
     expect(
-      (await recipes.readCalories(listed)).values.single,
+      (await recipes.readValues(listed)).values.single[Nutrient.calories],
       meal.portion[Nutrient.calories],
     );
   });
@@ -356,9 +356,9 @@ void main() {
       }),
     );
     final all = await recipes.readAll();
-    final calories = await recipes.readCalories(all);
+    final values = await recipes.readValues(all);
     expect(
-      {for (final it in all) it.name: calories[it.id]},
+      {for (final it in all) it.name: values[it.id]![Nutrient.calories]},
       {
         'at least': Amount.atLeast(15),
         'known': Amount.known(20),

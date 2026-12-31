@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/gym_view.dart';
 import '../app/own_foods.dart';
 import '../app/theme.dart';
 import '../data/basic_foods.dart';
@@ -301,7 +302,7 @@ class _SearchState extends State<_Search> {
     text: [
       if (food is BasicFood)
         ?exactNames(texts, widget.foods, food, inList: true),
-      texts.caloriesPer100Grams(food.per100Grams),
+      texts.valuesPer100Grams(food.per100Grams, isGym: GymView.of(context)),
     ].join('\n'),
     trailing: switch (food) {
       BasicFood() => null,

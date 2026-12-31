@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/open_meal.dart';
 import '../domain/grams.dart';
@@ -177,6 +178,7 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
 
   List<Widget> _result(AppTexts texts, OpenMeal meal, double grams) {
     final plate = meal.plateIf(grams, grams: _plateGrams);
+    final isGym = GymView.of(context);
     final calories = roundForDisplay(
       plate[Nutrient.calories],
       Nutrient.calories,
@@ -204,7 +206,7 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
               ),
               AppText(
                 texts.plateAnswer(
-                  texts.shownAmount(calories, Nutrient.calories.unit),
+                  texts.values(plate, isGym: isGym, isInside: true),
                 ),
                 AppTextStyle.pageTitle,
               ),

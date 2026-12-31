@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/daily_comparison.dart';
+import 'app/gym_view.dart';
 import 'app/meal_chart.dart';
 import 'app/settings.dart';
 import 'app/start_page.dart';
@@ -73,7 +74,10 @@ class _MacromambaAppState extends State<MacromambaApp> {
         value: systemBars(context.colors),
         child: MealChartChoice(
           _settings.chart,
-          child: DailyComparison(_settings.comparesWithDay, child: page!),
+          child: DailyComparison(
+            _settings.comparesWithDay,
+            child: GymView(_settings.isGymView, child: page!),
+          ),
         ),
       ),
       home: StartPage(

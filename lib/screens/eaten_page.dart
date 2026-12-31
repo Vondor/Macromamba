@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app/eating.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../app/unit_weights.dart';
 import '../data/day_store.dart';
@@ -27,6 +28,7 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
+import '../widgets/calories_number.dart';
 import '../widgets/grams_input.dart';
 import '../widgets/navigation.dart';
 import 'amount_entry.dart';
@@ -115,6 +117,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
     grams: _first?.grams,
     entered: _first?.entered,
     origin: WeightOrigin.asLogged,
+    isGramsFirst: GymView.of(context),
   );
   late final _name = TextEditingController(text: _first?.name ?? widget._name);
 
@@ -583,6 +586,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
   Widget _caloriesOf(AppTexts texts) {
     final eaten = _eaten(texts);
     final pot = _potGrams;
+    final isGym = GymView.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.gap,
@@ -593,7 +597,9 @@ class _EatenPageState extends State<EatenPage> with Saving {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (eaten != null)
+              if (eaten != null && isGym)
+                GymValues(eaten.nutrients, isCentred: true)
+              else if (eaten != null)
                 AppText(
                   texts.shownServing(eaten.nutrients, Nutrient.calories),
                   AppTextStyle.smallStepperNumber,
@@ -608,7 +614,10 @@ class _EatenPageState extends State<EatenPage> with Saving {
                 ),
               if (_isWeighed && pot != null && !_isPotWrong)
                 AppText(
-                  texts.caloriesPer100Grams(_first!.whole.scaled(100, pot)),
+                  texts.valuesPer100Grams(
+                    _first!.whole.scaled(100, pot),
+                    isGym: isGym,
+                  ),
                   AppTextStyle.note,
                   color: context.colors.muted,
                   align: TextAlign.center,

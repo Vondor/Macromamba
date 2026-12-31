@@ -6,13 +6,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../app/gym_view.dart';
 import '../app/recipes.dart';
 import '../app/theme.dart';
 import '../data/folder_store.dart';
 import '../data/recipe_store.dart';
-import '../domain/nutrition/amount.dart';
-import '../domain/nutrition/nutrient.dart';
-import '../domain/nutrition/rounding.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
@@ -200,7 +198,7 @@ class RecipeSearchField extends StatelessWidget {
   }
 }
 
-/// The [found] recipes with the calories of a portion, for [AppPage.list]. Only
+/// The [found] recipes with the calories of a portion, in the gym view behind the protein, for [AppPage.list]. Only
 /// the rows in sight are built, and only for them the calories read.
 class RecipeRows extends StatelessWidget {
   const RecipeRows(
@@ -232,6 +230,7 @@ class RecipeRows extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     if (found.isEmpty) return const SliverToBoxAdapter();
+    final isGym = GymView.of(context);
     return SliverSemantics(
       container: true,
       explicitChildNodes: true,
@@ -243,7 +242,7 @@ class RecipeRows extends StatelessWidget {
           final it = found[i];
           final text = [
             if (recipes.isNamedTwice(it)) texts.portions(it.portions),
-            _calories(texts, i),
+            _values(texts, i, isGym: isGym),
             if (showsChanges && it.isChanged) texts.changesNotSaved,
           ].join('\n');
           final isLast = i == found.length - 1;
@@ -268,28 +267,31 @@ class RecipeRows extends StatelessWidget {
     );
   }
 
-  /// The calories, behind the folder if that is wanted.
-  String _calories(AppTexts texts, int i) {
-    final amount = recipes.caloriesAt(found, i);
+  /// What a portion has, behind the folder if that is wanted.
+  String _values(AppTexts texts, int i, {required bool isGym}) {
+    final portion = recipes.valuesAt(found, i);
+    // About as wide as what comes, or a long name would then need one more line
+    // and move the rows below.
+    final soon = texts.caloriesPerPortion(
+      [
+        if (isGym) texts.proteinOf('\u2007…\u00a0g'),
+        '\u2007\u2007…${isGym ? '\u00a0' : ' '}kcal',
+      ].join(', '),
+    );
     if (showsFolder) {
       if (recipes.folder(found[i].folderId) case final folder?) {
-        return texts.inFolder(folder.name, switch (amount) {
-          // About as wide as what comes, or a long name would then need one
-          // more line and move the rows below.
-          null => texts.caloriesPerPortion('\u2007\u2007… kcal'),
-          final amount => _known(texts, amount, texts.caloriesUnknownInside),
+        return texts.inFolder(folder.name, switch (portion) {
+          null => soon,
+          final portion => texts.valuesPerPortion(
+            portion,
+            isGym: isGym,
+            isInside: true,
+          ),
         });
       }
     }
     // For a moment only. The line keeps its place, so that nothing jumps.
-    return amount == null ? '…' : _known(texts, amount, texts.caloriesUnknown);
-  }
-
-  static String _known(AppTexts texts, Amount amount, String unknown) {
-    const calories = Nutrient.calories;
-    final shown = roundForDisplay(amount, calories, ShownFor.serving);
-    return shown is ShownUnknown
-        ? unknown
-        : texts.caloriesPerPortion(texts.shownAmount(shown, calories.unit));
+    if (portion == null) return isGym ? soon : '…';
+    return texts.valuesPerPortion(portion, isGym: isGym);
   }
 }

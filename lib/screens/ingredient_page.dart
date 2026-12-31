@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../app/unit_weights.dart';
 import '../data/basic_foods.dart';
@@ -27,6 +28,7 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
+import '../widgets/calories_number.dart';
 import '../widgets/navigation.dart';
 import 'amount_entry.dart';
 import 'foods_gate.dart';
@@ -64,6 +66,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
     grams: widget.ingredient.grams,
     entered: widget.ingredient.entered,
     portions: widget.cooking.meal?.portions ?? 1,
+    isGramsFirst: GymView.of(context),
   );
 
   /// The amount that could not be stored.
@@ -250,7 +253,17 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                 onDone: () => unawaited(_save()),
               ),
               if (weights.isNotEmpty && isUnread) const OwnWeightsUnread(),
-              if (grams != null)
+              if (grams != null && GymView.of(context))
+                GymBox(
+                  Ingredient(
+                    per100Grams: _ingredient.ingredient.per100Grams,
+                    grams: grams,
+                  ).nutrients,
+                  head: _entry.enteredNow == null
+                      ? null
+                      : texts.amountInGrams(grams, _entry.enteredNow),
+                )
+              else if (grams != null)
                 Semantics(
                   container: true,
                   liveRegion: true,

@@ -7,12 +7,14 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/cooking.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/open_meal.dart';
 import '../data/recipe_store.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
+import '../domain/nutrition/nutrients.dart';
 import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -70,10 +72,18 @@ class ScaledIngredientPage extends StatefulWidget {
 class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
   final _focus = FocusNode();
   final _haste = Haste();
-  TypedNumber? _typed;
 
-  /// Whether the field is for grams. It begins with the unit of the amount.
-  late var _isInGrams = widget.ingredient.entered == null;
+  /// What was typed in grams, and in the unit of the recipe.
+  TypedNumber? _typedGrams, _typedCount;
+  final _gramsText = TypedText();
+  final _countText = TypedText();
+
+  /// Whether the field is for grams. It begins with the unit of the amount, in
+  /// the gym view with grams.
+  late var _isInGrams =
+      widget.ingredient.entered == null || GymView.of(context);
+
+  TypedNumber? get _typed => _isInGrams ? _typedGrams : _typedCount;
 
   /// What the field for the grams begins with.
   late var _firstGrams = widget.ingredient.grams;
@@ -136,7 +146,8 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     setState(() {
       _isInGrams = true;
       _firstGrams = grams;
-      _typed = TypedNumber.read(typedForm(grams, decimalMark: '.'));
+      _gramsText.text = null;
+      _typedGrams = TypedNumber.read(typedForm(grams, decimalMark: '.'));
     });
   }
 
@@ -181,7 +192,13 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     final amount = _amount;
     if (amount != null) {
       return toBeginningOfSentenceCase(
-        texts.takeAmount(texts.listedAmount(amount.grams, amount.entered)),
+        texts.takeAmount(
+          texts.shownAmountOf(
+            amount.grams,
+            amount.entered,
+            isGym: GymView.of(context) && _isInGrams,
+          ),
+        ),
       );
     }
     final typed = _typed!;
@@ -196,12 +213,19 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final wanted = texts.listedAmount(_fromRecipe.grams, _fromRecipe.entered);
-    final start = widget.ingredient.entered;
+    final isGym = GymView.of(context);
+    final wanted = texts.shownAmountOf(
+      _fromRecipe.grams,
+      _fromRecipe.entered,
+      isGym: isGym,
+    );
+    final entered = widget.ingredient.entered;
+    final start = entered ?? (isGym ? _fromRecipe.entered : null);
     final hasOwn =
         widget.ingredient.grams != _fromRecipe.grams ||
-        start != _fromRecipe.entered;
-    void typed(TypedNumber typed) => setState(() => _typed = typed);
+        entered != _fromRecipe.entered;
+    void typed(TypedNumber typed) =>
+        setState(() => _isInGrams ? _typedGrams = typed : _typedCount = typed);
     return PopScope(
       canPop: _typed == null || _amount == null,
       onPopInvokedWithResult: (isClosed, _) {
@@ -239,11 +263,24 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
             color: context.colors.muted,
           ),
           const SizedBox(height: AppSizes.gap),
+          if (isGym && start != null)
+            Wrap(
+              spacing: AppSizes.smallGap,
+              runSpacing: AppSizes.smallGap,
+              children: [
+                _chip(texts.chooseGrams, isGrams: true),
+                _chip(
+                  texts.counted(KitchenCount.one, start.unit),
+                  isGrams: false,
+                ),
+              ],
+            ),
           if (_isInGrams || start == null)
             GramsInput(
               texts.howMuchTaken,
               key: ValueKey(_firstGrams),
               initialGrams: _firstGrams,
+              typed: _gramsText,
               focus: _focus,
               isIgnoring: () => _haste.isActive,
               onChanged: typed,
@@ -252,7 +289,9 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
           else
             CountInput(
               texts.headOf(start.unit),
+              key: ValueKey(start.unit),
               initialCount: start.count,
+              typed: _countText,
               focus: _focus,
               isIgnoring: () => _haste.isActive,
               onChanged: typed,
@@ -290,23 +329,45 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     );
   }
 
+  Widget _chip(String text, {required bool isGrams}) => AppChip(
+    text,
+    isSelected: _isInGrams == isGrams,
+    onTap: () {
+      if (_haste.isActive || _isInGrams == isGrams) return;
+      _focus.unfocus();
+      setState(() {
+        _isInGrams = isGrams;
+        // It was changed to grams before: what stands there now is the recipe's.
+        if (!isGrams && widget.ingredient.entered == null) {
+          final count = _fromRecipe.entered!.count;
+          _typedCount ??= KitchenCount.read(
+            AppTexts.of(context).fieldCount(count),
+          );
+        }
+      });
+    },
+  );
+
   /// What a portion has with [amount], and what it has without a change.
   Widget _then(AppTexts texts, OpenIngredient amount) {
-    String calories(OpenMeal meal) =>
-        texts.shownServing(meal.portion, Nutrient.calories);
-    final now = calories(
+    final isGym = GymView.of(context);
+    String values(OpenMeal meal) => isGym
+        ? texts.values(meal.portion, isGym: true)
+        : texts.shownServing(meal.portion, Nutrient.calories);
+    final now = values(
       widget.meal.withIngredients([
         for (final it in widget.meal.ingredients)
           it.id == amount.id ? amount : it,
       ]),
     );
-    final before = calories(widget.recipe);
-    // The same words say nothing about another amount if the calories are not
+    final before = values(widget.recipe);
+    // The same words say nothing about another amount if a value of them is not
     // all known.
     final isSame =
         _isFromRecipe ||
         (now == before &&
-            widget.recipe.portion[Nutrient.calories] is KnownAmount);
+            widget.recipe.portion[Nutrient.calories] is KnownAmount &&
+            (!isGym || widget.recipe.portion[Nutrient.protein] is KnownAmount));
     return MergeSemantics(
       child: Semantics(
         liveRegion: true,
@@ -559,8 +620,13 @@ class _MoreOrDividePageState extends State<MoreOrDividePage> with Saving {
     final isMore = portions > _meal.portions;
     final now = _meal.portion;
     final then = _meal.portionIf(portions);
-    final isKnown = now[Nutrient.calories] is KnownAmount;
-    final isUnknown = now[Nutrient.calories] is UnknownAmount;
+    final isGym = GymView.of(context);
+    final shown = [Nutrient.calories, if (isGym) Nutrient.protein];
+    final isKnown = shown.every((it) => now[it] is KnownAmount);
+    final isUnknown = shown.every((it) => now[it] is UnknownAmount);
+    String values(Nutrients nutrients) => isGym
+        ? texts.values(nutrients, isGym: true, isInside: true)
+        : texts.shownServing(nutrients, Nutrient.calories);
     return stayWhileSaving(
       AppPage(
         title: texts.forSeveralDays,
@@ -588,11 +654,7 @@ class _MoreOrDividePageState extends State<MoreOrDividePage> with Saving {
                 ),
                 _ => texts.ingredientsGrow,
               },
-              isKnown
-                  ? texts.portionStaysAt(
-                      texts.shownServing(now, Nutrient.calories),
-                    )
-                  : texts.portionStays,
+              isKnown ? texts.portionStaysAt(values(now)) : texts.portionStays,
             ].join(' '),
             isSelected: _isMore,
             onTap: () => setState(() => _isMore = true),
@@ -601,10 +663,7 @@ class _MoreOrDividePageState extends State<MoreOrDividePage> with Saving {
             texts.onlyDivide,
             text: [
               texts.ingredientsStay,
-              if (!isUnknown)
-                texts.portionThenHasAmount(
-                  texts.shownServing(then, Nutrient.calories),
-                ),
+              if (!isUnknown) texts.portionThenHasAmount(values(then)),
             ].join(' '),
             isSelected: !_isMore,
             onTap: () => setState(() => _isMore = false),

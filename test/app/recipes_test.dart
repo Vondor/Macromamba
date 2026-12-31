@@ -10,6 +10,7 @@ import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
 
 import '../data/store_helper.dart';
 import '../domain/nutrition/example_foods.dart' as example;
@@ -64,7 +65,8 @@ void main() {
     folder.deleteSync(recursive: true);
   });
 
-  Amount? calories() => recipes.caloriesAt(recipes.find(''), 0);
+  Amount? calories() =>
+      recipes.valuesAt(recipes.find(''), 0)?[Nutrient.calories];
   Future<void> wait() =>
       Future<void>.delayed(const Duration(milliseconds: 100));
 
