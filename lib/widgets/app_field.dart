@@ -149,6 +149,7 @@ class NumberField extends StatefulWidget {
     super.key,
     this.initialValue,
     this.hint,
+    this.unit,
     this.isWeight = false,
     this.most = double.infinity,
     this.focus,
@@ -164,6 +165,10 @@ class NumberField extends StatefulWidget {
   /// it has no effect.
   final double? initialValue;
   final String? hint;
+
+  /// May be typed behind the number, such as "kcal". Not for a [isWeight],
+  /// which has its own.
+  final String? unit;
 
   /// Then the field is in the chosen units, and [onChanged] gets the grams.
   final bool isWeight;
@@ -197,8 +202,11 @@ class _NumberFieldState extends State<NumberField> {
     ),
     null => _text.read(
       _controller!.text,
-      (text, written) =>
-          TypedNumber.read(text, written: written).upTo(widget.most),
+      (text, written) => TypedNumber.read(
+        text,
+        unit: widget.unit,
+        written: written,
+      ).upTo(widget.most),
     ),
   };
 

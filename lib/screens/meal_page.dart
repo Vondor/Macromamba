@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
 import '../app/gym_view.dart';
+import '../app/targets.dart';
 import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
@@ -20,6 +21,7 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
+import '../widgets/target_box.dart';
 import 'compare_page.dart';
 import 'count_stepper.dart';
 import 'days_page.dart';
@@ -49,6 +51,7 @@ class MealPage extends StatefulWidget {
     this.onLeave,
     this.isRecipe = false,
     this.hasNote = true,
+    this.targets,
   });
 
   /// The name of its route, for the way back to it.
@@ -85,6 +88,9 @@ class MealPage extends StatefulWidget {
 
   /// Not for a single pot: the note is one of the recipe.
   final bool hasNote;
+
+  /// What one portion is compared with, if somebody wants that.
+  final Targets? targets;
 
   @override
   State<MealPage> createState() => _MealPageState();
@@ -245,6 +251,8 @@ class _MealPageState extends State<MealPage> with Saving {
           AppHeading(texts.potEmpty, style: AppTextStyle.pageTitle)
         else ...[
           PortionBox(meal),
+          if (widget.targets?.current case final target? when target.hasMeal)
+            MealTargetBox(meal.portion, target: target),
           if (meal.mealsPerDay == null)
             CountStepper(
               key: _portions[meal.id] ??= GlobalKey(),

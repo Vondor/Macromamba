@@ -111,6 +111,11 @@ void main() {
             'cooked, ate and counted, and settings\nStay on this phone, unless you save or send some '
             'of them yourself. If you set up a new phone directly from this one, Android may copy them '
             'there.',
+        'Your target and what you say about yourself\nAge, height, weights, '
+            'formula, your day and training are saved on this phone only when '
+            'you take a target. If you’re pregnant or breastfeeding, that is '
+            'never saved. None of it goes into a file. You can delete it under '
+            'My target.',
         'Scanning a package\nOpen Food Facts gets the number on the package, '
             'the app’s name and version and our e-mail address, and sees your '
             'internet address. Only when you look up a new package: the app '

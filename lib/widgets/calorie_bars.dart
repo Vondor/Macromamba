@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
+import '../domain/targets/daily_target.dart' show TargetAmount;
 import 'app_buttons.dart';
 import 'app_text.dart';
 
@@ -27,11 +28,15 @@ enum BarLook {
 typedef CalorieBar = ({double? value, BarLook look});
 
 /// The end of the scale, the same for most weeks so that they can be compared:
-/// 3,000 kcal, or the next full thousand.
+/// 3,000 kcal, or the next full thousand. The lines of the targets fit in too.
 double topOf(Iterable<double?> values) {
   final most = values.fold(0.0, (most, it) => math.max(most, it ?? 0));
   return math.max(3000, (most / 1000).ceil() * 1000);
 }
+
+double _topOf(List<BarDay> days) => topOf([
+  for (final it in days) ...[it.bar.value, it.target?.to],
+]);
 
 /// A day of [WeekColumns] or [WeekRows].
 typedef BarDay = ({
@@ -43,6 +48,9 @@ typedef BarDay = ({
   String value,
   String words,
   CalorieBar bar,
+
+  /// The target of that day, drawn as a line across the bar.
+  TargetAmount? target,
 
   /// What a screen reader says for all of it.
   String spoken,
@@ -63,7 +71,7 @@ class WeekColumns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final top = topOf(days.map((it) => it.bar.value));
+    final top = _topOf(days);
     final style = AppTextStyle.tag.style;
     final line =
         MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
@@ -91,14 +99,12 @@ class WeekColumns extends StatelessWidget {
                 children: [
                   SizedBox(
                     height: _plot + BarPainter.stripes + line + 2,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisAlignment: MainAxisAlignment.end,
+                    child: Stack(
+                      alignment: AlignmentDirectional.bottomCenter,
                       children: [
-                        text(it.value, isStrong: false, isPale: false),
-                        const SizedBox(height: 2),
                         CustomPaint(
-                          size: Size.fromHeight(
+                          size: Size(
+                            double.infinity,
                             BarPainter.lengthOf(it.bar, top: top, most: _plot),
                           ),
                           painter: BarPainter(
@@ -106,6 +112,40 @@ class WeekColumns extends StatelessWidget {
                             top: top,
                             color: colors.bar,
                             most: _plot,
+                          ),
+                        ),
+                        if (it.target case final target?)
+                          Positioned.fill(
+                            child: CustomPaint(
+                              painter: TargetLine(
+                                target,
+                                top: top,
+                                most: _plot,
+                                color: colors.ink,
+                                halo: colors.background,
+                              ),
+                            ),
+                          ),
+                        // Above the line, which would cross the number out.
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom:
+                                BarPainter.lengthOf(
+                                  it.bar,
+                                  top: top,
+                                  most: _plot,
+                                ) +
+                                2,
+                          ),
+                          child: ColoredBox(
+                            color: it.value.isEmpty
+                                ? colors.background.withValues(alpha: 0)
+                                : colors.background,
+                            child: text(
+                              it.value,
+                              isStrong: false,
+                              isPale: false,
+                            ),
                           ),
                         ),
                       ],
@@ -150,7 +190,7 @@ class WeekRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = topOf(days.map((it) => it.bar.value));
+    final top = _topOf(days);
     final shown = [
       for (final it in days)
         if (it.onTap != null) it,
@@ -173,7 +213,8 @@ class WeekRows extends StatelessWidget {
                     it.words,
                     isNumber: it.bar.look != BarLook.none,
                   ),
-                  if (it.bar.look != BarLook.none) FlatBar(it.bar, top: top),
+                  if (it.bar.look != BarLook.none)
+                    FlatBar(it.bar, top: top, target: it.target),
                 ],
               ),
             ),
@@ -267,10 +308,11 @@ class BarSample extends StatelessWidget {
 
 /// A bar that lies.
 class FlatBar extends StatelessWidget {
-  const FlatBar(this.bar, {super.key, required this.top});
+  const FlatBar(this.bar, {super.key, required this.top, this.target});
 
   final CalorieBar bar;
   final double top;
+  final TargetAmount? target;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -283,8 +325,102 @@ class FlatBar extends StatelessWidget {
         most: place.maxWidth - BarPainter.stripes,
         isFlat: true,
       ),
+      foregroundPainter: switch (target) {
+        final target? => TargetLine(
+          target,
+          top: top,
+          most: place.maxWidth - BarPainter.stripes,
+          color: context.colors.ink,
+          halo: context.colors.background,
+          isFlat: true,
+        ),
+        null => null,
+      },
     ),
   );
+}
+
+/// The line of a target for a legend.
+class TargetSample extends StatelessWidget {
+  const TargetSample({super.key});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(24, 20),
+    painter: TargetLine(
+      (from: 1, to: 1),
+      top: 2,
+      most: 20,
+      color: context.colors.ink,
+      halo: context.colors.background,
+    ),
+  );
+}
+
+/// Draws where a target is on the scale of the bars: a dashed line across them,
+/// two for a range unless they would touch. Beside a bar that lies it is a
+/// short mark.
+class TargetLine extends CustomPainter {
+  const TargetLine(
+    this.target, {
+    required this.top,
+    required this.most,
+    required this.color,
+    required this.halo,
+    this.isFlat = false,
+  });
+
+  final TargetAmount target;
+  final double top;
+
+  /// How long [top] is.
+  final double most;
+  final Color color;
+
+  /// Around the line, so that it is seen in front of a bar too.
+  final Color halo;
+  final bool isFlat;
+
+  static const _dash = 5.0;
+  static const _step = 9.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final from = target.from / top * most, to = target.to / top * most;
+    final outer = Paint()
+      ..color = halo
+      ..strokeWidth = 5;
+    final inner = Paint()
+      ..color = color
+      ..strokeWidth = 2;
+    for (final at in [from, if (to - from >= 4) to]) {
+      if (isFlat) {
+        final (a, b) = (Offset(at, -4), Offset(at, size.height + 4));
+        canvas
+          ..drawLine(a, b, outer)
+          ..drawLine(a, b, inner);
+        continue;
+      }
+      final y = size.height - at;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), outer);
+      for (var x = 0.0; x < size.width; x += _step) {
+        canvas.drawLine(
+          Offset(x, y),
+          Offset(math.min(x + _dash, size.width), y),
+          inner,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(TargetLine old) =>
+      old.target != target ||
+      old.top != top ||
+      old.most != most ||
+      old.color != color ||
+      old.halo != halo ||
+      old.isFlat != isFlat;
 }
 
 /// Draws a bar from 0 on, upwards or to the right. Half the length is half the

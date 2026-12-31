@@ -517,10 +517,10 @@ void main() {
           ),
           _ => ('More', 'Sett', 'Language', 'Look', 'Back', 'Cal', 'App'),
         };
-        await open(words.$1);
         // High enough for all rows: one that the screen cuts in two would
         // count as too low.
         setScreen(tester, size: const Size(320, 3000), text: text);
+        await open(words.$1);
         await open(words.$2);
         setScreen(tester, size: smallScreen, text: text);
         await tester.pumpAndSettle();

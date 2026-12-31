@@ -80,10 +80,10 @@ Every number the app suggests is listed here with its source and with what the s
 ### What the rules cannot say
 
 - **How exact a target is for one person.** Within 10 % holds for most people at rest; how active somebody is comes on top, without a number in any source. For the example of 1,917 kcal that is 1,725 to 2,108.
-- **When the wanted weight is reached.** By Hall's rule it never quite is: our formula takes 14 kcal a day off per kg (sitting), the rule needs 24. For 15 kg, 210 kcal less a day are about 9 kg in the end, half of it after a year. So the target alone probably leads **towards** the wanted weight and not all the way. `WeightOutlook` holds this; no picture shows it yet.
+- **When the wanted weight is reached.** By Hall's rule it never quite is: our formula takes 14 kcal a day off per kg (sitting), the rule needs 24. For 15 kg, 210 kcal less a day are about 9 kg in the end, half of it after a year. So the target alone probably leads **towards** the wanted weight and not all the way. `WeightOutlook` holds this; the page says it in words, without its numbers.
 - **How long building muscle or losing fat with training takes.** No source found that fits, so the app has no number.
 - **How long a training lasts.** The app asks how often, and our steps mean 30 to 60 minutes. Longer training needs more than the target says.
-- **That 2.2 g of protein is safe for everybody.** EFSA calls twice the daily amount safe for adults, which is 1.66 g per kg, and found too little data for an upper level. The [German Nutrition Society](https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Protein-2021.pdf) says that much protein can make weak kidneys worse. The app does not ask about kidneys, so the pages of M5.7 need a neutral sentence about it (open).
+- **That 2.2 g of protein is safe for everybody.** EFSA calls twice the daily amount safe for adults, which is 1.66 g per kg, and found too little data for an upper level. The [German Nutrition Society](https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Protein-2021.pdf) says that much protein can make weak kidneys worse. The app does not ask about kidneys, so both results for people who train say that somebody with weak kidneys should ask a doctor first.
 - **Who is muscular.** The body mass index cannot tell muscle from fat, so the slim weight can be changed.
 
 ## How much of a day a portion is (D-027)

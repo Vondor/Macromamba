@@ -150,6 +150,7 @@ class _ChangeRecipePageState extends State<ChangeRecipePage> {
           cooking: widget.cooking,
           openFoods: widget.pages.openFoods,
           ownFoods: widget.pages.ownFoods,
+          targets: widget.pages.targets,
           onAdd: (from, foods) =>
               widget.pages.addFood(from, foods, widget.cooking),
           store: _keep,
