@@ -83,8 +83,6 @@ class _HomePageState extends State<HomePage> {
 
   void _select(int index) {
     if (!mounted) return;
-    // "Undo" stands on the day for as long as somebody looks at it.
-    if (_selected == _day && index != _day) _pages.pots.forgetRecent();
     setState(() => _selected = index);
   }
 
@@ -113,7 +111,7 @@ class _HomePageState extends State<HomePage> {
               pages: _pages,
             ),
             RecipesPage(pages: _pages),
-            DayPage(pages: _pages),
+            DayPage(pages: _pages, isShown: _selected == _day),
             MorePage(
               settings: widget.settings,
               pots: _pages.pots,

@@ -48,10 +48,8 @@ class Today extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Reads the day anew if by now it is another one than the one shown.
-  Future<void> follow() async {
-    if (storedDay(now().toLocal()) != _date) await load();
-  }
+  /// Whether by now it is another day than the one shown. [load] reads it.
+  bool get isOver => storedDay(now().toLocal()) != _date;
 
   @override
   void dispose() {

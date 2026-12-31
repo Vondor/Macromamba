@@ -20,6 +20,7 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
+import '../widgets/steady_place.dart';
 import '../widgets/waiting_page.dart';
 import 'eating.dart';
 import 'meal_pages.dart';
@@ -29,9 +30,12 @@ import 'saving.dart';
 /// The tab with what was eaten today, added up, and what is left of what was
 /// cooked ahead. Nothing in the app asks anybody to come here.
 class DayPage extends StatefulWidget {
-  const DayPage({super.key, required this.pages});
+  const DayPage({super.key, required this.pages, this.isShown = true});
 
   final MealPages pages;
+
+  /// Whether its tab is the open one.
+  final bool isShown;
 
   @override
   State<DayPage> createState() => _DayPageState();
@@ -40,6 +44,11 @@ class DayPage extends StatefulWidget {
 class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
   late final AppLifecycleListener _lifecycle;
   Timer? _timer;
+
+  /// The ids of the pots in the order they have until the page is left, so that
+  /// eating from one does not make them change places.
+  List<String>? _order;
+  var _visit = 0;
 
   Today get _today => widget.pages.today;
 
@@ -58,6 +67,21 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
   }
 
   @override
+  void didUpdateWidget(DayPage old) {
+    super.didUpdateWidget(old);
+    if (widget.isShown != old.isShown) _beginVisit();
+  }
+
+  /// Somebody looks at the page anew, or no longer: what was just done or did
+  /// not work is over.
+  void _beginVisit() {
+    pots.forgetRecent();
+    saveProblem = null;
+    _order = null;
+    _visit++;
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
     _lifecycle.dispose();
@@ -67,7 +91,13 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
   /// "Today" becomes another day while the app is open, or while it was not in
   /// front.
   void _follow() {
-    unawaited(_today.follow());
+    if (_today.isOver) {
+      // "Undo" would take back something of a day that is no longer shown.
+      forgetProblem();
+      pots.beginDay();
+      beginHasty();
+      unawaited(_today.load());
+    }
     _wait();
   }
 
@@ -81,10 +111,23 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
     _timer = Timer(left < longest ? left : longest, _follow);
   }
 
-  void _openPots() {
+  Future<void> _openPots() async {
     if (isSaving || isHasty) return;
     forgetProblem();
-    widget.pages.openPots(context);
+    await widget.pages.openPots(context);
+    if (mounted) setState(_beginVisit);
+  }
+
+  /// At most two, so that what was eaten stays in sight. One that has just
+  /// become empty keeps its place and its "Undo".
+  List<Pot> _inReach() {
+    final order = _order ??= [for (final it in pots.likeliest) it.id];
+    return [
+      ...[
+        for (final id in order) ?pots.withId(id),
+        ...pots.all.where((it) => !order.contains(it.id)),
+      ].where((it) => !it.isEmpty || pots.isRecent(it)).take(2),
+    ];
   }
 
   @override
@@ -98,25 +141,41 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
     final day = _today.day;
-    // As on the page of all pots: one that has just become empty stays with its
-    // "Undo", and old numbers are not shown if reading failed.
-    final shown = pots.problem != null
-        ? const <Pot>[]
-        : [...pots.all.where((it) => !it.isEmpty || pots.isRecent(it))];
+    // As on the page of all pots, old numbers are not shown if reading failed.
+    final arePotsRead = pots.problem == null;
+    final shown = arePotsRead ? _inReach() : const <Pot>[];
     return AppPage(
       title: texts.today,
+      notice: problemNote,
       children: [
-        if (day == null)
-          ..._unread(texts.dayUnread, _today.load)
-        else if (day.entries.isEmpty)
-          ..._empty(texts, day, hasPots: shown.isNotEmpty)
-        else
-          ValuesBox(day.total, label: texts.eatenSoFar),
-        if (pots.problem != null)
+        if (!arePotsRead)
           ..._unread(texts.potsUnread, pots.load)
         else if (shown.isNotEmpty)
           _cookedAhead(texts, shown),
-        if (day != null && day.entries.isNotEmpty) _entries(texts, day),
+        KeptHeight(
+          key: ValueKey(_visit),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSizes.gap,
+            children: [
+              if (day == null)
+                ..._unread(texts.dayUnread, _today.load)
+              else if (day.entries.isEmpty)
+                ..._empty(
+                  texts,
+                  day,
+                  how: !arePotsRead
+                      ? null
+                      : shown.any((it) => !it.isEmpty)
+                      ? texts.dayFromPots
+                      : texts.dayWithoutPots,
+                )
+              else
+                ValuesBox(day.total, label: texts.eatenSoFar),
+              if (day != null && day.entries.isNotEmpty) _entries(texts, day),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -133,7 +192,8 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
     ),
   ];
 
-  List<Widget> _empty(AppTexts texts, Day day, {required bool hasPots}) => [
+  /// [how] something gets here, if that is known.
+  List<Widget> _empty(AppTexts texts, Day day, {required String? how}) => [
     const SizedBox(height: AppSizes.gap),
     Align(
       alignment: AlignmentDirectional.centerStart,
@@ -145,11 +205,8 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
     ),
     AppHeading(texts.nothingEaten),
     AppText(texts.dayNotNeeded, AppTextStyle.lead, color: context.colors.muted),
-    AppText(
-      hasPots ? texts.dayFromPots : texts.dayWithoutPots,
-      AppTextStyle.body,
-      color: context.colors.muted,
-    ),
+    if (how != null)
+      AppText(how, AppTextStyle.body, color: context.colors.muted),
     if (day.hasOthers)
       AppText(
         texts.otherDaysStay,
@@ -158,30 +215,29 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
       ),
   ];
 
-  /// Above the entries: each portion adds an entry, and the buttons must not
-  /// move away under the finger, or a tap would take from another pot.
+  /// Above everything that a portion changes, also the sum, which is no box yet
+  /// on an empty day: no button may move away under the finger, or a tap would
+  /// take from another pot.
   Widget _cookedAhead(AppTexts texts, List<Pot> shown) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      AppHeading(texts.cookedAhead, style: AppTextStyle.sectionTitle),
+      for (final pot in shown)
+        _PotRow(
+          pot,
+          key: ValueKey((_visit, pot.id)),
+          onEatOne: () => eatOne(pot),
+          recent: pots.recentOf(pot),
+          onUndo: (change) => undo(pot, change),
+        ),
       AppRow(
-        texts.cookedAhead,
+        texts.showAllPots,
         icon: AppIcons.pot,
         text: pots.left > Portions.none
             ? texts.portionsLeft(pots.left.number)
             : texts.nothingLeft,
-        onTap: _openPots,
+        onTap: () => unawaited(_openPots()),
       ),
-      for (final pot in shown)
-        _PotRow(
-          pot,
-          key: ValueKey(pot.id),
-          onEatOne: () => eatOne(pot),
-          recent: switch (pots.recentOf(pot)) {
-            final change? => UndoRow(change, onTap: () => undo(pot, change)),
-            null => null,
-          },
-          problem: problemOf(pot),
-        ),
     ],
   );
 
@@ -231,18 +287,17 @@ class _PotRow extends StatelessWidget {
     super.key,
     required this.onEatOne,
     required this.recent,
-    required this.problem,
+    required this.onUndo,
   });
 
   final Pot pot;
   final VoidCallback onEatOne;
-  final Widget? recent;
-  final Widget? problem;
+  final PotChange? recent;
+  final void Function(PotChange change) onUndo;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final colors = context.colors;
     final calories = switch (pot.meal) {
       final meal? => roundForDisplay(
         meal.portion[Nutrient.calories],
@@ -256,30 +311,26 @@ class _PotRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppText(pot.name, AppTextStyle.rowTitle),
-        Semantics(
-          liveRegion: true,
-          child: AppText(
-            [
-              pot.isEmpty
-                  ? texts.nothingLeft
-                  : texts.leftCount(pot.left.number),
-              ?switch (calories) {
-                null => null,
-                ShownUnknown() => texts.caloriesUnknownInside,
-                final shown => texts.caloriesPerPortion(
-                  texts.shownAmount(shown, Nutrient.calories.unit),
-                ),
-              },
-            ].join(', '),
-            AppTextStyle.rowText,
-            color: colors.muted,
-          ),
+        PotText(
+          pot,
+          style: AppTextStyle.rowText,
+          head: pot.isEmpty
+              ? texts.nothingLeft
+              : texts.leftCount(pot.left.number),
+          rest: switch (calories) {
+            null => null,
+            ShownUnknown() => texts.caloriesUnknown,
+            final shown => texts.caloriesPerPortion(
+              texts.shownAmount(shown, Nutrient.calories.unit),
+            ),
+          },
+          recent: recent,
+          onUndo: onUndo,
         ),
       ],
     );
-    final button = AppButton(
-      texts.ateOne,
-      label: texts.ateOneOf(pot.name),
+    final button = EatOneButton(
+      pot,
       kind: ButtonKind.secondary,
       isAccent: true,
       onTap: onEatOne,
@@ -288,16 +339,14 @@ class _PotRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: colors.line, width: AppSizes.line),
+          bottom: BorderSide(color: context.colors.line, width: AppSizes.line),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.smallGap,
         children: [
-          if (pot.isEmpty)
-            head
-          else if (context.hasLargeText) ...[
+          if (context.hasLargeText) ...[
             head,
             button,
           ] else
@@ -308,8 +357,6 @@ class _PotRow extends StatelessWidget {
                 Expanded(flex: 2, child: button),
               ],
             ),
-          ?recent,
-          ?problem,
         ],
       ),
     );

@@ -21,6 +21,7 @@ class Pots extends ChangeNotifier {
   Future<void> Function()? onEaten;
   var _all = const <Pot>[];
   final _recent = <String, String?>{};
+  var _visit = 0;
   StoreProblem? _problem;
   var _isLoaded = false;
   var _isDisposed = false;
@@ -52,8 +53,39 @@ class Pots extends ChangeNotifier {
     null => null,
   };
 
-  /// The page that shows them was left.
-  void forgetRecent() => _recent.clear();
+  /// The page that shows them was left. It is not told, or what is on it would
+  /// move while it closes.
+  void forgetRecent() {
+    _visit++;
+    _recent.clear();
+  }
+
+  /// The same while a page shows them, because another day has begun.
+  void beginDay() {
+    forgetRecent();
+    notifyListeners();
+  }
+
+  /// All of them in the order in which somebody most likely eats from them: the
+  /// one eaten from last in front, then the others, the oldest first.
+  List<Pot> get likeliest {
+    String? lastEaten(Pot pot) => pot.changes
+        .where((it) => it.kind == PotChangeKind.eaten)
+        .map((it) => '${it.day} ${it.time}')
+        .fold(null, (a, b) => a == null || b.compareTo(a) > 0 ? b : a);
+    final eaten = [
+      for (final (i, pot) in _all.indexed)
+        if (lastEaten(pot) case final at?) (at: at, i: i, pot: pot),
+    ];
+    eaten.sort((a, b) {
+      final byTime = b.at.compareTo(a.at);
+      return byTime == 0 ? a.i - b.i : byTime;
+    });
+    return [
+      for (final it in eaten) it.pot,
+      ..._all.where((it) => lastEaten(it) == null),
+    ];
+  }
 
   Future<void> load() async {
     final asked = ++_asked;
@@ -90,13 +122,17 @@ class Pots extends ChangeNotifier {
       _change(pot, () => _store.count(pot.id, counted));
 
   Future<void> _change(Pot pot, Future<String?> Function() action) async {
-    _recent[pot.id] = await action();
+    final visit = _visit;
+    final id = await action();
+    // Not if the page was left or the day was over meanwhile.
+    if (visit == _visit) _recent[pot.id] = id;
     await _reload();
   }
 
   Future<void> undo(Pot pot, PotChange change) async {
+    final visit = _visit;
     await _store.undo(change.id);
-    _recent[pot.id] = null;
+    if (visit == _visit) _recent[pot.id] = null;
     await _reload();
   }
 

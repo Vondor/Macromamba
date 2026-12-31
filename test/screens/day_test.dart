@@ -5,8 +5,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/data/pot_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/pot.dart';
 import 'package:macromamba/screens/day_page.dart';
 import 'package:macromamba/screens/meal_pages.dart';
 import 'package:macromamba/screens/pot_page.dart';
@@ -97,7 +99,10 @@ void main() {
     await app.tapTab('My day');
     expect(find.text(_nothing), findsOneWidget);
     for (final pot in ['Skyr with banana', 'Chicken with rice', 'Chili']) {
+      final isInReach = eat(pot).evaluate().isNotEmpty;
+      if (!isInReach) await app.tapText('Show all');
       await app.tap(eat(pot));
+      if (!isInReach) await app.systemBack();
     }
     void expectWholeDay() {
       expect(find.text('1,390'), findsOneWidget);
@@ -111,7 +116,7 @@ void main() {
     }
 
     expectWholeDay();
-    expect(find.text('13 left, 524 kcal per portion'), findsOneWidget);
+    expect(find.text('13 left\n524 kcal per portion'), findsOneWidget);
     expect(
       find.textContaining(RegExp(r'^\d\d:\d\d, 1 portion, cooked ahead$')),
       findsNWidgets(3),
@@ -130,7 +135,7 @@ void main() {
     expectWholeDay();
 
     // The recipe and the pot are gone.
-    await app.tapText('Cooked ahead');
+    await app.tapText('Show all');
     await app.tapLabel('Chicken with rice: other');
     await app.tapText('Delete this pot');
     await app.tapText('Delete');
@@ -186,7 +191,7 @@ void main() {
     await app.tapText('Count what’s left');
     await app.systemBack();
     await app.tapTab('My day');
-    expect(find.textContaining('Tap “I ate one” below'), findsOneWidget);
+    expect(find.textContaining('Tap “I ate one” above'), findsOneWidget);
     expect(find.text('I ate one'), findsOneWidget);
     expect(find.text('21 portions left'), findsOneWidget);
   });
@@ -207,14 +212,14 @@ void main() {
     await app.tapTab('Cook');
     await app.tapTab('My day');
     expect(find.text('Undo'), findsNothing);
-    await app.tapText('Cooked ahead');
+    await app.tapText('Show all');
     expect(find.byType(PotsPage), findsOneWidget);
     await app.tapText('Other');
     await app.tapText('I ate half a portion');
     await app.systemBack();
     expect(find.text('786'), findsOneWidget);
     expect(find.textContaining(', 0.5 portions, cooked ahead'), findsOneWidget);
-    await app.tapText('Cooked ahead');
+    await app.tapText('Show all');
     await app.tapText('Other');
     await app.tapText('Undo the last change');
     await app.tapText('Other');
@@ -227,7 +232,7 @@ void main() {
     'the last portion leaves its pot and "Undo" until the day is left',
     (tester) async {
       final app = await withPot(tester);
-      await app.tapText('Cooked ahead');
+      await app.tapText('Show all');
       await app.tapText('Other');
       await app.type('0.5');
       await app.tapText('Save: 0.5 left');
@@ -297,6 +302,79 @@ void main() {
     expect(await entries(app), 4);
   });
 
+  Future<CookingTester> withFourPots(WidgetTester tester) async {
+    final app = await startWithPots(tester, {
+      'Soup': 3,
+      'Chili': 4,
+      'Rice': 5,
+      'Curry': 6,
+    });
+    await app.tapTab('My day');
+    return app;
+  }
+
+  testWidgets('of many pots the two most likely ones are in reach, and they '
+      'change places only when the page is opened anew', (tester) async {
+    final app = await withFourPots(tester);
+    List<String> inReach() {
+      final pots = [
+        for (final name in ['Soup', 'Chili', 'Rice', 'Curry'])
+          if (eat(name).evaluate().isNotEmpty) name,
+      ];
+      double top(String name) => tester.getTopLeft(eat(name)).dy;
+      return pots..sort((a, b) => top(a).compareTo(top(b)));
+    }
+
+    // Never eaten from: the oldest first.
+    expect(inReach(), ['Soup', 'Chili']);
+    expect(find.text('18 portions left'), findsOneWidget);
+    await app.tap(eat('Chili'));
+    expect(inReach(), ['Soup', 'Chili']);
+    await app.tapTab('Cook');
+    await app.tapTab('My day');
+    expect(inReach(), ['Chili', 'Soup']);
+
+    await app.tapText('Show all');
+    expect(find.byType(PotsPage), findsOneWidget);
+    await tester.runAsync(() async {
+      final pots = PotStore(app.store.real, now: () => DateTime(2099));
+      final curry = (await pots.readAll()).last;
+      await pots.take(curry.id, PotChangeKind.eaten, Portions.one);
+    });
+    await app.tap(eat('Soup'));
+    await app.systemBack();
+    // Eaten from while that page was open.
+    expect(inReach(), ['Curry', 'Soup']);
+    expect(find.text('15 portions left'), findsOneWidget);
+  });
+
+  testWidgets('what was eaten on the page Cooked ahead leaves no "Undo" and no '
+      'empty pot on the day', (tester) async {
+    final app = await startWithPots(tester, {'Soup': 1, 'Chili': 4});
+    await app.tapTab('My day');
+    await app.tapText('Show all');
+    await app.tap(eat('Soup'));
+    await app.tap(eat('Chili'));
+    expect(find.text('Undo'), findsNWidgets(2));
+    await app.systemBack();
+    expect(find.text('Undo'), findsNothing);
+    expect(find.text('Soup'), findsOneWidget, reason: 'only what was eaten');
+    expect(find.text('Nothing left'), findsNothing);
+    await app.tap(eat('Chili'));
+    expect(find.text('Undo'), findsOneWidget);
+  });
+
+  testWidgets('pots that can’t be read are not taken for none', (tester) async {
+    final app = await withPot(tester);
+    await app.restart(prepare: (store) => store.unreadable = 'pot');
+    await app.tapTab('My day');
+    expect(find.text(_nothing), findsOneWidget);
+    expect(find.textContaining('This page adds up'), findsNothing);
+    app.store.unreadable = null;
+    await app.tapText('Try again');
+    expect(find.textContaining('Tap “I ate one” above'), findsOneWidget);
+  });
+
   testWidgets('an entry says how much it was only if that is known', (
     tester,
   ) async {
@@ -328,6 +406,18 @@ void main() {
     }
     expect(find.text('unknown'), findsOneWidget);
     expect(find.textContaining('portions,'), findsNothing);
+  });
+
+  testWidgets('that something was not stored is over with the page', (
+    tester,
+  ) async {
+    final app = await withPot(tester);
+    app.store.problem = StoreProblem.diskFull;
+    await app.tapText('I ate one');
+    expect(find.textContaining('Your phone is full'), findsOneWidget);
+    await app.tapTab('More');
+    await app.tapTab('My day');
+    expect(find.textContaining('Your phone is full'), findsNothing);
   });
 
   testWidgets('if it can’t be stored the day stays, and says so', (
@@ -398,7 +488,7 @@ void main() {
     await cookAhead(app, 'Jam', {'Mystery jam': 100}, portions: 1);
     await cookAhead(app, 'Onions', {'Onion': 100}, portions: 1);
     await app.tapTab('My day');
-    expect(find.text('1 left, calories unknown'), findsOneWidget);
+    expect(find.text('1 left\nCalories unknown'), findsOneWidget);
     await app.tap(eat('Jam'));
     expect(find.bySemanticsLabel('Eaten so far unknown'), findsOneWidget);
     expect(find.textContaining(RegExp(r'\b0\skcal')), findsNothing);
@@ -421,9 +511,13 @@ void main() {
     late DateTime clock;
 
     /// Only the page of the day, with a clock that is set by hand.
-    Future<CookingTester> dayAt(WidgetTester tester, DateTime at) async {
+    Future<CookingTester> dayAt(
+      WidgetTester tester,
+      DateTime at, {
+      Future<CookingTester> Function(WidgetTester tester)? start,
+    }) async {
       clock = at;
-      final app = await withPot(tester);
+      final app = await (start ?? withPot)(tester);
       final pages = MealPages(
         store: app.store,
         openFoods: noFoods,
@@ -451,6 +545,29 @@ void main() {
       await app.tapText('I ate one');
       expect(find.textContaining('00:00, 1 portion'), findsOneWidget);
       expect(find.text('524'), findsOneWidget);
+    });
+
+    testWidgets('takes "Undo" and the emptied pots of yesterday with it', (
+      tester,
+    ) async {
+      final app = await dayAt(
+        tester,
+        DateTime(2027, 3, 3, 23, 59, 30),
+        start: (tester) =>
+            startWithPots(tester, {'Soup': 1, 'Chili': 4, 'Rice': 5}),
+      );
+      await app.tap(eat('Soup'));
+      await app.tap(eat('Chili'));
+      expect(find.text('Undo'), findsNWidgets(2));
+      expect(eat('Rice'), findsNothing);
+      clock = DateTime(2027, 3, 4, 0, 0, 1);
+      await tester.pump(const Duration(seconds: 61));
+      await app.finish();
+      expect(find.text('Undo'), findsNothing);
+      expect(find.text('Soup'), findsNothing);
+      expect(eat('Chili'), findsOneWidget);
+      expect(eat('Rice'), findsOneWidget);
+      expect(await entries(app), 2);
     });
 
     testWidgets('at the second it comes, and once more the night after', (

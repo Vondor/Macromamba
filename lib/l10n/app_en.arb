@@ -2907,6 +2907,10 @@
       }
     }
   },
+  "showAllPots": "Show all",
+  "@showAllPots": {
+    "description": "Row on the page of today below at most two of the pots, under the heading cookedAhead. Leads to all of them"
+  },
   "nothingEaten": "Nothing logged yet",
   "@nothingEaten": {
     "description": "Statement on the page of today without entries. tools/meal-test.sh waits for the English text."
@@ -2915,11 +2919,11 @@
   "@dayNotNeeded": {
     "description": "Below nothingEaten: nobody has to log anything"
   },
-  "dayFromPots": "This page adds up what you eat of what you cooked. Tap “I ate one” below, and that portion is in your day.",
+  "dayFromPots": "This page adds up what you eat of what you cooked. Tap “I ate one” above, and that portion is in your day.",
   "@dayFromPots": {
     "description": "Below dayNotNeeded, if something cooked ahead is left; ateOne is quoted"
   },
-  "dayWithoutPots": "This page adds up what you eat of what you cooked. Open one of your recipes and tap “I cooked it”. Then you can take portions from it here.",
+  "dayWithoutPots": "This page adds up what you eat of what you cooked. Save a meal as a recipe, open it and tap “I cooked it”. Then you can take portions from it here.",
   "@dayWithoutPots": {
     "description": "Below dayNotNeeded, if nothing cooked ahead is left; cookedIt is quoted"
   },

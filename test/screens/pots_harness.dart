@@ -5,6 +5,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/pot_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/domain/nutrition/nutrients.dart';
 
@@ -48,6 +49,40 @@ Future<CookingTester> startWithPrep(
       mealsPerDay: mealsPerDay,
     ));
     await RecipeStore(app.store.real).save(meal.id, name);
+  });
+  await app.restart(size: size, text: text, language: language);
+  return app;
+}
+
+/// The app with the chicken with rice of [startWithPrep] cooked as [pots]: how
+/// many portions each name had, the oldest first.
+Future<CookingTester> startWithPots(
+  WidgetTester tester,
+  Map<String, int> pots, {
+  Size size = pictureScreen,
+  double text = 1,
+  String language = 'en',
+}) async {
+  final app = await startWithPrep(tester);
+  await tester.runAsync(() async {
+    final db = app.store.real;
+    final recipe = (await RecipeStore(db).readAll()).single.id;
+    final meal = (await RecipeStore(db).read(recipe)).meal;
+    final today = DateTime.now();
+    for (final (i, MapEntry(key: name, value: portions))
+        in pots.entries.indexed) {
+      await PotStore(db).cook((
+        recipeId: recipe,
+        name: name,
+        meal: meal,
+        division: (portions: portions, mealsPerDay: null),
+        cookedOn: DateTime(
+          today.year,
+          today.month,
+          today.day - pots.length + i,
+        ),
+      ));
+    }
   });
   await app.restart(size: size, text: text, language: language);
   return app;

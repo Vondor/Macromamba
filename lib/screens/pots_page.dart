@@ -21,6 +21,7 @@ import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import '../widgets/portions_bar.dart';
+import '../widgets/steady_place.dart';
 import '../widgets/waiting_page.dart';
 import 'eating.dart';
 import 'meal_pages.dart';
@@ -46,12 +47,6 @@ class _PotsPageState extends State<PotsPage> with Saving, EatingFromPots {
 
   @override
   Pots get pots => widget.pots;
-
-  @override
-  void dispose() {
-    pots.forgetRecent();
-    super.dispose();
-  }
 
   void _open(Pot pot) {
     if (isSaving || isHasty) return;
@@ -94,12 +89,13 @@ class _PotsPageState extends State<PotsPage> with Saving, EatingFromPots {
           shown[i],
           key: ValueKey(shown[i].id),
           recent: pots.recentOf(shown[i]),
+          isRecent: pots.isRecent(shown[i]),
           onEatOne: () => eatOne(shown[i]),
           onOther: () => _open(shown[i]),
           onUndo: (change) => undo(shown[i], change),
-          problem: problemOf(shown[i]),
         ),
       ),
+      notice: problemNote,
       foot: [
         if (hidden > 0)
           AppButton(
@@ -139,72 +135,87 @@ class _PotBox extends StatelessWidget {
     this.pot, {
     super.key,
     required this.recent,
+    required this.isRecent,
     required this.onEatOne,
     required this.onOther,
     required this.onUndo,
-    required this.problem,
   });
 
   final Pot pot;
 
   /// What was just done with it.
   final PotChange? recent;
+
+  /// Whether something was done with it since the page is open.
+  final bool isRecent;
   final VoidCallback onEatOne;
   final VoidCallback onOther;
   final void Function(PotChange change) onUndo;
-  final Widget? problem;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final colors = context.colors;
     final day = texts.recentDay(pot.cookedOn, today: DateTime.now());
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppText(pot.name, AppTextStyle.switchTitle),
-        AppText(
-          [
-            day,
-            // Not read for one that is empty.
-            if (pot.meal case final meal?)
-              switch (roundForDisplay(
-                meal.portion[Nutrient.calories],
-                Nutrient.calories,
-                ShownFor.serving,
-              )) {
-                ShownUnknown() => texts.caloriesUnknown,
-                final shown => texts.caloriesPerPortion(
-                  texts.shownAmount(shown, Nutrient.calories.unit),
-                ),
-              },
-          ].join('\n'),
-          AppTextStyle.note,
-          color: colors.muted,
+        PotText(
+          pot,
+          style: AppTextStyle.note,
+          head: day,
+          // Not read for one that is empty.
+          rest: switch (pot.meal) {
+            null => null,
+            final meal => switch (roundForDisplay(
+              meal.portion[Nutrient.calories],
+              Nutrient.calories,
+              ShownFor.serving,
+            )) {
+              ShownUnknown() => texts.caloriesUnknown,
+              final shown => texts.caloriesPerPortion(
+                texts.shownAmount(shown, Nutrient.calories.unit),
+              ),
+            },
+          },
+          recent: recent,
+          onUndo: onUndo,
         ),
       ],
     );
-    final left = Semantics(
+    final isLarge = context.hasLargeText;
+    Widget count(String text, {int? days}) => Semantics(
+      key: ValueKey((text, days)),
       liveRegion: true,
       child: Column(
-        crossAxisAlignment: context.hasLargeText
+        crossAxisAlignment: isLarge
             ? CrossAxisAlignment.start
             : CrossAxisAlignment.end,
         children: [
           AppText(
-            pot.isEmpty ? texts.nothingLeft : texts.leftCount(pot.left.number),
+            text,
             AppTextStyle.switchTitle,
-            align: context.hasLargeText ? TextAlign.start : TextAlign.end,
+            align: isLarge ? TextAlign.start : TextAlign.end,
           ),
-          if (pot.daysLeft case final days? when days > 0)
+          if (days != null && days > 0)
             AppText(
               texts.enoughForDays(days),
               AppTextStyle.label,
-              color: colors.accent,
-              align: context.hasLargeText ? TextAlign.start : TextAlign.end,
+              color: context.colors.accent,
+              align: isLarge ? TextAlign.start : TextAlign.end,
             ),
         ],
       ),
+    );
+    final empty = count(texts.nothingLeft);
+    final left = SteadyPlace(
+      alignment: isLarge
+          ? AlignmentDirectional.topStart
+          : AlignmentDirectional.topEnd,
+      others: [empty],
+      child: pot.isEmpty
+          ? empty
+          : count(texts.leftCount(pot.left.number), days: pot.daysLeft),
     );
     final other = AppButton(
       texts.otherChange,
@@ -240,20 +251,10 @@ class _PotBox extends StatelessWidget {
               : texts.portionsLeftOf(pot.left.number, pot.portions.number),
         ),
         const SizedBox.shrink(),
-        if (pot.isEmpty)
+        if (pot.isEmpty && !isRecent)
           other
         else
-          ButtonPair(
-            AppButton(
-              texts.ateOne,
-              label: texts.ateOneOf(pot.name),
-              onTap: onEatOne,
-            ),
-            other,
-          ),
-        if (recent case final change?)
-          UndoRow(change, onTap: () => onUndo(change)),
-        ?problem,
+          ButtonPair(EatOneButton(pot, onTap: onEatOne), other),
       ],
     );
   }

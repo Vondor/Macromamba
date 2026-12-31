@@ -13,7 +13,7 @@ import 'meal_bar.dart';
 /// The frame of every page: title at the top, buttons at the bottom, and
 /// between them what scrolls. With large text or on a low screen all of it
 /// scrolls, so that nothing pinned takes the room.
-class AppPage extends StatelessWidget {
+class AppPage extends StatefulWidget {
   const AppPage({
     super.key,
     this.title,
@@ -24,6 +24,7 @@ class AppPage extends StatelessWidget {
     required this.children,
     this.list,
     this.foot = const [],
+    this.notice,
     this.isCentered = false,
   }) : assert(
          list == null || !isCentered,
@@ -51,13 +52,30 @@ class AppPage extends StatelessWidget {
   /// The buttons at the bottom.
   final List<Widget> foot;
 
+  /// Says that something went wrong with what was just tapped. It is pinned at
+  /// the bottom also with large text: it comes into sight wherever the page is
+  /// scrolled to, and moves nothing under the finger.
+  final Widget? notice;
+
   /// For a page with one statement: it stands in the middle.
   final bool isCentered;
 
   @override
+  State<AppPage> createState() => _AppPageState();
+}
+
+class _AppPageState extends State<AppPage> {
+  /// The notice that was there last. When it goes away, its room is added at
+  /// the end of what scrolls: a page scrolled to its end would jump otherwise.
+  Widget? _notice;
+
+  @override
   Widget build(BuildContext context) {
-    final titleRow = title == null ? null : _head(context, title!);
-    final head = titleRow == null || !hasSign
+    _notice = widget.notice ?? _notice;
+    final title = widget.title;
+    final foot = widget.foot;
+    final titleRow = title == null ? null : _head(context, title);
+    final head = titleRow == null || !widget.hasSign
         ? titleRow
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,9 +115,17 @@ class AppPage extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, place) {
             final scrollsWhole = context.hasLargeText || place.maxHeight < 480;
-            final middle = list == null
-                ? _scrolling(head, bottom, scrollsWhole)
-                : _scrollingList(head, bottom, scrollsWhole);
+            // As high as it was, but neither seen nor read aloud.
+            final room = switch (_notice) {
+              final notice? when widget.notice == null => IndexedStack(
+                index: null,
+                children: [_pinned(notice, place)],
+              ),
+              _ => null,
+            };
+            final middle = widget.list == null
+                ? _scrolling(head, bottom, room, scrollsWhole)
+                : _scrollingList(head, bottom, room, scrollsWhole);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -108,6 +134,7 @@ class AppPage extends StatelessWidget {
                 // and leaves less room.
                 Expanded(key: const ValueKey('middle'), child: middle),
                 if (!scrollsWhole) ?bottom,
+                if (widget.notice case final notice?) _pinned(notice, place),
               ],
             );
           },
@@ -116,78 +143,101 @@ class AppPage extends StatelessWidget {
     );
   }
 
-  Widget _scrolling(Widget? head, Widget? bottom, bool scrollsWhole) =>
-      LayoutBuilder(
-        builder: (context, place) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: place.maxHeight),
-            child: Column(
+  Widget _pinned(Widget notice, BoxConstraints place) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: place.maxHeight / 2),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: context.colors.line, width: AppSizes.line),
+        ),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSizes.gap,
+          horizontal: AppSizes.page,
+        ),
+        child: notice,
+      ),
+    ),
+  );
+
+  Widget _scrolling(
+    Widget? head,
+    Widget? bottom,
+    Widget? room,
+    bool scrollsWhole,
+  ) => LayoutBuilder(
+    builder: (context, place) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: place.maxHeight),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: scrollsWhole
+              ? MainAxisAlignment.spaceBetween
+              : widget.isCentered
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.start,
+          children: [
+            // Title and content stay together at the top.
+            Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: scrollsWhole
-                  ? MainAxisAlignment.spaceBetween
-                  : isCentered
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.start,
               children: [
-                // Title and content stay together at the top.
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (scrollsWhole) ?head,
-                    Padding(
-                      key: const ValueKey('content'),
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSizes.page,
-                        6,
-                        AppSizes.page,
-                        16,
-                      ),
-                      child: _content,
-                    ),
-                  ],
+                if (scrollsWhole) ?head,
+                Padding(
+                  key: const ValueKey('content'),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSizes.page,
+                    6,
+                    AppSizes.page,
+                    16,
+                  ),
+                  child: _content,
                 ),
-                if (scrollsWhole) ?bottom,
               ],
             ),
-          ),
+            if (scrollsWhole) ?bottom,
+            ?room,
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
-  Widget _scrollingList(Widget? head, Widget? bottom, bool scrollsWhole) =>
-      CustomScrollView(
-        slivers: [
-          if (scrollsWhole) SliverToBoxAdapter(child: head),
-          SliverPadding(
-            key: const ValueKey('content'),
-            padding: const EdgeInsets.fromLTRB(
-              AppSizes.page,
-              6,
-              AppSizes.page,
-              AppSizes.gap,
-            ),
-            sliver: SliverToBoxAdapter(child: _content),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSizes.page,
-              0,
-              AppSizes.page,
-              16,
-            ),
-            sliver: list,
-          ),
-          if (scrollsWhole) SliverToBoxAdapter(child: bottom),
-        ],
-      );
+  Widget _scrollingList(
+    Widget? head,
+    Widget? bottom,
+    Widget? room,
+    bool scrollsWhole,
+  ) => CustomScrollView(
+    slivers: [
+      if (scrollsWhole) SliverToBoxAdapter(child: head),
+      SliverPadding(
+        key: const ValueKey('content'),
+        padding: const EdgeInsets.fromLTRB(
+          AppSizes.page,
+          6,
+          AppSizes.page,
+          AppSizes.gap,
+        ),
+        sliver: SliverToBoxAdapter(child: _content),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(AppSizes.page, 0, AppSizes.page, 16),
+        sliver: widget.list,
+      ),
+      if (scrollsWhole) SliverToBoxAdapter(child: bottom),
+      if (room != null) SliverToBoxAdapter(child: room),
+    ],
+  );
 
   Widget get _content => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: AppSizes.gap,
-    children: children,
+    children: widget.children,
   );
 
   Widget _head(BuildContext context, String title) {
-    final back = onBack;
+    final back = widget.onBack;
     return Padding(
       padding: EdgeInsets.fromLTRB(back == null ? AppSizes.page : 6, 14, 10, 8),
       child: ConstrainedBox(
@@ -222,9 +272,9 @@ class AppPage extends StatelessWidget {
                             : AppTextStyle.pageTitle,
                       ),
                     ),
-                    if (subtitle != null)
+                    if (widget.subtitle != null)
                       AppText(
-                        subtitle!,
+                        widget.subtitle!,
                         AppTextStyle.rowText,
                         color: context.colors.muted,
                       ),
@@ -232,7 +282,7 @@ class AppPage extends StatelessWidget {
                 ),
               ),
             ),
-            ?action,
+            ?widget.action,
           ],
         ),
       ),

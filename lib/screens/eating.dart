@@ -11,22 +11,20 @@ import '../data/pot_store.dart';
 import '../domain/pot.dart';
 import '../l10n/generated/app_texts.dart';
 import '../widgets/app_buttons.dart';
+import '../widgets/app_page.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
+import '../widgets/steady_place.dart';
 import 'pot_page.dart';
 import 'saving.dart';
 
 /// "I ate one" and "Undo", for each page that has them beside a pot. They act
 /// at once, one at a time.
 mixin EatingFromPots<T extends StatefulWidget> on Saving<T> {
-  /// The pot that [saveProblem] is about.
-  String? _tried;
-
   Pots get pots;
 
-  Future<void> _change(Pot pot, Future<void> Function() change) async {
+  Future<void> _change(Future<void> Function() change) async {
     if (isSaving || isHasty) return;
-    _tried = pot.id;
     await save(change);
     // A second quick tap would take another one.
     if (mounted) beginHasty();
@@ -35,76 +33,167 @@ mixin EatingFromPots<T extends StatefulWidget> on Saving<T> {
   void eatOne(Pot pot) {
     if (isSaving || isHasty) return;
     if (Portions.one > pot.left) {
-      return openPage(
-        context,
-        MoreThanLeftPage(
-          pot: pot,
-          pots: pots,
-          kind: PotChangeKind.eaten,
-          portions: Portions.one,
+      unawaited(
+        openPage(
+          context,
+          MoreThanLeftPage(
+            pot: pot,
+            pots: pots,
+            kind: PotChangeKind.eaten,
+            portions: Portions.one,
+          ),
         ),
       );
+      return;
     }
-    unawaited(
-      _change(pot, () => pots.take(pot, PotChangeKind.eaten, Portions.one)),
-    );
+    unawaited(_change(() => pots.take(pot, PotChangeKind.eaten, Portions.one)));
   }
 
   void undo(Pot pot, PotChange change) =>
-      unawaited(_change(pot, () => pots.undo(pot, change)));
+      unawaited(_change(() => pots.undo(pot, change)));
 
   /// Before something else is done: what did not work here is over then.
   void forgetProblem() => setState(() => saveProblem = null);
 
-  /// Stands below the buttons of [pot].
-  Widget? problemOf(Pot pot) => switch (saveProblem) {
-    final problem? when _tried == pot.id => NotSavedNote(problem),
-    _ => null,
+  /// For [AppPage.notice]: beside its pot it would move the others.
+  Widget? get problemNote => switch (saveProblem) {
+    final problem? => NotSavedNote(problem),
+    null => null,
   };
 }
 
-/// What was just done with a pot, and the way back.
-class UndoRow extends StatelessWidget {
-  const UndoRow(this.change, {super.key, required this.onTap});
+/// The grey text of a pot. After something was done with the pot, that and the
+/// way back stand in the place of its last part, so that no button of another
+/// pot moves. Tapping any of it takes the change back.
+class PotText extends StatelessWidget {
+  const PotText(
+    this.pot, {
+    super.key,
+    required this.style,
+    required this.head,
+    required this.rest,
+    required this.recent,
+    required this.onUndo,
+  });
 
-  final PotChange change;
+  final Pot pot;
+  final AppTextStyle style;
+
+  /// Stays.
+  final String head;
+  final String? rest;
+
+  /// What was just done with it.
+  final PotChange? recent;
+  final void Function(PotChange change) onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    String eaten(num portions) => texts.eatenNote(texts.portions(portions));
+    return SteadyPlace(
+      others: [
+        // What "I ate one" leads to.
+        for (final portions in {
+          1,
+          if (!pot.isEmpty && pot.left < Portions.one) pot.left.number,
+        })
+          _undo(context, eaten(portions), null),
+      ],
+      child: switch (recent) {
+        final change? => _undo(
+          context,
+          potChangeText(texts, change),
+          () => onUndo(change),
+        ),
+        null => _atLeastTouch(
+          key: const ValueKey('text'),
+          Semantics(
+            liveRegion: true,
+            child: AppText(
+              [head, ?rest].join('\n'),
+              style,
+              color: context.colors.muted,
+            ),
+          ),
+        ),
+      },
+    );
+  }
+
+  Widget _undo(BuildContext context, String done, VoidCallback? onTap) {
+    final colors = context.colors;
+    return Tappable(
+      key: ValueKey(done),
+      onTap: onTap ?? () {},
+      child: _atLeastTouch(
+        Semantics(
+          liveRegion: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppText(head, style, color: colors.muted),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                children: [
+                  AppText(done, style, color: colors.muted),
+                  AppText(
+                    AppTexts.of(context).takeBack,
+                    AppTextStyle.label,
+                    color: colors.accent,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _atLeastTouch(Widget text, {Key? key}) => ConstrainedBox(
+    key: key,
+    constraints: const BoxConstraints(
+      minHeight: AppSizes.touch,
+      minWidth: AppSizes.touch,
+    ),
+    child: text,
+  );
+}
+
+/// The button of [pot] that takes one portion. If that was the last one, its
+/// place stays empty.
+class EatOneButton extends StatelessWidget {
+  const EatOneButton(
+    this.pot, {
+    super.key,
+    this.kind = ButtonKind.primary,
+    this.isAccent = false,
+    required this.onTap,
+  });
+
+  final Pot pot;
+  final ButtonKind kind;
+  final bool isAccent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final colors = context.colors;
-    return Tappable(
+    final button = AppButton(
+      key: const ValueKey('button'),
+      texts.ateOne,
+      label: texts.ateOneOf(pot.name),
+      kind: kind,
+      isAccent: isAccent,
       onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.touch),
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSizes.gap,
-                  children: [
-                    AppText(
-                      potChangeText(texts, change),
-                      AppTextStyle.note,
-                      color: colors.muted,
-                    ),
-                    AppText(
-                      texts.takeBack,
-                      AppTextStyle.label,
-                      color: colors.accent,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    );
+    return SteadyPlace(
+      others: [button],
+      child: pot.isEmpty
+          ? const SizedBox.shrink(key: ValueKey('empty'))
+          : button,
     );
   }
 }

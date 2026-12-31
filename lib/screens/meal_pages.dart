@@ -213,18 +213,32 @@ class MealPages extends ChangeNotifier {
     ),
   );
 
-  void openPots(BuildContext from) => openPage(
-    from,
-    PotsPage(pots: pots, pages: this),
-    name: PotsPage.name,
+  /// Is over when the page is closed.
+  Future<void> openPots(BuildContext from) => _whileOpen(
+    openPage(
+      from,
+      PotsPage(pots: pots, pages: this),
+      name: PotsPage.name,
+    ),
   );
 
   /// Closes everything above the first page before.
-  void showPots(BuildContext from) => openPageAfterFirst(
-    from,
-    PotsPage(pots: pots, pages: this),
-    name: PotsPage.name,
+  void showPots(BuildContext from) => unawaited(
+    _whileOpen(
+      openPageAfterFirst(
+        from,
+        PotsPage(pots: pots, pages: this),
+        name: PotsPage.name,
+      ),
+    ),
   );
+
+  /// The page of all pots is over at once when it is closed, not only when it
+  /// has moved out of sight: by then somebody may have eaten on the one below.
+  Future<void> _whileOpen(Future<void> page) async {
+    await page;
+    pots.forgetRecent();
+  }
 
   void openBin(BuildContext from) => openPage(from, BinPage(pages: this));
 
