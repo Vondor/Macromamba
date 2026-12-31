@@ -89,7 +89,8 @@ start
 wait_for 'What are you cooking?"'
 [ "$(sent)" = "$file" ] || fail "the file is gone at the next start, while another app may still read it"
 adb shell am force-stop "$app"
-adb shell "su 0 touch -t 202001010000 $(dirname "$file")"
+# As old as Android itself: the touch of Android 7 refuses a date.
+adb shell "su 0 touch -r /system/build.prop $(dirname "$file")"
 start
 wait_for 'What are you cooking?"'
 for _ in $(seq 1 10); do
