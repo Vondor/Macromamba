@@ -61,13 +61,13 @@ The target is optional. The app asks for a goal, and for height, age and sex, be
 
 | Goal | The app asks | Calories | Protein |
 |---|---|---|---|
-| Reach a weight | What weight do you want to have? | What a person of that weight uses in a day | Shown, no target |
-| Build muscle | What do you weigh, and how much do you train? | What the person uses today, plus about 360 to 480 kcal | 1.6 to 2.2 g per kg of slim weight |
+| Reach a weight | What weight do you want to have, and how much do you train? | What a person of that weight uses in a day | Shown, no target |
+| Build muscle | What do you weigh, and how much do you train? | What the person uses today, plus about 360 to 480 kcal (from BMI 30 on nothing more) | 1.6 to 2.2 g per kg of slim weight |
 | Lose fat, keep muscle | What weight do you want to have, and how much do you train? | What a person of the wanted weight uses in a day | About 2.2 g per kg of slim weight |
 
 - **Slim weight** is today's weight for someone who is slim, and otherwise the weight they would have when slim. The app suggests the top of the normal range (BMI 25), and people can change it, because muscular people weigh more without being fat.
 - Each person has their own goal, also when two people share recipes.
-- The app calls the target an estimate and does not offer it to anyone under 18 or to pregnant women.
+- The app calls the target an estimate and does not offer it to anyone under 18 or to women who are pregnant or breastfeeding.
 - Where the numbers come from: [`RESEARCH.md`](RESEARCH.md).
 
 ## Sharing

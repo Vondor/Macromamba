@@ -99,6 +99,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.4 Earlier days ([`ARCHITECTURE.md`](ARCHITECTURE.md#earlier-days), D-045). Status: done; pots and days are in the file to take along since D-048. Not tested by a separate agent and not tried on a real phone yet.
 
+- M5.5 Target rules, without screens ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-target-rules), D-049). Status: built; not tested by a separate agent yet. Open for the maintainer: Q-008. Some sources could be read only as an abstract or through a tool ([`RESEARCH.md`](RESEARCH.md#sources-of-the-targets)).
+
 - M5.9 The tab the app opens with, an extra wish. Status: done; not tried on a real phone yet.
 
 - M5.10 The last weeks, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-last-weeks), D-045). Status: done. The line of a target comes with M5.8. Not tested by a separate agent and not tried on a real phone yet.

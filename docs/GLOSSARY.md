@@ -61,5 +61,5 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Weeks | `Week`, `WeeksPage` | What was eaten per day from a Monday to a Sunday. "On average per day" counts only days that are over and completely known |
 | Eaten before, again | `Eating.again` | What was logged recently and often, with its last amount. "Again" logs it once more |
 | Just a number | `number` | Something eaten of which only the calories are known, mostly a guess |
-| Goal | target mode | Reach a weight, build muscle, or lose fat and keep muscle |
-| Slim weight | reference weight | What the user would weigh without excess fat; protein targets use it |
+| Goal | `TargetGoal` | Reach a weight, build muscle, or lose fat and keep muscle |
+| Slim weight | `slimKg` | What the user would weigh without excess fat; protein targets use it |
