@@ -11,6 +11,7 @@ import 'package:macromamba/screens/ingredient_page.dart';
 import 'package:macromamba/screens/meal_page.dart';
 import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/screens/unit_weights_page.dart';
+import 'package:macromamba/widgets/app_box.dart';
 import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_field.dart';
 import 'package:macromamba/widgets/app_rows.dart';
@@ -52,6 +53,25 @@ void main() {
       tester.widget<TextField>(find.byType(TextField).first).controller!.text;
   String button(WidgetTester tester) =>
       tester.widget<AppButton>(find.byType(AppButton).last).text;
+
+  testWidgets('the calories it adds stand at the right edge of their box, and '
+      'below the text if there is no room', (tester) async {
+    final app = await open(tester, 'Oil');
+    await app.tapText('1 tablespoon');
+    final text = find.text('That adds\n13.5 g');
+    final number = find.text('119 kcal');
+    final box = find.ancestor(of: number, matching: find.byType(AppBox));
+    expect(tester.getRect(number).right, tester.getRect(box).right - 16);
+    expect(tester.getRect(number).top, lessThan(tester.getRect(text).bottom));
+
+    setScreen(tester, size: smallScreen, text: 2);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(number).top,
+      greaterThanOrEqualTo(tester.getRect(text).bottom),
+    );
+    expectNothingCutOff(tester);
+  });
 
   group('the amounts of the plan', () {
     testWidgets('2 tablespoons of oil are 27 g', (tester) async {
