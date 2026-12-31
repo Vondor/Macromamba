@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/screens/day_page.dart';
 import 'package:macromamba/screens/meal_pages.dart';
 import 'package:macromamba/screens/pot_page.dart';
@@ -294,6 +295,39 @@ void main() {
       expect(tester.getCenter(eat('Chicken with rice')), place);
     }
     expect(await entries(app), 4);
+  });
+
+  testWidgets('an entry says how much it was only if that is known', (
+    tester,
+  ) async {
+    final app = await withPot(tester);
+    for (var i = 0; i < 4; i++) {
+      await app.tapText('I ate one');
+    }
+    await tester.runAsync(
+      () => app.store.real.write((change) async {
+        final rows = await change.select('SELECT id FROM day_entry');
+        for (final (i, values) in const [
+          {'time': '01:01', 'amount': null},
+          {'time': '02:02', 'amount': 400, 'unit': 'g'},
+          {'time': '03:03', 'kind': 'number', 'amount': null},
+          {'time': '04:04', 'kind': 'recipe', 'amount': 2},
+        ].indexed) {
+          await change.update(
+            SyncedTable.dayEntry,
+            rows[i]['id']! as String,
+            values,
+          );
+        }
+      }),
+    );
+    await app.restart();
+    await app.tapTab('My day');
+    for (final time in ['01:01', '02:02', '03:03', '04:04']) {
+      expect(find.text(time), findsOneWidget);
+    }
+    expect(find.text('unknown'), findsOneWidget);
+    expect(find.textContaining('portions,'), findsNothing);
   });
 
   testWidgets('if it can’t be stored the day stays, and says so', (

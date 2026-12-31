@@ -19,8 +19,10 @@ typedef DayEntry = ({
   DayEntryKind kind,
   String name,
 
-  /// As entered; for something from a pot these are portions.
+  /// As entered, in [unit]; for something from a pot that is
+  /// `PotStore.portionUnit`.
   num? amount,
+  String unit,
 
   /// What was eaten, not the whole that it is a part of.
   Nutrients nutrients,
@@ -53,8 +55,8 @@ final class DayStore {
   Future<Day> read(String day) async {
     final rows = await _store.select(
       '''
-SELECT id, time, kind, name, amount, grams, nutrients, whole_portions,
-    whole_grams
+SELECT id, time, kind, name, amount, unit, grams, nutrients,
+    whole_portions, whole_grams
   FROM day_entry WHERE day = ? AND deleted_at IS NULL
   ORDER BY time, changed_at, change_no, id''',
       [day],
@@ -81,6 +83,7 @@ SELECT EXISTS (
       kind: kind,
       name: row['name']! as String,
       amount: amount,
+      unit: row['unit']! as String,
       nutrients: kind == DayEntryKind.number
           ? whole
           : eatenOf(

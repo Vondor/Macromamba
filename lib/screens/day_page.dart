@@ -214,8 +214,12 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
 /// When it was eaten, and how much of what. Step M5.3 of docs/BUILD_PLAN.md adds
 /// the words for what it lets people log.
 String _origin(AppTexts texts, DayEntry entry) => switch (entry.kind) {
-  DayEntryKind.pot =>
-    '${entry.time}, ${texts.fromAhead(texts.portions(entry.amount ?? 0))}',
+  DayEntryKind.pot when entry.unit == PotStore.portionUnit =>
+    switch (entry.amount) {
+      final amount? =>
+        '${entry.time}, ${texts.fromAhead(texts.portions(amount))}',
+      null => entry.time,
+    },
   _ => entry.time,
 };
 
