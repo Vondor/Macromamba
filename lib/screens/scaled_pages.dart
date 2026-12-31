@@ -73,20 +73,17 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
   final _focus = FocusNode();
   final _haste = Haste();
 
-  /// What was typed in grams, and in the unit of the recipe.
-  TypedNumber? _typedGrams, _typedCount;
-  final _gramsText = TypedText();
-  final _countText = TypedText();
+  /// What was typed in the field that is there.
+  TypedNumber? _typed;
+
+  /// The amount when grams or the unit were chosen last. The field shows it, and
+  /// only typing or a button for more or less makes it another one.
+  late var _now = widget.ingredient;
 
   /// Whether the field is for grams. It begins with the unit of the amount, in
   /// the gym view with grams.
   late var _isInGrams =
       widget.ingredient.entered == null || GymView.of(context);
-
-  TypedNumber? get _typed => _isInGrams ? _typedGrams : _typedCount;
-
-  /// What the field for the grams begins with.
-  late var _firstGrams = widget.ingredient.grams;
 
   late final _inRecipe = widget.recipe.ingredients.firstWhere(
     (it) => it.id == widget.ingredient.id,
@@ -98,11 +95,14 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     to: widget.meal.portions,
   );
 
+  double get _gramsOfOne =>
+      gramsOfOne(_inRecipe.entered!.count, _inRecipe.grams);
+
   /// What is typed, in the unit of the recipe, or null as long as it can't go
   /// into a pot.
   OpenIngredient? get _amount {
     final typed = _typed;
-    if (typed == null) return widget.ingredient;
+    if (typed == null) return _now;
     final entered = _fromRecipe.entered;
     if (_isInGrams || entered == null) {
       return switch (gramsOf(typed)) {
@@ -117,8 +117,7 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     if (count == null) return null;
     // To the last thousandth what it was, not the rounded number times a weight.
     if (count == entered.count) return _fromRecipe;
-    final one = gramsOfOne(_inRecipe.entered!.count, _inRecipe.grams);
-    final grams = gramsOfCount(count, one);
+    final grams = gramsOfCount(count, _gramsOfOne);
     return grams > 0
         ? _fromRecipe.withAmount(grams, Entered(entered.unit, count))
         : null;
@@ -145,9 +144,8 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     _focus.unfocus();
     setState(() {
       _isInGrams = true;
-      _firstGrams = grams;
-      _gramsText.text = null;
-      _typedGrams = TypedNumber.read(typedForm(grams, decimalMark: '.'));
+      _now = _fromRecipe.withAmount(grams, null);
+      _typed = null;
     });
   }
 
@@ -185,8 +183,14 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
 
   /// Takes a new amount along, as on the page of an ingredient. What is no
   /// amount is not taken.
-  void _back() =>
-      _typed == null || _amount == null ? closePage(context) : _take();
+  void _back() => _isNew ? _take() : closePage(context);
+
+  bool get _isNew => switch (_amount) {
+    final it? =>
+      it.grams != widget.ingredient.grams ||
+          it.entered != widget.ingredient.entered,
+    null => false,
+  };
 
   String _button(AppTexts texts) {
     final amount = _amount;
@@ -220,14 +224,13 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
       isGym: isGym,
     );
     final entered = widget.ingredient.entered;
-    final start = entered ?? (isGym ? _fromRecipe.entered : null);
+    final unit = _fromRecipe.entered?.unit;
     final hasOwn =
         widget.ingredient.grams != _fromRecipe.grams ||
         entered != _fromRecipe.entered;
-    void typed(TypedNumber typed) =>
-        setState(() => _isInGrams ? _typedGrams = typed : _typedCount = typed);
+    void typed(TypedNumber typed) => setState(() => _typed = typed);
     return PopScope(
-      canPop: _typed == null || _amount == null,
+      canPop: !_isNew,
       onPopInvokedWithResult: (isClosed, _) {
         if (!isClosed) _back();
       },
@@ -263,24 +266,21 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
             color: context.colors.muted,
           ),
           const SizedBox(height: AppSizes.gap),
-          if (isGym && start != null)
+          if (unit != null)
             Wrap(
               spacing: AppSizes.smallGap,
               runSpacing: AppSizes.smallGap,
               children: [
-                _chip(texts.chooseGrams, isGrams: true),
-                _chip(
-                  texts.counted(KitchenCount.one, start.unit),
-                  isGrams: false,
-                ),
+                if (isGym) _chip(texts.chooseGrams, isGrams: true),
+                _chip(texts.counted(KitchenCount.one, unit), isGrams: false),
+                if (!isGym) _chip(texts.chooseGrams, isGrams: true),
               ],
             ),
-          if (_isInGrams || start == null)
+          if (_isInGrams || unit == null)
             GramsInput(
               texts.howMuchTaken,
-              key: ValueKey(_firstGrams),
-              initialGrams: _firstGrams,
-              typed: _gramsText,
+              key: ValueKey((_now, unit: null)),
+              initialGrams: _now.grams,
               focus: _focus,
               isIgnoring: () => _haste.isActive,
               onChanged: typed,
@@ -288,17 +288,17 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
             )
           else
             CountInput(
-              texts.headOf(start.unit),
-              key: ValueKey(start.unit),
-              initialCount: start.count,
-              typed: _countText,
+              texts.headOf(unit),
+              key: ValueKey((_now, unit: unit)),
+              initialCount:
+                  _now.entered?.count ?? countOfGrams(_now.grams, _gramsOfOne),
               focus: _focus,
               isIgnoring: () => _haste.isActive,
               onChanged: typed,
               onDone: _focus.unfocus,
             ),
           if (_amount case final amount?) ...[
-            if (!_isInGrams && start != null)
+            if (!_isInGrams && unit != null)
               AppText(
                 texts.amountInGrams(amount.grams, amount.entered),
                 AppTextStyle.unit,
@@ -336,14 +336,9 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
       if (_haste.isActive || _isInGrams == isGrams) return;
       _focus.unfocus();
       setState(() {
+        _now = _amount ?? _now;
+        _typed = null;
         _isInGrams = isGrams;
-        // It was changed to grams before: what stands there now is the recipe's.
-        if (!isGrams && widget.ingredient.entered == null) {
-          final count = _fromRecipe.entered!.count;
-          _typedCount ??= KitchenCount.read(
-            AppTexts.of(context).fieldCount(count),
-          );
-        }
       });
     },
   );

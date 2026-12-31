@@ -113,7 +113,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
       );
     }
     final food = _food;
-    final entered = entry.enteredNow;
+    final entered = entry.enteredByButton;
     final newWeight = entry.newWeight;
     final isPut = await save(() async {
       if (newWeight.isNotEmpty) await _weights?.set(food, newWeight);
@@ -168,6 +168,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
       grams: widget.last?.grams,
       entered: widget.last?.entered,
       isGramsFirst: GymView.of(context),
+      isNew: true,
     );
     entry.use(
       weights,
@@ -266,9 +267,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
     }
     final added = Ingredient(per100Grams: per100Grams, grams: grams).nutrients;
     // Typed grams stand in the field already.
-    final head = entry.enteredNow == null
-        ? texts.thatAdds
-        : '${texts.thatAdds}\n${texts.amountInGrams(grams, entry.enteredNow)}';
+    final head = [texts.thatAdds, ?entry.inGrams(texts)].join('\n');
     if (isGym) return GymBox(added, head: head);
     return MergeSemantics(
       child: AppBox(

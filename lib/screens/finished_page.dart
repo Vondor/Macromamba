@@ -179,10 +179,8 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
   List<Widget> _result(AppTexts texts, OpenMeal meal, double grams) {
     final plate = meal.plateIf(grams, grams: _plateGrams);
     final isGym = GymView.of(context);
-    final calories = roundForDisplay(
-      plate[Nutrient.calories],
-      Nutrient.calories,
-      ShownFor.serving,
+    final hasNumber = [Nutrient.calories, if (isGym) Nutrient.protein].any(
+      (it) => roundForDisplay(plate[it], it, ShownFor.serving) is ShownNumber,
     );
     return [
       AppBox(
@@ -195,7 +193,7 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
       ),
       // Nobody can take more than there is. Without a number the box above has
       // said it all.
-      if (grams >= _plateGrams && calories is ShownNumber)
+      if (grams >= _plateGrams && hasNumber)
         MergeSemantics(
           child: AppBox(
             children: [

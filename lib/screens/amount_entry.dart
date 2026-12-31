@@ -40,6 +40,10 @@ final class AmountEntry {
   /// how they were [entered]. With [isGramsFirst] the field for the grams comes
   /// first all the same. As long as nobody types there, the amount stays as it
   /// was entered: only looking at it in grams must not change it.
+  ///
+  /// The same holds for every other unit, unless the amount [isNew]: the field
+  /// then shows the same amount in that unit, and only typing or a button for
+  /// more or less makes it another one. Something new is 1 of the chosen unit.
   AmountEntry({
     KitchenUnit? unit,
     this.grams,
@@ -47,7 +51,9 @@ final class AmountEntry {
     this.portions = 1,
     this._origin = WeightOrigin.asPutIn,
     this.isGramsFirst = false,
-  }) : _unit = isGramsFirst ? null : entered?.unit ?? unit {
+    this.isNew = false,
+  }) : _firstUnit = isGramsFirst ? null : entered?.unit ?? unit {
+    _unit = _firstUnit;
     use(const {}, ours: const {});
   }
 
@@ -57,6 +63,18 @@ final class AmountEntry {
 
   /// In the gym view.
   final bool isGramsFirst;
+
+  /// Whether there is nothing yet that the amount would change. [grams] are only
+  /// what the page begins with then.
+  final bool isNew;
+
+  /// The unit that the page opened with.
+  final KitchenUnit? _firstUnit;
+
+  /// The amount when the unit was chosen last: the stored one, or what was typed
+  /// in another unit since.
+  late double? _nowGrams = grams;
+  late Entered? _nowEntered = entered;
 
   /// Of the meal that the amount is for.
   final int portions;
@@ -120,8 +138,43 @@ final class AmountEntry {
 
   bool get _isAsStored => entered?.unit == unit;
 
-  KitchenCount get _firstCount =>
-      _isAsStored ? entered?.count ?? KitchenCount.one : KitchenCount.one;
+  /// Whether nobody has typed in the chosen unit, and the amount is in another.
+  bool get _isOnlyShown =>
+      !isNew &&
+      _nowGrams != null &&
+      _draft.count == null &&
+      _nowEntered?.unit != unit;
+
+  /// What the field for the pieces or spoons begins with.
+  KitchenCount get _firstCount {
+    if (_nowEntered case Entered(:final count, unit: final now)
+        when now == unit) {
+      return count;
+    }
+    final one = _weight ?? _shownWeight?.grams;
+    return _isOnlyShown && one != null
+        ? countOfGrams(_nowGrams!, one)
+        : KitchenCount.one;
+  }
+
+  /// Chooses [unit]. What was typed stays the amount, and the other units show
+  /// it.
+  void _choose(KitchenUnit? unit) {
+    final isTouched = this.unit == null ? _draft.count != null : _isTouched;
+    if (!isNew && isTouched && !_isOnlyShown) {
+      if (wholeGrams case final grams?) {
+        final entered = enteredNow;
+        _nowGrams = grams;
+        _nowEntered = entered;
+        for (final it in _drafts.values) {
+          it
+            ..count = null
+            ..countText.text = null;
+        }
+      }
+    }
+    _unit = unit;
+  }
 
   KitchenCount? get _count => switch (_draft.count) {
     null => _firstCount,
@@ -144,9 +197,10 @@ final class AmountEntry {
   /// meal.
   double? get wholeGrams {
     final typed = _draft.count;
-    if (unit == null) return typed == null ? grams : gramsOf(typed);
-    // Untouched it is what is stored, to the last thousandth.
-    if (_isAsStored && !_isTouched) return grams;
+    if (unit == null) return typed == null ? _nowGrams : gramsOf(typed);
+    // Untouched it is what it was, to the last thousandth.
+    if (_isOnlyShown) return _nowGrams;
+    if (_nowEntered?.unit == unit && !_isTouched) return _nowGrams;
     return switch ((_count, _weight)) {
       (final count?, final weight?) => switch (gramsOfCount(count, weight)) {
         final all when all > 0 => all,
@@ -158,10 +212,36 @@ final class AmountEntry {
 
   /// How it was entered. Only if there are [wholeGrams].
   Entered? get enteredNow => switch (unit) {
-    null when isGramsFirst && _draft.count == null => entered,
+    _ when _isOnlyShown => _nowEntered,
+    null when isGramsFirst && _draft.count == null => _nowEntered,
     null => null,
     final unit => Entered(unit, _count!),
   };
+
+  /// The same for the button of the page, which also takes the unit that was
+  /// chosen, if so many of it are exactly the amount.
+  Entered? get enteredByButton {
+    final isAsOpened =
+        unit == _firstUnit && _nowGrams == grams && _nowEntered == entered;
+    if (!_isOnlyShown || isAsOpened) return enteredNow;
+    return unit == null ? null : _exactlyShown ?? _nowEntered;
+  }
+
+  Entered? get _exactlyShown => switch ((unit, _weight)) {
+    (final unit?, final weight?)
+        when gramsOfCount(_firstCount, weight) == _nowGrams =>
+      Entered(unit, _firstCount),
+    _ => null,
+  };
+
+  /// What the page says beside the values, such as "2 pieces = 160 g". Null if
+  /// the grams stand in the field. Only if there are [wholeGrams].
+  String? inGrams(AppTexts texts) => _isOnlyShown && unit != null
+      ? texts.amountInGrams(wholeGrams!, _exactlyShown)
+      : switch (enteredNow) {
+          final entered? => texts.amountInGrams(wholeGrams!, entered),
+          null => null,
+        };
 
   /// Whether it is another amount than the stored one, or the same entered
   /// otherwise.
@@ -239,7 +319,7 @@ final class AmountEntry {
       };
 
   void _takeAsGrams(String text) {
-    _unit = null;
+    _choose(null);
     _draft
       ..count = TypedNumber.read(text)
       ..countText.text = text;
@@ -331,7 +411,7 @@ class AmountInput extends StatelessWidget {
 
   void _choose(KitchenUnit? unit) {
     if (isHasty() || unit == entry.unit) return;
-    entry._unit = unit;
+    entry._choose(unit);
     focus.unfocus();
     onChanged();
   }
@@ -360,7 +440,7 @@ class AmountInput extends StatelessWidget {
           null => GramsInput(
             gramsLabel,
             key: const ValueKey('grams'),
-            initialGrams: entry.grams,
+            initialGrams: entry._nowGrams,
             typed: entry._draft.countText,
             focus: focus,
             // Whoever has chosen grams for a new amount wants to type them.
@@ -372,7 +452,11 @@ class AmountInput extends StatelessWidget {
           ),
           _ => CountInput(
             texts.headOf(unit),
-            key: ValueKey(unit),
+            // Another weight of one makes it another number of the same amount.
+            key: ValueKey((
+              unit,
+              entry._isOnlyShown ? entry._firstCount : null,
+            )),
             initialCount: entry._firstCount,
             typed: entry._draft.countText,
             focus: focus,

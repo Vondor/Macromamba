@@ -763,9 +763,15 @@ void main() {
       expect(await app.storedAmounts(), ['Onion: 160.0 g = 160.0 g']);
       await app.tapText('Onion');
       await app.tapText('1 piece');
-      // Going back keeps it, as with grams.
+      expect(field(tester), '2');
+      // Going back keeps what was typed, but choosing the unit is no change.
       await app.systemBack();
       expect(find.byType(MealPage), findsOneWidget);
+      expect(await app.storedAmounts(), ['Onion: 160.0 g = 160.0 g']);
+      await app.tapText('Onion');
+      await app.tapText('1 piece');
+      await app.type('1');
+      await app.systemBack();
       expect(await app.storedAmounts(), ['Onion: 1.0 piece = 80.0 g']);
     });
 
