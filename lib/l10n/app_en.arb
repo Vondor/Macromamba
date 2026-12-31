@@ -413,7 +413,7 @@
   "@myFoods": {
     "description": "The list of the foods the user added; title of the page, and of the rows that lead to it"
   },
-  "myFoodsText": "What you added yourself",
+  "myFoodsText": "What you added or scanned yourself",
   "@myFoodsText": {
     "description": "Below “My foods” on the search page"
   },
@@ -2096,6 +2096,241 @@
   "@undo": {
     "description": "Behind foodDeleted: brings the food back"
   },
+  "scanPackage": "Scan a package",
+  "@scanPackage": {
+    "description": "Button, and title of the pages about scanning a barcode"
+  },
+  "needsInternet": "Needs internet",
+  "@needsInternet": {
+    "description": "Below scanPackage"
+  },
+  "holdBarcode": "Hold the barcode in the frame",
+  "@holdBarcode": {
+    "description": "Below the picture of the camera"
+  },
+  "whatScanSends": "The number on the package goes to Open Food Facts, a free food list on the internet. It sees your internet address, like any website. We send nothing else about you.",
+  "@whatScanSends": {
+    "description": "On the page with the camera, and where the number is typed"
+  },
+  "typeNumberInstead": "Type the number instead",
+  "@typeNumberInstead": {
+    "description": "Button on the page with the camera"
+  },
+  "typeNumber": "Type the number",
+  "@typeNumber": {
+    "description": "Title of the page"
+  },
+  "numberUnderLines": "Number under the lines",
+  "@numberUnderLines": {
+    "description": "Name of the field for the number of a barcode"
+  },
+  "usualDigits": "Usually 13 digits, sometimes 12 or 8.",
+  "@usualDigits": {
+    "description": "Below numberUnderLines"
+  },
+  "lookItUp": "Look it up",
+  "@lookItUp": {
+    "description": "Button"
+  },
+  "numberMissing": "Type the digits under the lines.",
+  "@numberMissing": {
+    "description": "Below the empty field numberUnderLines"
+  },
+  "numberOnlyDigits": "Only digits, please. Leave out everything else.",
+  "@numberOnlyDigits": {
+    "description": "Below the field numberUnderLines"
+  },
+  "numberLength": "Digits typed so far: {count}. There should be 13, 12 or 8.",
+  "@numberLength": {
+    "description": "Below the field numberUnderLines",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "numberWrong": "One digit must be wrong. Compare the number with the package.",
+  "@numberWrong": {
+    "description": "Below the field numberUnderLines, if the check digit does not fit"
+  },
+  "cameraDenied": "The app may not use the camera",
+  "@cameraDenied": {
+    "description": "Heading"
+  },
+  "cameraDeniedText": "You said no to the camera once. It’s only used to read the lines on the package. No pictures are taken.",
+  "@cameraDeniedText": {
+    "description": "Below cameraDenied"
+  },
+  "openPhoneSettings": "Open phone settings",
+  "@openPhoneSettings": {
+    "description": "Button below cameraDeniedText"
+  },
+  "settingsNotOpened": "The settings didn’t open. Look for this app in the phone’s settings and allow the camera there.",
+  "@settingsNotOpened": {
+    "description": "If openPhoneSettings did nothing"
+  },
+  "searchFoodList": "Search the food list",
+  "@searchFoodList": {
+    "description": "Button that leads from scanning to the search"
+  },
+  "cameraFails": "The camera doesn’t work right now",
+  "@cameraFails": {
+    "description": "Heading"
+  },
+  "cameraFailsText": "Maybe another app is using it, or this device has none. You can type the number under the lines instead.",
+  "@cameraFailsText": {
+    "description": "Below cameraFails, above typeNumberInstead"
+  },
+  "lookingUp": "Looking it up …",
+  "@lookingUp": {
+    "description": "While the app waits for Open Food Facts"
+  },
+  "isThisRight": "Is this right?",
+  "@isThisRight": {
+    "description": "Title of the page with what Open Food Facts has about a package"
+  },
+  "compareWithPackage": "Compare it with the package. Volunteers fill this list, so mistakes happen.",
+  "@compareWithPackage": {
+    "description": "Below isThisRight"
+  },
+  "notInTheList": "not in the list",
+  "@notInTheList": {
+    "description": "Instead of an amount that Open Food Facts does not have"
+  },
+  "per100GramsFromList": "per 100 g, from Open Food Facts",
+  "@per100GramsFromList": {
+    "description": "Below the values"
+  },
+  "per100MillilitresFromList": "per 100 ml, from Open Food Facts. The app counts 100 ml as 100 g.",
+  "@per100MillilitresFromList": {
+    "description": "Below the values of a drink"
+  },
+  "valuesLookOdd": "These numbers don’t fit together. Look closely before you say yes.",
+  "@valuesLookOdd": {
+    "description": "A warning above the values"
+  },
+  "yesThatsRight": "Yes, that’s right",
+  "@yesThatsRight": {
+    "description": "Button below isThisRight"
+  },
+  "correctIt": "Correct it",
+  "@correctIt": {
+    "description": "Button: leads to the form for an own food with these values"
+  },
+  "productWithNumber": "Package {number}",
+  "@productWithNumber": {
+    "description": "Name of a package that has none in the list",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "notKnownYet": "We don’t know this one yet",
+  "@notKnownYet": {
+    "description": "Heading"
+  },
+  "notKnownYetText": "Type in the four numbers from the back of the package. Next time, the app knows it.",
+  "@notKnownYetText": {
+    "description": "Below notKnownYet"
+  },
+  "withoutValues": "The list has no values for this one",
+  "@withoutValues": {
+    "description": "Heading"
+  },
+  "withoutValuesText": "Open Food Facts knows the package, but not what 100 g of it have. Type in the four numbers from the back of the package. Next time, the app knows it.",
+  "@withoutValuesText": {
+    "description": "Below withoutValues"
+  },
+  "typeItIn": "Type it in",
+  "@typeItIn": {
+    "description": "Button: leads to the form for an own food"
+  },
+  "scanAgain": "Scan again",
+  "@scanAgain": {
+    "description": "Button"
+  },
+  "checkTheNumber": "Check the number",
+  "@checkTheNumber": {
+    "description": "Button: leads back to where the number was typed"
+  },
+  "noInternet": "No internet right now",
+  "@noInternet": {
+    "description": "Heading"
+  },
+  "noInternetText": "Looking up a new package needs it. Everything else works without.",
+  "@noInternetText": {
+    "description": "Below noInternet"
+  },
+  "typeItInMyself": "Type it in myself",
+  "@typeItInMyself": {
+    "description": "Button: leads to the form for an own food"
+  },
+  "answerSlow": "That’s taking too long",
+  "@answerSlow": {
+    "description": "Heading"
+  },
+  "answerSlowText": "Open Food Facts hasn’t answered for 10 seconds. Try again, or go on without it.",
+  "@answerSlowText": {
+    "description": "Below answerSlow"
+  },
+  "tooManyLookups": "Too many packages in one minute",
+  "@tooManyLookups": {
+    "description": "Heading"
+  },
+  "tooManyLookupsText": "Open Food Facts allows 15 a minute. Wait a minute, then try again.",
+  "@tooManyLookupsText": {
+    "description": "Below tooManyLookups"
+  },
+  "listUnavailable": "Open Food Facts can’t answer right now",
+  "@listUnavailable": {
+    "description": "Heading"
+  },
+  "listUnavailableText": "Try again later, or type in the numbers from the package.",
+  "@listUnavailableText": {
+    "description": "Below listUnavailable"
+  },
+  "valuesImpossible": "These values can’t be right",
+  "@valuesImpossible": {
+    "description": "Heading"
+  },
+  "valuesImpossibleText": "Open Food Facts has numbers for this package that no food has. We don’t use them. Type in the ones from the package.",
+  "@valuesImpossibleText": {
+    "description": "Below valuesImpossible"
+  },
+  "scanned": "scanned",
+  "@scanned": {
+    "description": "A tag beside a package in the search, instead of “mine”"
+  },
+  "listScanned": "{calories}, scanned",
+  "@listScanned": {
+    "description": "A row of My foods, see listTypedIn",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "fromOpenFoodFacts": "Open Food Facts, a free list that volunteers fill. You compared it with the package.",
+  "@fromOpenFoodFacts": {
+    "description": "Below valuesFrom"
+  },
+  "correctedByYou": "From Open Food Facts, corrected by you",
+  "@correctedByYou": {
+    "description": "Where the values of an own food come from"
+  },
+  "correctItText": "Is a value wrong, or did the maker change it? Correct it as it is on the package.",
+  "@correctItText": {
+    "description": "Above correctIt"
+  },
+  "privacyScan": "Scanning a package",
+  "@privacyScan": {
+    "description": "A row of the page about privacy"
+  },
+  "privacyScanText": "Open Food Facts gets the number on the package, the app’s name and version and our e-mail address, and sees your internet address. Only when you look up a new package: the app uses the internet for nothing else. The camera picture is read on this phone and never stored or sent.",
+  "@privacyScanText": {
+    "description": "Below privacyScan"
+  },
   "noOwnFoods": "No foods of your own yet",
   "noOwnFoodsText": "Is something missing in the search? Type in the numbers from the package once. After that, you’ll always find it.",
   "searchMyFoods": "Search my foods",
@@ -2581,11 +2816,11 @@
   "@privacyTitle": {
     "description": "Row on the page More, and title of its page"
   },
-  "privacyLead": "We have no server, and the app sends nothing to us or to anybody else.",
+  "privacyLead": "We have no server and get nothing from you.",
   "@privacyLead": {
     "description": "At the top of the page privacyTitle"
   },
-  "privacyData": "Your meals, recipes, own foods, what you cooked, ate and counted, and settings",
+  "privacyData": "Your meals, recipes, own foods, scanned packages, what you cooked, ate and counted, and settings",
   "@privacyData": {
     "description": "Row on the page privacyTitle, above privacyDataText"
   },
@@ -2597,7 +2832,7 @@
   "@privacyNoAccount": {
     "description": "Row on the page privacyTitle"
   },
-  "privacyNoAccountText": "And no permission to use the internet",
+  "privacyNoAccountText": "And we don’t track what you do",
   "@privacyNoAccountText": {
     "description": "Goes on from privacyNoAccount"
   },

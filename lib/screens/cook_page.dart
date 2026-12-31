@@ -109,6 +109,12 @@ class _CookPageState extends State<CookPage> with Saving {
               hint: hasMeal ? texts.startNew : texts.searchHint,
               onTap: () => _pages.beginMeal(context, foods),
             ),
+            AppButton(
+              texts.scanPackage,
+              kind: ButtonKind.secondary,
+              icon: AppIcons.barcode,
+              onTap: () => _pages.beginMealByScan(context),
+            ),
             if (_pages.pots.left > Portions.none)
               AppRow(
                 texts.cookedAhead,

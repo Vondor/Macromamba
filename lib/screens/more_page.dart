@@ -3,6 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app/built_version.dart';
 import '../app/pots.dart';
 import '../app/settings.dart';
 import '../app/theme.dart';
@@ -19,10 +20,6 @@ import 'own_food_pages.dart';
 import 'privacy_page.dart';
 import 'settings_page.dart';
 
-/// The number of this build, put in by tools/build-apk.sh. Empty in a build made
-/// without it; tools/check-apk.sh refuses such an APK.
-const _builtVersion = String.fromEnvironment('MACROMAMBA_VERSION');
-
 /// Everything that is not cooking, recipes or the day. A row is added by the
 /// step that builds what it leads to.
 class MorePage extends StatelessWidget {
@@ -34,7 +31,7 @@ class MorePage extends StatelessWidget {
     this.ownFoods,
     this.dataFiles,
     this.onOpenBin,
-    this.version = _builtVersion,
+    this.version = builtVersion,
   });
 
   final AppSettings settings;
@@ -77,9 +74,10 @@ class MorePage extends StatelessWidget {
             builder: (context, _) => AppRow(
               texts.myFoods,
               icon: AppIcons.apple,
-              value: pages.foods.count == 0
-                  ? null
-                  : texts.number(pages.foods.count),
+              value: switch (pages.foods.count + pages.foods.products.length) {
+                0 => null,
+                final count => texts.number(count),
+              },
               onTap: () => pages.openList(context),
             ),
           ),

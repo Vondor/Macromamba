@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/basic_foods.dart';
 import '../data/kitchen_weights.dart';
+import '../data/open_food_facts.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../l10n/generated/app_texts.dart';
 import 'app_rows.dart';
@@ -51,6 +52,33 @@ class WeightsCredit extends StatelessWidget {
           text: '${texts.weightsFromText}\n${texts.spoonsAreLevel}',
         ),
         AppRow(texts.weightsCitation, text: kitchenWeightsCredit, isLast: true),
+      ],
+    );
+  }
+}
+
+/// Whose the values of packaged products are, and under which licences
+/// (docs/THIRD_PARTY.md). Stands wherever such values are shown.
+class OpenFoodFactsCredit extends StatelessWidget {
+  const OpenFoodFactsCredit({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppRow(
+          texts.citation,
+          text: '$openFoodFactsName\n$openFoodFactsAddress',
+        ),
+        AppRow(
+          texts.licence,
+          text:
+              '$openFoodFactsLicence\n$openFoodFactsLicenceLink\n'
+              '$openFoodFactsContents\n$openFoodFactsContentsLink',
+          isLast: true,
+        ),
       ],
     );
   }

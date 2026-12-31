@@ -4,6 +4,8 @@
 package io.github.vondor.macromamba
 
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.util.Log
 import com.tekartik.sqflite.SqflitePlugin
 import io.flutter.embedding.android.FlutterActivity
@@ -35,6 +37,24 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.github.vondor.macromamba/settings")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openAppSettings" -> result.success(openAppSettings())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** The page about this app, where the camera is allowed. */
+    private fun openAppSettings(): Boolean = try {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+        )
+        true
+    } catch (_: RuntimeException) {
+        // A device without that page.
+        false
     }
 
     @Deprecated("The older way, because FlutterActivity has no other.")

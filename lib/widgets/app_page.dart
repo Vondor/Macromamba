@@ -292,14 +292,27 @@ class _AppPageState extends State<AppPage> {
 
 /// A heading or a statement inside a page.
 class AppHeading extends StatelessWidget {
-  const AppHeading(this.text, {super.key, this.style = AppTextStyle.question});
+  const AppHeading(
+    this.text, {
+    super.key,
+    this.style = AppTextStyle.question,
+    this.isLive = false,
+  });
 
   final String text;
   final AppTextStyle style;
 
+  /// Whether a screen reader says it at once, as it came without a tap. A
+  /// `Semantics` around this widget can't do that: it is a part of its own.
+  final bool isLive;
+
   @override
-  Widget build(BuildContext context) =>
-      Semantics(container: true, header: true, child: AppText(text, style));
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    header: true,
+    liveRegion: isLive,
+    child: AppText(text, style),
+  );
 }
 
 /// A short message at the bottom of the screen that goes away by itself. It

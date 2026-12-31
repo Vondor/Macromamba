@@ -12,6 +12,7 @@ import 'app/theme.dart';
 import 'data/app_store.dart';
 import 'data/food_catalogue.dart';
 import 'l10n/generated/app_texts.dart';
+import 'screens/scan_pages.dart';
 
 /// The whole app: its look and its language. What it shows first is
 /// [StartPage].
@@ -20,10 +21,12 @@ class MacromambaApp extends StatefulWidget {
     super.key,
     this.openStore = openAppDatabase,
     this.openFoods = openFoodCatalogue,
+    this.openScan = ScanPages.new,
   });
 
   final OpenStore openStore;
   final OpenFoods openFoods;
+  final OpenScan openScan;
 
   @override
   State<MacromambaApp> createState() => _MacromambaAppState();
@@ -73,6 +76,7 @@ class _MacromambaAppState extends State<MacromambaApp> {
         settings: _settings,
         openStore: widget.openStore,
         openFoods: widget.openFoods,
+        openScan: widget.openScan,
       ),
     ),
   );

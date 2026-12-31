@@ -26,23 +26,27 @@ import 'own_food_pages.dart';
 import 'pots_page.dart';
 import 'recipe_page.dart';
 import 'save_recipe_page.dart';
+import 'scan_pages.dart';
 import 'search_page.dart';
 
 /// Opens the pages from the first food to the cooked pot one after the other,
 /// for the tabs, which share the open meal, the recipes and the pots. Tells its listeners
 /// when that meal has changed.
 class MealPages extends ChangeNotifier {
-  /// [now] is the phone's clock.
+  /// [now] is the phone's clock. [openScan] is another one in tests, without a
+  /// camera and without the internet.
   MealPages({
     required AppDatabase store,
     required this.openFoods,
     DateTime Function() now = DateTime.now,
+    OpenScan openScan = ScanPages.new,
   }) : _store = store,
        cooking = Cooking(store),
        recipes = Recipes(store),
        pots = Pots(store, now: now),
        today = Today(store, now: now),
        ownFoods = OwnFoodPages(OwnFoods(store), openFoods: openFoods) {
+    scan = openScan(ownFoods);
     cooking.addListener(_onMeal);
     recipes.addListener(_onRecipes);
     ownFoods.foods
@@ -67,6 +71,7 @@ class MealPages extends ChangeNotifier {
   final Pots pots;
   final Today today;
   final OwnFoodPages ownFoods;
+  late final ScanPages scan;
   late final bin = Bin(
     _store,
     cooking: cooking,
@@ -133,7 +138,7 @@ class MealPages extends ChangeNotifier {
       exists: (code) =>
           (foods == null ||
               foods.foods[code] != null ||
-              ownFoods.foods.withCode(code) != null) &&
+              ownFoods.foods.anyWithCode(code) != null) &&
           !codes.contains(code),
     );
   }
@@ -154,7 +159,15 @@ class MealPages extends ChangeNotifier {
       isNewMeal: hasMeal,
       oftenUsed: oftenUsedOf(foods),
       onPick: beginMealWith,
+      onScan: (from) => scan.open(from, onFood: beginMealWith),
     ),
+  );
+
+  /// Reads the first food of a new meal from its package.
+  void beginMealByScan(BuildContext from) => scan.open(
+    from,
+    onFood: beginMealWith,
+    onSearch: (from) => beginMeal(from, null),
   );
 
   void beginMealWith(BuildContext from, Food food) => openPage(
@@ -173,25 +186,28 @@ class MealPages extends ChangeNotifier {
   );
 
   /// Searches one more food for the meal of [cooking], whose page is [from].
-  void addFood(BuildContext from, FoodCatalogue foods, Cooking cooking) =>
-      openPage(
-        from,
-        SearchPage(
-          openFoods: openFoods,
-          ownFoods: ownFoods,
-          oftenUsed: oftenUsedOf(foods, inPot: cooking.meal),
-          onPick: (from, food) => openPage(
-            from,
-            AmountPage(
-              food: food,
-              openFoods: openFoods,
-              ownFoods: ownFoods,
-              onPut: cooking.add,
-              onDone: (from) => closeUntil(from, MealPage.name),
-            ),
-          ),
-        ),
-      );
+  void addFood(BuildContext from, FoodCatalogue foods, Cooking cooking) {
+    void askAmount(BuildContext from, Food food) => openPage(
+      from,
+      AmountPage(
+        food: food,
+        openFoods: openFoods,
+        ownFoods: ownFoods,
+        onPut: cooking.add,
+        onDone: (from) => closeUntil(from, MealPage.name),
+      ),
+    );
+    openPage(
+      from,
+      SearchPage(
+        openFoods: openFoods,
+        ownFoods: ownFoods,
+        oftenUsed: oftenUsedOf(foods, inPot: cooking.meal),
+        onPick: askAmount,
+        onScan: (from) => scan.open(from, onFood: askAmount),
+      ),
+    );
+  }
 
   Widget _mealPage() => MealPage(
     cooking: cooking,

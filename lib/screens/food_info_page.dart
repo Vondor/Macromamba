@@ -105,6 +105,63 @@ final class CopiedFrom extends FoodOrigin {
   final bool isChanged;
 }
 
+/// From Open Food Facts, and corrected by the user.
+final class Corrected extends FoodOrigin {
+  const Corrected();
+}
+
+/// Says that the values of a product come from Open Food Facts, and leads to
+/// correcting them.
+class ProductInfoPage extends StatelessWidget {
+  const ProductInfoPage({
+    super.key,
+    required this.name,
+    required this.per100Grams,
+    this.weights,
+    required this.onCorrect,
+  });
+
+  final String name;
+  final Nutrients per100Grams;
+
+  /// As in [FoodInfoPage].
+  final Widget? weights;
+
+  /// Gets the context of this page.
+  final void Function(BuildContext context) onCorrect;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppPage(
+      title: name,
+      subtitle: texts.whereFrom,
+      onBack: () => closePage(context),
+      children: [
+        Per100GramsNumbers(per100Grams, label: texts.hundredGramsHave),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppRow(texts.valuesFrom, text: texts.fromOpenFoodFacts),
+            ?weights,
+            const OpenFoodFactsCredit(),
+          ],
+        ),
+        AppText(
+          texts.correctItText,
+          AppTextStyle.body,
+          color: context.colors.muted,
+        ),
+        AppButton(
+          texts.correctIt,
+          kind: ButtonKind.secondary,
+          onTap: () => onCorrect(context),
+        ),
+      ],
+    );
+  }
+}
+
 /// Says where the values of an own food come from, and leads to changing them.
 class OwnFoodInfoPage extends StatelessWidget {
   const OwnFoodInfoPage({
@@ -149,16 +206,19 @@ class OwnFoodInfoPage extends StatelessWidget {
               text: switch (origin) {
                 null => texts.foodIsDeleted,
                 TypedIn() => texts.typedInByYou,
+                Corrected() => texts.correctedByYou,
                 CopiedFrom(name: null) => texts.copiedFromGone,
                 CopiedFrom(:final name?, isChanged: false) => texts.copiedFrom(
                   name,
                 ),
                 CopiedFrom(:final name?) => texts.copiedAndChanged(name),
               },
-              isLast: !isFromBasicFood && weights == null,
+              isLast:
+                  !isFromBasicFood && origin is! Corrected && weights == null,
             ),
             ?weights,
             if (isFromBasicFood) const FoodsCredit(),
+            if (origin is Corrected) const OpenFoodFactsCredit(),
           ],
         ),
         if (onChange case final onChange?)

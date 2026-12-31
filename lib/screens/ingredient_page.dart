@@ -13,6 +13,7 @@ import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
+import '../data/product_store.dart';
 import '../data/store_exception.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
@@ -314,11 +315,11 @@ String ingredientName(FoodCatalogue foods, OpenIngredient ingredient) {
 BasicFood? _basicFood(FoodCatalogue foods, OpenIngredient ingredient) =>
     ingredient.foodSource == 'basic' ? foods.foods[ingredient.foodKey] : null;
 
-/// The food that [ingredient] was made of, for the page about it. One of the
-/// user's own is there also after it was deleted, with the ingredient's copy.
+/// The food that [ingredient] was made of, for the page about it. A product, or
+/// one of the user's own, is there also after it was deleted, with the ingredient's copy.
 Food? _foodOf(FoodCatalogue foods, OpenIngredient ingredient) =>
     switch (ingredient.foodSource) {
-      OwnFood.sourceName => _UsedFood(ingredient),
+      OwnFood.sourceName || Product.sourceName => _UsedFood(ingredient),
       _ => _basicFood(foods, ingredient),
     };
 

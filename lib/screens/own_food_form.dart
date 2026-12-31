@@ -11,6 +11,7 @@ import '../app/own_foods.dart';
 import '../app/theme.dart';
 import '../data/food.dart';
 import '../data/own_food_store.dart';
+import '../data/product_store.dart';
 import '../domain/label_check.dart';
 import '../domain/label_number.dart';
 import '../domain/nutrition/amount.dart';
@@ -39,6 +40,7 @@ class OwnFoodForm extends StatefulWidget {
     required this.foods,
     this.food,
     this.copyOf,
+    this.barcode,
     this.initialName = '',
     this.initial,
     this.startsAtCalories = false,
@@ -54,6 +56,9 @@ class OwnFoodForm extends StatefulWidget {
 
   /// What a new one is copied from.
   final Food? copyOf;
+
+  /// The number on the package of a new one, so that a scan finds it.
+  final String? barcode;
   final String initialName;
 
   /// The values to begin with. Those without a field stay as they are.
@@ -335,6 +340,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
       otherName ?? name,
       values,
       copyOf: widget.food ?? widget.copyOf,
+      barcode: widget.food == null ? widget.barcode : null,
     );
     final food = widget.food;
     if (food == null) return _finish(add);
@@ -430,7 +436,11 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
     return AppPage(
       title:
           food?.name ??
-          (widget.copyOf == null ? texts.addOwnFood : texts.copyAndChange),
+          switch (widget.copyOf?.source) {
+            null => texts.addOwnFood,
+            Product.sourceName => texts.correctIt,
+            _ => texts.copyAndChange,
+          },
       onBack: _back,
       foot: [
         if (saveProblem case final problem?) NotSavedNote(problem),
@@ -459,7 +469,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
           Semantics(liveRegion: true, child: AppNote(texts.nameTaken)),
         AppHeading(
           // An onion has no package.
-          widget.copyOf == null
+          widget.copyOf == null || widget.copyOf?.source == Product.sourceName
               ? texts.perHundredFromPackage
               : texts.hundredGramsHave,
           style: AppTextStyle.sectionTitle,
