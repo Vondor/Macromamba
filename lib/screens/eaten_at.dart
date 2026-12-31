@@ -88,7 +88,12 @@ class _WhenPageState extends State<WhenPage> {
   /// what it is.
   late final _isNow = widget.at.value == null;
   late final _first = widget.at.value ?? dayTimeOf(widget.at.now());
-  late var _day = _first.day;
+  late var _wantedDay = _first.day;
+
+  /// Not one to come, also if the clock was ahead when it was logged: that is
+  /// what somebody opens this page for then.
+  String _dayAt(DayTime now) =>
+      _wantedDay.compareTo(now.day) > 0 ? now.day : _wantedDay;
 
   /// Since midnight, as the user wants it. It is not lost by going to a day that
   /// is not that late yet.
@@ -120,11 +125,11 @@ class _WhenPageState extends State<WhenPage> {
   /// The last minute of the day that is over or running: nobody has eaten
   /// something later. One that is later already, after the clock was put back,
   /// can stay.
-  int _latest(DayTime now) => switch (now) {
-    _ when _day.compareTo(now.day) < 0 => 24 * 60 - 1,
+  int _latest(DayTime now, String day) => switch (now) {
+    _ when day.compareTo(now.day) < 0 => 24 * 60 - 1,
     (:final time, day: _) => math.max(
       _minutesOf(time),
-      _day == _first.day ? _minutesOf(_first.time) : 0,
+      day == _first.day ? _minutesOf(_first.time) : 0,
     ),
   };
 
@@ -139,7 +144,7 @@ class _WhenPageState extends State<WhenPage> {
 
   void _goToDay(String day) {
     if (_haste.isActive) return;
-    setState(() => _day = day);
+    setState(() => _wantedDay = day);
   }
 
   @override
@@ -147,11 +152,12 @@ class _WhenPageState extends State<WhenPage> {
     final texts = AppTexts.of(context);
     final now = dayTimeOf(widget.at.now());
     final today = dateOf(now.day);
-    final latest = _latest(now);
+    final shown = _dayAt(now);
+    final latest = _latest(now, shown);
     final minutes = math.min(_wanted, latest);
     final hour = _two(minutes ~/ 60), minute = _two(minutes % 60);
     final time = '$hour:$minute';
-    final day = dateOf(_day);
+    final day = dateOf(shown);
     SwitchStepper stepper(
       String label,
       String value, {
@@ -178,7 +184,7 @@ class _WhenPageState extends State<WhenPage> {
       foot: [
         AppButton(
           texts.takeDayTime(day, time, today: today),
-          onTap: () => _take((day: _day, time: time)),
+          onTap: () => _take((day: shown, time: time)),
         ),
       ],
       children: [
@@ -205,11 +211,11 @@ class _WhenPageState extends State<WhenPage> {
           icons: (AppIcons.back, AppIcons.next),
           lessLabel: texts.dayBefore,
           moreLabel: texts.dayAfter,
-          onLess: _day.compareTo(firstDay) > 0
-              ? () => _goToDay(dayAfter(_day, -1))
+          onLess: shown.compareTo(firstDay) > 0
+              ? () => _goToDay(dayAfter(shown, -1))
               : null,
-          onMore: _day.compareTo(now.day) < 0
-              ? () => _goToDay(dayAfter(_day))
+          onMore: shown.compareTo(now.day) < 0
+              ? () => _goToDay(dayAfter(shown))
               : null,
         ),
         stepper(

@@ -5,6 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/day_store.dart';
+import 'package:macromamba/domain/nutrition/amount.dart';
+import 'package:macromamba/domain/nutrition/nutrient.dart';
+import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/screens/day_page.dart';
 import 'package:macromamba/widgets/app_page.dart';
 import 'package:macromamba/widgets/calorie_bars.dart';
@@ -416,5 +419,133 @@ void main() {
     expect(find.byType(WeekRows), findsOneWidget);
     // A day to come has no row.
     expect(find.textContaining('Fri, 1'), findsNothing);
+  });
+
+  testWidgets('a food whose calories are "at least" and whose fat is known '
+      'opens the page, alone and beside complete days', (tester) async {
+    final avocado = Nutrients({
+      Nutrient.calories: Amount.atLeast(132),
+      Nutrient.protein: Amount.known(1.4),
+      Nutrient.fat: Amount.known(12.5),
+      Nutrient.carbohydrates: Amount.atLeast(1.4),
+    });
+    final app = await startOnThursday(
+      tester,
+      prepare: (db) async {
+        // The only day of its week.
+        await eatFood(db, 'Avocado', avocado, '2026-12-15', '09:00');
+        await eatFood(db, 'Avocado', avocado, '2026-12-22', '09:00');
+        await eatFood(
+          db,
+          'Bread',
+          dish(1000, 100, 10, 20),
+          '2026-12-23',
+          '09:00',
+        );
+      },
+    );
+    await app.tapTab('My day');
+    await app.tapLabel('Weeks');
+    await app.tapLabel(before);
+    // Calories of Wednesday and Saturday, fat of Tuesday too.
+    expect(label('On average per day 820 kcal'), findsOneWidget);
+    expect(find.text('Fat, Protein: over 3 days.'), findsOneWidget);
+    await app.tapLabel(before);
+    expect(label('On average per day at least 132\u00a0kcal'), findsOneWidget);
+    expect(find.textContaining('Protein: over'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a week before the first entry says that nothing is logged', (
+    tester,
+  ) async {
+    final app = await startOnThursday(tester);
+    await app.tapTab('My day');
+    await app.tapLabel('Weeks');
+    await app.tapLabel('Go to a day');
+    await app.tapLabel('Thursday, 10 December, nothing logged');
+    await app.systemBack();
+    expect(find.text('3 weeks ago'), findsOneWidget);
+    expect(find.text('Nothing logged'), findsOneWidget);
+    expect(label('Thursday, 10 December, nothing logged'), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      await app.tapLabel(after);
+    }
+    expect(label('On average per day 640 kcal'), findsOneWidget);
+  });
+
+  testWidgets('a clock that is put back while the page is open leads to this '
+      'week', (tester) async {
+    var clock = DateTime(2026, 12, 31, 13);
+    final app = await weeks(tester, now: () => clock);
+    clock = DateTime(2026, 12, 20, 13);
+    await tester.pump(const Duration(minutes: 2));
+    await app.finish();
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('14\u00a0–\u00a020\u00a0Dec'), findsOneWidget);
+    expect(find.textContaining('weeks ago'), findsNothing);
+  });
+
+  group('what was logged while the clock was ahead', () {
+    Future<CookingTester> ahead(WidgetTester tester, List<String> days) async {
+      final app = CookingTester(tester)..now = () => DateTime(2026, 12, 29, 13);
+      await app.start();
+      await tester.runAsync(() async {
+        for (final day in days) {
+          await eatFood(app.store.real, 'Bread', dish(200), day, '09:00');
+        }
+      });
+      await app.restart();
+      await app.tapTab('My day');
+      await app.tapLabel('Weeks');
+      return app;
+    }
+
+    testWidgets('can be opened and moved to today, a year too', (tester) async {
+      final app = await ahead(tester, ['2027-12-28']);
+      expect(find.text('Nothing logged yet'), findsOneWidget);
+      expect(find.textContaining('clock was probably ahead'), findsOneWidget);
+      await app.tapText('Tuesday, 28 December 2027');
+      expect(title(tester), 'Tuesday');
+      expect(find.text('28 December 2027'), findsOneWidget);
+      expect(find.textContaining('This day is still to come'), findsOneWidget);
+      // Nothing more is logged there.
+      expect(find.text('Add to this day'), findsNothing);
+      app.taps = 0;
+      await app.tapText('Bread');
+      await app.tapText('When');
+      await app.tapText('Take 09:00');
+      await app.tapText('Save');
+      expect(app.taps, 4);
+      expect(find.text('Moved: Bread (Today)'), findsOneWidget);
+      expect(find.text('Nothing logged'), findsOneWidget);
+      expect(find.textContaining('Forgot something'), findsNothing);
+      await app.systemBack();
+      expect(find.textContaining('clock was probably'), findsNothing);
+      expect(label('Today, 200 kcal so far'), findsOneWidget);
+    });
+
+    testWidgets('can be removed, and never counts', (tester) async {
+      final app = await ahead(tester, ['2026-12-28', '2026-12-30']);
+      expect(label('On average per day 200 kcal'), findsOneWidget);
+      expect(find.text('Over 1 day, without today'), findsOneWidget);
+      expect(find.byType(WeekColumns), findsOneWidget);
+      expect(label('Today, nothing logged'), findsOneWidget);
+      // The month leads there too: a dot is never without a way.
+      await app.tapLabel('Go to a day');
+      await app.tapLabel('Wednesday, 30 December, something is logged');
+      expect(title(tester), 'Wednesday');
+      expect(
+        tester.getSemantics(label('The day after')),
+        isSemantics(isEnabled: false, hasTapAction: false),
+      );
+      await app.tapText('Bread');
+      await app.tapText('Remove from my day');
+      await app.tapText('Undo');
+      expect(find.text('Bread'), findsOneWidget);
+      await app.tapText('Today');
+      expect(title(tester), 'Today');
+      expect(find.text('Nothing logged yet'), findsOneWidget);
+    });
   });
 }

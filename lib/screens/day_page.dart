@@ -175,7 +175,9 @@ class _DayPageState extends State<DayPage> with Saving {
           StepButton(
             AppIcons.next,
             label: texts.dayAfter,
-            onTap: isToday ? null : () => _goTo(dayAfter(_day.date)),
+            onTap: isToday || _day.isToCome
+                ? null
+                : () => _goTo(dayAfter(_day.date)),
           ),
           IconAction(
             AppIcons.bars,
@@ -204,6 +206,7 @@ class _DayPageState extends State<DayPage> with Saving {
               else if (day.entries.isEmpty)
                 ...isToday ? _empty(texts, day) : _emptyEarlier(texts)
               else ...[
+                if (_day.isToCome) AppNote(texts.dayToCome),
                 ValuesBox(
                   day.total,
                   chart: day.withoutNumbers,
@@ -249,6 +252,7 @@ class _DayPageState extends State<DayPage> with Saving {
         if (!isSaving && !isHasty) unawaited(_day.openToday());
       },
     );
+    if (_day.isToCome) return [back];
     final add = _add(texts.addToThisDay);
     if (context.hasLargeText) return [add, back];
     return [
@@ -318,11 +322,12 @@ class _DayPageState extends State<DayPage> with Saving {
   List<Widget> _emptyEarlier(AppTexts texts) => [
     const SizedBox(height: AppSizes.gap),
     AppHeading(texts.nothingThatDay),
-    AppText(
-      texts.forgotSomething,
-      AppTextStyle.body,
-      color: context.colors.muted,
-    ),
+    if (!_day.isToCome)
+      AppText(
+        texts.forgotSomething,
+        AppTextStyle.body,
+        color: context.colors.muted,
+      ),
   ];
 
   Widget _entries(AppTexts texts, Day day) => Column(

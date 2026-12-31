@@ -10,7 +10,7 @@ import '../data/week.dart';
 import '../domain/calendar.dart';
 
 /// What was eaten on the day that the tab My day shows. That is today, whichever
-/// day that is by now, unless somebody has opened an earlier one, which stays.
+/// day that is by now, unless somebody has opened another one, which stays.
 class ShownDay extends ChangeNotifier {
   ShownDay(AppDatabase store, {this.now = DateTime.now})
     : _store = DayStore(store);
@@ -22,8 +22,9 @@ class ShownDay extends ChangeNotifier {
   /// matters to them.
   static const laterTime = '12:00';
 
-  /// The earlier day that is open, or null for today.
-  String? _earlier;
+  /// The other day that is open, or null for today. It is an earlier one, or one
+  /// to come on which something was logged while the phone's clock was ahead.
+  String? _other;
 
   /// The day that was today when [follow] or [load] looked last.
   late String _today = today;
@@ -39,12 +40,15 @@ class ShownDay extends ChangeNotifier {
   String get today => dayTimeOf(now()).day;
 
   /// The calendar day that is shown.
-  String get date => _earlier ?? _today;
-  bool get isToday => _earlier == null;
+  String get date => _other ?? _today;
+  bool get isToday => _other == null;
+
+  /// Whether the day has not begun. Nothing new is logged there.
+  bool get isToCome => date.compareTo(_today) > 0;
 
   /// When something was eaten that is added to the shown day: null for now, or a
   /// time on the earlier day, [last] if that is known.
-  DayTime? timeFor([String? last]) => switch (_earlier) {
+  DayTime? timeFor([String? last]) => switch (_other) {
     final day? => (day: day, time: last ?? laterTime),
     null => null,
   };
@@ -72,11 +76,17 @@ class ShownDay extends ChangeNotifier {
   bool get isFromWeeks => _isFromWeeks;
   var _isFromWeeks = false;
 
-  /// Shows [day]. One that has not come yet is taken for today.
-  Future<void> open(String day, {bool isFromWeeks = false}) {
+  /// Shows [day]. One that has not come yet is taken for today, unless
+  /// [isToCome] says that it is meant.
+  Future<void> open(
+    String day, {
+    bool isFromWeeks = false,
+    bool isToCome = false,
+  }) {
     _isFromWeeks = isFromWeeks;
     _today = today;
-    _earlier = day.compareTo(_today) < 0 ? day : null;
+    final order = day.compareTo(_today);
+    _other = order < 0 || isToCome && order > 0 ? day : null;
     notifyListeners();
     return load();
   }
@@ -97,14 +107,17 @@ class ShownDay extends ChangeNotifier {
     };
   }
 
-  /// The first day on which something was logged, or null.
-  Future<String?> readFirst() => _store.readFirst();
+  /// The first day up to today on which something was logged, or null.
+  Future<String?> readFirst() => _store.readFirst(today);
+
+  /// The days to come on which something is logged, the next one first.
+  Future<List<String>> readToCome() => _store.readToCome(today);
 
   Future<void> openToday() => open(today);
 
   Future<void> load() async {
     final asked = ++_asked;
-    if (_earlier == null) _today = today;
+    if (_other == null) _today = today;
     final date = this.date;
     Day? day;
     StoreProblem? problem;
@@ -122,13 +135,17 @@ class ShownDay extends ChangeNotifier {
 
   /// Looks at the clock. Returns whether another day is shown now, which is read
   /// then: today has become another one, also after a trip. An earlier day stays
-  /// open as long as it is one.
+  /// open as long as it is one, and so does one to come.
   bool follow() {
     final before = date;
     final now = today;
     if (now == _today) return false;
+    final wasToCome = isToCome;
     _today = now;
-    if (_earlier case final day? when day.compareTo(now) >= 0) _earlier = null;
+    if (_other case final day?) {
+      final order = day.compareTo(now);
+      if (order == 0 || order > 0 && !wasToCome) _other = null;
+    }
     // The names of the days change, also if the day doesn't.
     notifyListeners();
     if (date == before) return false;

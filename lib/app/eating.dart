@@ -55,13 +55,19 @@ class Eating extends ChangeNotifier {
   /// Why it could not be read what was eaten before. [load] tries again.
   StoreProblem? get problem => _problem;
 
-  /// The pots with something left, the likeliest first. For an earlier day only
-  /// those that were cooked by then: nobody ate from the others.
-  Iterable<Pot> get potsInReach => pots.likeliest.where(
-    (it) =>
-        !it.isEmpty &&
-        (day.isToday || daysBetween(storedDay(it.cookedOn), day.date) >= 0),
-  );
+  /// The pots from which something can have been eaten on the shown day, the
+  /// likeliest first.
+  Iterable<Pot> get potsInReach => pots.likeliest.where(isInReach);
+
+  /// Today that is one with something left. On an earlier day it is one that was
+  /// cooked by then, also if somebody has counted later that nothing is left:
+  /// what was eaten before is gone from it already.
+  bool isInReach(Pot pot) => switch (day.timeFor()) {
+    null => !pot.isEmpty,
+    final at =>
+      daysBetween(storedDay(pot.cookedOn), at.day) >= 0 &&
+          (!pot.isEmpty || !pot.wouldTakeOff(at)),
+  };
 
   /// What was eaten before, each thing once and with its last amount, in the
   /// order in which somebody most likely eats it again. Without the dishes of

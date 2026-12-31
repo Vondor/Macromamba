@@ -359,12 +359,27 @@ SELECT EXISTS (
     ], hasOthers: others.single['has_others'] == 1);
   }
 
-  /// The first day on which something was logged, or null.
-  Future<String?> readFirst() async =>
+  /// The first day up to [today] on which something was logged, or null.
+  Future<String?> readFirst(String today) async =>
       (await _store.select(
-            'SELECT MIN(day) AS first FROM day_entry WHERE deleted_at IS NULL',
+            '''
+SELECT MIN(day) AS first FROM day_entry
+  WHERE day <= ? AND deleted_at IS NULL''',
+            [today],
           )).single['first']
           as String?;
+
+  /// The days after [today] on which something is logged, the next one first.
+  /// There are some only if the phone's clock was ahead.
+  Future<List<String>> readToCome(String today) async => [
+    for (final row in await _store.select(
+      '''
+SELECT DISTINCT day FROM day_entry
+  WHERE day > ? AND deleted_at IS NULL ORDER BY day''',
+      [today],
+    ))
+      row['day']! as String,
+  ];
 
   /// The days from [first] to [last] on which something was logged, each the same
   /// as [read] gives it. Null stands for one that can't be read.

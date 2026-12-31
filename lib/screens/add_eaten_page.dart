@@ -196,7 +196,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
     final shownPots = [
       for (final it in isToday ? inReach.take(_mostPots) : inReach)
         ?_pots.withId(it.id),
-    ].where((it) => !it.isEmpty);
+    ].where(eating.isInReach);
     final hasFirst =
         again.isNotEmpty ||
         shownPots.isNotEmpty ||
@@ -231,6 +231,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
                   pot,
                   kind: ButtonKind.secondary,
                   isAccent: true,
+                  isShown: true,
                   onTap: () => _eatOne(pot),
                 ),
               ),
@@ -278,7 +279,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
 
 /// How much is left in [pot], and what a portion has.
 String _potText(AppTexts texts, Pot pot) => [
-  texts.leftCount(pot.left.number),
+  pot.isEmpty ? texts.nothingLeft : texts.leftCount(pot.left.number),
   if (pot.meal case final meal?)
     switch (roundForDisplay(
       meal.portion[Nutrient.calories],

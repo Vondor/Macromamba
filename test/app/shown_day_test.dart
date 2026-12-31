@@ -151,4 +151,21 @@ void main() {
     expect(shownDay.timeFor('19:15'), (day: '2027-03-02', time: '19:15'));
     expect(shownDay.timeFor(), (day: '2027-03-02', time: '12:00'));
   });
+
+  test(
+    'a day to come opens only if it is meant, and stays until it is today',
+    () async {
+      await answered(() => shownDay.open('2027-03-05', isToCome: true));
+      expect(
+        (shownDay.date, shownDay.isToday, shownDay.isToCome),
+        ('2027-03-05', false, true),
+      );
+      clock = DateTime(2027, 3, 4, 8);
+      expect(shownDay.follow(), isFalse);
+      expect(shownDay.date, '2027-03-05');
+      clock = DateTime(2027, 3, 5, 8);
+      shownDay.follow();
+      expect((shownDay.isToday, shownDay.isToCome), (true, false));
+    },
+  );
 }

@@ -7,11 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/app/shown_day.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/day_store.dart';
+import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/pot_store.dart';
+import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/week.dart';
 import 'package:macromamba/domain/calendar.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/domain/nutrition/nutrients.dart';
+import 'package:macromamba/domain/pot.dart';
 
 import '../screens/week_harness.dart';
 import 'store_helper.dart';
@@ -214,7 +218,7 @@ void main() {
     final store = DayStore(db);
     await store.remove((await store.read('2026-12-22')).entries.single);
     expect((await week('2026-12-21')).days[1].state, DayState.nothing);
-    expect(await store.readFirst(), isNull);
+    expect(await store.readFirst('2026-12-31'), isNull);
   });
 
   test('the week of 28 December goes on into the new year, and 29 February has '
@@ -294,4 +298,142 @@ void main() {
     if (Platform.environment.containsKey('SHOW_TIMES')) print(times);
     expect(times.values, everyElement(lessThan(1000)));
   });
+
+  // A made-up week, counted by hand, around days on which the clock changes and a
+  // leap day.
+  for (final base in [
+    '2026-12-27',
+    '2026-10-22',
+    '2026-10-24',
+    '2027-03-25',
+    '2027-03-27',
+    '2028-02-26',
+    '2028-02-28',
+  ]) {
+    for (final countAt in [(18, 0), (2, 30), (0, 0), (23, 59)]) {
+      test('pot and days, cooked $base, counted $countAt', () async {
+        final folder = Directory.systemTemp.createTempSync('macromamba-hand');
+        final db = await openStore(folder);
+        addTearDown(() async {
+          await db.close();
+          folder.deleteSync(recursive: true);
+        });
+        String d(int i) => dayAfter(base, i);
+        DateTime at(int i, int h, int min) {
+          final x = dateOf(d(i));
+          return DateTime(x.year, x.month, x.day, h, min);
+        }
+
+        var clock = at(0, 17, 0);
+        final pots = PotStore(db, now: () => clock);
+        final days = DayStore(db);
+        final meals = OpenMealStore(db);
+        final begun = await meals.start((
+          foodSource: 'basic',
+          foodKey: 'S',
+          foodName: 'Stew',
+          per100Grams: dish(500, 50, 10, 30),
+          grams: 1400,
+        ));
+        await meals.setDivision(begun.id, (portions: 14, mealsPerDay: null));
+        await RecipeStore(db).save(begun.id, 'Stew');
+        final meal = (await RecipeStore(db).read(begun.id)).meal;
+        Future<String> cook(int p, int i) => pots.cook((
+          recipeId: meal.id,
+          name: 'Stew',
+          meal: meal,
+          division: (portions: p, mealsPerDay: null),
+          cookedOn: at(i, 12, 0),
+        ));
+        final a = await cook(14, 0);
+        Future<void> left(String id, num n, String why) async =>
+            expect((await pots.read(id)).left.number, n, reason: why);
+        Future<String> eat(
+          String id, {
+          DayTime? t,
+          Portions p = Portions.one,
+        }) => pots.take(id, PotChangeKind.eaten, p, at: t);
+        Future<DayEntry> entry(int i, String time) async =>
+            (await days.read(d(i))).entries.firstWhere((e) => e.time == time);
+        String hm(int h, int m) =>
+            '${'$h'.padLeft(2, '0')}:${'$m'.padLeft(2, '0')}';
+        clock = at(1, 12, 0);
+        await eat(a);
+        await left(a, 13, 'mon');
+        clock = at(2, 12, 0);
+        await eat(a);
+        await left(a, 12, 'tue');
+        clock = at(3, countAt.$1, countAt.$2);
+        await pots.count(a, const Portions.whole(9));
+        await left(a, 9, 'count');
+        clock = at(4, 13, 0);
+        await eat(a, t: (day: d(2), time: '19:00'));
+        await left(a, 9, 'late, before');
+        await eat(a, t: (day: d(4), time: '08:00'));
+        await left(a, 8, 'late, after');
+        await eat(a);
+        await left(a, 7, 'now');
+        // moved over the count
+        var e = await entry(2, '19:00');
+        await days.change(e, e.eaten, (day: d(4), time: '09:00'));
+        await left(a, 6, 'moved after');
+        e = await entry(4, '08:00');
+        await days.change(e, e.eaten.inPortions(2), e.at);
+        await left(a, 5, 'two');
+        e = await entry(4, '13:00');
+        final r = await days.remove(e, backInPot: true);
+        await left(a, 6, 'removed');
+        await days.putBack(e, r);
+        await left(a, 5, 'undone');
+        await eat(a, t: (day: d(3), time: hm(countAt.$1, countAt.$2)));
+        await left(a, 4, 'same minute');
+        final b = await cook(4, 4);
+        await eat(b);
+        await left(b, 3, 'B');
+        await left(a, 4, 'A not touched');
+        // the one before the count, corrected, removed, put back: nothing
+        e = await entry(1, '12:00');
+        await days.change(e, e.eaten.inPortions(1.5), e.at);
+        await left(a, 4, 'corrected before');
+        e = await entry(1, '12:00');
+        final r2 = await days.remove(e);
+        await left(a, 4, 'removed before');
+        await days.putBack(e, r2);
+        await left(a, 4, 'put back before');
+        final kcal = {
+          1: 750,
+          2: 500,
+          3: 500,
+          4: 2 * 500 + 500 + 500 + 1750 /* B: the same 7,000 kcal in 4 */,
+        };
+        final shown = ShownDay(db, now: () => at(5, 0, 0));
+        final weeks = await shown.readWeeks(d(1), d(4));
+        final all = {
+          for (final w in weeks.values)
+            for (final x in w.days) x.day: x,
+        };
+        for (final MapEntry(key: i, value: v) in kcal.entries) {
+          expect(
+            (await days.read(d(i))).total[Nutrient.calories],
+            Amount.known(v.toDouble()),
+            reason: 'day $i',
+          );
+          expect(all[d(i)]!.calories, Amount.known(v.toDouble()));
+          expect(all[d(i)]!.state.name, 'complete');
+        }
+        var sum = 0.0;
+        for (final w in weeks.values) {
+          if (w.average(Nutrient.calories) case final x?) {
+            sum += (x.amount as KnownAmount).value * x.days;
+          }
+        }
+        expect(sum, closeTo(5500, 1e-6));
+        // count undone: everything counts: 14 - 1.5 - 1 - 1(moved) - 2 - 1 - 1
+        final count = (await pots.read(a)).changes
+            .firstWhere((c) => c.kind == PotChangeKind.corrected);
+        await pots.undo(count.id);
+        await left(a, 6.5, 'count undone');
+      });
+    }
+  }
 }

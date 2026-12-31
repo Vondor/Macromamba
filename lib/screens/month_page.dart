@@ -88,7 +88,7 @@ class _MonthPageState extends State<MonthPage> {
 
   void _open(String day) {
     if (_haste.isActive) return;
-    unawaited(_day.open(day, isFromWeeks: true));
+    unawaited(_day.open(day, isFromWeeks: true, isToCome: _isLogged(day)));
     closeToFirst(context);
   }
 
@@ -223,7 +223,8 @@ class _MonthPageState extends State<MonthPage> {
     );
     return SizedBox(
       height: AppSizes.field,
-      child: isToCome
+      // One to come can have something if the phone's clock was ahead.
+      child: isToCome && !_isLogged(day)
           ? ExcludeSemantics(child: number)
           : Tappable(
               onTap: () => _open(day),
@@ -239,7 +240,7 @@ class _MonthPageState extends State<MonthPage> {
   /// people look for one that is not long ago.
   Widget _rows(AppTexts texts, String today) {
     final days = daysOfMonth(_month).reversed
-        .where((it) => it.compareTo(today) <= 0);
+        .where((it) => it.compareTo(today) <= 0 || _isLogged(it));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

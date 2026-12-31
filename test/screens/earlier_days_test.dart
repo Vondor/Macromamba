@@ -360,13 +360,15 @@ void main() {
       expect(find.text('1 November'), findsOneWidget);
     });
 
-    testWidgets('no day to come can be opened', (tester) async {
-      final app = await myDay(tester, now: () => DateTime(2026, 12, 30, 13));
+    testWidgets('no day to come can be opened if nothing is logged there', (
+      tester,
+    ) async {
+      final app = await myDay(tester, now: () => DateTime(2026, 12, 28, 13));
       await app.tapLabel('Weeks');
       await app.tapLabel('Go to a day');
-      expect(find.text('31'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('31 December')), findsNothing);
-      await tester.tap(find.text('31'), warnIfMissed: false);
+      expect(find.text('29'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('29 December')), findsNothing);
+      await tester.tap(find.text('29'), warnIfMissed: false);
       await app.finish();
       expect(find.text('December 2026'), findsOneWidget);
     });
@@ -381,5 +383,55 @@ void main() {
       expect(find.bySemanticsLabel('Tuesday, 29 December'), findsOneWidget);
       app.store.unreadable = null;
     });
+  });
+
+  testWidgets('a portion moved to before its pot was cooked says so, and can '
+      'be stored', (tester) async {
+    final app = await myDay(tester);
+    await app.tapText('Chili con carne');
+    expect(find.textContaining('cooked later'), findsNothing);
+    await app.tapText('When');
+    await app.tapLabel(before);
+    await app.tap(find.textContaining('Take yesterday'));
+    expect(
+      find.text(
+        'This was cooked later, on 31 December. You can save it anyway.',
+      ),
+      findsOneWidget,
+    );
+    await expectPageFits(tester, 'before it was cooked', text: 1);
+    await app.tapText('Save');
+    expect(find.text('Moved: Chili con carne (Yesterday)'), findsOneWidget);
+    expect(await left(app, 'Chili con carne'), 3);
+  });
+
+  testWidgets('from a pot that was counted as empty a forgotten portion can '
+      'still be added to a day before that', (tester) async {
+    final app = await startOnThursday(
+      tester,
+      prepare: (db) async {
+        final pots = PotStore(db, now: () => DateTime(2026, 12, 31, 12));
+        final [chicken, chili] = await pots.readAll();
+        await pots.count(chicken.id, Portions.none);
+        await pots.count(chili.id, Portions.none);
+      },
+    );
+    await app.tapTab('My day');
+    await app.tapText('I ate something');
+    expect(find.bySemanticsLabel('Chicken with rice: I ate one'), findsNothing);
+    await app.systemBack();
+    await app.tapLabel(before);
+    await app.tapText('Add to this day');
+    expect(find.textContaining('Nothing left'), findsOneWidget);
+    // That one was cooked today.
+    expect(find.bySemanticsLabel('Chili con carne: I ate one'), findsNothing);
+    await app.tapLabel('Chicken with rice: I ate one');
+    expect(find.text('Added: Chicken with rice'), findsOneWidget);
+    // 1,227 and 524
+    expect(find.text('1,751'), findsOneWidget);
+    expect(await left(app), 0);
+    await app.tapText('Undo');
+    expect(find.text('1,227'), findsOneWidget);
+    expect(await left(app), 0);
   });
 }

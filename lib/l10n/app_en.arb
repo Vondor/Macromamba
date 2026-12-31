@@ -4369,6 +4369,40 @@
       }
     }
   },
+  "macrosAll": "{count, plural, one{{names}: over {count} day.} other{{names}: over {count} days.}}",
+  "@macrosAll": {
+    "description": "Like macrosOver, if all of it is known on these days, but not all calories",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "daysToCome": "Logged for days to come",
+  "@daysToCome": {
+    "description": "Heading on the page weeks above days after today, which are there only if the phone’s clock was ahead"
+  },
+  "daysToComeText": "Your phone’s clock was probably ahead. These days count neither for today nor for an average. Open one to move or remove what is in it.",
+  "@daysToComeText": {
+    "description": "Below daysToCome"
+  },
+  "dayToCome": "This day is still to come, so it doesn’t count. Tap something to move it to another day or to remove it.",
+  "@dayToCome": {
+    "description": "On the page of a day after today"
+  },
+  "potLater": "This was cooked later, on {day}. You can save it anyway.",
+  "@potLater": {
+    "description": "When a portion from a pot is put on a day before it was cooked. {day} is such as “31 December”",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "macrosOver": "{count, plural, one{{names}: over {count} day. Not every value is known for: {days}.} other{{names}: over {count} days. Not every value is known for: {days}.}}",
   "@macrosOver": {
     "description": "Below the bars. {names} is such as “Carbs, Fat, Protein”, {days} such as “Fri”",

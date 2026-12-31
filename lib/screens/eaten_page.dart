@@ -284,6 +284,18 @@ class _EatenPageState extends State<EatenPage> with Saving {
     return now > counted && now > pot.left + counted ? pot : null;
   }
 
+  /// When its pot was cooked, if that was after the day on which this was eaten.
+  /// Only the user knows which of the two is wrong, so it can be stored.
+  DateTime? get _cookedLater {
+    if (_first?.kind != DayEntryKind.pot) return null;
+    final pot = widget.pages.pots.withId(_first!.sourceKey ?? '');
+    return switch ((pot?.cookedOn, _at.value)) {
+      (final cooked?, final at?) when storedDay(cooked).compareTo(at.day) > 0 =>
+        cooked,
+      _ => null,
+    };
+  }
+
   void _askAboutPot(Pot pot, Eaten eaten) => unawaited(
     openPage(
       context,
@@ -459,6 +471,15 @@ class _EatenPageState extends State<EatenPage> with Saving {
           ),
       ],
       WhenRow(_at, isSaving: () => isSaving || isHasty),
+      if (_cookedLater case final day?)
+        Semantics(
+          liveRegion: true,
+          child: AppNote(
+            texts.potLater(
+              texts.dayAndMonth(day, today: _eating.day.now().toLocal()),
+            ),
+          ),
+        ),
       if (!_isNew) ...[
         if (_isDish) AppNote(texts.entryStays),
         AppButton(

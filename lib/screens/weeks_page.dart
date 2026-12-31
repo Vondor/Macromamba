@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app/shown_day.dart';
@@ -52,7 +53,7 @@ class _WeeksPageState extends State<WeeksPage> {
   final _haste = Haste();
 
   /// The Monday of the week in front.
-  late String _week = weekOf(_day.date);
+  late String _week = weekOf(_day.isToCome ? _day.today : _day.date);
   var _listed = _step;
 
   /// Goes up when a tap further down the page shows another week.
@@ -61,6 +62,9 @@ class _WeeksPageState extends State<WeeksPage> {
   /// Those that are read already, by their Monday.
   final _weeks = <String, Week>{};
   String? _first;
+
+  /// Days after today on which something is logged.
+  var _toCome = const <String>[];
 
   /// The day that was today when they were read.
   String? _readOn;
@@ -93,6 +97,13 @@ class _WeeksPageState extends State<WeeksPage> {
 
   /// At midnight a day more counts.
   void _onDay() {
+    // The clock was put back.
+    if (_week.compareTo(_thisWeek) > 0) {
+      setState(() {
+        _week = _thisWeek;
+        _listed = _step;
+      });
+    }
     if (_readOn != _day.today) unawaited(_read(isAnew: true));
   }
 
@@ -113,19 +124,23 @@ class _WeeksPageState extends State<WeeksPage> {
     final today = _day.today;
     try {
       final first = await _day.readFirst();
-      final from = [
-        dayAfter(_week, -7 * _listed),
-        if (first != null) weekOf(first),
-      ].reduce((a, b) => a.compareTo(b) > 0 ? a : b);
+      final toCome = await _day.readToCome();
       final to = _week;
+      // Not before the first one, unless it is that week which is open.
+      var from = dayAfter(to, -7 * _listed);
+      if (first != null && weekOf(first).compareTo(from) > 0) {
+        from = weekOf(first);
+      }
+      if (from.compareTo(to) > 0) from = to;
       final isKnown =
           !isAnew && _weeks.containsKey(from) && _weeks.containsKey(to);
-      final read = first == null || isKnown || from.compareTo(to) > 0
+      final read = first == null || isKnown
           ? const <String, Week>{}
           : await _day.readWeeks(from, to);
       if (asked != _asked || !mounted) return;
       setState(() {
         _first = first;
+        _toCome = toCome;
         if (isAnew) _weeks.clear();
         _weeks.addAll(read);
         _readOn = today;
@@ -156,7 +171,9 @@ class _WeeksPageState extends State<WeeksPage> {
 
   void _open(String day) {
     if (_haste.isActive) return;
-    unawaited(_day.open(day, isFromWeeks: true));
+    unawaited(
+      _day.open(day, isFromWeeks: true, isToCome: _toCome.contains(day)),
+    );
     closeToFirst(context);
   }
 
@@ -208,6 +225,7 @@ class _WeeksPageState extends State<WeeksPage> {
           ] else if (week != null) ...[
             _average(texts, week),
             _days(texts, week, hasColumns: hasColumns),
+            if (_toCome.isNotEmpty) _daysToCome(texts),
             if (_before.isNotEmpty) _list(texts),
           ],
         ],
@@ -243,6 +261,24 @@ class _WeeksPageState extends State<WeeksPage> {
       AppHeading(texts.nothingEaten),
       AppText(texts.weeksLater, AppTextStyle.lead, color: context.colors.muted),
       AppText(texts.logNothing, AppTextStyle.lead, color: context.colors.muted),
+      if (_toCome.isNotEmpty) _daysToCome(texts),
+    ],
+  );
+
+  /// Somebody logged them while the phone's clock was ahead. No other page leads
+  /// there.
+  Widget _daysToCome(AppTexts texts) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AppHeading(texts.daysToCome, style: AppTextStyle.sectionTitle),
+      const SizedBox(height: AppSizes.smallGap),
+      AppNote(texts.daysToComeText),
+      for (final day in _toCome)
+        AppRow(
+          texts.dayNameAndDate(dateOf(day), today: dateOf(_day.today)),
+          isLast: day == _toCome.last,
+          onTap: () => _open(day),
+        ),
     ],
   );
 
@@ -464,7 +500,7 @@ class _WeeksPageState extends State<WeeksPage> {
       _ => false,
     };
     // Those of the three that are counted over other days than the calories.
-    final others = <String, List<Nutrient>>{};
+    final others = <({List<String> open, List<Nutrient> which})>[];
     if (average != null) {
       for (final it in [
         Nutrient.carbohydrates,
@@ -472,7 +508,15 @@ class _WeeksPageState extends State<WeeksPage> {
         Nutrient.protein,
       ]) {
         final days = week.incomplete(it);
-        if (days.join() != open.join()) (others[days.join(' ')] ??= []).add(it);
+        if (listEquals(days, open)) continue;
+        // All of it is known, on the same days as at least some calories.
+        if (days.isEmpty && !isLeftOut) continue;
+        final same = others.where((other) => listEquals(other.open, days));
+        if (same.firstOrNull case final other?) {
+          other.which.add(it);
+        } else {
+          others.add((open: days, which: [it]));
+        }
       }
     }
     return [
@@ -485,7 +529,8 @@ class _WeeksPageState extends State<WeeksPage> {
               ? texts.daysLeftOut(open.length, names(open))
               : texts.daysNotComplete(names(open)),
         ),
-      if (nothing.isNotEmpty)
+      // Of a whole week without entries the box says it already.
+      if (nothing.isNotEmpty && nothing.length < 7)
         _Note(BarLook.none, texts.daysNothing(names(nothing))),
       if (unread.isNotEmpty) ...[
         AppNote(
@@ -499,8 +544,8 @@ class _WeeksPageState extends State<WeeksPage> {
           onTap: () => unawaited(_read(isAnew: true)),
         ),
       ],
-      for (final MapEntry(key: days, value: which) in others.entries)
-        AppNote(_macros(texts, week, days.split(' '), which)),
+      for (final (:open, :which) in others)
+        AppNote(_macros(texts, week, open, which)),
     ];
   }
 
@@ -521,6 +566,9 @@ class _WeeksPageState extends State<WeeksPage> {
         },
     ].join(', ');
     return switch (week.average(which.first)) {
+      (amount: KnownAmount() || TracesAmount(), :final days)
+          when open.isEmpty =>
+        texts.macrosAll(days, names),
       (amount: KnownAmount() || TracesAmount(), :final days) =>
         texts.macrosOver(days, names, texts.shortWeekdays(open.map(dateOf))),
       _ => texts.macrosNotComplete(names),

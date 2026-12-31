@@ -6,8 +6,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
-import 'package:macromamba/data/food_uses.dart';
 import 'package:macromamba/data/folder_store.dart';
+import 'package:macromamba/data/food_uses.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';

@@ -230,7 +230,7 @@ extension Numbers on AppTexts {
 
   /// What stands below [dayName]: the weekday too if that does not say it.
   String belowDayName(DateTime day, {required DateTime today}) => [
-    if (_daysAgo(day, today) < 2) _weekday(day),
+    if (_daysAgo(day, today) case 0 || 1) _weekday(day),
     dayAndMonth(day, today: today),
   ].join(', ');
 
