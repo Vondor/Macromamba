@@ -156,6 +156,28 @@ void main() {
       expect(await problemOf(list.lookUp(oatBarcode)), LookupProblem.offline);
     });
 
+    test('tries without a connection don\'t count as asked', () async {
+      final server = await _Server.start((it) => _reply(it, notFound()));
+      var isOnline = false;
+      final list = OpenFoodFacts(
+        version: '1',
+        client: () => isOnline
+            ? server.client()
+            : (HttpClient()
+                ..connectionFactory = (_, _, _) =>
+                    throw const SocketException('Failed host lookup')),
+        clock: () => Duration.zero,
+      );
+      for (var i = 0; i < 20; i++) {
+        expect(await problemOf(list.lookUp(oatBarcode)), LookupProblem.offline);
+      }
+      isOnline = true;
+      for (var i = 0; i < 15; i++) {
+        expect(await list.lookUp(oatBarcode), isA<ProductMissing>());
+      }
+      expect(await problemOf(list.lookUp(oatBarcode)), LookupProblem.tooMany);
+    });
+
     test('no answer in time, also if it comes in drops', () async {
       for (final isSlow in [true, false]) {
         final server = await _Server.start((it) async {
@@ -287,7 +309,65 @@ void main() {
       expect(it.per100Grams[Nutrient.salt], Amount.known(0.25));
       expect(it.per100Grams[Nutrient.sugar], const Amount.unknown());
       expect(it.per100Grams[Nutrient.fibre], Amount.atLeast(3));
-      expect(it.per100Grams[Nutrient.protein], Amount.known(7));
+      expect(it.per100Grams[Nutrient.protein], const Amount.unknown());
+    });
+
+    test('what the list has worked out is not on the package, only salt from '
+        'sodium is', () {
+      const computed = {'unit': 'kcal', 'value_computed': 442};
+      final parts = nutrients({'fat': 18, 'carbohydrates': 62, 'proteins': 8});
+      final it = withValues({
+        ...parts,
+        'energy-kj': {'value': 1500, 'unit': 'kJ', 'value_computed': 1850},
+        'energy-kcal': computed,
+      });
+      expect(
+        (it.per100Grams[Nutrient.calories] as KnownAmount).value,
+        closeTo(358.5, 0.1),
+      );
+      expect(
+        withValues({...parts, 'energy-kcal': computed})
+            .per100Grams[Nutrient.calories],
+        const Amount.unknown(),
+      );
+      // Nor is there a product if nothing else is known.
+      expect(
+        readAnswer(
+          found(
+            sets: [
+              inputSet({'energy-kcal': computed}),
+            ],
+          ),
+          oatBarcode,
+        ),
+        isA<ProductWithoutValues>(),
+      );
+      Amount salt([Object? modifier]) => withValues({
+        ...parts,
+        'sodium': {'value': 0.4, 'unit': 'g', 'modifier': ?modifier},
+        'salt': {'value_computed': 1, 'unit': 'g'},
+      }).per100Grams[Nutrient.salt];
+      expect(salt(), Amount.known(1));
+      expect(salt('<'), const Amount.unknown());
+    });
+
+    test('kcal and kJ, or salt and sodium, that contradict are doubted', () {
+      for (final (its, isDoubted) in [
+        ({'energy-kcal': 400, 'energy-kj': 400}, true),
+        ({'energy-kcal': 400, 'energy': 400}, true),
+        ({'energy-kcal': 452, 'energy-kj': 1891}, false),
+        // Pure fat, and sugar: other factors, both right.
+        ({'energy-kcal': 900, 'energy-kj': 3700}, false),
+        ({'energy-kcal': 400, 'energy-kj': 1700}, false),
+        // Rounded.
+        ({'energy-kcal': 1, 'energy-kj': 2}, false),
+        ({'salt': 1.2, 'sodium': 1.2}, true),
+        ({'salt': 1.2, 'sodium': 0.48}, false),
+        ({'salt': 0.1, 'sodium': 0.02}, false),
+        ({'salt': 1.2}, false),
+      ]) {
+        expect(withValues(nutrients(its)).hasDoubts, isDoubted, reason: '$its');
+      }
     });
 
     test('values for a portion or for the cooked food do not count', () {
@@ -375,6 +455,27 @@ void main() {
       );
       expect(product(found(name: '🍪' * 5000)).name!.runes, hasLength(100));
       expect(product(found(quantity: 300)).quantity, isNull);
+    });
+
+    test('signs written as on web pages are shown, and halves of a sign are '
+        'removed', () {
+      for (final (written, name) in [
+        ('&quot;Oat&quot; &amp; honey', '"Oat" & honey'),
+        ('Kim&#39;s &#x26; Jo&apos;s &lt;3', "Kim's & Jo's <3"),
+        // Once only, and what is none stays.
+        ('A &amp;quot; B', 'A &quot; B'),
+        (
+          'Salt & pepper; &made; &#9999999;',
+          'Salt & pepper; &made; &#9999999;',
+        ),
+        // Not a way to bring in what is removed otherwise.
+        ('Oat&#8238; bis&#xd83c;cuits', 'Oat biscuits'),
+        ('Oat \ud83cbiscuits\udf6a', 'Oat biscuits'),
+        ('Oat 🍪', 'Oat 🍪'),
+      ]) {
+        expect(product(found(name: written)).name, name, reason: written);
+      }
+      expect(product(found(name: '\ud83c')).name, isNull);
     });
 
     test('zeros at the front make no other product', () {

@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../domain/label_check.dart';
@@ -68,7 +69,8 @@ final class ListedProduct implements Food {
   /// Then [per100Grams] are the values for 100 ml.
   final bool isPer100Millilitres;
 
-  /// Whether [checkLabel] finds something in the values that looks wrong.
+  /// Whether [checkLabel] finds something in the values that looks wrong, or
+  /// the package has the same thing twice with numbers that contradict.
   final bool hasDoubts;
 }
 
@@ -157,14 +159,20 @@ class OpenFoodFacts {
     if (_asked.length >= _mostInAMinute) {
       return const LookupFailed(LookupProblem.tooMany);
     }
+    // Counted at once, or several at the same time would be too many.
     _asked.add(now);
+    var isSent = false;
     final client = _newClient()
       ..userAgent = _userAgent
       ..connectionTimeout = timeout
       // Not one that a variable of the system names.
       ..findProxy = (_) => 'DIRECT';
     try {
-      return await _ask(client, barcode).timeout(timeout);
+      return await _ask(
+        client,
+        barcode,
+        onSent: () => isSent = true,
+      ).timeout(timeout);
     } on TimeoutException {
       return const LookupFailed(LookupProblem.slow);
     } on SocketException {
@@ -173,6 +181,8 @@ class OpenFoodFacts {
       // Broken off, a wrong certificate, or not readable.
       return const LookupFailed(LookupProblem.unavailable);
     } finally {
+      // Without a connection they have not seen it.
+      if (!isSent) _asked.remove(now);
       client.close(force: true);
     }
   }
@@ -185,8 +195,13 @@ class OpenFoodFacts {
     {'fields': 'code,product_name,quantity,nutrition'},
   );
 
-  Future<Lookup> _ask(HttpClient client, String barcode) async {
+  Future<Lookup> _ask(
+    HttpClient client,
+    String barcode, {
+    required void Function() onSent,
+  }) async {
     final request = await client.getUrl(addressOf(barcode));
+    onSent();
     request
       // One to another address would send the barcode there.
       ..followRedirects = false
@@ -276,7 +291,9 @@ Lookup _readProduct(Map<String, Object?> product, String barcode) {
               quantity: _readText(product['quantity'], most: 40),
               per100Grams: values,
               isPer100Millilitres: per == '100ml',
-              hasDoubts: checkLabel(values, isSurelyCalories: true).isNotEmpty,
+              hasDoubts:
+                  checkLabel(values, isSurelyCalories: true).isNotEmpty ||
+                  _contradicts(nutrients),
             ),
           );
         }
@@ -297,8 +314,29 @@ Nutrients _readNutrients(Map<String, Object?> its) => Nutrients({
   Nutrient.sugar: _readGrams(its['sugars']),
   Nutrient.fibre: _readGrams(its['fiber']),
   Nutrient.protein: _readGrams(its['proteins']),
-  Nutrient.salt: _readGrams(its['salt']),
+  Nutrient.salt: _readSalt(its),
 });
+
+/// Many packages have only sodium, and the list works out the salt. That is the
+/// one calculation of theirs that counts: they also work out calories from fat,
+/// carbohydrates and protein, which the package may not say.
+Amount _readSalt(Map<String, Object?> its) {
+  final salt = its['salt'];
+  if (salt is! Map<String, Object?> || salt['value'] != null) {
+    return _readGrams(salt);
+  }
+  // "Less than" stands beside the number on the package.
+  final sodium = its['sodium'];
+  final modifier = [
+    salt['modifier'],
+    if (sodium is Map) sodium['modifier'],
+  ].where((it) => it != null && it != '').firstOrNull;
+  return _readGrams({
+    'value': salt['value_computed'],
+    'unit': salt['unit'],
+    'modifier': modifier,
+  });
+}
 
 /// Pure fat has 900 kcal.
 const _mostCalories = 900;
@@ -308,20 +346,50 @@ class _Nonsense implements Exception {
   const _Nonsense();
 }
 
+const _energies = ['energy-kcal', 'energy-kj', 'energy'];
+const _energyUnits = {'kcal': 1.0, 'kj': 1 / kilojoulesPerCalorie};
+
 Amount _readEnergy(Map<String, Object?> its) {
-  for (final name in const ['energy-kcal', 'energy-kj', 'energy']) {
-    final read = _readAmount(its[name], const {
-      'kcal': 1,
-      'kj': 1 / kilojoulesPerCalorie,
-    });
+  for (final name in _energies) {
+    final read = _readAmount(its[name], _energyUnits);
     if (_isMore(read, _mostCalories)) throw const _Nonsense();
     if (read is! UnknownAmount) return read;
   }
   return const Amount.unknown();
 }
 
+/// Whether kcal and kJ, or salt and sodium, are both there and one of them must
+/// be wrong. The factors for labels in the EU make 4.0 to 4.3 kJ of one kcal,
+/// and 2.5 g of salt of 1 g of sodium; both numbers are rounded.
+bool _contradicts(Map<String, Object?> its) {
+  bool differ(Iterable<double?> amounts, double room) {
+    final known = amounts.nonNulls;
+    if (known.isEmpty) return false;
+    final most = known.reduce(math.max);
+    return most - known.reduce(math.min) > math.max(room, 0.1 * most) + 1e-9;
+  }
+
+  double? read(String name, Map<String, double> units) {
+    try {
+      return switch (_readAmount(its[name], units)) {
+        KnownAmount(:final value) => value,
+        _ => null,
+      };
+    } on _Nonsense {
+      // It is not used, or the whole answer was refused already.
+      return null;
+    }
+  }
+
+  final sodium = read('sodium', _gramUnits);
+  return differ([for (final it in _energies) read(it, _energyUnits)], 5) ||
+      differ([read('salt', _gramUnits), if (sodium != null) sodium * 2.5], 0.1);
+}
+
+const _gramUnits = {'g': 1.0, 'mg': 1e-3, 'µg': 1e-6};
+
 Amount _readGrams(Object? json) {
-  final read = _readAmount(json, const {'g': 1, 'mg': 1e-3, 'µg': 1e-6});
+  final read = _readAmount(json, _gramUnits);
   if (_isMore(read, 100)) throw const _Nonsense();
   return read;
 }
@@ -335,8 +403,7 @@ bool _isMore(Amount amount, num most) => switch (amount) {
 Amount _readAmount(Object? json, Map<String, double> units) {
   if (json == null) return const Amount.unknown();
   if (json is! Map<String, Object?>) throw const _Nonsense();
-  // Their own calculation, for salt from sodium.
-  final value = json['value'] ?? json['value_computed'];
+  final value = json['value'];
   if (value == null) return const Amount.unknown();
   final factor = switch (json['unit']) {
     final String unit => units[unit.toLowerCase().replaceAll('μ', 'µ')],
@@ -356,12 +423,35 @@ Amount _readAmount(Object? json, Map<String, double> units) {
 
 final _unseen = RegExp(r'[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+', unicode: true);
 
+/// Their old entries have these instead of the signs, as web pages do.
+final _entity = RegExp('&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-z]+));');
+const _named = {
+  'quot': '"',
+  'amp': '&',
+  'lt': '<',
+  'gt': '>',
+  'apos': "'",
+  'nbsp': ' ',
+};
+
+String _withoutEntities(String text) => text.replaceAllMapped(_entity, (it) {
+  if (it[3] case final name?) return _named[name] ?? it[0]!;
+  final code = it[1] == null ? int.parse(it[2]!, radix: 16) : int.parse(it[1]!);
+  return code > 0x10ffff ? it[0]! : String.fromCharCode(code);
+});
+
+/// Half of a sign, which nothing can show.
+bool _isHalf(int rune) => rune >= 0xd800 && rune <= 0xdfff;
+
 /// A line of text as a page can show it: without line breaks and without signs
 /// that turn the text around it. Null if there is nothing to see.
 String? _readText(Object? json, {int most = 100}) {
   if (json is! String) return null;
   // Before anything is searched in it.
-  final start = String.fromCharCodes(json.runes.take(most * 4));
+  final start = String.fromCharCodes(
+    _withoutEntities(String.fromCharCodes(json.runes.take(most * 4))).runes
+        .where((it) => !_isHalf(it)),
+  );
   final line = trimmedName(start.replaceAll(_unseen, ' '));
   final text = trimmedName(String.fromCharCodes(line.runes.take(most)));
   return hasVisible(text) ? text : null;
