@@ -19,7 +19,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sentFiles.empty(isRestored = savedInstanceState != null)
+        sentFiles.deleteOld()
     }
 
     override fun onResume() {

@@ -108,16 +108,16 @@ internal class SentFiles(private val activity: Activity) {
     }
 
     /**
-     * Deletes what was sent before. Not right after sending: the other app may
-     * read it only when the message goes out. If Android had closed the app
-     * behind the window ([isRestored]), it may be doing so now, and only what is
-     * older than a day goes.
+     * Deletes what was made more than a day ago. The other app may read a newer
+     * one only when the message goes out, also after this one was opened again.
+     * One from the future was made while the phone's clock was wrong.
      */
-    fun empty(isRestored: Boolean) {
-        val limit = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
+    fun deleteOld() {
+        val now = System.currentTimeMillis()
+        val day = TimeUnit.DAYS.toMillis(1)
         worker.execute {
             folder.listFiles()?.forEach {
-                if (!isRestored || it.lastModified() < limit) it.deleteRecursively()
+                if (it.lastModified() !in now - day..now + day) it.deleteRecursively()
             }
         }
     }

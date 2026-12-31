@@ -579,13 +579,35 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
   /// Of a product that is no longer among the [products] the file has the name
   /// and values that a recipe holds, and says what it says of an own food that is
   /// gone, as the first two versions did of every product (docs/DATA_FORMAT.md).
+  ///
+  /// The other way round, an ingredient made of a correction that lies in the
+  /// bin is one of the corrected product, with the corrected values: they come
+  /// from Open Food Facts, which wants to be named. `_erase` does the same for
+  /// good when the correction goes.
   static ({String source, String key}) _foodInFile(
     Object? source,
     String key,
     Set<Object?> products,
-  ) => source == Product.sourceName && !products.contains(key)
-      ? (source: _own, key: Product.keyInFile(key))
-      : (source: source! as String, key: key);
+    Map<Object?, String> corrections,
+  ) {
+    if (source == _own && products.contains(corrections[key])) {
+      return (source: Product.sourceName, key: corrections[key]!);
+    }
+    return source == Product.sourceName && !products.contains(key)
+        ? (source: _own, key: Product.keyInFile(key))
+        : (source: source! as String, key: key);
+  }
+
+  /// The product that each own food in the bin was a correction of.
+  static Future<Map<Object?, String>> _deletedCorrections(
+    Select select,
+  ) async => {
+    for (final row in await select(
+      'SELECT id, copied_from_key FROM food WHERE deleted_at IS NOT NULL '
+      "AND copied_from_source = '${Product.sourceName}'",
+    ))
+      row['id']: row['copied_from_key']! as String,
+  };
 
   static Future<Set<Object?>> _productIds(Select select) async => {
     for (final row in await select(
@@ -630,6 +652,7 @@ SELECT r.id, r.name, r.origin_id, r.portions, r.meals_per_day,
     ON f.id = r.folder_id AND f.deleted_at IS NULL
   WHERE $saved ORDER BY r.id''', arguments);
     final products = await _productIds(select);
+    final corrections = await _deletedCorrections(select);
     final ingredients = <Object?, List<FileIngredient>>{};
     for (final row in await select('''
 SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
@@ -643,6 +666,7 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
         row['food_source'],
         row['food_key']! as String,
         products,
+        corrections,
       );
       (ingredients[row['recipe_id']] ??= []).add(
         FileIngredient(
@@ -773,8 +797,8 @@ final class _Foods {
 
   /// All of a recipe but its name and its folder: a recipe that is here stays
   /// where it is. Of an own food that is only the beginning of the name: it may
-  /// have a number on one phone, and another id. A product is the same as in a
-  /// file of the first two versions.
+  /// have a number on one phone, and another id. The same of a product: its
+  /// correction can be an own food in one and gone in the other.
   String contentOf(FileRecipe it) => jsonEncode([
     // -0.0 is 0.
     it.portions + 0.0,
@@ -782,19 +806,14 @@ final class _Foods {
     it.finishedGrams,
     for (final part in it.ingredients)
       [
-        ...switch (part) {
-          FileIngredient(source: Product.sourceName, :final key, :final name) =>
-            [Product.sourceName, Product.keyInFile(key), name],
-          FileIngredient(source: _own, :final key, :final name)
-              when Product.isKeyInFile(key) =>
-            [Product.sourceName, key, name],
-          FileIngredient(source: _own, :final name) => [_own, _rootOf(name)],
-          FileIngredient(:final source, :final key, :final name) => [
-            source,
-            key,
-            name,
-          ],
-        },
+        if (part.source case _own || Product.sourceName) ...[
+          _own,
+          _rootOf(part.name),
+        ] else ...[
+          part.source,
+          part.key,
+          part.name,
+        ],
         part.grams + 0.0,
         part.amount == null ? null : part.amount! + 0.0,
         part.unit?.name,
@@ -802,18 +821,28 @@ final class _Foods {
       ],
   ]);
 
-  /// Whether the own foods have the same names in both, which are the same
-  /// otherwise.
+  /// Whether the own foods and products have the same names in both, which are
+  /// the same otherwise, and no product is another one.
   bool haveSameNames(FileRecipe inFile, FileRecipe here) =>
       inFile.ingredients.indexed.every((it) {
         final (i, part) = it;
         final other = here.ingredients[i];
-        return part.source != _own ||
-            other.source != _own ||
-            part.name == other.name ||
+        final product = _productOf(part);
+        final otherProduct = _productOf(other);
+        if (product != null && otherProduct != null) {
+          return product == otherProduct && part.name == other.name;
+        }
+        return part.name == other.name ||
             (numbers.mayDiffer(part.key, other.key) &&
                 numbers.areRelated(part.name, other.name));
       });
+
+  /// Also of one from a file of the first two versions.
+  static String? _productOf(FileIngredient it) => switch (it.source) {
+    Product.sourceName => Product.keyInFile(it.key),
+    _own when Product.isKeyInFile(it.key) => it.key,
+    _ => null,
+  };
 }
 
 /// Numbers the values of foods, the same number for the same values. A value

@@ -258,7 +258,7 @@ What is in the file: [`DATA_FORMAT.md`](DATA_FORMAT.md#a-file-for-somebody-else)
 - **"Sent" is never said.** Android does not tell whether the user picked an app or closed the window. The page stays as it was.
 - **The other app reads through `SentFileProvider`,** a `FileProvider` of `androidx.core` with nothing of its own. It is not exported, gives read access to the one address in the message, and `res/xml/sent_files.xml` names only the folder `sent` in the cache. Its name begins with the app's id, since the test version and the release can be on one phone. `tools/check-apk.sh` looks for all of this in the built APK. It needs no permission.
 - **Each file lies in a folder of its own with a random name,** so that a second one with the same name does not change what another app is still reading.
-- **`sent` is emptied when the app starts afresh,** not after sending: a messenger may read the file only when the message goes out. If Android closed the app behind the window and now makes its page anew, only files older than a day go.
+- **Files older than a day are deleted when the app starts,** newer ones stay: a messenger may read the file only when the message goes out, also after this app was opened again.
 - **One window at a time.** Until the user is back, the page can't be left and a second tap does nothing.
 
 ## The finished weight

@@ -120,10 +120,11 @@ void main() {
         'Files you save\nStay where you put them, even without the app. They '
             'are not encrypted: anyone who gets one can read it. If you '
             'put one into a cloud, its provider has it too.',
-        'Recipes you send\nGo to the app you pick, with the own foods and '
-            'scanned packages in them and nothing else. That app and whoever '
-            'gets the file can read it. Our copy of it on this phone goes when '
-            'you open the app afresh.',
+        'Recipes you send\nGo to the app you pick, with their amounts, '
+            'portions, meals a day and finished weight, the own foods and '
+            'scanned packages in them, and nothing else. That app and whoever '
+            'gets the file can read it. After a day, our copy on this phone '
+            'goes the next time you open the app.',
         'What you delete\nStays in the bin for 4 weeks, in case you want it '
             'back, or longer if you rarely open the app. Then the app erases '
             'it when you open it. You can also empty the bin yourself. '
