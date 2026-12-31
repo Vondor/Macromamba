@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/recipes.dart';
 import '../app/theme.dart';
+import '../data/data_file_store.dart';
 import '../data/folder_store.dart';
 import '../l10n/generated/app_texts.dart';
 import '../widgets/app_buttons.dart';
@@ -96,8 +97,7 @@ class _FolderPageState extends State<FolderPage> {
   );
 }
 
-/// What else can be done with a folder. Step M4.4 of docs/BUILD_PLAN.md adds a
-/// row.
+/// What else can be done with a folder.
 class FolderMenuPage extends StatefulWidget {
   const FolderMenuPage({super.key, required this.folder, required this.pages});
 
@@ -188,11 +188,22 @@ class _FolderMenuPageState extends State<FolderMenuPage> {
             AppRow(
               texts.putMoreIn,
               icon: AppIcons.plus,
-              isLast: true,
+              isLast: _folder.recipes == 0,
               onTap: () => _open(
                 PickRecipesPage(pages: widget.pages, folderId: _folder.id),
               ),
             ),
+            if (_folder.recipes > 0)
+              AppRow(
+                texts.sendFolder,
+                text: texts.recipesInFile(_folder.recipes),
+                icon: AppIcons.share,
+                isLast: true,
+                onTap: () {
+                  if (_haste.isActive) return;
+                  widget.pages.openSend(context, PickedFolder(_folder.id));
+                },
+              ),
           ],
         ),
       ],

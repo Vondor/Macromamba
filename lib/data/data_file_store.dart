@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../domain/kitchen_unit.dart';
 import '../domain/recipe_names.dart';
@@ -37,6 +38,23 @@ typedef AddedData = ({
   int keptProducts,
 });
 
+/// Which recipes to send to somebody: certain ones, or all in one folder.
+sealed class Picked {
+  const Picked();
+}
+
+final class PickedRecipes extends Picked {
+  const PickedRecipes(this.ids);
+
+  final Set<String> ids;
+}
+
+final class PickedFolder extends Picked {
+  const PickedFolder(this.id);
+
+  final String id;
+}
+
 /// Takes the recipes and foods out of the store and adds those of a file.
 /// All throw a StoreException.
 final class DataFileStore {
@@ -71,6 +89,72 @@ SELECT (SELECT COUNT(*) FROM recipe
     products: await _readProducts(_store.select),
     folders: await _readFolders(_store.select),
   );
+
+  /// Only what is [picked], for somebody else: the recipes with the own foods and
+  /// scanned packages in them, and the user's weights of these. Recipes that are
+  /// gone are left out. Nothing says where a recipe came from, and the name of a
+  /// folder goes along only if that folder was picked.
+  ///
+  /// It writes nothing. It is one transaction so that all is read as it was at
+  /// one moment.
+  Future<DataFile> readPicked(Picked picked, {required DateTime today}) =>
+      _store.write((change) async {
+        final select = change.select;
+        final folders = [
+          if (picked is PickedFolder)
+            for (final it in await _readFolders(select))
+              if (it.id == picked.id) it,
+        ];
+        final recipes = [
+          ...switch (picked) {
+            PickedFolder() when folders.isEmpty => const <FileRecipe>[],
+            PickedFolder(:final id) => await _readRecipes(
+              select,
+              where: 'r.folder_id = ?',
+              arguments: [id],
+            ),
+            PickedRecipes(:final ids) => [
+              // SQLite takes 999 arguments at most on old phones.
+              for (final some in _parts(ids.toList(), 500))
+                ...await _readRecipes(
+                  select,
+                  where: 'r.id IN (${List.filled(some.length, '?').join(',')})',
+                  arguments: some,
+                ),
+            ],
+          }.map((it) => it.toSend(hasFolder: picked is PickedFolder)),
+        ]..sort((a, b) => a.id.compareTo(b.id));
+        final used = {
+          for (final it in recipes)
+            for (final it in it.ingredients) (it.source, it.key),
+        };
+        final foods = [
+          for (final it in await _readFoods(select))
+            if (used.contains((_own, it.id))) it.toSend(),
+        ];
+        final originals = {
+          for (final it in foods)
+            if (it.copiedFromSource == Product.sourceName) it.copiedFromKey,
+        };
+        return DataFile(
+          savedOn: DateTime.utc(today.year, today.month, today.day),
+          folders: folders,
+          recipes: recipes,
+          foods: foods,
+          weights: [
+            for (final it in await _readWeights(select))
+              // Of a basic food none is needed: the recipe has the grams.
+              if (it.source != 'basic' && used.contains((it.source, it.key)))
+                it,
+          ],
+          products: [
+            for (final it in await _readProducts(select))
+              if (used.contains((Product.sourceName, it.key)) ||
+                  originals.contains(it.key))
+                it.toSend(),
+          ],
+        );
+      });
 
   /// Adds what the phone does not have yet: all of it or, if that fails,
   /// nothing. No row that is there is touched, not even one in the bin.
@@ -533,14 +617,18 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     ];
   }
 
-  static Future<List<FileRecipe>> _readRecipes(Select select) async {
-    const saved = "r.kind = 'saved' AND r.deleted_at IS NULL";
+  static Future<List<FileRecipe>> _readRecipes(
+    Select select, {
+    String where = '1',
+    List<Object?> arguments = const [],
+  }) async {
+    final saved = "r.kind = 'saved' AND r.deleted_at IS NULL AND $where";
     final recipes = await select('''
 SELECT r.id, r.name, r.origin_id, r.portions, r.meals_per_day,
     r.finished_weight_g, f.id AS folder_id
   FROM recipe r LEFT JOIN folder f
     ON f.id = r.folder_id AND f.deleted_at IS NULL
-  WHERE $saved ORDER BY r.id''');
+  WHERE $saved ORDER BY r.id''', arguments);
     final products = await _productIds(select);
     final ingredients = <Object?, List<FileIngredient>>{};
     for (final row in await select('''
@@ -548,7 +636,7 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
     i.amount, i.unit, i.grams
   FROM recipe_ingredient i JOIN recipe r ON r.id = i.recipe_id
   WHERE $saved AND i.deleted_at IS NULL
-  ORDER BY i.recipe_id, i.position, i.id''')) {
+  ORDER BY i.recipe_id, i.position, i.id''', arguments)) {
       final amount = row['amount'] as num?;
       final entered = Entered.ofStored(amount, row['unit']! as String);
       final food = _foodInFile(
@@ -585,6 +673,56 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
 }
 
 const _own = 'own';
+
+Iterable<List<T>> _parts<T>(List<T> all, int size) sync* {
+  for (var i = 0; i < all.length; i += size) {
+    yield all.sublist(i, math.min(i + size, all.length));
+  }
+}
+
+/// What of each thing somebody else gets.
+extension on FileRecipe {
+  FileRecipe toSend({required bool hasFolder}) => FileRecipe(
+    id: id,
+    name: name,
+    portions: portions,
+    mealsPerDay: mealsPerDay,
+    finishedGrams: finishedGrams,
+    folderId: hasFolder ? folderId : null,
+    ingredients: ingredients,
+  );
+}
+
+extension on FileFood {
+  /// That it was copied from another own food says nothing to anybody else. A
+  /// basic food knows its pieces and spoons, and a product has to be credited.
+  FileFood toSend() {
+    final isOwn = copiedFromSource == _own;
+    return FileFood(
+      id: id,
+      name: name,
+      nutrients: nutrients,
+      barcode: barcode,
+      copiedFromSource: isOwn ? null : copiedFromSource,
+      copiedFromKey: isOwn ? null : copiedFromKey,
+    );
+  }
+}
+
+extension on FileProduct {
+  /// The month tells how old the values are. The day and time would tell when
+  /// the user stood in the kitchen with it.
+  FileProduct toSend() {
+    final at = DateTime.fromMillisecondsSinceEpoch(fetchedAt, isUtc: true);
+    return FileProduct(
+      barcode: barcode,
+      name: name,
+      source: source,
+      fetchedAt: DateTime.utc(at.year, at.month).millisecondsSinceEpoch,
+      nutrients: nutrients,
+    );
+  }
+}
 
 /// Where the own foods of the file are now.
 final class _Foods {

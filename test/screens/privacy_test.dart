@@ -108,8 +108,8 @@ void main() {
         'Privacy',
         'We have no server and get nothing from you.',
         'Your meals, recipes, folders, own foods, scanned packages, what you '
-            'cooked, ate and counted, and settings\nStay on this phone. If you '
-            'set up a new phone directly from this one, Android may copy them '
+            'cooked, ate and counted, and settings\nStay on this phone, unless you save or send some '
+            'of them yourself. If you set up a new phone directly from this one, Android may copy them '
             'there.',
         'Scanning a package\nOpen Food Facts gets the number on the package, '
             'the app’s name and version and our e-mail address, and sees your '
@@ -120,6 +120,10 @@ void main() {
         'Files you save\nStay where you put them, even without the app. They '
             'are not encrypted: anyone who gets one can read it. If you '
             'put one into a cloud, its provider has it too.',
+        'Recipes you send\nGo to the app you pick, with the own foods and '
+            'scanned packages in them and nothing else. That app and whoever '
+            'gets the file can read it. Our copy of it on this phone goes when '
+            'you open the app afresh.',
         'What you delete\nStays in the bin for 4 weeks, in case you want it '
             'back, or longer if you rarely open the app. Then the app erases '
             'it when you open it. You can also empty the bin yourself. '
@@ -129,7 +133,8 @@ void main() {
             'app erases it after the same time, or when you empty the bin.',
         'Deleting everything\nRemove the app, or clear its storage in the '
             'phone’s settings. This can’t be undone: we have no copy. Files '
-            'you saved stay: delete those yourself.',
+            'you saved stay: delete those yourself. What you sent stays with '
+            'whoever got it.',
         'Questions? Write to us privately\ndev@serpentsoftware.de\n'
             'Copy the address',
         'Full privacy text',

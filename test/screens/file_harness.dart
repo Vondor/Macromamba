@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'cook_harness.dart';
 
-/// Android's windows and the files behind them. It answers as UserFiles.kt does.
+/// Android's windows and the files behind them. It answers as UserFiles.kt
+/// and SentFiles.kt do.
 class PhoneFiles {
   PhoneFiles(WidgetTester tester) {
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -26,6 +27,9 @@ class PhoneFiles {
 
   /// The place the user picks. Null: the window is closed without one.
   String? pick = 'content://files/1';
+
+  /// What was handed to the window with the apps.
+  final sent = <({String name, Uint8List bytes})>[];
 
   /// If set, the window stays open until this is completed.
   Completer<void>? open;
@@ -63,6 +67,11 @@ class PhoneFiles {
           throw PlatformException(code: 'tooLarge');
         }
         return file;
+      case 'sendFile':
+        final name = arguments!['name']! as String;
+        sent.add((name: name, bytes: arguments['bytes']! as Uint8List));
+        await open?.future;
+        return null;
       case 'takePicked':
         final picked = leftOver;
         leftOver = null;

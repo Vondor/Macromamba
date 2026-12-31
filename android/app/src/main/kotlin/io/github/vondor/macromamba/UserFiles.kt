@@ -222,10 +222,6 @@ internal class UserFiles(private val activity: Activity) {
         false
     }
 
-    private fun isFull(error: Throwable): Boolean = generateSequence(error) { it.cause }.take(10).any {
-        it is ErrnoException && (it.errno == OsConstants.ENOSPC || it.errno == OsConstants.EDQUOT)
-    }
-
     private fun read(place: Uri, most: Int): ByteArray {
         val stream = resolver.openInputStream(place) ?: throw IOException()
         return stream.use {
@@ -257,4 +253,9 @@ internal class UserFiles(private val activity: Activity) {
         /** A file that was picked, but nobody was there to take the answer. */
         var leftOver: Map<String, Any>? = null
     }
+}
+
+/** Whether the disk is full, or this app's part of it. */
+internal fun isFull(error: Throwable): Boolean = generateSequence(error) { it.cause }.take(10).any {
+    it is ErrnoException && (it.errno == OsConstants.ENOSPC || it.errno == OsConstants.EDQUOT)
 }

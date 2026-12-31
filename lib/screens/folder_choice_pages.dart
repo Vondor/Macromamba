@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/recipes.dart';
 import '../app/theme.dart';
+import '../data/data_file_store.dart';
 import '../data/folder_store.dart';
 import '../domain/recipe_names.dart';
 import '../l10n/generated/app_texts.dart';
@@ -25,8 +26,7 @@ import 'meal_pages.dart';
 import 'recipes_page.dart';
 import 'saving.dart';
 
-/// What else can be done with the recipes. Step M4.4 of docs/BUILD_PLAN.md adds
-/// a row.
+/// What else can be done with the recipes.
 class RecipesMenuPage extends StatelessWidget {
   const RecipesMenuPage({super.key, required this.pages});
 
@@ -39,12 +39,24 @@ class RecipesMenuPage extends StatelessWidget {
       title: texts.tabRecipes,
       onBack: () => closePage(context),
       children: [
-        AppRow(
-          texts.putInFolders,
-          text: texts.putInFoldersText,
-          icon: AppIcons.folder,
-          isLast: true,
-          onTap: () => openPage(context, PickRecipesPage(pages: pages)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppRow(
+              texts.putInFolders,
+              text: texts.putInFoldersText,
+              icon: AppIcons.folder,
+              onTap: () => openPage(context, PickRecipesPage(pages: pages)),
+            ),
+            AppRow(
+              texts.sendRecipes,
+              text: texts.sendRecipesText,
+              icon: AppIcons.share,
+              isLast: true,
+              onTap: () =>
+                  openPage(context, PickRecipesPage.toSend(pages: pages)),
+            ),
+          ],
         ),
       ],
     );
@@ -52,14 +64,21 @@ class RecipesMenuPage extends StatelessWidget {
 }
 
 /// Ticks recipes to put them into a folder: into that with the [folderId], or
-/// into one that the next page asks for.
+/// into one that the next page asks for. Or ticks them to send them to
+/// somebody.
 class PickRecipesPage extends StatefulWidget {
-  const PickRecipesPage({super.key, required this.pages, this.folderId});
+  const PickRecipesPage({super.key, required this.pages, this.folderId})
+    : isToSend = false;
+
+  const PickRecipesPage.toSend({super.key, required this.pages})
+    : folderId = null,
+      isToSend = true;
 
   final MealPages pages;
 
   /// Its recipes are not in the list.
   final String? folderId;
+  final bool isToSend;
 
   @override
   State<PickRecipesPage> createState() => _PickRecipesPageState();
@@ -73,6 +92,9 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
 
   /// Whether the button was tapped without any.
   var _isNoneTicked = false;
+
+  /// Whether those that are ticked were offered to other apps already.
+  var _isOffered = false;
 
   Recipes get _recipes => widget.pages.recipes;
 
@@ -88,6 +110,7 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
     setState(() {
       if (!_ticked.remove(id)) _ticked.add(id);
       _isNoneTicked = false;
+      _isOffered = false;
     });
   }
 
@@ -99,7 +122,7 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
 
   /// A tick or two are quickly made again. More of them are not lost without a
   /// question.
-  bool get _asks => _there.length >= 3;
+  bool get _asks => _there.length >= 3 && !_isOffered;
 
   void _leave() {
     if (!_asks) return goBack();
@@ -108,6 +131,7 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
       context,
       _LeaveTicksPage(
         count: _there.length,
+        isToSend: widget.isToSend,
         onLeave: () {
           if (mounted) closePage(context);
         },
@@ -118,6 +142,15 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
   Future<void> _goOn(Set<String> ticked) async {
     if (isSaving || isHasty) return;
     if (ticked.isEmpty) return setState(() => _isNoneTicked = true);
+    if (widget.isToSend) {
+      return widget.pages.openSend(
+        context,
+        PickedRecipes(ticked),
+        onShown: () {
+          if (mounted) setState(() => _isOffered = true);
+        },
+      );
+    }
     final folder = _recipes.folder(widget.folderId);
     if (folder == null) {
       return unawaited(
@@ -186,7 +219,11 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
                 MediaQuery.viewInsetsOf(context).bottom <
             600;
     return AppPage(
-      title: folderId == null ? texts.putInFolder : texts.putMoreIn,
+      title: widget.isToSend
+          ? texts.sendRecipes
+          : folderId == null
+          ? texts.putInFolder
+          : texts.putMoreIn,
       onBack: _leave,
       isFootPinned: true,
       foot: [
@@ -210,6 +247,8 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
               ),
             ),
           AppButton(switch ((ticked.length, folderId)) {
+            (0, _) when widget.isToSend => texts.goOn,
+            (final count, _) when widget.isToSend => texts.goOnWith(count),
             (0, null) => texts.chooseFolder,
             (0, _) => texts.putSomeIn,
             (final count, null) => texts.chooseFolderFor(count),
@@ -262,9 +301,14 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
 
 /// Asks whoever leaves with ticked recipes.
 class _LeaveTicksPage extends StatelessWidget {
-  const _LeaveTicksPage({required this.count, required this.onLeave});
+  const _LeaveTicksPage({
+    required this.count,
+    required this.isToSend,
+    required this.onLeave,
+  });
 
   final int count;
+  final bool isToSend;
   final VoidCallback onLeave;
 
   @override
@@ -275,7 +319,7 @@ class _LeaveTicksPage extends StatelessWidget {
       foot: [
         AppButton(texts.goOnPicking, onTap: () => closePage(context)),
         AppButton(
-          texts.dontMove,
+          isToSend ? texts.dontSend : texts.dontMove,
           kind: ButtonKind.secondary,
           onTap: () {
             if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
@@ -288,12 +332,12 @@ class _LeaveTicksPage extends StatelessWidget {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: AppIcon(
-            AppIcons.folder,
+            isToSend ? AppIcons.share : AppIcons.folder,
             size: AppSizes.bigIcon,
             color: context.colors.accent,
           ),
         ),
-        AppHeading(texts.notMovedYet),
+        AppHeading(isToSend ? texts.notSentYet : texts.notMovedYet),
         AppText(texts.ticksAreGone(count), AppTextStyle.lead),
       ],
     );

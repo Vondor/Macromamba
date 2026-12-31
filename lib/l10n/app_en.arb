@@ -2688,6 +2688,181 @@
   "@dontMove": {
     "description": "Button: leave without putting the ticked recipes in a folder"
   },
+  "sendRecipe": "Send to someone",
+  "@sendRecipe": {
+    "description": "Row in the menu of a recipe. It opens the page sendThisRecipe"
+  },
+  "sendThisRecipe": "Send this recipe",
+  "@sendThisRecipe": {
+    "description": "Title of the page before one recipe is sent"
+  },
+  "sendFolder": "Send this folder",
+  "@sendFolder": {
+    "description": "Row in the menu of a folder, and title of the page it opens"
+  },
+  "sendRecipes": "Send recipes",
+  "@sendRecipes": {
+    "description": "Row in the menu of all recipes, and title of the pages it opens: recipes are ticked, then sent"
+  },
+  "sendRecipesText": "Pick them, then choose a messenger",
+  "@sendRecipesText": {
+    "description": "Below sendRecipes"
+  },
+  "goOnWith": "{count, plural, one{Go on with {count} recipe} other{Go on with {count} recipes}}",
+  "@goOnWith": {
+    "description": "Button below ticked recipes that are to be sent",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "notSentYet": "Nothing is sent yet",
+  "@notSentYet": {
+    "description": "Heading when somebody leaves with ticked recipes. Below it stands ticksAreGone"
+  },
+  "dontSend": "Don’t send them",
+  "@dontSend": {
+    "description": "Button: leave without sending the ticked recipes"
+  },
+  "recipesInFile": "{count, plural, one{{count} recipe in one file} other{{count} recipes in one file}}",
+  "@recipesInFile": {
+    "description": "What is sent, below the name of a folder",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "sendOneText": "With all ingredients and amounts, in one file",
+  "@sendOneText": {
+    "description": "Below the name of the one recipe that is sent"
+  },
+  "ownFoodsGoAlong": "{count, plural, one{Your own foods in it go along} other{Your own foods in them go along}}",
+  "@ownFoodsGoAlong": {
+    "description": "Heading above the own foods in the {count} recipes that are sent",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "packagesGoAlong": "{count, plural, one{Scanned packages in it go along} other{Scanned packages in them go along}}",
+  "@packagesGoAlong": {
+    "description": "The same for scanned packages",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "withYourWeight": "with your weight of {unit}",
+  "@withYourWeight": {
+    "description": "At the end of a line about a food that is sent. {unit} is such as \"1 tablespoon\", or several of them with commas",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "copiedInFile": "copied and changed by you",
+  "@copiedInFile": {
+    "description": "In a line about a food that is sent, after its calories"
+  },
+  "correctedInFile": "from Open Food Facts, corrected by you",
+  "@correctedInFile": {
+    "description": "The same for a scanned package whose values the user has corrected"
+  },
+  "packageNumberInFile": "with the number on its package",
+  "@packageNumberInFile": {
+    "description": "In a line about an own food that is sent"
+  },
+  "packageValues": "{calories}, from Open Food Facts",
+  "@packageValues": {
+    "description": "About a scanned package that is sent. {calories} is perHundredGrams",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "beforeCorrection": "{calories}, from Open Food Facts, before your correction",
+  "@beforeCorrection": {
+    "description": "The same for one that goes along only because the user corrected it. The corrected one stands among the own foods",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "packagesInFile": "The file also has the number on each package and the month you looked it up.",
+  "@packagesInFile": {
+    "description": "Below the scanned packages that are sent"
+  },
+  "showAllRecipes": "Show all recipes",
+  "@showAllRecipes": {
+    "description": "Below the names of the first of many recipes that are sent"
+  },
+  "showAllFoods": "{count, plural, one{Show all {count} foods} other{Show all {count} foods}}",
+  "@showAllFoods": {
+    "description": "Below the first of many foods that are sent. {count} is above 12",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "notInFile": "Not in the file",
+  "@notInFile": {
+    "description": "Heading of a box on the page before recipes are sent"
+  },
+  "notInFileText": "Your other recipes, your diary, your body weight and your target.",
+  "@notInFileText": {
+    "description": "Below notInFile. The weights of pieces and spoons are in the file, so say body weight"
+  },
+  "pickMessenger": "Pick a messenger",
+  "@pickMessenger": {
+    "description": "Button: opens Android’s own window with the apps that can send the file"
+  },
+  "lookOnceMore": "Something in it has changed, and nothing is sent yet. Look once more what goes along.",
+  "@lookOnceMore": {
+    "description": "After a tap on pickMessenger, when a recipe or food is not as this page showed it. The page shows it as it is now"
+  },
+  "noAppToSend": "We found no app on your phone that can send the file. Nothing was sent.",
+  "@noAppToSend": {
+    "description": "After a tap on pickMessenger"
+  },
+  "notSentFull": "Your phone is full, so we couldn’t make the file. Nothing was sent. Free up some space, then try again.",
+  "@notSentFull": {
+    "description": "After a tap on pickMessenger"
+  },
+  "notSent": "We couldn’t hand over the file. Nothing was sent. Try again.",
+  "@notSent": {
+    "description": "After a tap on pickMessenger"
+  },
+  "tooMuchToSend": "That’s too much for one file. Pick fewer recipes.",
+  "@tooMuchToSend": {
+    "description": "Instead of the page before sending"
+  },
+  "nothingToSend": "There’s nothing left to send",
+  "@nothingToSend": {
+    "description": "Heading when all that was picked has been deleted in the meantime"
+  },
+  "nothingToSendText": "It’s not among your recipes any more. What you deleted is in the bin, under More.",
+  "@nothingToSendText": {
+    "description": "Below nothingToSend"
+  },
+  "privacySend": "Recipes you send",
+  "@privacySend": {
+    "description": "On the page Privacy, above privacySendText"
+  },
+  "privacySendText": "Go to the app you pick, with the own foods and scanned packages in them and nothing else. That app and whoever gets the file can read it. Our copy of it on this phone goes when you open the app afresh.",
+  "@privacySendText": {
+    "description": "Below privacySend"
+  },
   "changesNotSaved": "Changes not saved yet",
   "@changesNotSaved": {
     "description": "In the list of recipes: somebody began to change this one"
@@ -3149,7 +3324,7 @@
   "@privacyData": {
     "description": "Row on the page privacyTitle, above privacyDataText"
   },
-  "privacyDataText": "Stay on this phone. If you set up a new phone directly from this one, Android may copy them there.",
+  "privacyDataText": "Stay on this phone, unless you save or send some of them yourself. If you set up a new phone directly from this one, Android may copy them there.",
   "@privacyDataText": {
     "description": "Goes on from privacyData"
   },
@@ -3173,7 +3348,7 @@
   "@privacyDelete": {
     "description": "Row on the page privacyTitle. Not a button: it only says how"
   },
-  "privacyDeleteText": "Remove the app, or clear its storage in the phone’s settings. This can’t be undone: we have no copy. Files you saved stay: delete those yourself.",
+  "privacyDeleteText": "Remove the app, or clear its storage in the phone’s settings. This can’t be undone: we have no copy. Files you saved stay: delete those yourself. What you sent stays with whoever got it.",
   "@privacyDeleteText": {
     "description": "Below privacyDelete"
   },

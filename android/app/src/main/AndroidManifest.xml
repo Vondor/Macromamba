@@ -76,6 +76,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Lets the app that the user picks for a recipe read that one file
+             (SentFiles.kt). The id is in the name because the test version and the
+             release can be on one phone, and no two apps may share a name. -->
+        <provider
+            android:name=".SentFileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/sent_files" />
+        </provider>
         <!-- The scanner package brings a picture picker, which the app does not
              use. Its two parts here would lend pictures to a camera app and ask
              Google Play services for a module. -->
