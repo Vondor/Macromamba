@@ -38,7 +38,7 @@
   "@startTabTitle": {
     "description": "Settings: the tab the app opens with; below it the name of a tab"
   },
-  "startTabText": "Choose what you see first when you open the app. It counts from the next start.",
+  "startTabText": "Choose what you see first when you open the app. It counts once you have closed the app and opened it again.",
   "@startTabText": {
     "description": "Below startTabTitle, above the names of three tabs"
   },
@@ -79,6 +79,10 @@
     "description": "Always in the language itself"
   },
   "settingNotSaved": "We couldn’t save that. It only counts until you close the app.",
+  "settingNotSavedAgain": "We couldn’t save that. Please choose it again.",
+  "@settingNotSavedAgain": {
+    "description": "Instead of settingNotSaved, for a choice that has no effect before the next start"
+  },
   "settingNotSavedFull": "Your phone is full, so we couldn’t save that. Free up some space, then choose again.",
   "problemNewerTitle": "Your data needs a newer Macromamba",
   "problemNewerText": "It was last used with a newer version of the app. Update the app, then open it again.",

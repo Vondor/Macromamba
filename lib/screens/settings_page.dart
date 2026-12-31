@@ -140,6 +140,7 @@ class StartTabPage extends StatelessWidget {
     choices: StartTab.values,
     selected: () => settings.startTab,
     name: _startTabName,
+    countsNow: false,
     onChosen: settings.setStartTab,
   );
 }
@@ -199,6 +200,7 @@ class _ChoicePage<T> extends StatelessWidget {
     required this.selected,
     required this.name,
     this.preview,
+    this.countsNow = true,
     required this.onChosen,
   });
 
@@ -211,6 +213,9 @@ class _ChoicePage<T> extends StatelessWidget {
   final T Function() selected;
   final String Function(AppTexts texts, T choice) name;
   final Widget Function(T choice)? preview;
+
+  /// False if a choice has no effect before the next start of the app.
+  final bool countsNow;
   final Future<void> Function(T choice) onChosen;
 
   @override
@@ -229,7 +234,12 @@ class _ChoicePage<T> extends StatelessWidget {
                 name(AppTexts.of(context), choice),
                 preview: preview?.call(choice),
                 isSelected: choice == selected(),
-                onTap: () => _save(context, settings, () => onChosen(choice)),
+                onTap: () => _save(
+                  context,
+                  settings,
+                  () => onChosen(choice),
+                  countsNow: countsNow,
+                ),
               ),
           ],
         ),
@@ -242,8 +252,9 @@ class _ChoicePage<T> extends StatelessWidget {
 Future<void> _save(
   BuildContext context,
   AppSettings settings,
-  Future<void> Function() save,
-) async {
+  Future<void> Function() save, {
+  bool countsNow = true,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     await save();
@@ -255,7 +266,9 @@ Future<void> _save(
       messenger,
       (texts) => error.problem == StoreProblem.diskFull
           ? texts.settingNotSavedFull
-          : texts.settingNotSaved,
+          : countsNow
+          ? texts.settingNotSaved
+          : texts.settingNotSavedAgain,
     );
   }
 }

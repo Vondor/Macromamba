@@ -192,6 +192,20 @@ void main() {
     });
   }
 
+  testWidgets('a start tab that cannot be saved has to be chosen again', (
+    tester,
+  ) async {
+    setPhoneLanguages(tester, [const Locale('en')]);
+    final store = FakeStore()..problem = StoreProblem.other;
+    await start(tester, store);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    await tap(tester, 'App opens with');
+    await tap(tester, 'Recipes');
+    expect(find.textContaining('Please choose it again'), findsOneWidget);
+    expect(find.textContaining('only counts until'), findsNothing);
+  });
+
   testWidgets('a choice that cannot be saved counts, and the user is told', (
     tester,
   ) async {
@@ -451,7 +465,7 @@ void main() {
             'Wyg',
             'Wstecz',
             'Wykres',
-            'Aplikacja',
+            'Zakładka na',
           ),
           _ => ('More', 'Sett', 'Language', 'Look', 'Back', 'Cal', 'App'),
         };

@@ -70,8 +70,8 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M4.1** | Scan a barcode | Scan | M2.8 | standard | D |
 | **M4.2** | Look the product up and check it | ScanCheck, ScanMissing, ScanOffline | M4.1, M2.9 | strong | S |
 | **M4.3** | Own foods | OwnFood, MyFoods, NotFound, FoodInfo (copy and change) | M3.3 | standard | - |
-| **M4.4** | Send a single recipe | Send, RecipeMenu (send) | M4.3, M3.2 | strong | D, S |
-| **M4.5** | Receive a recipe | Receive | M4.4 | strong | - |
+| **M4.4** | Send one recipe, several or a folder | Send, RecipeMenu (send) | M4.3, M3.2, M3.11 | strong | D, S |
+| **M4.5** | Receive recipes | Receive | M4.4 | strong | - |
 | **M4.6** | Save everything as a file | SaveFile | M3.4, M4.3 | standard | - |
 | **M4.7** | Get data from a file | Restore | M4.6, M4.5 | strong | - |
 | **M4.8** | Password for files | SyncPass, SaveFile (password) | M4.6, M4.7 | strong | D, S |
@@ -127,11 +127,11 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | 17 | M8.1, then M8.2 and M8.5 side by side, M8.3 when the proofreader is done | texts, pictures, store |
 | 18 | M8.4, M8.6, M8.7 | one after the other |
 
-**Changed order, 2026-12-31.** After M5.2 come M5.9 and M5.3, then M4.1 and M4.2 as soon as their gates are open, then M3.9, M5.4 with M5.10, M3.10 and M3.11, and M4.4 with M4.5. M3.6 and M3.8 follow. Reason: somebody who only logs what they eat, and never cooks a recipe, should be served early.
+**Changed order, 2026-12-31.** After M5.2 come M5.9 and M5.3, then M4.1 and M4.2 as soon as their gates are open, then M3.9, M5.4 with M5.10, M3.10 and M3.11, and M4.4 with M4.5. M3.6 and M3.8 follow. Where the table above or the paragraph below says otherwise, this order counts, and a finished page is shown at once. Reason: somebody who only logs what they eat, and never cooks a recipe, should be served early.
 
 The waves follow the dependencies. The maintainer still gets the milestones in order: the step of a later milestone may run early, but its page stays hidden until its milestone. Two to three coding agents at once are enough; more would wait for the same files.
 
-**Longest chain:** M2.1 → M2.3 → M2.5 → M2.6 → M2.8 → M2.9 → M3.3 → M3.4 → M5.1 → M5.2 → M5.3 → M5.4 → M6.1 → M6.2 → M6.3 → M6.5 → M7.3 → M7.4 → M8.2 → M8.4 → M8.6 → M8.7, 22 steps.
+**Longest chain:** M2.1 → M2.3 → M2.5 → M2.6 → M2.8 → M2.9 → M3.3 → M3.4 → M5.1 → M5.2 → M5.3 → M5.4 → M6.1 → M6.2 → M6.3 → M6.5 → M7.3 → M7.4 → M8.2 → M8.4 → M8.6 → M8.7, 22 steps. The extra wishes made another one longer: M2.1 → M2.3 → M2.5 → M2.6 → M2.8 → M2.9 → M3.3 → M3.4 → M4.6 → M3.10 → M3.11 → M4.4 → M4.5 → M4.7 → M4.8 → M6.2, then as above, 24 steps.
 
 | Shared file | Who may change it |
 |---|---|
@@ -323,9 +323,9 @@ The first 62 screens, checked by a script against the list of pictures: each has
 | ScanOffline | No internet | M4.2 |
 | OwnFood | Type in your own food | M4.3 |
 | MyFoods | My foods | M4.3 |
-| Recipes | All recipes | M3.3, M7.2 |
-| Recipe | One recipe | M3.3 |
-| RecipeMenu | Recipe menu | M3.3, M3.4, M4.4, M7.2 |
+| Recipes | All recipes | M3.3, M3.11, M7.2 |
+| Recipe | One recipe | M3.3, M3.9 |
+| RecipeMenu | Recipe menu | M3.3, M3.4, M3.11, M4.4, M7.2 |
 | Compare | Compare portions side by side | M3.5 |
 | Send | Send a recipe | M4.4 |
 | Receive | A recipe someone sent you | M4.5 |
@@ -340,7 +340,7 @@ The first 62 screens, checked by a script against the list of pictures: each has
 | HowMuch | How much of it? | M5.3 |
 | JustNumber | Just a number | M5.3 |
 | Entry | Change something you logged | M5.3 |
-| Days | Earlier days | M5.4 |
+| Days | Earlier days | M5.4, M5.10 |
 | Goal | What do you want? | M5.6 |
 | AboutYou | About you | M5.6 |
 | Wish | The weight you want | M5.6 |
@@ -366,7 +366,7 @@ The first 62 screens, checked by a script against the list of pictures: each has
 | SaveFile | Save everything as a file | M4.6, M4.8 |
 | Restore | Get data from a file | M4.7 |
 | More | Everything else | M2.4, M5.8, M6.5, M7.2, M8.1 |
-| Settings | Settings | M2.4, M3.6 |
+| Settings | Settings | M2.4, M3.6, M3.8, M5.9 |
 | Language | Language | M2.4, M3.7 |
 | About | About and sources | M8.1, M8.5 |
 | Sources | The studies behind the targets | M5.6, M8.1 |
@@ -859,6 +859,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] Missing salt shows as "not in the list" and is stored as no value, never 0. Values given only per portion are not taken as values per 100 g. Energy only in kJ is converted: 1,891 kJ are 452 kcal.
 - [ ] Broken, huge or nonsensical answers (negative, 900 g fat per 100 g, 5,000 kcal) change nothing and are shown as not usable.
 - [ ] No connection, a slow one (10 seconds), "too many requests" and "not found" each lead to the right page. The app never asks more than 15 times a minute.
+- [ ] A scanned product gets into the day too, in at most 4 taps from the day page.
 - [ ] Products stay in their own table and never mix with the basic foods. No product picture is loaded. A known product works without internet.
 
 **The maintainer:** Chooses the contact address, agrees to the first outside connection, and sends Open Food Facts' short usage form.
@@ -882,11 +883,11 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] Changing an own food shows how many recipes change with it. Logged days never change.
 - [ ] NotFound now offers scanning and typing in, with the search word filled in.
 
-#### M4.4 Send a single recipe
+#### M4.4 Send one recipe, several or a folder
 
 **Goal:** One file, any messenger.
 
-**Screens:** Send, RecipeMenu (send) · **Needs:** M4.3, M3.2 · **Tier:** strong, what leaves the phone · **Gate:** D, S
+**Screens:** Send, RecipeMenu (send) · **Needs:** M4.3, M3.2, M3.11 · **Tier:** strong, what leaves the phone · **Gate:** D, S
 
 **Build:** A small documented file format with a version (`docs/EXCHANGE_FORMAT.md`), used later for the shared collection as well; the phone's share panel.
 
@@ -900,7 +901,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **The maintainer:** Agrees to the package for the share panel.
 
-#### M4.5 Receive a recipe
+#### M4.5 Receive recipes
 
 **Goal:** A tap in the messenger opens the recipe; nothing is saved without a yes.
 
@@ -915,6 +916,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] Fifty damaged files (cut off, wrong types, huge numbers, a million rows, a newer version, odd characters) never crash, change nothing and get a plain message.
 - [ ] Text in a file is shown as text only: no link, no formatting, length limited.
 - [ ] Receiving the same recipe twice offers to keep both or skip.
+- [ ] A file with several recipes or a folder shows all of them before anything is saved, and says which ones the receiver has already.
 - [ ] Nothing the receiver has is ever changed or replaced, also when a recipe or food has the same name.
 
 #### M4.6 Save everything as a file
@@ -1026,7 +1028,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] "I weighed it instead": 400 g of the chili with a finished weight of 1,900 g are 529 kcal. Without a finished weight the app asks for it.
 - [ ] An entry can be changed in amount and time and removed with undo; removing a portion from a pot asks whether it goes back into the pot.
 - [ ] From an open day the button never leads into a pot, and the other way round.
-- [ ] Few taps, counted from the day page: something eaten before, in the same amount, at most 3; one portion of a saved recipe at most 4; a new food at most 5 besides typing its name; later a scanned product at most 4. What was eaten recently and often comes first.
+- [ ] Few taps, counted from the day page: something eaten before, in the same amount, at most 3; one portion of a saved recipe at most 4; a new food at most 5 besides typing its name; a scanned product comes with M4.2. What was eaten recently and often comes first.
 - [ ] Somebody without any recipe or pot can do all of this, and nothing on the way asks for one.
 - [ ] Calories, carbohydrates, fat and protein of the day are visible at once.
 
