@@ -101,17 +101,18 @@ From then on, every merge into `main` that changes the app goes to the internal 
 
 ## What Google asks about the app
 
-Under App content in Play Console; needed at the latest for a closed test. Right as long as the app asks for no permission:
+Under App content in Play Console; needed at the latest for a closed test. Right as long as the app asks only for the camera and the internet, for looking up a package:
 
 | Question | Answer |
 |---|---|
 | Privacy policy | `https://github.com/Vondor/Macromamba/blob/main/docs/privacy.md`. The app links to it under More → Privacy, and both name `dev@serpentsoftware.de` as the private contact |
-| Data safety | No data is collected, no data is shared |
+| Data safety | **The maintainer decides this before the next upload.** Nothing goes to us. A lookup sends the barcode of a package to Open Food Facts, only when the user starts it and after the page has said so, encrypted and without an id; Open Food Facts sees the internet address. Read in Google's form whether that counts as shared data or as an action the user starts |
+| Camera | Reads barcodes on the phone; no picture is stored or sent |
 | Ads | None |
 | Access to the app | Everything works without an account |
 | Health apps | **Nutrition and weight management.** The app is no medical device; below the amounts for a day it says so in plain words and to ask a doctor |
 
-Whatever changes [`tools/permissions.txt`](../tools/permissions.txt) or sends something (steps M4.1, M4.2, M6) changes these answers, [`privacy.md`](privacy.md) and the page Privacy in the app (`lib/screens/privacy_page.dart`) too.
+Whatever changes [`tools/permissions.txt`](../tools/permissions.txt) or sends something (for example step M6) changes these answers, [`privacy.md`](privacy.md) and the page Privacy in the app (`lib/screens/privacy_page.dart`) too.
 
 ## If something goes wrong
 

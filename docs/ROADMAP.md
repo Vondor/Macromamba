@@ -71,7 +71,11 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 ## M4
 
-- M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done, without correcting scanned products (M4.1, M4.2). PR: #20
+- M4.1 Scan a barcode ([`ARCHITECTURE.md`](ARCHITECTURE.md#scanning-a-package), D-039). Status: built, not tried on a real phone: how fast and from which packages the camera reads is open. A test reads drawn EAN-13, EAN-8 and UPC-A codes.
+
+- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. Open for the maintainer: Open Food Facts' usage form, and the answers about data in Play Console ([`google-play.md`](google-play.md#what-google-asks-about-the-app)).
+
+- M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done; correcting scanned products came with M4.2. PR: #20
 
 - M4.6, early part: "Save the file" for recipes and own foods ([`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-take-along), D-029). Status: done; the diary, targets and settings in the file and everything else of the step are open.
 

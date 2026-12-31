@@ -45,6 +45,9 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Upper limit | `upperLevel` | The most that EFSA calls safe every day for a long time. Only for six vitamins and minerals |
 | Maybe above the upper limit | `isMaybeAboveUpperLevel` | Much vitamin A: the upper limit counts only the form from animals, the app's value also the one from plants |
 | Compare with a day | `daily` | Switch in the settings: turns bars, words and summary off |
+| Scan a package | `ScanPages` | Read or type the barcode, to get the food's values from the phone or from Open Food Facts |
+| Scanned | `product` | A packaged food from Open Food Facts that the user compared with the package |
+| Corrected by you | own food with `copied_from_source` = `product` | A scanned food whose name or values the user changed |
 | Traces | traces | There is some in it, but too little to measure |
 | Finished weight | `finished_weight_g` | What the whole pot weighs after cooking, without the pot itself; gives the values per 100 g of the finished meal |
 | Where the values come from | source | The database a food's values are from, its name there, the licence and what we changed |

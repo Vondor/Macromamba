@@ -1,6 +1,6 @@
 # Macromamba
 
-An Android app that tells you what is in the meals you cook, per portion, without typing in nutrition values yourself. No login, and it works without internet.
+An Android app that tells you what is in the meals you cook, per portion, without typing in nutrition values yourself. No login, and it works without internet; only looking up a scanned package needs it.
 
 ## Status
 

@@ -827,6 +827,8 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 #### M4.1 Scan a barcode
 
+**Note, 2026-12-31:** the maintainer approved the package, the connection and the contact address (D-039). What needs a real phone below is open.
+
 **Goal:** The camera reads the number on a package, on the phone itself.
 
 **Screens:** Scan · **Needs:** M2.8 · **Tier:** standard, needs a real phone · **Gate:** D
