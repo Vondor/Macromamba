@@ -12,6 +12,7 @@ import 'package:macromamba/data/everyday_names.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/data/open_food_facts.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/domain/nutrition/nutrients.dart';
@@ -1096,29 +1097,42 @@ void main() {
       }
     });
 
-    testWidgets('an ingredient that is no basic food has no such page', (
-      tester,
-    ) async {
-      final app = CookingTester(tester);
-      await app.start();
-      await app.cook({'Onion': 160});
-      await app.tester.runAsync(
-        () => app.store.real.write((change) async {
-          final id =
-              (await change.select('SELECT id FROM recipe_ingredient'))
-                      .single['id']!
-                  as String;
-          await change.update(SyncedTable.recipeIngredient, id, {
-            'food_source': 'product',
-          });
-        }),
-      );
-      await app.restart();
-      await app.tapText('Go on with your meal');
-      await app.tapText('Onion');
-      expect(find.byType(IngredientPage), findsOneWidget);
-      expect(find.bySemanticsLabel('Where the values come from'), findsNothing);
-    });
+    testWidgets(
+      'a product in a meal credits Open Food Facts, also if it is no longer '
+      'among the products',
+      (tester) async {
+        final app = CookingTester(tester);
+        await app.start();
+        await app.cook({'Onion': 160});
+        await app.tester.runAsync(
+          () => app.store.real.write((change) async {
+            final id =
+                (await change.select('SELECT id FROM recipe_ingredient'))
+                        .single['id']!
+                    as String;
+            await change.update(SyncedTable.recipeIngredient, id, {
+              'food_source': 'product',
+              'food_key': 'product:2900000000018',
+            });
+          }),
+        );
+        await app.restart();
+        await app.tapText('Go on with your meal');
+        await app.tapText('Onion');
+        expect(find.byType(IngredientPage), findsOneWidget);
+        await app.tapLabel('Where the values come from');
+        expect(find.byType(ProductInfoPage), findsOneWidget);
+        expect(find.textContaining(openFoodFactsAddress), findsOneWidget);
+        expect(find.textContaining('Max Rubner'), findsNothing);
+        await app.tapText('Correct it');
+        await app.tapText('Save');
+        final food = (await app.tester.runAsync(
+          () => app.store.real.select('SELECT barcode, name FROM food'),
+        ))!.single;
+        expect((food['barcode'], food['name']), ('2900000000018', 'Onion'));
+        expect(find.byType(IngredientPage), findsOneWidget);
+      },
+    );
 
     testWidgets('the version stands at the bottom of More, also spoken', (
       tester,
