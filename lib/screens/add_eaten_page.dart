@@ -7,14 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app/eating.dart';
+import '../app/gym_view.dart';
 import '../app/pots.dart';
 import '../app/recipes.dart';
 import '../app/theme.dart';
 import '../data/day_store.dart';
 import '../data/pot_store.dart';
 import '../data/recipe_store.dart';
-import '../domain/nutrition/nutrient.dart';
-import '../domain/nutrition/rounding.dart';
 import '../domain/pot.dart';
 import '../domain/recipe_names.dart';
 import '../l10n/generated/app_texts.dart';
@@ -37,23 +36,25 @@ import 'search_page.dart' show ScanRow;
 
 /// How much of something was eaten, as it was entered: "1 piece", "1½
 /// portions". Null for a number, which has no amount.
-String? eatenAmount(AppTexts texts, Eaten eaten) => switch (eaten) {
-  Eaten(kind: DayEntryKind.number) => null,
-  Eaten(isInPortions: true, :final amount?) => texts.portions(amount),
-  Eaten(:final grams?, :final entered) => texts.enteredAmount(grams, entered),
-  _ => null,
-};
+String? eatenAmount(AppTexts texts, Eaten eaten, {required bool isGym}) =>
+    switch (eaten) {
+      Eaten(kind: DayEntryKind.number) => null,
+      Eaten(isInPortions: true, :final amount?) => texts.portions(amount),
+      Eaten(:final grams?, :final entered) =>
+        isGym
+            ? texts.listedAmount(grams, null)
+            : texts.enteredAmount(grams, entered),
+      _ => null,
+    };
 
-String _amountAndCalories(AppTexts texts, Eaten eaten) => [
-  ?eatenAmount(texts, eaten),
-  switch (roundForDisplay(
-    eaten.nutrients[Nutrient.calories],
-    Nutrient.calories,
-    ShownFor.serving,
-  )) {
-    ShownUnknown() => texts.caloriesUnknownInside,
-    final shown => texts.shownAmount(shown, Nutrient.calories.unit),
-  },
+String _amountAndValues(AppTexts texts, Eaten eaten, {required bool isGym}) => [
+  ?eatenAmount(texts, eaten, isGym: isGym),
+  texts.values(
+    eaten.nutrients,
+    // Of a guess nobody knows more than the calories.
+    isGym: isGym && eaten.kind != DayEntryKind.number,
+    isInside: true,
+  ),
 ].join(', ');
 
 /// "Again", for each page that offers what was eaten before.
@@ -90,7 +91,7 @@ mixin _EatingAgain<T extends StatefulWidget> on Saving<T> {
 
   Widget againRow(AppTexts texts, Eaten it) => _EatRow(
     it.name,
-    text: _amountAndCalories(texts, it),
+    text: _amountAndValues(texts, it, isGym: GymView.of(context)),
     onTap: () => _open((from) => pages.openEaten(from, it)),
     button: AppButton(
       texts.again,
@@ -226,7 +227,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
             for (final pot in shownPots)
               _EatRow(
                 pot.name,
-                text: _potText(texts, pot),
+                text: _potText(texts, pot, isGym: GymView.of(context)),
                 button: EatOneButton(
                   pot,
                   kind: ButtonKind.secondary,
@@ -278,19 +279,10 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
 }
 
 /// How much is left in [pot], and what a portion has.
-String _potText(AppTexts texts, Pot pot) => [
+String _potText(AppTexts texts, Pot pot, {required bool isGym}) => [
   pot.isEmpty ? texts.nothingLeft : texts.leftCount(pot.left.number),
   if (pot.meal case final meal?)
-    switch (roundForDisplay(
-      meal.portion[Nutrient.calories],
-      Nutrient.calories,
-      ShownFor.serving,
-    )) {
-      ShownUnknown() => texts.caloriesUnknown,
-      final shown => texts.caloriesPerPortion(
-        texts.shownAmount(shown, Nutrient.calories.unit),
-      ),
-    },
+    texts.valuesPerPortion(meal.portion, isGym: isGym),
 ].join('\n');
 
 /// Everything that was eaten before, with the button that logs it again.

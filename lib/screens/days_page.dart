@@ -43,6 +43,15 @@ class DaysPage extends StatefulWidget {
   State<DaysPage> createState() => _DaysPageState();
 }
 
+/// What the pages for several days begin with if [meal] says nothing else: the
+/// portions it has, one a day, and no guess such as 7 and 3. They can just as
+/// well be for four people, so [DaysPage] says what it counts.
+({int days, int mealsPerDay}) firstDivision(OpenMeal meal) =>
+    switch (meal.mealsPerDay) {
+      final meals? => (days: meal.portions ~/ meals, mealsPerDay: meals),
+      null => (days: meal.portions < 2 ? 2 : meal.portions, mealsPerDay: 1),
+    };
+
 class _DaysPageState extends State<DaysPage> with Saving {
   final _daysField = GlobalKey<CountStepperState>();
   final _mealsField = GlobalKey<CountStepperState>();
@@ -53,15 +62,9 @@ class _DaysPageState extends State<DaysPage> with Saving {
   void initState() {
     super.initState();
     final meal = widget.cooking.meal!;
-    if (meal.mealsPerDay case final meals?) {
-      _days = meal.portions ~/ meals;
-      _mealsPerDay = meals;
-    } else {
-      // The portions the meal has, one a day, and no guess such as 7 and 3. They
-      // can just as well be for four people, so the page says what it counts.
-      _days = meal.portions < 2 ? 2 : meal.portions;
-      _mealsPerDay = 1;
-    }
+    final first = firstDivision(meal);
+    _days = first.days;
+    _mealsPerDay = first.mealsPerDay;
   }
 
   /// Leads to a number that can't be one, instead of going on with the one from

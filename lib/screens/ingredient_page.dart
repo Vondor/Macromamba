@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../app/unit_weights.dart';
 import '../data/basic_foods.dart';
@@ -27,6 +28,7 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
+import '../widgets/calories_number.dart';
 import '../widgets/navigation.dart';
 import 'amount_entry.dart';
 import 'foods_gate.dart';
@@ -64,6 +66,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
     grams: widget.ingredient.grams,
     entered: widget.ingredient.entered,
     portions: widget.cooking.meal?.portions ?? 1,
+    isGramsFirst: GymView.of(context),
   );
 
   /// The amount that could not be stored.
@@ -98,14 +101,15 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  /// [isByButton] says yes to what stands there, also to its unit.
+  Future<void> _save({bool isByButton = true}) async {
     final grams = _entry.wholeGrams;
     if (grams == null) {
       return focusField(
         _entry.missingField(focus: _focus, weightFocus: _weightFocus),
       );
     }
-    final entered = _entry.enteredNow;
+    final entered = isByButton ? _entry.enteredByButton : _entry.enteredNow;
     final newWeight = _entry.newWeight;
     // Looking at an ingredient is no change of the meal.
     final isSaved = await save(() async {
@@ -113,7 +117,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
       if (newWeight.isNotEmpty) {
         await _weights?.set(_UsedFood(_ingredient), newWeight);
       }
-      if (_entry.isChanged) {
+      if (grams != _entry.grams || entered != _entry.entered) {
         await widget.cooking.setGrams(_ingredient, grams, entered: entered);
       }
     });
@@ -135,7 +139,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
     if (_entry.hasNewWeight) {
       openPage(context, LeaveFormPage(onLeave: () => closePage(context)));
     } else if (_hasNewNumber) {
-      unawaited(_save());
+      unawaited(_save(isByButton: false));
     } else {
       goBack();
     }
@@ -250,7 +254,15 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                 onDone: () => unawaited(_save()),
               ),
               if (weights.isNotEmpty && isUnread) const OwnWeightsUnread(),
-              if (grams != null)
+              if (grams != null && GymView.of(context))
+                GymBox(
+                  Ingredient(
+                    per100Grams: _ingredient.ingredient.per100Grams,
+                    grams: grams,
+                  ).nutrients,
+                  head: _entry.inGrams(texts),
+                )
+              else if (grams != null)
                 Semantics(
                   container: true,
                   liveRegion: true,
@@ -268,9 +280,9 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
                         AppTextStyle.smallStepperNumber,
                         align: TextAlign.center,
                       ),
-                      if (_entry.enteredNow != null)
+                      if (_entry.inGrams(texts) case final amount?)
                         AppText(
-                          texts.amountInGrams(grams, _entry.enteredNow),
+                          amount,
                           AppTextStyle.unit,
                           color: context.colors.muted,
                           align: TextAlign.center,

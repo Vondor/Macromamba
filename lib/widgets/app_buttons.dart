@@ -227,11 +227,15 @@ class AppChip extends StatelessWidget {
   const AppChip(
     this.text, {
     super.key,
+    this.label,
     required this.onTap,
     this.isSelected = false,
   });
 
   final String text;
+
+  /// What a screen reader says instead of the [text].
+  final String? label;
   final VoidCallback onTap;
 
   /// Null if tapping does something at once instead of selecting it.
@@ -243,6 +247,7 @@ class AppChip extends StatelessWidget {
     final isFilled = isSelected ?? false;
     return Tappable(
       onTap: onTap,
+      label: label,
       isSelected: isSelected,
       color: isFilled ? colors.button : colors.background,
       border: isFilled ? colors.button : colors.line,

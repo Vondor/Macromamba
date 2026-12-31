@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
@@ -18,6 +19,7 @@ import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
+import 'compare_page.dart';
 import 'count_stepper.dart';
 import 'days_page.dart';
 import 'finished_page.dart';
@@ -160,6 +162,19 @@ class _MealPageState extends State<MealPage> with Saving {
     DaysPage(cooking: _cooking, title: _title, isRecipe: widget.isRecipe),
   );
 
+  /// Without the page for the days in between. With the same numbers as there.
+  void _compare(OpenMeal meal) {
+    final (:days, :mealsPerDay) = firstDivision(meal);
+    _open(
+      ComparePage(
+        cooking: _cooking,
+        title: _title,
+        days: days,
+        mealsPerDay: mealsPerDay,
+      ),
+    );
+  }
+
   void _weigh() => _open(FinishedPage(cooking: _cooking));
 
   /// What the pot weighed before it was changed. It may still be right, which
@@ -189,6 +204,7 @@ class _MealPageState extends State<MealPage> with Saving {
     final texts = AppTexts.of(context);
     final meal = _last = _cooking.meal ?? _last!;
     final isEmpty = meal.ingredients.isEmpty;
+    final isGym = GymView.of(context);
     final add = AppButton(
       texts.addFood,
       kind: ButtonKind.secondary,
@@ -242,6 +258,12 @@ class _MealPageState extends State<MealPage> with Saving {
               isAccent: true,
               onTap: _askDays,
             ),
+          if (isGym)
+            AppButton(
+              texts.compareMeals,
+              kind: ButtonKind.link,
+              onTap: () => _compare(meal),
+            ),
           AppButton(
             texts.seeAllValues,
             kind: ButtonKind.link,
@@ -254,8 +276,9 @@ class _MealPageState extends State<MealPage> with Saving {
                 texts.enteredGrams(grams),
                 // From an impossible weight this number would be wrong too.
                 if (meal.canWeigh(grams))
-                  texts.caloriesPer100Grams(
+                  texts.valuesPer100Grams(
                     meal.per100GramsIf(grams),
+                    isGym: isGym,
                     isInside: true,
                   ),
               ].join(', '),
@@ -276,8 +299,7 @@ class _MealPageState extends State<MealPage> with Saving {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!isEmpty)
-              PotTotal(texts.shownServing(meal.total, Nutrient.calories)),
+            if (!isEmpty) PotTotal(meal),
             ..._rows(context, texts, foods, meal),
           ],
         ),
@@ -300,6 +322,7 @@ class _MealPageState extends State<MealPage> with Saving {
     FoodCatalogue foods,
     OpenMeal meal,
   ) {
+    final isGym = GymView.of(context);
     final out = _cooking.takenOut;
     final all = [...meal.ingredients, ...out]
       ..sort((a, b) => a.position.compareTo(b.position));
@@ -336,12 +359,17 @@ class _MealPageState extends State<MealPage> with Saving {
             ingredientName(foods, it),
             isLast: index == all.length - 1,
             hasArrow: true,
+            text: isGym
+                ? texts.values(it.ingredient.nutrients, isGym: true)
+                : null,
             trailing: AmountAndCalories(
-              grams: texts.listedAmount(it.grams, it.entered),
-              calories: texts.shownServing(
-                it.ingredient.nutrients,
-                Nutrient.calories,
-              ),
+              grams: texts.shownAmountOf(it.grams, it.entered, isGym: isGym),
+              calories: isGym
+                  ? null
+                  : texts.shownServing(
+                      it.ingredient.nutrients,
+                      Nutrient.calories,
+                    ),
             ),
             onTap: () => _open(
               IngredientPage(

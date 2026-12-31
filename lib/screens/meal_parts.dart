@@ -3,6 +3,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../app/gym_view.dart';
 import '../app/meal_chart.dart';
 import '../app/theme.dart';
 import '../data/food_catalogue.dart';
@@ -84,6 +85,11 @@ class ValuesBox extends StatelessWidget {
   }
 }
 
+/// The calories, with the protein before them in the gym view.
+String _values(BuildContext context, Nutrients nutrients) => GymView.of(context)
+    ? AppTexts.of(context).values(nutrients, isGym: true)
+    : AppTexts.of(context).shownServing(nutrients, Nutrient.calories);
+
 /// What one portion has.
 class PortionBox extends StatelessWidget {
   const PortionBox(this.meal, {super.key, this.label, this.mealsPerDay});
@@ -129,10 +135,7 @@ class PortionBox extends StatelessWidget {
                     color: color,
                   ),
                   AppText(
-                    texts.shownServing(
-                      meal.perDay ?? meal.portion.scaled(meals),
-                      Nutrient.calories,
-                    ),
+                    _values(context, meal.perDay ?? meal.portion.scaled(meals)),
                     AppTextStyle.macroNumber,
                     color: color,
                   ),
@@ -172,11 +175,11 @@ class DaysRow extends StatelessWidget {
 }
 
 /// Stands above the ingredients. They are the whole pot, unlike the big number
-/// above, and this is what their calories add up to.
+/// above, and this is what they add up to.
 class PotTotal extends StatelessWidget {
-  const PotTotal(this.calories, {super.key});
+  const PotTotal(this.meal, {super.key});
 
-  final String calories;
+  final OpenMeal meal;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -190,7 +193,7 @@ class PotTotal extends StatelessWidget {
           spacing: AppSizes.gap,
           children: [
             AppText(AppTexts.of(context).inThePot, AppTextStyle.sectionTitle),
-            AppText(calories, AppTextStyle.label),
+            AppText(_values(context, meal.total), AppTextStyle.label),
           ],
         ),
       ),
@@ -208,7 +211,9 @@ class AmountAndCalories extends StatelessWidget {
   });
 
   final String grams;
-  final String calories;
+
+  /// Null in the gym view, where they stand below the name, behind the protein.
+  final String? calories;
 
   /// Whether the amount is another one than in the recipe.
   final bool isScaled;
@@ -224,16 +229,22 @@ class AmountAndCalories extends StatelessWidget {
         AppText(
           grams,
           AppTextStyle.label,
-          color: isScaled ? context.colors.accent : context.colors.muted,
+          color: isScaled
+              ? context.colors.accent
+              : calories == null
+              ? context.colors.ink
+              : context.colors.muted,
           align: context.hasLargeText ? TextAlign.start : TextAlign.end,
         ),
-        AppText(calories, AppTextStyle.label),
+        if (calories case final calories?)
+          AppText(calories, AppTextStyle.label),
       ],
     ),
   );
 }
 
-/// Calories and protein in one line, or below each other.
+/// Calories and protein in one line, or below each other. In the gym view the
+/// protein comes first.
 class ServingValues extends StatelessWidget {
   const ServingValues(this.label, this.values, {super.key});
 
@@ -243,6 +254,14 @@ class ServingValues extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    if (GymView.of(context)) {
+      return MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [AppText(label, AppTextStyle.label), GymValues(values)],
+        ),
+      );
+    }
     final protein = roundForDisplay(
       values[Nutrient.protein],
       Nutrient.protein,
@@ -300,19 +319,28 @@ List<Widget> mealContents(
       onTap: () => onOpen(NutrientsPage.ofRecipe(meal)),
     ),
     if (meal.finishedGrams case final grams?)
-      ...finishedWeight(texts, meal, grams),
+      ...finishedWeight(texts, meal, grams, isGym: GymView.of(context)),
     MealIngredients(meal, foods),
   ];
 }
 
 /// The weight of the finished meal, only to look at.
-List<Widget> finishedWeight(AppTexts texts, OpenMeal meal, double grams) => [
+List<Widget> finishedWeight(
+  AppTexts texts,
+  OpenMeal meal,
+  double grams, {
+  required bool isGym,
+}) => [
   AppRow(
     texts.finishedWeight,
     text: [
       texts.enteredGrams(grams),
       if (meal.canWeigh(grams))
-        texts.caloriesPer100Grams(meal.per100GramsIf(grams), isInside: true),
+        texts.valuesPer100Grams(
+          meal.per100GramsIf(grams),
+          isGym: isGym,
+          isInside: true,
+        ),
     ].join(', '),
     isLast: true,
   ),
@@ -340,25 +368,34 @@ class MealIngredients extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    final isGym = GymView.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PotTotal(texts.shownServing(meal.total, Nutrient.calories)),
+        PotTotal(meal),
         for (final (index, it) in meal.ingredients.indexed)
           AppRow(
             key: ValueKey(it.id),
             ingredientName(foods, it),
-            text: own.contains(it.id) ? texts.yourAmount : null,
+            text: switch ([
+              if (isGym) texts.values(it.ingredient.nutrients, isGym: true),
+              if (own.contains(it.id)) texts.yourAmount,
+            ]) {
+              [] => null,
+              final lines => lines.join('\n'),
+            },
             isLast: index == meal.ingredients.length - 1,
             hasArrow: onTap != null,
             trailing: AmountAndCalories(
               grams: onTap == null
-                  ? texts.listedAmount(it.grams, it.entered)
-                  : texts.simpleAmount(it.grams, it.entered),
-              calories: texts.shownServing(
-                it.ingredient.nutrients,
-                Nutrient.calories,
-              ),
+                  ? texts.shownAmountOf(it.grams, it.entered, isGym: isGym)
+                  : texts.simpleAmount(it.grams, isGym ? null : it.entered),
+              calories: isGym
+                  ? null
+                  : texts.shownServing(
+                      it.ingredient.nutrients,
+                      Nutrient.calories,
+                    ),
               isScaled: onTap != null,
             ),
             onTap: switch (onTap) {

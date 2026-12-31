@@ -6,7 +6,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 
+import '../app/gym_view.dart';
 import '../app/shown_day.dart';
 import '../app/theme.dart';
 import '../data/week.dart';
@@ -317,6 +319,17 @@ class _WeeksPageState extends State<WeeksPage> {
       ? texts.overDays(7)
       : texts.overDaysOf(average.days, texts.number(7));
 
+  /// The first number is the protein then, which can be over other days.
+  String _overBoth(AppTexts texts, Week week, DailyAverage calories) {
+    final protein = week.average(Nutrient.protein)!;
+    return protein.days == calories.days
+        ? _over(texts, calories)
+        : [
+            texts.macrosAll(protein.days, texts.protein),
+            texts.macrosAll(calories.days, texts.calories),
+          ].join('\n');
+  }
+
   Widget _average(AppTexts texts, Week week) {
     final color = context.colors.onHero;
     final average = week.average(Nutrient.calories);
@@ -368,7 +381,13 @@ class _WeeksPageState extends State<WeeksPage> {
           protein: texts.shownServing(values, Nutrient.protein),
           onHero: true,
         ),
-        AppText(_over(texts, average), AppTextStyle.note, color: color),
+        AppText(
+          GymView.of(context)
+              ? _overBoth(texts, week, average)
+              : _over(texts, average),
+          AppTextStyle.note,
+          color: color,
+        ),
       ],
     );
   }
@@ -575,12 +594,36 @@ class _WeeksPageState extends State<WeeksPage> {
     };
   }
 
+  /// The average protein of a week in the list, with the number of days if it is
+  /// not that of the [calories]. Null without an average.
+  static String? _proteinOf(AppTexts texts, Week week, DailyAverage? calories) {
+    if (calories == null) return null;
+    final (:amount, :days) = week.average(Nutrient.protein)!;
+    final shown = toBeginningOfSentenceCase(
+      texts.proteinIn(Nutrients({Nutrient.protein: amount})),
+    );
+    return days == calories.days
+        ? shown
+        : [
+            shown,
+            // Inside of the line.
+            texts
+                .overDays(days)
+                .replaceFirstMapped(RegExp('^.'), (it) => it[0]!.toLowerCase()),
+          ].join(', ');
+  }
+
   Widget _list(AppTexts texts) {
     final all = _before;
     final shown = all.take(_listed).toList();
     final weeks = [for (final it in shown) ?_weeks[it]];
     final averages = {
       for (final it in weeks) it.monday: it.average(Nutrient.calories),
+    };
+    final protein = {
+      if (GymView.of(context))
+        for (final it in weeks)
+          it.monday: _proteinOf(texts, it, averages[it.monday]),
     };
     final top = topOf([
       for (final it in averages.values)
@@ -618,13 +661,17 @@ class _WeeksPageState extends State<WeeksPage> {
               null => '–',
             },
             text: switch (averages[it.monday]) {
-              final average? => texts.overDays(average.days),
+              final average? => [
+                ?protein[it.monday],
+                texts.overDays(average.days),
+              ].join('\n'),
               null when it.isUnread => texts.notReadable,
               null => texts.nothingThatDay,
             },
             spoken: [
               _range(texts, it.monday),
               if (averages[it.monday] case final average?) ...[
+                ?protein[it.monday],
                 texts.perDayInside(_spokenAmount(texts, average.amount)),
                 texts.overDays(average.days),
               ] else

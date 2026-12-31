@@ -6,10 +6,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../app/pots.dart';
+import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/pot_store.dart';
-import '../domain/nutrition/nutrient.dart';
-import '../domain/nutrition/rounding.dart';
 import '../domain/pot.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -167,16 +166,10 @@ class _PotBox extends StatelessWidget {
           // Not read for one that is empty.
           rest: switch (pot.meal) {
             null => null,
-            final meal => switch (roundForDisplay(
-              meal.portion[Nutrient.calories],
-              Nutrient.calories,
-              ShownFor.serving,
-            )) {
-              ShownUnknown() => texts.caloriesUnknown,
-              final shown => texts.caloriesPerPortion(
-                texts.shownAmount(shown, Nutrient.calories.unit),
-              ),
-            },
+            final meal => texts.valuesPerPortion(
+              meal.portion,
+              isGym: GymView.of(context),
+            ),
           },
           recent: recent,
           onUndo: onUndo,

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../app/gym_view.dart';
 import '../app/own_foods.dart';
 import '../app/theme.dart';
 import '../data/food.dart';
@@ -208,14 +209,17 @@ class _MyFoodsPageState extends State<MyFoodsPage> with Saving {
           if (food is OwnFood && _deleted.contains(food)) {
             return _deletedRow(texts, food, isLast);
           }
-          final calories = texts.caloriesPer100Grams(food.per100Grams);
+          final values = texts.valuesPer100Grams(
+            food.per100Grams,
+            isGym: GymView.of(context),
+          );
           return AppRow(
             key: ValueKey(food.code),
             _nameOf(food),
             text: switch (food) {
-              OwnFood(copiedFromSource: null) => texts.listTypedIn(calories),
-              OwnFood() => texts.listCopied(calories),
-              _ => texts.listScanned(calories),
+              OwnFood(copiedFromSource: null) => texts.listTypedIn(values),
+              OwnFood() => texts.listCopied(values),
+              _ => texts.listScanned(values),
             },
             isLast: isLast,
             onTap: () => _open(food),

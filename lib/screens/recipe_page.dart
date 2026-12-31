@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/cooking.dart';
+import '../app/gym_view.dart';
 import '../app/recipes.dart';
 import '../app/theme.dart';
 import '../data/data_file_store.dart';
@@ -324,7 +325,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
           onTap: () => _open(NutrientsPage.ofRecipe(meal)),
         ),
         if (meal.finishedGrams case final grams?)
-          ...finishedWeight(texts, meal, grams)
+          ...finishedWeight(texts, meal, grams, isGym: GymView.of(context))
         else if (original.finishedGrams != null)
           AppRow(
             texts.finishedWeight,

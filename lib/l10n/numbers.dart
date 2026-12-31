@@ -327,8 +327,95 @@ extension Numbers on AppTexts {
     }
   }
 
-  /// Such as "741 kcal per 100 g". [isInside] a line, behind other words, it
+  /// The calories, or in the gym view "29 g protein, 350 kcal". Whatever is
+  /// missing is named, never left out. [isInside] a line, behind other words, it
   /// does not begin with a capital where the language has none there.
+  String values(
+    Nutrients nutrients, {
+    required bool isGym,
+    bool isInside = false,
+    ShownFor shownFor = ShownFor.serving,
+  }) {
+    final shown = roundForDisplay(
+      nutrients[Nutrient.calories],
+      Nutrient.calories,
+      shownFor,
+    );
+    final isUnknown = shown is ShownUnknown;
+    final calories = shownAmount(shown, NutrientUnit.kilocalorie);
+    return !isGym
+        ? (isUnknown
+              ? (isInside ? caloriesUnknownInside : caloriesUnknown)
+              : calories)
+        : [
+            proteinIn(nutrients, isInside: isInside, shownFor: shownFor),
+            isUnknown ? caloriesUnknownInside : _onOneLine(calories),
+          ].join(', ');
+  }
+
+  /// Such as "29 g protein" or "protein unknown", with [isInside] as in
+  /// [values].
+  String proteinIn(
+    Nutrients nutrients, {
+    bool isInside = false,
+    ShownFor shownFor = ShownFor.serving,
+  }) => switch (roundForDisplay(
+    nutrients[Nutrient.protein],
+    Nutrient.protein,
+    shownFor,
+  )) {
+    ShownUnknown() => isInside ? proteinUnknownInside : proteinUnknown,
+    ShownTraces() => proteinTraces,
+    final shown => proteinOf(
+      _onOneLine(shownAmount(shown, Nutrient.protein.unit)),
+    ),
+  };
+
+  /// [values] of one portion.
+  String valuesPerPortion(
+    Nutrients portion, {
+    required bool isGym,
+    bool isInside = false,
+  }) {
+    final shown = values(portion, isGym: isGym, isInside: isInside);
+    return hasValues(portion, isGym: isGym) ? caloriesPerPortion(shown) : shown;
+  }
+
+  /// Whether [values] has any number or traces.
+  bool hasValues(
+    Nutrients nutrients, {
+    required bool isGym,
+    ShownFor shownFor = ShownFor.serving,
+  }) => [
+    Nutrient.calories,
+    if (isGym) Nutrient.protein,
+  ].any((it) => roundForDisplay(nutrients[it], it, shownFor) is! ShownUnknown);
+
+  /// [values] of 100 g.
+  String valuesPer100Grams(
+    Nutrients per100Grams, {
+    required bool isGym,
+    bool isInside = false,
+  }) {
+    if (!isGym) return caloriesPer100Grams(per100Grams, isInside: isInside);
+    const shownFor = ShownFor.per100Grams;
+    final shown = values(
+      per100Grams,
+      isGym: true,
+      isInside: isInside,
+      shownFor: shownFor,
+    );
+    return hasValues(per100Grams, isGym: true, shownFor: shownFor)
+        ? perHundredGrams(shown)
+        : shown;
+  }
+
+  /// An amount as a list says it: as it was entered, or in the gym view always
+  /// in grams.
+  String shownAmountOf(double grams, Entered? entered, {required bool isGym}) =>
+      listedAmount(grams, isGym ? null : entered);
+
+  /// Such as "741 kcal per 100 g". [isInside] as in [values].
   String caloriesPer100Grams(Nutrients per100Grams, {bool isInside = false}) {
     const calories = Nutrient.calories;
     final amount = roundForDisplay(

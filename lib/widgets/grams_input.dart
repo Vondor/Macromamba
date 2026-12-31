@@ -11,6 +11,7 @@ import '../domain/kitchen_unit.dart';
 import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import 'app_buttons.dart';
 import 'app_icon.dart';
 import 'app_rows.dart';
 import 'app_stepper.dart';
@@ -36,6 +37,7 @@ class GramsInput extends StatelessWidget {
     this.hasFocusAtFirst = false,
     this.isIgnoring,
     this.most = double.infinity,
+    this.adds = const [],
   });
 
   final String label;
@@ -56,6 +58,9 @@ class GramsInput extends StatelessWidget {
   /// A larger number is too long.
   final double most;
 
+  /// So many grams more, each with a button below.
+  final List<double> adds;
+
   @override
   Widget build(BuildContext context) => _NumberInput(
     label,
@@ -74,6 +79,14 @@ class GramsInput extends StatelessWidget {
     onDone: onDone,
     hasFocusAtFirst: hasFocusAtFirst,
     isIgnoring: isIgnoring,
+    adds: [
+      for (final it in adds)
+        (
+          text: (texts) => '+\u00a0${texts.number(it)}',
+          label: (texts) => texts.gramsMore(texts.enteredGrams(it)),
+          next: (texts, grams) => texts.fieldNumber(sumOfGrams([grams, it])),
+        ),
+    ],
   );
 }
 
@@ -196,6 +209,7 @@ class _NumberInput extends StatefulWidget {
     required this.onDone,
     this.hasFocusAtFirst = false,
     this.isIgnoring,
+    this.adds = const [],
   });
 
   final String label;
@@ -213,6 +227,16 @@ class _NumberInput extends StatefulWidget {
   final VoidCallback onDone;
   final bool hasFocusAtFirst;
   final ValueGetter<bool>? isIgnoring;
+
+  /// More buttons, below the field: what each says and does.
+  final List<
+    ({
+      String Function(AppTexts texts) text,
+      String Function(AppTexts texts) label,
+      String? Function(AppTexts texts, double value) next,
+    })
+  >
+  adds;
 
   @override
   State<_NumberInput> createState() => _NumberInputState();
@@ -285,6 +309,21 @@ class _NumberInputState extends State<_NumberInput> {
           onLess: () => _step(widget.less),
           onMore: () => _step(widget.more),
         ),
+        if (widget.adds.isNotEmpty)
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: AppSizes.smallGap,
+            runSpacing: AppSizes.smallGap,
+            children: [
+              for (final it in widget.adds)
+                AppChip(
+                  it.text(texts),
+                  label: it.label(texts),
+                  isSelected: null,
+                  onTap: () => _step(it.next),
+                ),
+            ],
+          ),
         if (problem != null)
           Semantics(
             liveRegion: true,

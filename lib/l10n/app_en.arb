@@ -1012,7 +1012,7 @@
   },
   "proteinOf": "{amount} protein",
   "@proteinOf": {
-    "description": "Behind the calories; the amount is such as “29 g” or “at least 29 g”",
+    "description": "Beside the calories; the amount is such as “29 g” or “at least 29 g”",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -4770,6 +4770,39 @@
       "count": {
         "type": "num",
         "format": "decimalPattern"
+      }
+    }
+  },
+  "gymTitle": "I train and count exactly",
+  "@gymTitle": {
+    "description": "Switch in the settings. It puts protein and grams first on every page"
+  },
+  "gymText": "Shows protein and grams first. Nothing you’ve saved changes.",
+  "@gymText": {
+    "description": "Below gymTitle"
+  },
+  "proteinUnit": "protein",
+  "@proteinUnit": {
+    "description": "Small, behind a large number with its unit, such as \"29 g\""
+  },
+  "proteinUnknown": "Protein unknown",
+  "@proteinUnknown": {
+    "description": "Like caloriesUnknown"
+  },
+  "proteinUnknownInside": "protein unknown",
+  "@proteinUnknownInside": {
+    "description": "Like caloriesUnknownInside: behind other words on the same line"
+  },
+  "proteinTraces": "traces of protein",
+  "@proteinTraces": {
+    "description": "Instead of proteinOf if there are only traces"
+  },
+  "gramsMore": "{amount} more",
+  "@gramsMore": {
+    "description": "What a screen reader says for a button with \"+ 100\". {amount} is like \"100 g\"",
+    "placeholders": {
+      "amount": {
+        "type": "String"
       }
     }
   },

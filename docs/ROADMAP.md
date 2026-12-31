@@ -57,6 +57,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.5 Cooking for several days and comparing portion counts ([`ARCHITECTURE.md`](ARCHITECTURE.md#several-days), D-026). Status: done. PR: #21
 
+- M3.6 The simple view and the gym view ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-simple-view-and-the-gym-view), D-047). Status: built. Round 2 of the testers is open; not tested by a separate agent and not tried on a real phone yet. The line of a target comes with M5.8.
+
 - M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: done; a second agent translated 200 names back, 1 was another food (limit: fewer than 4). A native speaker has not read them yet. PR: #17
 
 - M3.8 US units, an extra wish outside the ordered scope ([`BUILD_PLAN.md`](BUILD_PLAN.md)). Status: planned.
