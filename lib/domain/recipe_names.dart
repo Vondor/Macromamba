@@ -13,12 +13,34 @@ String plainName(String name) => name
 /// Whether there is something to see in [name], if only a sign or an emoji.
 bool hasVisible(String name) => _visible.hasMatch(name);
 
+/// Up to where [name] has to go so that there is something to see in it.
+int firstVisible(String name) => _visible.firstMatch(name)?.end ?? name.length;
+
 /// What there is to see in [name], without anything between.
 String visiblePart(String name) =>
     [for (final it in _visible.allMatches(name)) it[0]].join();
 
 /// [name] without spaces around it, also those that have no width.
 String trimmedName(String name) => name.replaceAll(_around, '');
+
+/// [name] without signs that nobody sees and that make it look like another
+/// one: they turn the direction of the text around or hide something in it. What
+/// joins letters or an emoji stays.
+String honestName(String name) => name
+    .replaceAll(_breaks, ' ')
+    .replaceAllMapped(_hidden, (match) => match[1] ?? '');
+
+/// Tabs and all that starts a new line, apart from the line break itself, which
+/// no name has.
+final _breaks = RegExp('[\t\u000b-\u000d\u0085\u2028\u2029]');
+
+final _hidden = RegExp(
+  // The flags of England, Scotland and Wales are written with such letters.
+  '(\u{1f3f4}[\u{e0061}-\u{e007a}]{2,6}\u{e007f})'
+  '|[\u0001-\u0008\u000e-\u001f\u007f-\u009f\u061c\u180e\u200b\u200e\u200f'
+  '\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]',
+  unicode: true,
+);
 
 final _visible = RegExp(
   // Two letters of Hangul and a sign of Braille are empty too.

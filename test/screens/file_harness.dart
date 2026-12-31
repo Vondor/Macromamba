@@ -31,6 +31,9 @@ class PhoneFiles {
   /// What was handed to the window with the apps.
   final sent = <({String name, Uint8List bytes})>[];
 
+  /// If set, the app that keeps the files takes until this is completed.
+  Completer<void>? slowly;
+
   /// If set, the window stays open until this is completed.
   Completer<void>? open;
 
@@ -40,11 +43,47 @@ class PhoneFiles {
   /// What was picked while Android had closed the app.
   Map<String, Object>? leftOver;
 
+  /// What other apps have handed over and nobody has asked for yet. Null as the
+  /// place: something that can't be read.
+  final opened = <int, String?>{};
+
+  /// The ids that the app is not done with. OpenedFiles.kt would have these again
+  /// if Android ended the app now and brought it back.
+  final held = <int>[];
+  var _lastId = 0;
+
+  /// Another app hands over what lies at [place], with [bytes] in it.
+  void handOver(String? place, [Uint8List? bytes]) {
+    if (bytes != null) files[place!] = bytes;
+    opened[++_lastId] = place;
+    held.add(_lastId);
+  }
+
+  /// The same while the app is open.
+  Future<void> openWith(
+    WidgetTester tester,
+    String? place, [
+    Uint8List? bytes,
+  ]) async {
+    handOver(place, bytes);
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      _channel.name,
+      _channel.codec.encodeMethodCall(const MethodCall('fileOpened')),
+      (_) {},
+    );
+  }
+
   /// The name proposed for the last new file.
   String? name;
 
   Future<Object?> _answer(MethodCall call) async {
-    if (call.method != 'takePicked') calls.add(call.method);
+    if (!const {
+      'takePicked',
+      'takeOpened',
+      'forgetOpened',
+    }.contains(call.method)) {
+      calls.add(call.method);
+    }
     if (errors[call.method] case final error?) throw error;
     final arguments = call.arguments as Map<Object?, Object?>?;
     switch (call.method) {
@@ -61,6 +100,7 @@ class PhoneFiles {
             arguments['bytes']! as Uint8List;
         return null;
       case 'readFile':
+        await slowly?.future;
         final file = files[arguments!['place']];
         if (file == null) throw PlatformException(code: 'failed');
         if (file.length > (arguments['most']! as int)) {
@@ -76,6 +116,12 @@ class PhoneFiles {
         final picked = leftOver;
         leftOver = null;
         return picked;
+      case 'takeOpened':
+        final id = opened.keys.firstOrNull;
+        return id == null ? null : {'id': id, 'place': opened.remove(id)};
+      case 'forgetOpened':
+        held.remove(arguments!['id']);
+        return null;
     }
     throw MissingPluginException();
   }

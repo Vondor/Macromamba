@@ -188,6 +188,10 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           sh tools/send-test.sh
+      - name: Get a recipe from another app
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          sh tools/receive-test.sh
       - name: Start the app anew while it opens its data
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -208,6 +212,7 @@ jobs:
             build/smoke-test.xml
             build/meal-test.png
             build/send-test.png
+            build/receive-test.png
             build/restart-test.png
             build/update-test.png
             emulator.log

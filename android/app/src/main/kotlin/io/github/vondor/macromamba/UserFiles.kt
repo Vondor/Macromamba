@@ -22,6 +22,7 @@ import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
@@ -60,7 +61,7 @@ internal class UserFiles(private val activity: Activity) {
             "readFile" -> {
                 val place = Uri.parse(call.argument<String>("place")!!)
                 val most = call.argument<Int>("most")!!
-                aside(result) { read(place, most) }
+                aside(result, on = readers) { read(place, most) }
             }
             else -> return false
         }
@@ -97,22 +98,19 @@ internal class UserFiles(private val activity: Activity) {
             // Android closed the app behind the window. The page that asked is
             // gone, so the app fetches the answer at its start.
             asked == null ->
-                if (picked != null && isContent(picked)) {
+                if (picked != null && isOfAnotherApp(activity, picked)) {
                     leftOver = mapOf("place" to picked.toString(), "isNew" to (request == NEW_FILE))
                 }
             picked == null -> asked.success(null)
-            isContent(picked) -> asked.success(picked.toString())
+            isOfAnotherApp(activity, picked) -> asked.success(picked.toString())
             else -> asked.error("failed", null, null)
         }
         return true
     }
 
-    /** Not a path, which could lead to the app's own files. */
-    private fun isContent(place: Uri) = place.scheme == ContentResolver.SCHEME_CONTENT
-
-    /** Runs [work] away from the main thread, one after the other. */
-    private fun aside(result: MethodChannel.Result, work: () -> Any?) {
-        worker.execute {
+    /** Runs [work] away from the main thread: what writes one after the other. */
+    private fun aside(result: MethodChannel.Result, on: ExecutorService = worker, work: () -> Any?) {
+        on.execute {
             val answer: () -> Unit = try {
                 val value = work()
                 ({ result.success(value) })
@@ -223,6 +221,10 @@ internal class UserFiles(private val activity: Activity) {
     }
 
     private fun read(place: Uri, most: Int): ByteArray {
+        // The address may come from anywhere.
+        if (!isOfAnotherApp(activity, place)) throw IOException()
+        // Before a byte of it is read. Not every app says it, or says it right.
+        if ((sizeOf(place) ?: 0) > most) throw FileFailure("tooLarge")
         val stream = resolver.openInputStream(place) ?: throw IOException()
         return stream.use {
             val bytes = ByteArrayOutputStream()
@@ -247,7 +249,10 @@ internal class UserFiles(private val activity: Activity) {
     private companion object {
         const val NEW_FILE = 0x4d01
         const val OLD_FILE = 0x4d02
-        val worker = Executors.newSingleThreadExecutor()
+        val worker: ExecutorService = Executors.newSingleThreadExecutor()
+
+        /** Another app can take for ever to hand over a file. Nothing else waits for it. */
+        val readers: ExecutorService = Executors.newCachedThreadPool()
         val main = Handler(Looper.getMainLooper())
 
         /** A file that was picked, but nobody was there to take the answer. */

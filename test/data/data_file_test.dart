@@ -1035,7 +1035,13 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
       expect((await phone.read(bytes)).added, counts(5, 5));
       expect(
         {for (final it in await phone.recipes.readAll()) it.name},
-        {...names},
+        {
+          ...names.take(2),
+          // Without what turns the text around or can't be seen.
+          'Zażółć 辣椒 👩‍🍳 evil',
+          names[3],
+          'tab here',
+        },
       );
       expect((await phone.read(bytes)).added, counts(0, 0));
     });

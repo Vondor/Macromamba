@@ -35,6 +35,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Typed in, copied | `copied_from_source` | Where an own food's values come from |
 | Save or get data; save the file, get data from a file | data file, `DataFile` | All recipes with their folders, own foods, scanned packages and own weights in one file, to take them to another phone or another Macromamba. Reading it only adds |
 | Send to someone, send recipes, send this folder | `Sending`, `SendPage` | Picked recipes with the own foods and scanned packages in them, as a file for somebody else |
+| New recipe, New recipes | `Receiving`, `ReceivePage` | A file that another app has handed over, beside what is on this phone; nothing is saved yet |
 | Pick a messenger | chooser | Android's own window with the apps that can send the file |
 | Privacy, full privacy text | `PrivacyPage`, `docs/privacy.md` | The short page in the app, and the whole privacy policy, which opens outside the app |
 | Change it everywhere | `copyFoodInto` | The open meal and all recipes take over the food's new name and values; amounts stay |
