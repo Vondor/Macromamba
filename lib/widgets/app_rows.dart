@@ -167,6 +167,76 @@ class ChoiceRow extends StatelessWidget {
   );
 }
 
+/// One of many things of which any number can be ticked.
+class TickRow extends StatelessWidget {
+  const TickRow(
+    this.title, {
+    super.key,
+    required this.text,
+    required this.isTicked,
+    required this.onTap,
+    this.isLast = false,
+  });
+
+  final String title;
+
+  /// A second, smaller line.
+  final String text;
+  final bool isTicked;
+  final VoidCallback onTap;
+
+  /// The last row has no line below it.
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Tappable(
+      onTap: onTap,
+      isButton: false,
+      isTicked: isTicked,
+      child: _RowFrame(
+        isLast: isLast,
+        child: Row(
+          children: [
+            Container(
+              width: AppSizes.tick,
+              height: AppSizes.tick,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isTicked ? colors.button : colors.background,
+                borderRadius: const BorderRadius.all(AppSizes.tagRadius),
+                border: Border.all(
+                  color: isTicked ? colors.button : colors.muted,
+                  width: AppSizes.border,
+                ),
+              ),
+              child: isTicked
+                  ? AppIcon(
+                      AppIcons.check,
+                      size: AppSizes.chevron,
+                      color: colors.onButton,
+                    )
+                  : null,
+            ),
+            const SizedBox(width: AppSizes.gap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(title, AppTextStyle.rowTitle),
+                  const SizedBox(height: 2),
+                  AppText(text, AppTextStyle.rowText, color: colors.muted),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RowFrame extends StatelessWidget {
   const _RowFrame({
     required this.child,

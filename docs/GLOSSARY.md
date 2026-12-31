@@ -48,7 +48,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Scan a package | `ScanPages` | Read or type the barcode, to get the food's values from the phone or from Open Food Facts |
 | Scanned | `product` | A packaged food from Open Food Facts that the user compared with the package |
 | Corrected by you | own food with `copied_from_source` = `product` | A scanned food whose name or values the user changed |
-| Folder | `folder`, `FolderStore` | Where a recipe lies: in one or in none. Not visible before step M3.11 |
+| Folder | `folder`, `FolderStore` | Where a recipe lies: in one or in none. "Without a folder" and "No folder" say that it is in none |
 | Traces | traces | There is some in it, but too little to measure |
 | Finished weight | `finished_weight_g` | What the whole pot weighs after cooking, without the pot itself; gives the values per 100 g of the finished meal |
 | Where the values come from | source | The database a food's values are from, its name there, the licence and what we changed |

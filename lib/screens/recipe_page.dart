@@ -25,6 +25,8 @@ import 'change_recipe_page.dart';
 import 'cooked_page.dart';
 import 'count_stepper.dart';
 import 'delete_page.dart';
+import 'folder_choice_pages.dart';
+import 'folder_page.dart';
 import 'foods_gate.dart';
 import 'ingredient_page.dart';
 import 'meal_page.dart';
@@ -383,6 +385,19 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
     );
   }
 
+  void _putInFolder() {
+    if (isSaving || isHasty) return;
+    openPage(
+      context,
+      WhichFolderPage(
+        pages: widget.pages,
+        moving: {_id},
+        name: widget.recipe.name,
+        onDone: (from) => closeUntil(from, RecipePage.name),
+      ),
+    );
+  }
+
   /// Opens the copy, whose title says that it is one.
   Future<void> _copy() async {
     if (isHasty) return;
@@ -406,7 +421,8 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
         note: widget.recipe.isChanged ? texts.changesGoAlong : null,
         onDelete: () => _recipes.delete(_id),
         onDone: (from) {
-          closeToFirst(from);
+          // Back into the folder, if it was opened from there.
+          closeUntil(from, FolderPage.name);
           showNotice(messenger, (texts) => texts.recipeDeleted);
         },
       ),
@@ -440,6 +456,15 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppRow(texts.rename, icon: AppIcons.edit, onTap: _rename),
+              AppRow(
+                texts.putInFolder,
+                text: switch (_recipes.folderOf(_id)) {
+                  final folder? => texts.nowInFolder(folder.name),
+                  null => null,
+                },
+                icon: AppIcons.folder,
+                onTap: _putInFolder,
+              ),
               AppRow(
                 texts.makeCopy,
                 text: texts.makeCopyText,

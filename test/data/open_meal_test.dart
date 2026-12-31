@@ -7,7 +7,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/food_uses.dart';
+import 'package:macromamba/data/folder_store.dart';
 import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
@@ -97,6 +99,30 @@ void main() {
     ]);
     meal = await meals.setPortions(id, 999);
     expect(await afterRestart(), shown(meal));
+  });
+
+  test('a meal begun in a folder is in it, unless that one is gone', () async {
+    final folders = FolderStore(db);
+    final soups = await folders.make('Soups');
+    final meal = await meals.start(_beef, folderId: soups);
+    expect(meal.folderId, soups);
+    // The time it was put there counts when data of two phones meet.
+    final row = (await db.select(
+      "SELECT folder_id, folder_set_at FROM recipe WHERE kind = 'draft'",
+    )).single;
+    expect(row['folder_id'], soups);
+    expect(row['folder_set_at'], isNotNull);
+    await meals.add(meal.id, _onion);
+    await db.close();
+    await open();
+    expect((await meals.read())!.folderId, soups);
+    await RecipeStore(db).save(meal.id, 'Soup');
+    expect((await FolderStore(db).readAll()).single.recipes, 1);
+
+    expect((await meals.start(_beef)).folderId, isNull);
+    await FolderStore(db).delete(soups);
+    expect((await meals.start(_beef, folderId: soups)).folderId, isNull);
+    expect((await meals.start(_beef, folderId: 'x')).folderId, isNull);
   });
 
   group('the finished weight', () {

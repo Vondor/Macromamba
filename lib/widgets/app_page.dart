@@ -20,10 +20,12 @@ class AppPage extends StatefulWidget {
     this.subtitle,
     this.hasSign = false,
     this.onBack,
+    this.moreAction,
     this.action,
     required this.children,
     this.list,
     this.foot = const [],
+    this.isFootPinned = false,
     this.notice,
     this.isCentered = false,
   }) : assert(
@@ -40,6 +42,9 @@ class AppPage extends StatefulWidget {
   /// The arrow beside the title. The page of a tab has none.
   final VoidCallback? onBack;
 
+  /// Stands before the [action]: the three dots of a page that has both.
+  final IconAction? moreAction;
+
   /// Stands at the right end of the title.
   final IconAction? action;
   final List<Widget> children;
@@ -51,6 +56,10 @@ class AppPage extends StatefulWidget {
 
   /// The buttons at the bottom.
   final List<Widget> foot;
+
+  /// Whether they stay in sight with large text too. For a page with a [list]
+  /// that can be so long that nobody would find them below it.
+  final bool isFootPinned;
 
   /// Says that something went wrong with what was just tapped. It is pinned at
   /// the bottom also with large text: it comes into sight wherever the page is
@@ -123,9 +132,11 @@ class _AppPageState extends State<AppPage> {
               ),
               _ => null,
             };
+            final isPinned = scrollsWhole && widget.isFootPinned;
+            final end = isPinned ? null : bottom;
             final middle = widget.list == null
-                ? _scrolling(head, bottom, room, scrollsWhole)
-                : _scrollingList(head, bottom, room, scrollsWhole);
+                ? _scrolling(head, end, room, scrollsWhole)
+                : _scrollingList(head, end, room, scrollsWhole);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -134,6 +145,15 @@ class _AppPageState extends State<AppPage> {
                 // and leaves less room.
                 Expanded(key: const ValueKey('middle'), child: middle),
                 if (!scrollsWhole) ?bottom,
+                if (isPinned && foot.isNotEmpty)
+                  _pinned(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 10,
+                      children: foot,
+                    ),
+                    place,
+                  ),
                 if (widget.notice case final notice?) _pinned(notice, place),
               ],
             );
@@ -282,6 +302,7 @@ class _AppPageState extends State<AppPage> {
                 ),
               ),
             ),
+            ?widget.moreAction,
             ?widget.action,
           ],
         ),

@@ -9,6 +9,7 @@ import 'package:macromamba/data/bin_store.dart';
 import 'package:macromamba/data/data_file.dart';
 import 'package:macromamba/data/data_file_store.dart';
 import 'package:macromamba/data/device_id.dart';
+import 'package:macromamba/data/folder_store.dart';
 import 'package:macromamba/data/food_uses.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
@@ -142,6 +143,23 @@ void main() {
         if (isOut == null || isOut == (row['deleted_at'] != null))
           '$table $row',
   ];
+
+  test('a deleted folder is there without its recipes, until it is back or '
+      'erased', () async {
+    final folders = FolderStore(db);
+    final soup = await cook('Soup', [_basic('Onion', 100)]);
+    final soups = await folders.make('Soups', recipes: [soup]);
+    await folders.make('Cakes');
+    expect(await inBin(), isEmpty);
+    await folders.delete(soups);
+    expect(await inBin(), ['folder Soups 28']);
+    await folders.bringBack(soups);
+    expect(await inBin(), isEmpty);
+    await folders.delete(soups);
+    await bin().empty();
+    expect(await inBin(), isEmpty);
+    expect(await shown(soup), contains('Soup'));
+  });
 
   group('something deleted', () {
     test('is there after 27 days and 23 hours, and gone after 28 days and a '

@@ -19,7 +19,9 @@ class DeletePage extends StatefulWidget {
     super.key,
     required this.title,
     required this.question,
+    this.stays,
     this.note,
+    this.button,
     required this.onDelete,
     required this.onDone,
   });
@@ -28,8 +30,14 @@ class DeletePage extends StatefulWidget {
   final String title;
   final String question;
 
+  /// What does not go with it. The [note] has to say then how to get it back.
+  final String? stays;
+
   /// What else happens then.
   final String? note;
+
+  /// The text of the button, if it is not just "Delete".
+  final String? button;
   final Future<void> Function() onDelete;
 
   /// Gets the context of this page once it is in the bin.
@@ -57,7 +65,10 @@ class _DeletePageState extends State<DeletePage> with Saving {
         isCentered: true,
         foot: [
           if (saveProblem case final problem?) NotSavedNote(problem),
-          AppButton(texts.delete, onTap: () => unawaited(_delete())),
+          AppButton(
+            widget.button ?? texts.delete,
+            onTap: () => unawaited(_delete()),
+          ),
           AppButton(texts.keepIt, kind: ButtonKind.secondary, onTap: goBack),
         ],
         children: [
@@ -70,7 +81,10 @@ class _DeletePageState extends State<DeletePage> with Saving {
             ),
           ),
           AppHeading(widget.question),
-          AppText(texts.inBinForWeeks, AppTextStyle.lead),
+          if (widget.stays case final stays?)
+            AppText(stays, AppTextStyle.button)
+          else
+            AppText(texts.inBinForWeeks, AppTextStyle.lead),
           if (widget.note case final note?)
             AppText(note, AppTextStyle.body, color: context.colors.muted),
         ],

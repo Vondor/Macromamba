@@ -817,15 +817,16 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Screens:** Recipes, RecipeMenu, folder pages · **Needs:** M3.10 · **Tier:** standard · **Gate:** -
 
+**Note, 2026-12-31:** built (D-043). Not tried on a real phone. M4.4 adds the rows for sending to `RecipesMenuPage`, `FolderMenuPage` and the menu of a recipe.
+
 **Accepted when:**
 
-- [ ] Without folders the page of the recipes looks as before.
-- [ ] The search finds recipes in every folder.
-- [ ] Several recipes can be moved at once.
-
-- [ ] The bin shows deleted folders and brings them back (`BinStore`, `FolderStore.bringBack`). So far it only erases them.
-- [ ] The pages for the file count folders (`DataCounts.folders`) and say that a recipe that is here stays where it is; a file with nothing but folders is not called empty.
-- [ ] The privacy policy, "What the app keeps on your phone" and "Files you save", names folders.
+- [x] Without folders the page of the recipes looks as before.
+- [x] The search finds recipes in every folder.
+- [x] Several recipes can be moved at once.
+- [x] The bin shows deleted folders and brings them back (`BinStore`, `FolderStore.bringBack`).
+- [x] The pages for the file count folders (`DataCounts.folders`) and say that a recipe that is here stays where it is; a file with nothing but folders is not called empty.
+- [x] The privacy policy, "What the app keeps on your phone" and "Files you save", names folders.
 
 **The maintainer:** Approved the pictures on 2026-12-31.
 

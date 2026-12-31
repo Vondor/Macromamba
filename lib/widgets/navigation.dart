@@ -13,15 +13,17 @@ Future<void> openPage(BuildContext context, Widget page, {String? name}) {
   return Navigator.of(context).push(_route(page, name));
 }
 
-/// Opens [page] above the first one and closes all between them. Is over when
-/// [page] is closed.
+/// Opens [page] above the first one and closes all between them, but none below
+/// the one that was opened with the name [keep]. Is over when [page] is closed.
 Future<void> openPageAfterFirst(
   BuildContext context,
   Widget page, {
   String? name,
-}) =>
-    Navigator.of(context)
-        .pushAndRemoveUntil(_route(page, name), (route) => route.isFirst);
+  String? keep,
+}) => Navigator.of(context).pushAndRemoveUntil(
+  _route(page, name),
+  (route) => route.isFirst || keep != null && route.settings.name == keep,
+);
 
 /// Opens [page] in the place of the page of [context], unless that one has
 /// another above it or is closing already.

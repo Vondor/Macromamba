@@ -107,6 +107,7 @@ final class OpenMeal {
     this.mealsPerDay,
     required this.ingredients,
     this.finishedGrams,
+    this.folderId,
   });
 
   final String id;
@@ -119,6 +120,10 @@ final class OpenMeal {
   /// What the whole pot weighed after cooking, or null if nobody weighed it
   /// since the last change of its ingredients.
   final double? finishedGrams;
+
+  /// The folder it is in, or null. That one may be in the bin or gone, and then
+  /// it is in none.
+  final String? folderId;
 
   /// In the order in which they were put in.
   final List<OpenIngredient> ingredients;
@@ -176,6 +181,7 @@ final class OpenMeal {
     mealsPerDay: division.mealsPerDay,
     ingredients: ingredients,
     finishedGrams: finishedGrams,
+    folderId: folderId,
   );
 
   /// The same meal for another number of portions, with as much more of
@@ -192,6 +198,7 @@ final class OpenMeal {
             for (final it in ingredients)
               it.scaled(from: portions, to: division.portions),
           ],
+          folderId: folderId,
         );
 
   /// With the amounts of [ingredients], which are for the same places.
@@ -201,6 +208,7 @@ final class OpenMeal {
     mealsPerDay: mealsPerDay,
     ingredients: ingredients,
     finishedGrams: finishedGrams,
+    folderId: folderId,
   );
 }
 
@@ -245,10 +253,12 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
   /// that was open goes to the bin, with [openPortions] if they are given.
   ///
   /// [entered] says how the amount was entered, if not in grams, here and in
-  /// the other changes.
+  /// the other changes. In the folder [folderId] it is in that one as a recipe
+  /// too; one that is not there any more counts as none.
   Future<OpenMeal> start(
     NewIngredient ingredient, {
     int? openPortions,
+    String? folderId,
     Entered? entered,
   }) => _store.write((change) async {
     await _putAway(change, openPortions);
@@ -257,6 +267,13 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
       // Not a guess such as 4, which nobody would notice.
       'portions': leastPortions,
     });
+    if (folderId != null) {
+      final folder = await change.select(
+        'SELECT 1 FROM folder WHERE id = ? AND deleted_at IS NULL',
+        [folderId],
+      );
+      if (folder.isNotEmpty) await change.moveRecipe(id, folderId);
+    }
     await _insert(change, id, ingredient, entered);
     return readMeal(change.select, id);
   });
@@ -516,7 +533,7 @@ Future<List<OpenMeal>> readMeals(Select select, List<String> ids) async {
   if (ids.isEmpty) return const [];
   final marks = List.filled(ids.length, '?').join(', ');
   final recipes = await select('''
-SELECT id, portions, meals_per_day, finished_weight_g FROM recipe
+SELECT id, portions, meals_per_day, finished_weight_g, folder_id FROM recipe
   WHERE id IN ($marks)''', ids);
   final ingredients = <Object?, List<OpenIngredient>>{};
   for (final row in await select('''
@@ -553,6 +570,7 @@ SELECT id, recipe_id, position, food_source, food_key, food_name, nutrients,
             portions: portions,
           ),
           finishedGrams: (row['finished_weight_g'] as num?)?.toDouble(),
+          folderId: row['folder_id'] as String?,
           ingredients: ingredients[row['id']] ?? const [],
         ),
   ];

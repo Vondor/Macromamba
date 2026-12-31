@@ -33,6 +33,7 @@ final class Bin {
     BinKind.meal => cooking.bringBack(thing.id),
     BinKind.food => ownFoods.bringBack(thing.id),
     BinKind.pot => pots.bringBack(thing.id),
+    BinKind.folder => recipes.bringBackFolder(thing.id),
   };
 
   /// For good.

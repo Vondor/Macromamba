@@ -89,7 +89,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining(_notInThisFile), findsNothing);
-    // Folders have no pages yet.
+    // Nobody without folders reads about them.
     expect(find.textContaining('older'), findsNothing);
     await other.tapText('Add it');
     expect(

@@ -2421,6 +2421,230 @@
       }
     }
   },
+  "moreForRecipes": "More for your recipes",
+  "@moreForRecipes": {
+    "description": "Spoken name of the three dots on the page Recipes"
+  },
+  "putInFolders": "Put recipes in folders",
+  "putInFoldersText": "Pick them, then choose or make a folder",
+  "putInFolder": "Put in a folder",
+  "@putInFolder": {
+    "description": "Title of the page where recipes are ticked, and a row in the menu of one recipe"
+  },
+  "chooseFolder": "Choose a folder",
+  "@chooseFolder": {
+    "description": "Button while no recipe is ticked"
+  },
+  "chooseFolderFor": "{count, plural, one{Choose a folder for {count} recipe} other{Choose a folder for {count} recipes}}",
+  "@chooseFolderFor": {
+    "description": "Button",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tickFirst": "Tick at least one recipe first.",
+  "@tickFirst": {
+    "description": "Said when a button for ticked recipes is tapped and none is ticked"
+  },
+  "alsoPicked": "Also picked: {recipes}",
+  "@alsoPicked": {
+    "description": "Names of ticked recipes that the search does not show",
+    "placeholders": {
+      "recipes": {
+        "type": "String"
+      }
+    }
+  },
+  "whichFolder": "Which folder?",
+  "noFolder": "No folder",
+  "@noFolder": {
+    "description": "A choice beside the names of the folders"
+  },
+  "newFolder": "New folder",
+  "nowHere": "Now here",
+  "@nowHere": {
+    "description": "Spoken name of the check mark at the folder where the recipes are now"
+  },
+  "folderName": "What do you call it?",
+  "@folderName": {
+    "description": "Above the field for the name of a folder"
+  },
+  "goInThere": "{count, plural, one{The recipe goes in there.} other{The {count} recipes go in there.}}",
+  "@goInThere": {
+    "description": "Below the field for the name of a new folder",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "folderIsThere": "You already have the folder “{folder}”.",
+  "@folderIsThere": {
+    "description": "Before goInThere, if the name of a new folder is that of one that is there",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "folderNameTaken": "You already have a folder with this name. Choose another name.",
+  "@folderNameTaken": {
+    "description": "When a folder is renamed"
+  },
+  "withoutFolder": "Without a folder",
+  "@withoutFolder": {
+    "description": "Heading above the recipes that are in no folder"
+  },
+  "inFolder": "In {folder}, {calories}",
+  "@inFolder": {
+    "description": "A recipe in a list of all: where it is, then its calories or that they are unknown",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      },
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "nowInFolder": "Now in {folder}",
+  "@nowInFolder": {
+    "description": "Where a recipe is, below putInFolder",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "movedIn": "{count, plural, one{{count} recipe is now in {folder}} other{{count} recipes are now in {folder}}}",
+  "@movedIn": {
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "movedOut": "{count, plural, one{{count} recipe is now without a folder} other{{count} recipes are now without a folder}}",
+  "@movedOut": {
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "moreForFolder": "More for this folder",
+  "@moreForFolder": {
+    "description": "Spoken name of the three dots on the page of a folder"
+  },
+  "putMoreIn": "Put more recipes in",
+  "putSomeIn": "Put recipes in",
+  "@putSomeIn": {
+    "description": "Button of an empty folder, and of the page that ticks recipes for a folder while none is ticked"
+  },
+  "putCountIn": "{count, plural, one{Put {count} recipe in} other{Put {count} recipes in}}",
+  "@putCountIn": {
+    "description": "Button",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "allInFolder": "All your recipes are in this folder already",
+  "@allInFolder": {
+    "description": "Instead of a list of recipes that are not in this folder yet"
+  },
+  "folderIsEmpty": "No recipes in here yet",
+  "folderIsGone": "This folder isn’t there any more. You’ll find your recipes under Recipes.",
+  "@folderIsGone": {
+    "description": "Instead of a folder that was deleted meanwhile"
+  },
+  "deleteTheFolder": "Delete the folder",
+  "@deleteTheFolder": {
+    "description": "Button"
+  },
+  "recipesInItStay": "The recipes in it stay.",
+  "@recipesInItStay": {
+    "description": "Below deleteTheFolder"
+  },
+  "deleteFolder": "Delete this folder?",
+  "itsRecipesStay": "{count, plural, one{Its recipe stays. You’ll find it under Recipes, without a folder.} other{Its {count} recipes stay. You’ll find them under Recipes, without a folder.}}",
+  "@itsRecipesStay": {
+    "description": "Below deleteFolder",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noRecipesInIt": "There are no recipes in it.",
+  "@noRecipesInIt": {
+    "description": "Below deleteFolder"
+  },
+  "folderInBin": "You can bring the folder back for 4 weeks. You’ll find it in the bin, under More.",
+  "@folderInBin": {
+    "description": "Below itsRecipesStay"
+  },
+  "folderDeleted": "Folder deleted. It’s in the bin, under More.",
+  "goesInFolder": "It goes in your folder “{folder}”.",
+  "@goesInFolder": {
+    "description": "On the page that saves a recipe begun inside a folder",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "binFolder": "Folder “{name}”",
+  "@binFolder": {
+    "description": "A folder in the bin",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "folderIsBack": "{name}: back in your recipes, with {recipes}",
+  "@folderIsBack": {
+    "description": "A folder that was brought back; recipes is recipeCount",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "recipes": {
+        "type": "String"
+      }
+    }
+  },
+  "folders": "Folders",
+  "@folders": {
+    "description": "Row with a number, about a file"
+  },
+  "folderCount": "{count, plural, one{{count} folder} other{{count} folders}}",
+  "@folderCount": {
+    "description": "Part of inTheFile and the like",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "staysInFolder": "A recipe that’s already here stays where it is, in its folder or without one.",
+  "@staysInFolder": {
+    "description": "About a file with folders"
+  },
   "changesNotSaved": "Changes not saved yet",
   "@changesNotSaved": {
     "description": "In the list of recipes: somebody began to change this one"
@@ -2878,7 +3102,7 @@
   "@privacyLead": {
     "description": "At the top of the page privacyTitle"
   },
-  "privacyData": "Your meals, recipes, own foods, scanned packages, what you cooked, ate and counted, and settings",
+  "privacyData": "Your meals, recipes, folders, own foods, scanned packages, what you cooked, ate and counted, and settings",
   "@privacyData": {
     "description": "Row on the page privacyTitle, above privacyDataText"
   },
@@ -3047,7 +3271,7 @@
   "@binIsEmpty": {
     "description": "Statement on the page bin"
   },
-  "binIsEmptyText": "When you delete a recipe, a food of your own or a cooked pot, it stays here for 4 weeks. Until then you can bring it back.",
+  "binIsEmptyText": "When you delete a recipe, a folder, a food of your own or a cooked pot, it stays here for 4 weeks. Until then you can bring it back.",
   "@binIsEmptyText": {
     "description": "Below binIsEmpty"
   },
@@ -3075,7 +3299,7 @@
   "@privacyBin": {
     "description": "Row on the page privacyTitle"
   },
-  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot. What you undo or remove from your day isn’t shown in the bin. The app erases it after the same time, or when you empty the bin.",
+  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. If you delete a folder, the recipes in it stay. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot. What you undo or remove from your day isn’t shown in the bin. The app erases it after the same time, or when you empty the bin.",
   "@privacyBinText": {
     "description": "Goes on from privacyBin"
   },

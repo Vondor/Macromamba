@@ -17,6 +17,9 @@ enum BinKind {
 
   /// A cooked pot.
   pot,
+
+  /// A folder of recipes, which are not in the bin with it.
+  folder,
 }
 
 /// Something in the bin that can be brought back. An unfinished meal has no
@@ -58,6 +61,9 @@ SELECT 'food', id, name, NULL, deleted_at, change_no FROM food
   WHERE deleted_at IS NOT NULL
 UNION ALL
 SELECT 'pot', id, name, NULL, deleted_at, change_no FROM pot
+  WHERE deleted_at IS NOT NULL
+UNION ALL
+SELECT 'folder', id, name, NULL, deleted_at, change_no FROM folder
   WHERE deleted_at IS NOT NULL
 ORDER BY deleted_at DESC, change_no DESC, id''');
     final foods = <Object?, List<(String, String, String)>>{};

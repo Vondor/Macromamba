@@ -195,6 +195,7 @@ const _same = {
   'iodine': {'de', 'pl'},
   'foodName': {'de', 'en'},
   'gramsField': {'de', 'en'},
+  'inFolder': {'en', 'de'},
   'oneWeighs': {'en', 'de', 'pl'},
   'weightOfUnit': {'en', 'de', 'pl'},
   'cupHolds': {'en', 'de', 'pl'},

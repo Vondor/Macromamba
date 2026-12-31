@@ -258,6 +258,9 @@ class _SaveFilePageState extends State<SaveFilePage> {
           Column(
             children: [
               AppRow(texts.tabRecipes, value: texts.number(here!.recipes)),
+              // Only for those who have some, as below.
+              if (here.folders > 0)
+                AppRow(texts.folders, value: texts.number(here.folders)),
               AppRow(
                 texts.myFoods,
                 value: texts.number(here.foods),
@@ -410,6 +413,8 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
             ),
           ))
             AppNote(texts.scannedNotInThisFile),
+          if (file.folders.isNotEmpty && file.recipes.isNotEmpty)
+            AppNote(texts.staysInFolder),
         ],
       ],
     );
@@ -430,13 +435,15 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
         if (hasNew) texts.addedNew(texts.dataCounts(result.added)),
         if ((hasNew || hasKept) && result.known.isAny)
           texts.addedKnown(texts.dataCounts(result.known)),
+        if (file.folders.isNotEmpty && result.known.recipes > 0)
+          texts.staysInFolder,
         if (result.keptWeights > 0) texts.keptWeights,
         if (result.keptProducts > 0) texts.keptPackages,
         if (!hasNew && !hasKept) texts.nothingNewText,
       ],
       note: result.hasNumbered ? texts.addedNumbered : null,
       foot: [
-        if (file.recipes.isEmpty)
+        if (file.recipes.isEmpty && file.folders.isEmpty)
           AppButton(texts.ok, onTap: () => closeToFirst(context))
         else
           AppButton(texts.showRecipes, onTap: widget.pages.onShowRecipes),
@@ -513,8 +520,8 @@ class _Statement extends StatelessWidget {
 }
 
 extension on DataCounts {
-  /// Folders are not told of before there are pages for them (step M3.11).
-  bool get isAny => recipes > 0 || foods > 0 || products > 0 || weights > 0;
+  bool get isAny =>
+      recipes > 0 || folders > 0 || foods > 0 || products > 0 || weights > 0;
 }
 
 extension on AppTexts {
@@ -523,6 +530,7 @@ extension on AppTexts {
   String dataCounts(DataCounts counts) {
     final all = [
       if (counts.recipes > 0) recipeCount(counts.recipes),
+      if (counts.folders > 0) folderCount(counts.folders),
       if (counts.foods > 0) ownFoodCount(counts.foods),
       if (counts.products > 0) scannedCount(counts.products),
       if (counts.weights > 0) ownWeightCount(counts.weights),

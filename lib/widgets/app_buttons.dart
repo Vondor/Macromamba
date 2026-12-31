@@ -22,6 +22,7 @@ class Tappable extends StatelessWidget {
     this.isButton = true,
     this.isSelected,
     this.isOneOfSeveral = false,
+    this.isTicked,
     this.isOn,
   });
 
@@ -44,6 +45,9 @@ class Tappable extends StatelessWidget {
   /// Read as one of several choices, of which exactly one is [isSelected].
   final bool isOneOfSeveral;
 
+  /// Read as a box that is ticked or not.
+  final bool? isTicked;
+
   /// Read as a switch.
   final bool? isOn;
 
@@ -56,7 +60,7 @@ class Tappable extends StatelessWidget {
         label: label,
         hint: hint,
         selected: isOneOfSeveral ? null : isSelected,
-        checked: isOneOfSeveral ? isSelected : null,
+        checked: isOneOfSeveral ? isSelected : isTicked,
         inMutuallyExclusiveGroup: isOneOfSeveral ? true : null,
         toggled: isOn,
         child: Material(

@@ -235,6 +235,7 @@ final class LooseMealStore implements OpenMealStore {
     NewIngredient ingredient, {
     int? openPortions,
     Entered? entered,
+    String? folderId,
   }) => _onlyOne();
 
   @override
