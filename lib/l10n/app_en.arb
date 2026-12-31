@@ -24,6 +24,34 @@
   },
   "settingsTitle": "Settings",
   "languageTitle": "Language",
+  "unitsTitle": "Units",
+  "@unitsTitle": {
+    "description": "A row in the settings and the title of its page: metric or US units"
+  },
+  "unitsMetric": "Metric",
+  "@unitsMetric": {
+    "description": "A choice on the page Units"
+  },
+  "unitsMetricText": "Grams and kilograms. A cup is 250 ml, a tablespoon 15 ml.",
+  "@unitsMetricText": {
+    "description": "Below unitsMetric"
+  },
+  "unitsUs": "US units",
+  "@unitsUs": {
+    "description": "A choice on the page Units. Never \"imperial\": the British sizes are others"
+  },
+  "unitsUsText": "Ounces and pounds. A US cup is 237 ml, a US tablespoon 14.8 ml.",
+  "@unitsUsText": {
+    "description": "Below unitsUs"
+  },
+  "unitsCanChange": "You can switch at any time. Your meals and recipes stay exactly the same, only the way amounts are shown changes.",
+  "@unitsCanChange": {
+    "description": "A note on the page Units"
+  },
+  "unitsNutrients": "Carbs, fat, protein and all other nutrients stay in g and mg, as on American food labels.",
+  "@unitsNutrients": {
+    "description": "A note on the page Units"
+  },
   "lookTitle": "Look",
   "@lookTitle": {
     "description": "Light or dark"
@@ -145,6 +173,84 @@
       "number": {
         "type": "String",
         "description": "A number as text, already in the format of the language"
+      }
+    }
+  },
+  "ounces": "{number} oz",
+  "@ounces": {
+    "description": "A weight in US units. The number is already written with the decimal mark of the language",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "pounds": "{number} lb",
+  "@pounds": {
+    "description": "A weight of whole pounds, or of a body, in US units. Ounces can follow: 1 lb 4 oz",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "feetAndInches": "{feet} ft {inches} in",
+  "@feetAndInches": {
+    "description": "The height of a person in US units",
+    "placeholders": {
+      "feet": {
+        "type": "String"
+      },
+      "inches": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenOunces": "{count, plural, one{{number} ounce} other{{number} ounces}}",
+  "@spokenOunces": {
+    "description": "What a screen reader says for oz",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenPounds": "{count, plural, one{{number} pound} other{{number} pounds}}",
+  "@spokenPounds": {
+    "description": "What a screen reader says for lb. In German the word says US, because a Pfund is 500 g there",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenFeet": "{count, plural, one{{number} foot} other{{number} feet}}",
+  "@spokenFeet": {
+    "description": "What a screen reader says for ft",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenInches": "{count, plural, one{{number} inch} other{{number} inches}}",
+  "@spokenInches": {
+    "description": "What a screen reader says for in, the inches of a height",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
       }
     }
   },
@@ -499,6 +605,14 @@
   "@inGrams": {
     "description": "Above the field for the amount"
   },
+  "inOunces": "In ounces",
+  "@inOunces": {
+    "description": "Above the number for how much of a food, in US units"
+  },
+  "inPounds": "In pounds",
+  "@inPounds": {
+    "description": "The same as inOunces, in pounds"
+  },
   "thatAdds": "That adds",
   "@thatAdds": {
     "description": "Beside the calories of the amount"
@@ -510,6 +624,10 @@
   "gramsMissing": "Type in the grams",
   "@gramsMissing": {
     "description": "On the button, as long as there is no amount"
+  },
+  "weightMissing": "Type in the amount",
+  "@weightMissing": {
+    "description": "A button in US units, while the field for the ounces or pounds is empty"
   },
   "gramsTooLittle": "Type in more than 0 g",
   "@gramsTooLittle": {
@@ -647,6 +765,14 @@
   "@chooseGrams": {
     "description": "A choice beside '1 tablespoon'"
   },
+  "chooseOunces": "Ounces",
+  "@chooseOunces": {
+    "description": "A choice beside \"1 piece\" and \"1 tablespoon\": the amount in ounces"
+  },
+  "choosePounds": "Pounds",
+  "@choosePounds": {
+    "description": "The same as chooseOunces, in pounds. In German a Pfund alone is 500 g"
+  },
   "oneWeighs": "{unit} = {grams}",
   "@oneWeighs": {
     "description": "unit is such as '1 tablespoon', grams such as '13.5 g'",
@@ -706,9 +832,36 @@
       }
     }
   },
+  "levelUsTeaspoon": "Level, US teaspoon, {ml} ml",
+  "@levelUsTeaspoon": {
+    "description": "What a teaspoon is, in US units",
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
+  "levelUsTablespoon": "Level, US tablespoon, {ml} ml",
+  "@levelUsTablespoon": {
+    "description": "What a tablespoon is, in US units",
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
   "cupHolds": "{ml} ml",
   "@cupHolds": {
     "description": "How large a cup is. ml is a number",
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
+  "usCupHolds": "US cup, {ml} ml",
+  "@usCupHolds": {
+    "description": "What a cup is, in US units",
     "placeholders": {
       "ml": {
         "type": "String"
@@ -824,6 +977,10 @@
   "@unitWeightsText": {
     "description": "On that page"
   },
+  "unitWeightsTextUs": "Then you can cook with spoons and pieces instead of ounces.",
+  "@unitWeightsTextUs": {
+    "description": "unitWeightsText in US units"
+  },
   "unitWeightsEmpty": "Leave empty what you don’t need. If a weight is there in grey, that one counts.",
   "@unitWeightsEmpty": {
     "description": "Below the fields on that page. An empty field shows the app's own weight in grey, if there is one"
@@ -849,6 +1006,10 @@
   "@spoonsAreLevel": {
     "description": "Where the app explains its weights"
   },
+  "usSpoonsAreLevel": "Spoons are level: a US teaspoon holds 4.9 ml, a US tablespoon 14.8 ml. A US cup holds 237 ml.",
+  "@usSpoonsAreLevel": {
+    "description": "spoonsAreLevel in US units"
+  },
   "weightsFrom": "Weights of pieces and spoons",
   "@weightsFrom": {
     "description": "A heading or row about where the weights of pieces and spoons come from"
@@ -864,6 +1025,10 @@
   "ownWeightsUnread": "Your own weights for pieces and spoons can’t be read right now. Please check the grams.",
   "@ownWeightsUnread": {
     "description": "A warning beside a suggested weight"
+  },
+  "ownWeightsUnreadUs": "Your own weights for pieces and spoons can’t be read right now. Please check the amount.",
+  "@ownWeightsUnreadUs": {
+    "description": "ownWeightsUnread in US units"
   },
   "ownWeightsGone": "We can’t read your own weights of pieces and spoons right now, so they’re missing here. Try again. If that doesn’t help, close the app and open it again.",
   "@ownWeightsGone": {
@@ -1647,6 +1812,10 @@
   "weightInGrams": "Weight in g",
   "@weightInGrams": {
     "description": "Above a field"
+  },
+  "weightInOunces": "Weight in oz",
+  "@weightInOunces": {
+    "description": "Above the field for the weight of the finished meal, in US units"
   },
   "hundredGramsOfIt": "100 g of it have",
   "@hundredGramsOfIt": {
@@ -4147,6 +4316,10 @@
   "@potWeighs": {
     "description": "Field above onYourPlate, if the recipe has none"
   },
+  "potWeighsOunces": "Whole finished meal in ounces",
+  "@potWeighsOunces": {
+    "description": "potWeighs in US units"
+  },
   "potWeightNeeded": "We need this to work out your plate. Weigh the full pot and subtract the empty pot.",
   "@potWeightNeeded": {
     "description": "Below potWeighs"
@@ -4874,6 +5047,10 @@
   "gymText": "Shows protein and grams first. Nothing you’ve saved changes.",
   "@gymText": {
     "description": "Below gymTitle"
+  },
+  "gymTextUs": "Shows protein and ounces first. Nothing you’ve saved changes.",
+  "@gymTextUs": {
+    "description": "gymText in US units"
   },
   "proteinUnit": "protein",
   "@proteinUnit": {

@@ -40,7 +40,7 @@ All three share the same recipes and foods. Someone who only wants to calculate 
 
 ## Added later: US units
 
-An extra wish of the maintainer, not part of the ordered scope above (step M3.8). A setting switches from metric units, which are the default, to US ones. The app then shows and takes ounces and pounds instead of grams, and US cups and spoons; later also pounds, feet and inches for body weight and height. The American sizes are meant, not the British ones, and the setting's name says so. Everything stays stored in metric, so switching never changes a value.
+An extra wish of the maintainer, not part of the ordered scope above (step M3.8, D-052). A setting switches from metric units, which are the default, to US ones. The app then shows and takes ounces and pounds instead of grams, and US cups and spoons; later also pounds, feet and inches for body weight and height. The American sizes are meant, not the British ones, and the setting's name says so. Everything stays stored in metric, so switching never changes a value.
 
 ## Added later: other extra wishes
 

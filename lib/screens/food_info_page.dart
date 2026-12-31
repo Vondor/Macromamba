@@ -7,6 +7,7 @@ import '../app/theme.dart';
 import '../data/basic_foods.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../l10n/generated/app_texts.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
@@ -53,7 +54,10 @@ class FoodInfoPage extends StatelessWidget {
       subtitle: texts.whereFrom,
       onBack: () => closePage(context),
       children: [
-        Per100GramsNumbers(per100Grams, label: texts.hundredGramsHave),
+        Per100GramsNumbers(
+          per100Grams,
+          label: texts.withOunces(texts.hundredGramsHave),
+        ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -130,8 +134,8 @@ class _ForMillilitres extends StatelessWidget {
 String _hundredHave(AppTexts texts, bool? isPer100Millilitres) =>
     switch (isPer100Millilitres) {
       true => texts.hundredMillilitresHave,
-      false => texts.hundredGramsHave,
-      null => texts.hundredOfEitherHave,
+      false => texts.withOunces(texts.hundredGramsHave),
+      null => texts.withOunces(texts.hundredOfEitherHave),
     };
 
 /// Says that the values of a product come from Open Food Facts, and leads to

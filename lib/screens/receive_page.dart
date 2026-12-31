@@ -24,6 +24,7 @@ import '../domain/nutrition/rounding.dart';
 import '../domain/recipe_names.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../platform/user_files.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
@@ -559,7 +560,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           if (it.unit == unit && isShown(file.fate.weights[it.code]!))
             hasGrams
                 ? '${texts.counted(KitchenCount.one, unit)} '
-                      '(${texts.enteredGrams(it.grams)})'
+                      '(${texts.weightOfOne(unit, it.grams)})'
                 : texts.counted(KitchenCount.one, unit),
     ].join(', ');
     final coming = units((it) => it == Fate.added, hasGrams: true);
@@ -595,7 +596,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           name,
           text:
               '${texts.counted(KitchenCount.one, it.unit)}: '
-              '${texts.enteredGrams(it.grams)}',
+              '${texts.weightOfOne(it.unit, it.grams)}',
           trailing: _tag(
             texts,
             isNew: file.fate.weights[it.code] == Fate.added,
@@ -827,8 +828,7 @@ List<WidgetBuilder> _contents(
         text: isGym ? texts.values(it.ingredient.nutrients, isGym: true) : null,
         value: switch (it.entered) {
           _ when isGym => texts.shownAmountOf(it.grams, null, isGym: true),
-          null => texts.enteredGrams(it.grams),
-          final entered => texts.counted(entered.count, entered.unit),
+          final entered => texts.enteredAmount(it.grams, entered),
         },
         isLast: i == last,
       ),

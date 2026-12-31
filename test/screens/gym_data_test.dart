@@ -114,6 +114,42 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  testWidgets(
+    'metric or US units change nothing of them either, back and forth '
+    '10 times',
+    (tester) async {
+      final texts = lookupAppTexts(const Locale('en'));
+      final app = await startGym(tester, isOn: null);
+      final before = await _keep(app);
+
+      // The pages are slow, so all of them are opened only in the first two.
+      for (var i = 0; i < 10; i++) {
+        final isUs = i.isEven;
+        await app.tapTab(texts.tabMore);
+        await app.tapText(texts.settingsTitle);
+        await app.tapText(texts.unitsTitle);
+        await app.tapText(isUs ? texts.unitsUs : texts.unitsMetric);
+        await app.systemBack();
+        await app.systemBack();
+        await app.tapTab(texts.tabCook);
+        if (i < 2) await gymTour(app, texts, (_) async {});
+        expect(
+          await tester.runAsync(
+            () => app.store.real.readSetting(SettingKey.units),
+          ),
+          isUs ? 'us' : 'metric',
+        );
+        final now = await _keep(app);
+        expect(now.rows, before.rows);
+        expect(now.recipes, before.recipes);
+        expect(now.dataFile, before.dataFile);
+        expect(now.sent, before.sent);
+        expect(now.database, before.database);
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
   testWidgets('the proof above would see one changed number', (tester) async {
     final app = await startGym(tester, isOn: false);
     final before = await _keep(app);

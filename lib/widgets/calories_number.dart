@@ -11,6 +11,7 @@ import '../domain/nutrition/nutrients.dart';
 import '../domain/nutrition/rounding.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import 'app_box.dart';
 import 'app_text.dart';
 import 'meal_bar.dart';
@@ -61,7 +62,7 @@ class CaloriesNumber extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: true,
-      label: '$label $all',
+      label: texts.spoken('$label $all') ?? '$label $all',
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

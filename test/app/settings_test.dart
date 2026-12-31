@@ -68,6 +68,31 @@ void main() {
     expect(find.text('Deutsch'), findsOneWidget);
   });
 
+  testWidgets('US units have to be chosen, whatever the phone speaks', (
+    tester,
+  ) async {
+    setPhoneLanguages(tester, [const Locale('en', 'US')]);
+    final store = FakeStore();
+    await start(tester, store);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    expect(find.text('Metric'), findsOneWidget);
+    await tap(tester, 'Units');
+
+    await tap(tester, 'US units');
+    expect(store.settings[SettingKey.units], 'us');
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('US units'), findsOneWidget);
+
+    // A later version may know more of them.
+    store.settings[SettingKey.units] = 'other';
+    await start(tester, store);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    expect(find.text('Metric'), findsOneWidget);
+  });
+
   testWidgets('the look changes at once', (tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -500,12 +525,18 @@ void main() {
         setScreen(tester, size: smallScreen, text: text);
         await tester.pumpAndSettle();
         expectNothingCutOff(tester);
-        await open(words.$3);
-        await open(words.$5);
-        await open(words.$4);
-        await open(words.$5);
-        // High enough for all four pictures.
         setScreen(tester, size: const Size(320, 3000), text: text);
+        await tester.pumpAndSettle();
+        for (final page in [words.$3, words.$4]) {
+          await open(page);
+          setScreen(tester, size: smallScreen, text: text);
+          await tester.pumpAndSettle();
+          check();
+          setScreen(tester, size: const Size(320, 3000), text: text);
+          await tester.pumpAndSettle();
+          await open(words.$5);
+        }
+        // Still high enough, now for all four pictures.
         await open(words.$6);
         await open(words.$5);
         await open(words.$7);

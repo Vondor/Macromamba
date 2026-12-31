@@ -11,7 +11,9 @@ import '../data/store_exception.dart';
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/energy_shares.dart';
 import '../l10n/generated/app_texts.dart';
+import '../domain/units.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
@@ -37,7 +39,7 @@ class SettingsPage extends StatelessWidget {
         children: [
           SwitchBox(
             texts.gymTitle,
-            text: texts.gymText,
+            text: texts.aboutGym,
             isOn: settings.isGymView,
             onChanged: (isOn) =>
                 _save(context, settings, () => settings.setGymView(isOn)),
@@ -48,6 +50,11 @@ class SettingsPage extends StatelessWidget {
                 texts.languageTitle,
                 text: _languageName(texts, settings.language),
                 onTap: () => open(LanguagePage(settings: settings)),
+              ),
+              AppRow(
+                texts.unitsTitle,
+                text: _unitsName(texts, settings.units),
+                onTap: () => open(UnitsPage(settings: settings)),
               ),
               AppRow(
                 texts.lookTitle,
@@ -97,6 +104,32 @@ class LanguagePage extends StatelessWidget {
     name: _languageName,
     onChosen: settings.setLanguage,
   );
+}
+
+/// Metric or US units (D-052). It says how large a US cup is, because the
+/// British one is larger.
+class UnitsPage extends StatelessWidget {
+  const UnitsPage({super.key, required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return _ChoicePage(
+      title: texts.unitsTitle,
+      settings: settings,
+      choices: Units.values,
+      selected: () => settings.units,
+      name: _unitsName,
+      about: (texts, units) => switch (units) {
+        Units.metric => texts.unitsMetricText,
+        Units.us => texts.unitsUsText,
+      },
+      notes: [texts.unitsCanChange, texts.unitsNutrients],
+      onChosen: settings.setUnits,
+    );
+  }
 }
 
 class LookPage extends StatelessWidget {
@@ -205,6 +238,8 @@ class _ChoicePage<T> extends StatelessWidget {
     required this.choices,
     required this.selected,
     required this.name,
+    this.about,
+    this.notes = const [],
     this.preview,
     this.countsNow = true,
     required this.onChosen,
@@ -218,6 +253,12 @@ class _ChoicePage<T> extends StatelessWidget {
   final List<T> choices;
   final T Function() selected;
   final String Function(AppTexts texts, T choice) name;
+
+  /// A smaller text below the name.
+  final String Function(AppTexts texts, T choice)? about;
+
+  /// Below all choices.
+  final List<String> notes;
   final Widget Function(T choice)? preview;
 
   /// False if a choice has no effect before the next start of the app.
@@ -238,6 +279,7 @@ class _ChoicePage<T> extends StatelessWidget {
             for (final choice in choices)
               ChoiceRow(
                 name(AppTexts.of(context), choice),
+                text: about?.call(AppTexts.of(context), choice),
                 preview: preview?.call(choice),
                 isSelected: choice == selected(),
                 onTap: () => _save(
@@ -249,6 +291,7 @@ class _ChoicePage<T> extends StatelessWidget {
               ),
           ],
         ),
+        for (final note in notes) AppNote(note),
       ],
     ),
   );
@@ -286,6 +329,11 @@ String _languageName(AppTexts texts, AppLanguage language) =>
       AppLanguage.en => texts.languageEnglish,
       AppLanguage.pl => texts.languagePolish,
     };
+
+String _unitsName(AppTexts texts, Units units) => switch (units) {
+  Units.metric => texts.unitsMetric,
+  Units.us => texts.unitsUs,
+};
 
 String _lookName(AppTexts texts, AppLook look) => switch (look) {
   AppLook.phone => texts.sameAsPhone,

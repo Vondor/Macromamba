@@ -22,6 +22,7 @@ import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
@@ -199,6 +200,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
           _entry.use(
             weights,
             ours: _weights?.of(foods, code, ours: true) ?? const {},
+            units: texts.units,
           );
           final isUnread = _weights?.problem != null;
           final grams = _entry.wholeGrams;

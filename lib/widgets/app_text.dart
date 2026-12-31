@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
+import '../l10n/weights.dart';
 
 /// [name] with at most [most] letters and few accents on each. The app takes 100
 /// from somebody who types, and puts a number such as " (2)" behind them. Only a
@@ -48,10 +49,12 @@ class AppText extends StatelessWidget {
     if (MediaQuery.boldTextOf(context)) {
       shown = shown.copyWith(fontWeight: FontWeight.w700);
     }
+    final spoken = spokenIn(context, text);
     return LayoutBuilder(
       builder: (context, place) {
         return Text(
           text,
+          semanticsLabel: spoken,
           textAlign: align,
           style: shown,
           textScaler: switch (fitting(context, text, shown, place.maxWidth)) {

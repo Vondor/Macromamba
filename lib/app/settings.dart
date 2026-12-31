@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/app_database.dart';
 import '../data/tables.dart';
+import '../domain/units.dart';
 import 'daily_comparison.dart';
 import 'gym_view.dart';
 import 'meal_chart.dart';
@@ -28,6 +29,7 @@ enum AppLook { phone, light, dark }
 class AppSettings extends ChangeNotifier {
   AppLanguage _language = AppLanguage.phone;
   AppLook _look = AppLook.phone;
+  var _units = Units.standard;
   MealChart _chart = MealChart.standard;
   var _comparesWithDay = DailyComparison.standard;
   StartTab _startTab = StartTab.standard;
@@ -40,6 +42,9 @@ class AppSettings extends ChangeNotifier {
 
   AppLanguage get language => _language;
   AppLook get look => _look;
+
+  /// How amounts are shown and typed, never how they are stored.
+  Units get units => _units;
   MealChart get chart => _chart;
 
   /// Whether amounts are compared with those for a day.
@@ -59,6 +64,7 @@ class AppSettings extends ChangeNotifier {
   Future<void> load(AppDatabase store) async {
     final language = await store.readSetting(SettingKey.language);
     final look = await store.readSetting(SettingKey.look);
+    final units = await store.readSetting(SettingKey.units);
     final chart = await store.readSetting(SettingKey.chart);
     final daily = await store.readSetting(SettingKey.daily);
     final start = await store.readSetting(SettingKey.start);
@@ -66,6 +72,7 @@ class AppSettings extends ChangeNotifier {
     _store = store;
     _language = AppLanguage.values.asNameMap()[language] ?? AppLanguage.phone;
     _look = AppLook.values.asNameMap()[look] ?? AppLook.phone;
+    _units = Units.values.asNameMap()[units] ?? Units.standard;
     _chart = MealChart.values.asNameMap()[chart] ?? MealChart.standard;
     _comparesWithDay = switch (daily) {
       _on => true,
@@ -95,6 +102,13 @@ class AppSettings extends ChangeNotifier {
     _look = look;
     notifyListeners();
     return _save(SettingKey.look, look.name);
+  }
+
+  /// Like [setLanguage].
+  Future<void> setUnits(Units units) {
+    _units = units;
+    notifyListeners();
+    return _save(SettingKey.units, units.name);
   }
 
   /// Like [setLanguage].

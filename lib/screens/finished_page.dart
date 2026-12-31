@@ -14,8 +14,10 @@ import '../domain/grams.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/rounding.dart';
 import '../domain/typed_number.dart';
+import '../domain/units.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_field.dart';
@@ -58,8 +60,11 @@ class ImpossibleWeight extends StatelessWidget {
 }
 
 class _FinishedPageState extends State<FinishedPage> with Saving {
-  /// An example, as in the approved picture.
-  static const _plateGrams = 400.0;
+  /// An example, as in the approved picture. In US units a round number too.
+  static double _plateGrams(Units units) => switch (units) {
+    Units.metric => 400,
+    Units.us => WeightUnit.ounce.gramsOf(14),
+  };
 
   final _focus = FocusNode();
   late final double? _stored = widget.cooking.meal!.finishedGrams;
@@ -143,9 +148,9 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
             color: context.colors.muted,
           ),
           NumberField(
-            texts.weightInGrams,
+            texts.finishedWeightField,
             initialValue: _stored,
-            unit: 'g',
+            isWeight: true,
             focus: _focus,
             hasFocusAtFirst: _stored == null,
             onChanged: (typed) => setState(() => _typed = typed),
@@ -177,7 +182,8 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
   }
 
   List<Widget> _result(AppTexts texts, OpenMeal meal, double grams) {
-    final plate = meal.plateIf(grams, grams: _plateGrams);
+    final plateGrams = _plateGrams(texts.units);
+    final plate = meal.plateIf(grams, grams: plateGrams);
     final isGym = GymView.of(context);
     final hasNumber = [Nutrient.calories, if (isGym) Nutrient.protein].any(
       (it) => roundForDisplay(plate[it], it, ShownFor.serving) is ShownNumber,
@@ -187,18 +193,18 @@ class _FinishedPageState extends State<FinishedPage> with Saving {
         children: [
           Per100GramsNumbers(
             meal.per100GramsIf(grams),
-            label: texts.hundredGramsOfIt,
+            label: texts.withOunces(texts.hundredGramsOfIt),
           ),
         ],
       ),
       // Nobody can take more than there is. Without a number the box above has
       // said it all.
-      if (grams >= _plateGrams && hasNumber)
+      if (grams >= plateGrams && hasNumber)
         MergeSemantics(
           child: AppBox(
             children: [
               AppText(
-                texts.plateQuestion(texts.enteredGrams(_plateGrams)),
+                texts.plateQuestion(texts.enteredGrams(plateGrams)),
                 AppTextStyle.note,
                 color: context.colors.muted,
               ),

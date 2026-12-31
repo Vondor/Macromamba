@@ -13,8 +13,10 @@ import '../data/food_catalogue.dart';
 import '../data/kitchen_weights.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/typed_number.dart';
+import '../domain/units.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_field.dart';
 import '../widgets/app_icon.dart';
@@ -152,7 +154,11 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
 
   /// What counts for an empty field.
   late final _others = _weights.of(widget.basic, widget.food.code, ours: true);
+
+  /// For a spoon or a cup of the size that it has in [_units].
   final _typed = <KitchenUnit, TypedNumber>{};
+  Units? _unitsOrNull;
+  Units get _units => _unitsOrNull!;
 
   /// How often the button below a field has emptied it.
   final _emptied = <KitchenUnit, int>{};
@@ -176,10 +182,37 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
   bool _isWrong(TypedNumber typed) =>
       typed is! NothingTyped && gramsOf(typed) == null;
 
+  double? _shownOwn(KitchenUnit unit) => switch (_own[unit]) {
+    final grams? => _units.gramsOfOne(unit, grams),
+    null => null,
+  };
+
   Map<KitchenUnit, double?> get _changed => {
     for (final MapEntry(key: unit, value: typed) in _typed.entries)
-      if (gramsOf(typed) != _own[unit]) unit: gramsOf(typed),
+      if (gramsOf(typed) != _shownOwn(unit))
+        unit: switch (gramsOf(typed)) {
+          final grams? => _units.metricGramsOfOne(unit, grams),
+          null => null,
+        },
   };
+
+  /// In other units a spoon is another one: what was typed becomes its weight,
+  /// and what can't be read is asked for again.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final units = AppTexts.of(context).units;
+    if (_unitsOrNull case final before? when before != units) {
+      _typed.removeWhere((_, typed) => _isWrong(typed));
+      _typed.updateAll(
+        (unit, typed) => typed.converted(
+          (grams) =>
+              units.gramsOfOne(unit, before.metricGramsOfOne(unit, grams)),
+        ),
+      );
+    }
+    _unitsOrNull = units;
+  }
 
   bool get _isTouched => _changed.isNotEmpty || _typed.values.any(_isWrong);
 
@@ -223,7 +256,7 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
             wrong.isEmpty
                 ? texts.save
                 : wrong.first is NumberTyped
-                ? texts.gramsTooLittle
+                ? texts.tooLittleWeight
                 : texts.checkNumbers,
             onTap: () {
               if (!isHasty) unawaited(_save());
@@ -231,7 +264,7 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
           ),
         ],
         children: [
-          AppText(texts.unitWeightsText, AppTextStyle.lead, color: muted),
+          AppText(texts.aboutUnitWeights, AppTextStyle.lead, color: muted),
           if (context.hasLargeText)
             for (final unit in shown) _field(texts, unit)
           else
@@ -249,7 +282,7 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
                 ],
               ),
           AppText(texts.unitWeightsEmpty, AppTextStyle.body, color: muted),
-          AppText(texts.spoonsAreLevel, AppTextStyle.body, color: muted),
+          AppText(texts.aboutSpoons, AppTextStyle.body, color: muted),
           for (final unit in shown)
             if (_others[unit]?.size ?? const [] case final size
                 when size.isNotEmpty)
@@ -289,7 +322,7 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: AppButton(
-              texts.backToWeight(texts.enteredGrams(ours)),
+              texts.backToWeight(texts.weightOfOne(unit, ours)),
               kind: ButtonKind.link,
               onTap: () {
                 if (isHasty || isSaving) return;
@@ -305,13 +338,16 @@ class _WeightFieldsState extends State<_WeightFields> with Saving {
   }
 
   Widget _input(AppTexts texts, KitchenUnit unit) => NumberField(
-    texts.weightOfUnit(texts.counted(KitchenCount.one, unit)),
-    key: ValueKey((unit, _emptied[unit])),
-    initialValue: _emptied.containsKey(unit) ? null : _own[unit],
-    unit: 'g',
+    texts.weightFieldOf(unit),
+    key: ValueKey((unit, _emptied[unit], _units)),
+    initialValue: switch (_typed[unit]) {
+      final typed? => gramsOf(typed),
+      null => _shownOwn(unit),
+    },
+    isWeight: true,
     most: mostUnitGrams,
     hint: switch (_others[unit]) {
-      final it? => texts.fieldNumber(it.grams),
+      final it? => texts.fieldWeight(_units.gramsOfOne(unit, it.grams)),
       null => texts.unknown,
     },
     focus: _focus[unit],
@@ -360,7 +396,7 @@ class FoodWeights extends StatelessWidget {
             AppRow(
               texts.counted(KitchenCount.one, unit),
               text:
-                  '${texts.enteredGrams(it.grams)}\n'
+                  '${texts.weightOfOne(unit, it.grams)}\n'
                   '${texts.aboutWeight(unit, it)}',
               changeLabel: isUnread ? null : texts.change,
               onTap: isUnread ? null : change,

@@ -117,12 +117,16 @@ class ChoiceRow extends StatelessWidget {
   const ChoiceRow(
     this.title, {
     super.key,
+    this.text,
     this.preview,
     required this.isSelected,
     required this.onTap,
   });
 
   final String title;
+
+  /// A smaller text below the title.
+  final String? text;
 
   /// Shows what is chosen, below the title. The screen reader leaves it out.
   final Widget? preview;
@@ -147,9 +151,18 @@ class ChoiceRow extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: AppText(
-                    shortened(title, most: 200),
-                    AppTextStyle.choice,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      AppText(shortened(title, most: 200), AppTextStyle.choice),
+                      if (text case final text?)
+                        AppText(
+                          text,
+                          AppTextStyle.rowText,
+                          color: context.colors.muted,
+                        ),
+                    ],
                   ),
                 ),
                 if (isSelected)

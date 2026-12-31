@@ -6,11 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
 import '../domain/typed_number.dart';
+import '../domain/units.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import 'app_icon.dart';
 import 'app_rows.dart';
 import 'app_text.dart';
+import 'typed_text.dart';
 
 /// A field for text. [label] stands above it, or is only spoken if [icon] is
 /// set, as in a search field.
@@ -131,7 +134,7 @@ class NumberField extends StatefulWidget {
     super.key,
     this.initialValue,
     this.hint,
-    this.unit,
+    this.isWeight = false,
     this.most = double.infinity,
     this.focus,
     this.hasFocusAtFirst = false,
@@ -142,12 +145,13 @@ class NumberField extends StatefulWidget {
 
   final String label;
 
-  /// What the field shows at first. A later change of it has no effect.
+  /// What the field shows at first, in grams if it [isWeight]. A later change of
+  /// it has no effect.
   final double? initialValue;
   final String? hint;
 
-  /// May be typed behind the number, such as "g".
-  final String? unit;
+  /// Then the field is in the chosen units, and [onChanged] gets the grams.
+  final bool isWeight;
 
   /// A larger number is too long.
   final double most;
@@ -166,23 +170,34 @@ class NumberField extends StatefulWidget {
 class _NumberFieldState extends State<NumberField> {
   TextEditingController? _controller;
 
-  var _written = '';
+  final _text = TypedText();
+  WeightUnit? _unit;
 
-  TypedNumber get _typed => TypedNumber.read(
-    _controller!.text,
-    unit: widget.unit,
-    written: _written,
-  ).upTo(widget.most);
+  TypedNumber get _typed => switch (_unit) {
+    final unit? => _text.readWeight(
+      _controller!.text,
+      unit,
+      sign: AppTexts.of(context).weightSign(unit),
+      most: widget.most,
+    ),
+    null => _text.read(
+      _controller!.text,
+      (text, written) =>
+          TypedNumber.read(text, written: written).upTo(widget.most),
+    ),
+  };
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final value = widget.initialValue;
-    _controller ??= TextEditingController(
-      text: _written = value == null
-          ? ''
-          : AppTexts.of(context).fieldNumber(value),
-    );
+    final texts = AppTexts.of(context);
+    final unit = widget.isWeight ? texts.units.weight : null;
+    if (_controller != null && unit == _unit) return;
+    _unit = unit;
+    final text = unit == null
+        ? _text.show(widget.initialValue, texts.fieldNumber)
+        : _text.showWeight(texts, unit, widget.initialValue);
+    (_controller ??= TextEditingController()).text = text;
   }
 
   @override
@@ -208,8 +223,10 @@ class _NumberFieldState extends State<NumberField> {
       keyboard: const TextInputType.numberWithOptions(decimal: true),
       error: texts.numberProblem(_typed),
       onChanged: (_) {
+        final typed = _typed;
+        _text.type(_controller!.text, typed);
         setState(() {});
-        widget.onChanged(_typed);
+        widget.onChanged(typed);
       },
     );
   }

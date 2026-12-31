@@ -61,7 +61,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.7 Food names in Polish ([`FOOD_DATA.md`](FOOD_DATA.md#polish-names)). Status: done; a second agent translated 200 names back, 1 was another food (limit: fewer than 4). A native speaker has not read them yet. PR: #17
 
-- M3.8 US units, an extra wish outside the ordered scope ([`BUILD_PLAN.md`](BUILD_PLAN.md)). Status: planned.
+- M3.8 US units, an extra wish outside the ordered scope ([`ARCHITECTURE.md`](ARCHITECTURE.md#metric-and-us-units), D-052). Status: built; not tested by a separate agent and not tried on a real phone yet. Body weight and height follow with M5.6.
 
 - M3.9 Cook more or less of a recipe, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#more-or-less-of-a-recipe), D-041). Status: done; not tried on a real phone yet.
 
