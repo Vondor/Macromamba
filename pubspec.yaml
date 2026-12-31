@@ -42,6 +42,8 @@ flutter:
     - assets/foods/basic-foods.tsv
     # What people call the most common ones.
     - assets/foods/everyday-names.tsv
+    # What a piece or a spoon of them weighs.
+    - assets/foods/kitchen-weights.tsv
     # A Polish name for each, translated by software.
     - assets/foods/polish-names.tsv
   fonts:

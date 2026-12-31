@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import 'food.dart';
 import 'open_meal.dart';
@@ -46,7 +47,7 @@ final class LooseMealStore implements OpenMealStore {
     OpenIngredient it, {
     Food? food,
     String? name,
-    double? grams,
+    (double, Entered?)? amount,
   }) => OpenIngredient(
     id: it.id,
     position: it.position,
@@ -55,8 +56,9 @@ final class LooseMealStore implements OpenMealStore {
     foodName: name ?? it.foodName,
     ingredient: Ingredient(
       per100Grams: food?.per100Grams ?? it.ingredient.per100Grams,
-      grams: grams ?? it.grams,
+      grams: amount?.$1 ?? it.grams,
     ),
+    entered: amount == null ? it.entered : amount.$2,
   );
 
   List<OpenIngredient> _replaced(
@@ -84,6 +86,7 @@ final class LooseMealStore implements OpenMealStore {
   Future<OpenMeal> add(
     String id,
     NewIngredient ingredient, {
+    Entered? entered,
     int? portions,
     Weighing? weighing,
   }) {
@@ -101,6 +104,7 @@ final class LooseMealStore implements OpenMealStore {
             per100Grams: ingredient.per100Grams,
             grams: ingredient.grams,
           ),
+          entered: entered,
         ),
       ],
       portions: portions,
@@ -114,10 +118,14 @@ final class LooseMealStore implements OpenMealStore {
     String id,
     String ingredientId,
     double grams, {
+    Entered? entered,
     int? portions,
     Weighing? weighing,
   }) => _become(
-    ingredients: _replaced(ingredientId, (it) => _with(it, grams: grams)),
+    ingredients: _replaced(
+      ingredientId,
+      (it) => _with(it, amount: (grams, entered)),
+    ),
     portions: portions,
     changesPot: true,
     weighing: weighing,
@@ -204,8 +212,11 @@ final class LooseMealStore implements OpenMealStore {
   Future<OpenMeal?> readEarlier() => _onlyOne();
 
   @override
-  Future<OpenMeal> start(NewIngredient ingredient, {int? openPortions}) =>
-      _onlyOne();
+  Future<OpenMeal> start(
+    NewIngredient ingredient, {
+    int? openPortions,
+    Entered? entered,
+  }) => _onlyOne();
 
   @override
   Future<OpenMeal> bringBack(String id, {int? openPortions}) => _onlyOne();

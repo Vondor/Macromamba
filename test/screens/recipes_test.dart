@@ -69,6 +69,8 @@ void main() {
       ))!;
       await app.start(openFoods: (_) => foods);
       await app.tapLabel('Onion');
+      // Whoever weighs the first food is asked for the grams of the next.
+      await app.tapText('Grams');
       await app.type('163.7');
       await app.tapText('Put it in the pot');
       await app.tapText('Add a food');

@@ -41,6 +41,12 @@ sealed class TypedNumber {
     return NumberTyped._(value);
   }
 
+  /// Too long if it is more than [most], for a field that ends there.
+  TypedNumber upTo(num most) => switch (this) {
+    NumberTyped(:final value) when value > most => const NumberTooLong(),
+    _ => this,
+  };
+
   /// A normal, a no-break and a narrow no-break space.
   static final _space = RegExp('[ \u00a0\u202f]');
   static final _withSpaces = RegExp(

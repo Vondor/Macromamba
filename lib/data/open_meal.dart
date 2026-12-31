@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import '../domain/grams.dart';
+import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrients.dart';
 import 'app_database.dart';
@@ -49,6 +50,7 @@ final class OpenIngredient {
     required this.foodKey,
     required this.foodName,
     required this.ingredient,
+    this.entered,
   });
 
   final String id;
@@ -60,6 +62,10 @@ final class OpenIngredient {
   final String foodName;
   final Ingredient ingredient;
 
+  /// How the amount was entered, or null if that was in grams.
+  final Entered? entered;
+
+  /// What counts, however it was entered.
   double get grams => ingredient.grams;
 }
 
@@ -184,26 +190,33 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
 
   /// Begins a new meal of one portion with [ingredient] in it. The one
   /// that was open goes to the bin, with [openPortions] if they are given.
-  Future<OpenMeal> start(NewIngredient ingredient, {int? openPortions}) =>
-      _store.write((change) async {
-        await _putAway(change, openPortions);
-        final id = await change.insert(SyncedTable.recipe, {
-          'kind': 'draft',
-          // Not a guess such as 4, which nobody would notice.
-          'portions': leastPortions,
-        });
-        await _insert(change, id, ingredient);
-        return readMeal(change.select, id);
-      });
+  ///
+  /// [entered] says how the amount was entered, if not in grams, here and in
+  /// the other changes.
+  Future<OpenMeal> start(
+    NewIngredient ingredient, {
+    int? openPortions,
+    Entered? entered,
+  }) => _store.write((change) async {
+    await _putAway(change, openPortions);
+    final id = await change.insert(SyncedTable.recipe, {
+      'kind': 'draft',
+      // Not a guess such as 4, which nobody would notice.
+      'portions': leastPortions,
+    });
+    await _insert(change, id, ingredient, entered);
+    return readMeal(change.select, id);
+  });
 
   /// Puts [ingredient] into the meal [id], behind all others.
   Future<OpenMeal> add(
     String id,
     NewIngredient ingredient, {
+    Entered? entered,
     int? portions,
     Weighing? weighing,
   }) => _change(id, portions, (change) async {
-    await _insert(change, id, ingredient);
+    await _insert(change, id, ingredient, entered);
     await _checkWeight(change, id, weighing);
   });
 
@@ -211,6 +224,7 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     String id,
     String ingredientId,
     double grams, {
+    Entered? entered,
     int? portions,
     Weighing? weighing,
   }) => _changeIngredient(
@@ -220,7 +234,7 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     (change) => change.update(
       SyncedTable.recipeIngredient,
       ingredientId,
-      _amount(grams),
+      amountColumns(grams, entered),
     ),
     changesPot: true,
     weighing: weighing,
@@ -374,6 +388,7 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
     Change change,
     String id,
     NewIngredient ingredient,
+    Entered? entered,
   ) async {
     // Also behind those in the bin, so that they keep their places.
     final last = await change.select(
@@ -387,18 +402,12 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
       'food_key': ingredient.foodKey,
       'food_name': ingredient.foodName,
       'nutrients': encodeAmounts(ingredient.per100Grams),
-      ..._amount(ingredient.grams),
+      ...amountColumns(ingredient.grams, entered),
     });
   }
 
   static Map<String, Object?> _only(int portions) =>
       divisionColumns((portions: portions, mealsPerDay: null));
-
-  static Map<String, Object?> _amount(double grams) => {
-    'amount': grams,
-    'unit': 'g',
-    'grams': grams,
-  };
 }
 
 /// Reads with [AppDatabase.select] or [Change.select].
@@ -427,7 +436,8 @@ Future<OpenMeal> readMeal(Select select, String id) async {
   );
   final rows = await select(
     '''
-SELECT id, position, food_source, food_key, food_name, nutrients, grams
+SELECT id, position, food_source, food_key, food_name, nutrients, amount, unit,
+    grams
   FROM recipe_ingredient WHERE recipe_id = ? AND deleted_at IS NULL
   ORDER BY position, id''',
     [id],
@@ -452,6 +462,10 @@ SELECT id, position, food_source, food_key, food_name, nutrients, grams
           ingredient: Ingredient(
             per100Grams: decodeAmounts(row['nutrients']! as String),
             grams: (row['grams']! as num).toDouble(),
+          ),
+          entered: Entered.ofStored(
+            row['amount'] as num?,
+            row['unit']! as String,
           ),
         ),
     ],

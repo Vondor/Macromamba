@@ -156,12 +156,14 @@ void main() {
         await app.type(words);
         final food = foods.find(words).foods.first;
         await tap(onScreen(food));
+        // Once: from then on every page opens for somebody who weighs.
+        if (picked.isEmpty) await tap(find.text('Grams'));
         await app.type('${grams.round()}');
         await app.enter();
         touches++;
         picked[food] = grams;
       }
-      expect(touches, 9);
+      expect(touches, 10);
 
       // Worked out here from the file's own numbers.
       var kcal = 0.0;
@@ -188,7 +190,12 @@ void main() {
       // A chip leads straight to the amount.
       await app.tapLabel('Onion');
       expect(find.byType(AmountPage), findsOneWidget);
+      // Older versions show this too, and then the field for the grams at once.
+      expect(find.bySemanticsLabel('How much?'), findsOneWidget);
+      await app.tapLabel('Grams');
+      expect(find.bySemanticsLabel('In grams: less'), findsOneWidget);
       expect(find.bySemanticsLabel('Type in the grams'), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isTrue);
       await app.type('160');
       await app.tapLabel('Put it in the pot');
       // 34 kcal per 100 g in the file.
@@ -235,6 +242,7 @@ void main() {
       ))!;
       await app.start(openFoods: (_) => foods);
       await app.tapLabel('Onion');
+      await app.tapLabel('Grams');
       await app.type('160');
       await app.tapLabel('Put it in the pot');
       await app.tapLabel('Portions: more');
@@ -335,6 +343,8 @@ void main() {
         'In the pot',
         'g',
         '48 kcal',
+        // This food list has no weight of a piece.
+        'Use pieces, spoons or cups',
         'Take it out',
         'Save',
       ]);

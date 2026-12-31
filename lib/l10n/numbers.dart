@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
 
+import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../domain/nutrition/rounding.dart';
@@ -41,14 +42,82 @@ extension Numbers on AppTexts {
   };
 
   /// Such as "1,500 g" or "0.125 g": all decimals that were typed.
-  String enteredGrams(double value) {
+  String enteredGrams(double value) => grams(_allDecimals(value));
+
+  String _allDecimals(double value) {
     final digits = typedForm(value, decimalMark: '.').split('.');
     final decimals = digits.length == 1
         ? ''
         : digits[1].replaceFirst(RegExp(r'0+$'), '');
     final whole = number(value.truncateToDouble());
-    return grams(decimals.isEmpty ? whole : '$whole$_decimalMark$decimals');
+    return decimals.isEmpty ? whole : '$whole$_decimalMark$decimals';
   }
+
+  /// An amount as it was entered: "2 tablespoons" or "250 g".
+  String enteredAmount(double grams, Entered? entered) => switch (entered) {
+    null => enteredGrams(grams),
+    Entered(:final count, :final unit) => counted(count, unit),
+  };
+
+  /// Such as "2 pieces = 160 g". Of a single one only the grams: what it weighs
+  /// stands beside it already.
+  String amountInGrams(double grams, Entered? entered) =>
+      entered == null || entered.count == KitchenCount.one
+      ? enteredGrams(grams)
+      : oneWeighs(enteredAmount(grams, entered), enteredGrams(grams));
+
+  /// Such as "½ piece" or "2 tablespoons".
+  String counted(KitchenCount count, KitchenUnit unit) {
+    final shown = kitchenCount(count);
+    // "½ piece", not "½ pieces", as people say it. Polish has a form for it.
+    final form = localeName != 'pl' && count.thousandths < 1000
+        ? 1
+        : count.number;
+    return switch (unit) {
+      KitchenUnit.piece => countedPieces(form, shown),
+      KitchenUnit.slice => countedSlices(form, shown),
+      KitchenUnit.clove => countedCloves(form, shown),
+      KitchenUnit.teaspoon => countedTeaspoons(form, shown),
+      KitchenUnit.tablespoon => countedTablespoons(form, shown),
+      KitchenUnit.cup => countedCups(form, shown),
+      KitchenUnit.can => countedCans(form, shown),
+      KitchenUnit.pack => countedPacks(form, shown),
+    };
+  }
+
+  /// Above the field for how many of a [unit] there are.
+  String headOf(KitchenUnit unit) => switch (unit) {
+    KitchenUnit.piece => headPieces,
+    KitchenUnit.slice => headSlices,
+    KitchenUnit.clove => headCloves,
+    KitchenUnit.teaspoon => headTeaspoons,
+    KitchenUnit.tablespoon => headTablespoons,
+    KitchenUnit.cup => headCups,
+    KitchenUnit.can => headCans,
+    KitchenUnit.pack => headPacks,
+  };
+
+  /// Such as "1,500", "1½" or "0.3".
+  String kitchenCount(KitchenCount count) {
+    final whole = count.thousandths ~/ 1000;
+    return switch (_fractions[count.thousandths % 1000]) {
+      final sign? when whole == 0 => sign,
+      final sign? => '${number(whole)}$sign',
+      null => _allDecimals(count.number.toDouble()),
+    };
+  }
+
+  /// The same as it stands in its field, without marks for thousands.
+  String fieldCount(KitchenCount count) {
+    final whole = count.thousandths ~/ 1000;
+    return switch (_fractions[count.thousandths % 1000]) {
+      final sign? when whole == 0 => sign,
+      final sign? => '$whole$sign',
+      null => fieldNumber(count.number.toDouble()),
+    };
+  }
+
+  static const _fractions = {250: '¼', 500: '½', 750: '¾'};
 
   /// Such as "27 December 2026", with the name of the month as it stands in a
   /// date.

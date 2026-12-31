@@ -28,7 +28,7 @@ A test looks through the names of all tables, columns and settings for them. It 
 
 - **Moments** are milliseconds since 1970 in UTC. **Days** are the user's own calendar day, `2026-03-01`, and times of day are `18:30`. Both stay as they are when the user travels.
 - **Weights** are in grams, body weights in kg. The unit is part of the column's name except in `grams`, `amount` and `portions`.
-- **Unknown is an empty field (`NULL`), never 0.** Impossible values are refused: text or a negative number where neither can be, bytes or a number in a text column, a day or time that does not exist, an unknown word in a column whose words are listed below, `nutrients` or `ingredients` in another form. So far the app writes `g` as the `unit` of an ingredient, with the same number in `amount` and `grams`. Further words of `unit` are those of the kitchen weights: `piece`, `slice`, `clove`, `teaspoon`, `tablespoon`, `cup`, `handful`, `can`, `pack` and `some` ([`FOOD_DATA.md`](FOOD_DATA.md#kitchen-weights)); M3.2 writes them. Those of `sex`, `activity` and `training` are settled in M5.5; until then the store takes any text there.
+- **Unknown is an empty field (`NULL`), never 0.** Impossible values are refused: text or a negative number where neither can be, bytes or a number in a text column, a day or time that does not exist, an unknown word in a column whose words are listed below, `nutrients` or `ingredients` in another form. The `unit` of an ingredient is `g`, with the same number in `amount` and `grams`, or since step M3.2 a word of the kitchen weights: `piece`, `slice`, `clove`, `teaspoon`, `tablespoon`, `cup`, `can` or `pack` ([`FOOD_DATA.md`](FOOD_DATA.md#kitchen-weights)). See [Amounts as entered](#amounts-as-entered). Those of `sex`, `activity` and `training` are settled in M5.5; until then the store takes any text there.
 - **Whole numbers and decimals.** SQLite 3.9 checks a value before it converts it, newer versions after that. So `lib/data/stored_values.dart` makes every number in a decimal column a decimal before SQLite sees it, and refuses decimals in the others.
 - **Barcodes** are digits only, and the tables refuse anything else. The same product can be read with 12 digits (UPC-A) or with 13, of which the first is a 0 (EAN-13). **Stored is always the form with 13**: a code of 12 digits gets a 0 before it. All other lengths stay as they are, also the codes of 8 digits. Whoever looks for a barcode (M4.1 to M4.3) brings it into this form first, with `storedBarcode` in `lib/data/stored_values.dart`.
 - **`food_source` and `food_key`** together name a food: `basic` with the code of the food file, `own` with an id from `food`, `product` with an id from `product`. Such references, and those between recipes, pots and days, are not enforced by the database: the other row may be erased, or not have arrived yet, and the copy beside the reference is enough.
@@ -75,7 +75,7 @@ Empty is allowed only where it says "or empty".
 | `product` | a packaged product from an outside list, kept apart because of its licence | `barcode`; `name`; `source`; `fetched_at`; `nutrients` per 100 g |
 | `unit_weight` | the user's own weight of a piece, spoon or cup, for any food | `food_source`, `food_key`; `unit`; `grams` |
 | `recipe` | a recipe | `kind`: `saved`, `draft` (an unfinished meal) or `older` (a version replaced by a newer one); `origin_id`: the recipe it was copied from, is a draft of or an older version of, or empty; `name` or empty; `portions`; `meals_per_day`: set only when cooking for several days, the days are `portions` divided by it, and a value above `portions` counts as empty; `finished_weight_g` or empty, in a draft emptied by every change of its ingredients that does not lead back to those of the weighing (D-020); `is_shared`: 1 if the user wants it in the shared collection; `edited_by`, `edited_no`, `edited_at`: see [Changed and edited](#changed-and-edited) |
-| `recipe_ingredient` | an ingredient of a recipe | `recipe_id`; `position`; `food_source`, `food_key`; copies: `food_name`, `nutrients` per 100 g; as entered: `amount` or empty (for "some"), `unit`; `grams` |
+| `recipe_ingredient` | an ingredient of a recipe | `recipe_id`; `position`; `food_source`, `food_key`; copies: `food_name`, `nutrients` per 100 g; as entered: `amount`, `unit`; `grams` |
 | `pot` | a cooked pot | `recipe_id` or empty; copies: `name`, `ingredients` (a JSON list, each with the columns of `recipe_ingredient` from `position` on), `finished_weight_g` or empty; `cooked_on`; `portions`; `meals_per_day` as in `recipe` |
 | `pot_change` | portions taken out of a pot | `pot_id`; `kind`: `eaten`, `given`, `thrown` or `corrected`; `portions` taken, above 0 except in a correction; `day`, `time`; only in a correction, and always there: `counted`, `counted_at`. See [What is left in a pot](#what-is-left-in-a-pot) |
 | `day_entry` | something eaten | see below |
@@ -98,15 +98,21 @@ Only what carries a deletion mark is ever erased, at two occasions, each in one 
 - **When the app starts,** what was deleted more than 28 days ago, not counting the longest break since then ([how they are counted](#how-28-days-are-counted)). If that fails, everything stays and the app starts all the same; the next start tries again.
 - **When the user empties the bin,** everything in it, whatever its date.
 
-So far this concerns `recipe`, `recipe_ingredient`, `food`, `pot`, `pot_change` and `day_entry`, the tables from which something can be deleted (`_erase` in `lib/data/app_database.dart`). A step that lets people delete something else adds its table there. A recipe goes with all its ingredients, a pot with all its changes. **What was eaten from a pot stays:** a `day_entry` has its own copy of everything. The page Bin neither shows nor counts what nobody could miss: an ingredient that was taken out, an unfinished meal without foods, a portion that was taken back with "Undo" together with its day entry, and the copy in which a recipe was changed.
+So far this concerns `recipe`, `recipe_ingredient`, `food`, `pot`, `pot_change`, `day_entry` and `unit_weight`, the tables from which something can be deleted (`_erase` in `lib/data/app_database.dart`). A step that lets people delete something else adds its table there. A recipe goes with all its ingredients, a pot with all its changes, an own food with the user's weights of its pieces and spoons, which count as deleted together with it. A weight that an ingredient gave to an own food after that was erased goes the same way at the next occasion. **What was eaten from a pot stays:** a `day_entry` has its own copy of everything. The page Bin neither shows nor counts what nobody could miss: an ingredient that was taken out, an unfinished meal without foods, a portion that was taken back with "Undo" together with its day entry, a weight of a piece or spoon that the user has taken away, and the copy in which a recipe was changed.
 
 **An own food can go at any time.** An ingredient has its own copy of the name and the values, also in a recipe that lies in the bin, so nothing needs the food any more.
 
-Each recipe, food and pot, and each portion taken back with its day entry, leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. Nor do the changes of an erased pot: a device drops every change whose pot is in `erased`. SQLite overwrites what is erased in the file (`secure_delete`). If a phone keeps a log beside the file (`-wal`), the app empties it after erasing.
+Each recipe, food, pot and own weight, and each portion taken back with its day entry, leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. Nor do the changes of an erased pot: a device drops every change whose pot is in `erased`. SQLite overwrites what is erased in the file (`secure_delete`). If a phone keeps a log beside the file (`-wal`), the app empties it after erasing.
 
 ### What stays after erasing
 
 An entry in `erased` keeps the id of the row, so that other devices erase it too. A random id says nothing. The ids of [three tables](#one-thing-one-id) do: **the barcode of a deleted product, the unit and food of a deleted own weight (for a basic food its code) and the day from which a deleted target counted stay readable**, together with the time. Values and typed names never stay. Step M6.2 decides how such entries go into the cloud files.
+
+### Amounts as entered
+
+An ingredient keeps how somebody entered it (`amount`, `unit`) **and** what that weighed (`grams`). Only the grams count; the rest is for reading: "2 tablespoons". They are the weight of one times the number, worked out in whole thousandths of a gram, when the ingredient is entered, and never again: neither a correction of our list nor another own weight changes what is stored. A `unit` that the app does not know, from a later version, is shown in grams and stays in the row.
+
+What one weighs comes, in this order, from `unit_weight` (the user's own), from [the list](FOOD_DATA.md#kitchen-weights), and for an own food that is a copy from the food it was copied from. `UnitWeightStore` writes `unit_weight`. **A copy of an own food** gets rows of its own with the weights of that food, and its `copied_from_...` name the basic food at the end of all copies, or the own food itself if none of them comes from a basic one. So it needs no other own food, which can be erased. Taking an own weight away marks it as deleted, and the one of the list counts again. There is no own weight for `g`.
 
 ### Changed and edited
 
@@ -172,14 +178,14 @@ So turning the clock a year forward and back erases nothing, nor does a start in
 
 ## The file to take along
 
-"Save the file" and "Get data from a file" on the page "Save or get data" (D-029, an early part of steps M4.6 and M4.7). The code is `lib/data/data_file.dart` for the form and `lib/data/data_file_store.dart` for what comes in and out. The file has all saved recipes and all own foods that are not in the bin. It does **not** have the unfinished meal, changes of a recipe that nobody has kept, cooked pots and what was eaten, the bin, the settings, or any device id. It is not encrypted.
+"Save the file" and "Get data from a file" on the page "Save or get data" (D-029, an early part of steps M4.6 and M4.7). The code is `lib/data/data_file.dart` for the form and `lib/data/data_file_store.dart` for what comes in and out. The file has all saved recipes and all own foods that are not in the bin, and the user's own weights of pieces and spoons, except those of own foods in the bin. It does **not** have the unfinished meal, changes of a recipe that nobody has kept, cooked pots and what was eaten, the bin, the settings, or any device id. It is not encrypted.
 
 It is one JSON object in UTF-8, by default called `Macromamba-2026-12-27.json`:
 
 ```json
 {
   "format": "macromamba-data",
-  "version": 1,
+  "version": 2,
   "saved_on": "2026-12-27",
   "foods": [
     {
@@ -189,6 +195,9 @@ It is one JSON object in UTF-8, by default called `Macromamba-2026-12-27.json`:
       "copied_from_key": "X000001",
       "nutrients": {"ENERCC": 63.0, "FAT": "traces", "NACL": {"at_least": 0.1}, "FE": null}
     }
+  ],
+  "unit_weights": [
+    {"unit": "tablespoon", "food_source": "basic", "food_key": "X000002", "grams": 12.0}
   ],
   "recipes": [
     {
@@ -206,6 +215,15 @@ It is one JSON object in UTF-8, by default called `Macromamba-2026-12-27.json`:
           "unit": "g",
           "grams": 200.0,
           "nutrients": {"ENERCC": 63.0, "FAT": "traces", "NACL": {"at_least": 0.1}, "FE": null}
+        },
+        {
+          "food_source": "basic",
+          "food_key": "X000003",
+          "food_name": "Example onion",
+          "amount": 0.5,
+          "unit": "piece",
+          "grams": 40.0,
+          "nutrients": {"ENERCC": 30.0}
         }
       ]
     }
@@ -214,17 +232,20 @@ It is one JSON object in UTF-8, by default called `Macromamba-2026-12-27.json`:
 ```
 
 - The fields have the names and the meaning of the columns above. `nutrients` is an object here, not a text. Ingredients stand in their order, which takes the place of `position`.
-- `saved_on` is the user's calendar day. May be left out: in a food `barcode` and the two `copied_from_...` (both or none); in a recipe `origin_id`, `meals_per_day` and `finished_weight_g`; in an ingredient `amount` (for "some"). A field that is not there is empty.
-- `food_source` is `basic` or `own`, and `unit` is `g`. At most 32 MiB, 10,000 recipes and 10,000 foods. Numbers are not below 0 and at most 1e16, portions and meals a day at most 999. A name has at most 4,000 characters, something to see in it, and no line break. The app counts 100 letters when somebody types one, and a letter can have any number of accents, so a longer name is shortened in the file; saving never fails because of a name.
+- `saved_on` is the user's calendar day. May be left out: in a food `barcode` and the two `copied_from_...` (both or none); in a recipe `origin_id`, `meals_per_day` and `finished_weight_g`. A field that is not there is empty.
+- **There are two versions.** Version 1 has no `unit_weights`, and its `unit` is always `g`. The app still writes it for whoever has only grams and no own weights, so that an app from before step M3.2 can read the file. With one other unit or one own weight it is version 2. Such an older app then says, before it looks at anything else, that the file needs a newer Macromamba; it adds nothing.
+- `food_source` is `basic` or `own`. In an ingredient `unit` is `g` or a word of the kitchen weights, which needs an `amount` from 0.001 to 99,999. In `unit_weights` it is one of these words, the `grams` are above 0 and at most 99,999, no unit of a food stands there twice, and an own food must be in the file too. At most 32 MiB, 10,000 recipes, 10,000 foods and 90,000 weights. Numbers are not below 0 and at most 1e16, portions and meals a day at most 999. A name has at most 4,000 characters, something to see in it, and no line break. The app counts 100 letters when somebody types one, and a letter can have any number of accents, so a longer name is shortened in the file; saving never fails because of a name.
 - **One wrong or unknown field, and the whole file is refused.** So anything new in the file (a field, a unit, a source, days) needs the next `version`. A later app still reads this one. An app that meets a higher `version` looks at nothing else and says that it needs an update. For that, every later form stays a JSON object with `format` and `version`, also one with a password.
 
 **Reading a file only adds.** No row on the phone is changed or deleted, not even one in the bin, and all of it happens in one transaction. Something that was deleted on the phone, or erased since, comes back out of an older file as a new thing, once; what lies in the bin stays there. For each recipe and food of the file:
 
-1. The phone has the same under the same id: nothing happens. "The same" is what the user sees: name, values, amounts, portions, meals a day and finished weight. A value that is not there is the same as an unknown one, and a number that the app itself may have put behind the name does not count (below). Which own food an ingredient belongs to does not matter if its name and values are the same.
+1. The phone has the same under the same id: nothing happens. "The same" is what the user sees: name, values, amounts (also the unit), portions, meals a day and finished weight. A value that is not there is the same as an unknown one, and a number that the app itself may have put behind the name does not count (below). Which own food an ingredient belongs to does not matter if its name and values are the same.
 2. The phone has the same under another id, and nothing else in the file stands for that one: nothing happens either. So the second reading finds the copies that the first one made.
 3. Otherwise it is added, under its id from the file. If that id is taken, by something else or in the bin, it gets a new one. The id of a food is also taken if an ingredient on the phone still points to it with another name or other values: the food was deleted, and this one must not take over its recipes.
 
 If something added has a name that a recipe (or food) on the phone has already, it gets a number: "Chili (2)". A name of nearly 4,000 characters is shortened for that. **A number that the user typed is part of the name:** "Cola (330)" and "Cola (500)" are two foods. The app's own is told from it by two signs. It is never higher than there are things with that name on the phone (also in the bin) and in the file, because the app counts from 2 and takes the first that is free. And the two have the same id, or one of these ids is in use on the other side too, because something added keeps its id unless that is taken. Things that were erased from the bin no longer count here. So after emptying it, "Chili (3)" may no longer be recognised as the "Chili" of an old file, which is then added once more; nothing is lost by that.
+
+**An own weight of the file is added only if the phone has none for that unit of that food,** nor one that was taken away here: what somebody has set on this phone counts. That of an own food goes to the food that stands for the one in the file. The page counts weights like recipes and foods, also in a file with nothing else, and says so if a weight of the file differs from what was set here.
 
 An ingredient of an added recipe leads to the own food that stands for the one in the file. If the file does not have that food, because it was deleted, the ingredient has its copy of name and values, and never leads to another food of the phone that happens to have the id.
 

@@ -485,6 +485,365 @@
   "@gramsTooLittle": {
     "description": "On the button, if the amount is 0"
   },
+  "countedPieces": "{count, plural, one{{number} piece} other{{number} pieces}}",
+  "@countedPieces": {
+    "description": "An amount, such as 2 pieces. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "countedSlices": "{count, plural, one{{number} slice} other{{number} slices}}",
+  "@countedSlices": {
+    "description": "An amount, such as 2 slices. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "countedCloves": "{count, plural, one{{number} clove} other{{number} cloves}}",
+  "@countedCloves": {
+    "description": "An amount, such as 2 cloves. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "countedTeaspoons": "{count, plural, one{{number} teaspoon} other{{number} teaspoons}}",
+  "@countedTeaspoons": {
+    "description": "An amount, such as 2 teaspoons. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "countedTablespoons": "{count, plural, one{{number} tablespoon} other{{number} tablespoons}}",
+  "@countedTablespoons": {
+    "description": "An amount, such as 2 tablespoons. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "countedCups": "{count, plural, one{{number} cup} other{{number} cups}}",
+  "@countedCups": {
+    "description": "An amount, such as 2 cups. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "countedCans": "{count, plural, one{{number} can} other{{number} cans}}",
+  "@countedCans": {
+    "description": "An amount, such as 2 cans. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "countedPacks": "{count, plural, one{{number} pack} other{{number} packs}}",
+  "@countedPacks": {
+    "description": "An amount, such as 2 packs. count chooses the form (in Polish 'other' is for parts, ½); number is what is shown",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "headPieces": "Pieces",
+  "@headPieces": {
+    "description": "Above the field for how many there are"
+  },
+  "headSlices": "Slices",
+  "@headSlices": {
+    "description": "Above the field for how many there are"
+  },
+  "headCloves": "Cloves",
+  "@headCloves": {
+    "description": "Above the field for how many there are"
+  },
+  "headTeaspoons": "Teaspoons",
+  "@headTeaspoons": {
+    "description": "Above the field for how many there are"
+  },
+  "headTablespoons": "Tablespoons",
+  "@headTablespoons": {
+    "description": "Above the field for how many there are"
+  },
+  "headCups": "Cups",
+  "@headCups": {
+    "description": "Above the field for how many there are"
+  },
+  "headCans": "Cans",
+  "@headCans": {
+    "description": "Above the field for how many there are"
+  },
+  "headPacks": "Packs",
+  "@headPacks": {
+    "description": "Above the field for how many there are"
+  },
+  "chooseGrams": "Grams",
+  "@chooseGrams": {
+    "description": "A choice beside '1 tablespoon'"
+  },
+  "oneWeighs": "{unit} = {grams}",
+  "@oneWeighs": {
+    "description": "unit is such as '1 tablespoon', grams such as '13.5 g'",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "oneWeighsField": "{unit} weighs",
+  "@oneWeighsField": {
+    "description": "Above the field for the weight. unit is such as '1 tablespoon'",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "weightCounts": "From now on, this counts for {food}. Meals you made before stay as they are.",
+  "@weightCounts": {
+    "description": "Below a weight that the user has changed. food is the name of the food",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "weightFromSource": "From the US food database (USDA)",
+  "@weightFromSource": {
+    "description": "Where a weight comes from. USDA is the U.S. Department of Agriculture"
+  },
+  "weightEstimate": "Our own estimate",
+  "@weightEstimate": {
+    "description": "Where a weight comes from: nobody measured it"
+  },
+  "weightYours": "Your own weight",
+  "@weightYours": {
+    "description": "Where a weight comes from"
+  },
+  "weightAsPutIn": "As when you put it in",
+  "@weightAsPutIn": {
+    "description": "Where a weight comes from: what counted when the ingredient was put in"
+  },
+  "levelSpoon": "Level, {ml} ml",
+  "@levelSpoon": {
+    "description": "How a spoon is meant. ml is a number",
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
+  "cupHolds": "{ml} ml",
+  "@cupHolds": {
+    "description": "How large a cup is. ml is a number",
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
+  "meantGrams": "That’s {amount}, {grams} in all. Did you mean {meant}?",
+  "@meantGrams": {
+    "description": "Asked calmly below the number if somebody has typed many pieces or spoons, such as 160 pieces, 12,800 g and 160 g",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "String"
+      },
+      "meant": {
+        "type": "String"
+      }
+    }
+  },
+  "takeGrams": "Use {grams}",
+  "@takeGrams": {
+    "description": "Button below meantGrams: takes the typed number as grams",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeWhole": "whole",
+  "@sizeWhole": {
+    "description": "What one piece is. All texts that begin with size are joined with commas, such as 'Whole, without peel'"
+  },
+  "sizeStalk": "one stalk",
+  "@sizeStalk": {
+    "description": "What one piece is: of celery"
+  },
+  "sizeLeaf": "one leaf",
+  "@sizeLeaf": {
+    "description": "What one piece is: of chard or basil"
+  },
+  "sizeScoop": "one scoop",
+  "@sizeScoop": {
+    "description": "What one piece is: of ice cream"
+  },
+  "sizeSquare": "one square of a bar",
+  "@sizeSquare": {
+    "description": "What one piece is: of chocolate"
+  },
+  "sizeForOneBurger": "enough for one burger",
+  "@sizeForOneBurger": {
+    "description": "What one piece is: of minced meat"
+  },
+  "sizeLikeFrozen": "the size of a frozen one",
+  "@sizeLikeFrozen": {
+    "description": "What one piece is: a pizza"
+  },
+  "sizeEighth": "an eighth of a large one",
+  "@sizeEighth": {
+    "description": "What one slice is: of a pizza"
+  },
+  "sizeLikePita": "small, such as a pita. For a large one, choose “{pack}”",
+  "@sizeLikePita": {
+    "description": "What one piece is: of flatbread. pack is the name of the choice, such as 1 pack",
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeLargeLoaf": "one large loaf",
+  "@sizeLargeLoaf": {
+    "description": "What one pack is: of flatbread"
+  },
+  "sizeNoPeel": "without peel",
+  "@sizeNoPeel": {
+    "description": "What is weighed: a banana without its peel"
+  },
+  "sizeNoShell": "without shell",
+  "@sizeNoShell": {
+    "description": "What is weighed: an egg, a walnut or a mussel without its shell"
+  },
+  "sizeNoStone": "without stone",
+  "@sizeNoStone": {
+    "description": "What is weighed: a peach without its stone"
+  },
+  "sizeNoBones": "without bones",
+  "@sizeNoBones": {
+    "description": "What is weighed: a chicken leg without its bones"
+  },
+  "sizeNoCob": "without the cob",
+  "@sizeNoCob": {
+    "description": "What is weighed: the kernels of sweetcorn"
+  },
+  "howManyMissing": "Type in how many",
+  "@howManyMissing": {
+    "description": "On the button while no number of pieces or spoons is there"
+  },
+  "tooLittle": "Type in more than 0",
+  "@tooLittle": {
+    "description": "On the button if the number is 0"
+  },
+  "usePieces": "Use pieces, spoons or cups",
+  "@usePieces": {
+    "description": "Leads to typing in what a piece or spoon of a food weighs"
+  },
+  "unitWeights": "What a piece or spoon weighs",
+  "@unitWeights": {
+    "description": "The page on which somebody types in what a piece or spoon of a food weighs, and the row that leads there"
+  },
+  "unitWeightsText": "Then you can cook with spoons and pieces instead of grams.",
+  "@unitWeightsText": {
+    "description": "On that page"
+  },
+  "unitWeightsEmpty": "Leave empty what you don’t need. If a weight is there in grey, that one counts.",
+  "@unitWeightsEmpty": {
+    "description": "Below the fields on that page. An empty field shows the app's own weight in grey, if there is one"
+  },
+  "moreUnits": "More units",
+  "@moreUnits": {
+    "description": "A row that opens more fields"
+  },
+  "weightOfUnit": "{unit}, g",
+  "@weightOfUnit": {
+    "description": "Above a field. unit is such as '1 tablespoon'",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "noWeightsYet": "Not known yet",
+  "@noWeightsYet": {
+    "description": "Below unitWeights, if nobody knows"
+  },
+  "spoonsAreLevel": "Spoons are level: a teaspoon holds 5 ml, a tablespoon 15 ml. A cup holds 250 ml.",
+  "@spoonsAreLevel": {
+    "description": "Where the app explains its weights"
+  },
+  "weightsFrom": "Weights of pieces and spoons",
+  "@weightsFrom": {
+    "description": "A heading or row about where the weights of pieces and spoons come from"
+  },
+  "weightsFromText": "Some we worked out from the US food database (USDA) and rounded, the others are our own estimates. For each food, the app says which.",
+  "@weightsFromText": {
+    "description": "Below weightsFrom. USDA is the U.S. Department of Agriculture"
+  },
+  "weightsCitation": "Source of the weights",
+  "@weightsCitation": {
+    "description": "Above the name of the source as it asks to be named"
+  },
+  "ownWeightsUnread": "Your own weights for pieces and spoons can’t be read right now. Please check the grams.",
+  "@ownWeightsUnread": {
+    "description": "A warning beside a suggested weight"
+  },
+  "ownWeightsGone": "We can’t read your own weights of pieces and spoons right now, so they’re missing here. Try again. If that doesn’t help, close the app and open it again.",
+  "@ownWeightsGone": {
+    "description": "On a page about the weights of pieces and spoons, which are our own suggestions then. Above tryAgain"
+  },
+  "backToWeight": "Back to {grams}",
+  "@backToWeight": {
+    "description": "Button beside a weight that the user has typed in: takes it away, so that ours counts again. grams is such as '80 g'",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
   "gramsUnclear": "Check the grams",
   "@gramsUnclear": {
     "description": "On the button, if the field explains what is wrong with the amount"
@@ -1984,7 +2343,7 @@
   "@saveFileHead": {
     "description": "Heading of the page saveOrGetData, for saving"
   },
-  "saveFileText": "The file has all your recipes and your own foods in it. You choose where it goes.",
+  "saveFileText": "The file has all your recipes, your own foods and your own weights in it. You choose where it goes.",
   "@saveFileText": {
     "description": "Below saveFileHead"
   },
@@ -2128,6 +2487,14 @@
   "@nothingNewText": {
     "description": "Below nothingNew"
   },
+  "nothingAdded": "Nothing was added",
+  "@nothingAdded": {
+    "description": "Instead of nothingNew, above keptWeights"
+  },
+  "keptWeights": "For some pieces or spoons, the file has another weight than this phone. What you set on this phone still counts here.",
+  "@keptWeights": {
+    "description": "After a file was added. A weight on the phone counts before one from the file"
+  },
   "showRecipes": "Show my recipes",
   "@showRecipes": {
     "description": "Button: to the tab with the recipes"
@@ -2176,9 +2543,23 @@
       }
     }
   },
+  "ownWeightCount": "{count, plural, one{{count} own weight of a piece or spoon} other{{count} own weights of pieces and spoons}}",
+  "@ownWeightCount": {
+    "description": "Like recipeCount: what the user has typed in for the weight of a piece or a spoon",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ownWeights": "Own weights of pieces and spoons",
+  "@ownWeights": {
+    "description": "Row above the number of them, below tabRecipes and myFoods"
+  },
   "bothOf": "{recipes} and {foods}",
   "@bothOf": {
-    "description": "recipeCount and ownFoodCount in one line",
+    "description": "Two of recipeCount, ownFoodCount and ownWeightCount in one line. With all three, recipes is the first two with a comma",
     "placeholders": {
       "recipes": {
         "type": "String"

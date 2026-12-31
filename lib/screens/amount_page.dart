@@ -6,14 +6,15 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
+import '../app/unit_weights.dart';
 import '../data/basic_foods.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
+import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
-import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_box.dart';
@@ -22,13 +23,14 @@ import '../widgets/app_page.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/food_names.dart';
-import '../widgets/grams_input.dart';
+import '../widgets/navigation.dart';
+import 'amount_entry.dart';
 import 'foods_gate.dart';
 import 'own_food_pages.dart';
+import 'own_food_questions.dart';
 import 'saving.dart';
 
-/// Asks how much of a food goes into the pot, in grams. Step M3.2 of
-/// docs/BUILD_PLAN.md adds pieces and spoons.
+/// Asks how much of a food goes into the pot: in pieces and spoons, or in grams.
 class AmountPage extends StatefulWidget {
   const AmountPage({
     super.key,
@@ -46,7 +48,8 @@ class AmountPage extends StatefulWidget {
   final OwnFoodPages? ownFoods;
 
   /// Stores it. The page stays open if that fails.
-  final Future<void> Function(NewIngredient ingredient) onPut;
+  final Future<void> Function(NewIngredient ingredient, {Entered? entered})
+  onPut;
 
   /// Leads on once it is stored.
   final void Function(BuildContext context) onDone;
@@ -57,7 +60,10 @@ class AmountPage extends StatefulWidget {
 
 class _AmountPageState extends State<AmountPage> with Saving {
   final _focus = FocusNode();
-  TypedNumber _typed = const NothingTyped();
+  final _weightFocus = FocusNode();
+
+  /// Null until the foods are open: they say in which units it can be.
+  AmountEntry? _entry;
 
   /// Another one once the user has made a copy.
   late Food _picked = widget.food;
@@ -67,93 +73,157 @@ class _AmountPageState extends State<AmountPage> with Saving {
 
   void _use(OwnFood food) => setState(() => _picked = food);
 
+  UnitWeights? get _weights => widget.ownFoods?.foods.weights;
+
+  @override
+  void initState() {
+    super.initState();
+    final weights = _weights;
+    if (weights?.problem != null) unawaited(weights!.load());
+  }
+
   @override
   void dispose() {
     _focus.dispose();
+    _weightFocus.dispose();
     super.dispose();
   }
 
   Future<void> _put(FoodCatalogue foods) async {
-    final grams = gramsOf(_typed);
-    if (grams == null) return focusField(_focus);
+    final entry = _entry!;
+    final grams = entry.wholeGrams;
+    if (grams == null) {
+      return focusField(
+        entry.missingField(focus: _focus, weightFocus: _weightFocus),
+      );
+    }
     final food = _food;
-    final isPut = await save(
-      () => widget.onPut((
+    final entered = entry.enteredNow;
+    final newWeight = entry.newWeight;
+    final isPut = await save(() async {
+      if (newWeight.isNotEmpty) await _weights?.set(food, newWeight);
+      await widget.onPut((
         foodSource: food.source,
         foodKey: food.key,
         foodName: foodName(foods, food),
         per100Grams: food.per100Grams,
         grams: grams,
-      )),
-    );
+      ), entered: entered);
+    });
     if (isPut && mounted) widget.onDone(context);
+  }
+
+  bool get _hasNewWeight => _entry?.hasNewWeight ?? false;
+
+  /// Nothing goes into the pot. A weight that was typed in for later is not
+  /// thrown away without a word.
+  void _back() {
+    if (isSaving || !_hasNewWeight) return goBack();
+    openPage(context, LeaveFormPage(onLeave: () => closePage(context)));
   }
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final food = _food;
-    return stayWhileSaving(
-      FoodsGate(
+    return PopScope(
+      canPop: !isSaving && !_hasNewWeight,
+      onPopInvokedWithResult: (isClosed, _) {
+        if (!isClosed) _back();
+      },
+      child: FoodsGate(
         openFoods: widget.openFoods,
         title: texts.howMuch,
-        onBack: goBack,
-        builder: (context, foods) => AppPage(
-          title: foodName(foods, food),
-          subtitle: food is BasicFood
-              ? exactNames(texts, foods, food)
-              : texts.yourOwnFood,
-          onBack: goBack,
-          action: widget.ownFoods?.infoAction(
-            context,
-            foods,
-            food: food,
-            per100Grams: food.per100Grams,
-            name: foodName(foods, food),
-            isSaving: () => isSaving,
-            onOther: _use,
-          ),
-          foot: [
-            if (saveProblem case final problem?) NotSavedNote(problem),
-            AppButton(
-              gramsButton(texts, _typed, texts.putInPot),
-              onTap: () => unawaited(_put(foods)),
-            ),
-          ],
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppHeading(texts.howMuch),
-                AppText(
-                  texts.forWholePot,
-                  AppTextStyle.note,
-                  color: context.colors.muted,
-                ),
-              ],
-            ),
-            GramsInput(
-              texts.inGrams,
-              focus: _focus,
-              hasFocusAtFirst: true,
-              onChanged: (typed) => setState(() => _typed = typed),
-              onDone: () => unawaited(_put(foods)),
-            ),
-            _calories(texts),
-            ?widget.ownFoods?.missingCalories(
-              context,
-              food: food,
-              isSaving: () => isSaving,
-              onOther: _use,
-            ),
-          ],
+        onBack: _back,
+        builder: (context, foods) => ListenableBuilder(
+          listenable: Listenable.merge([_weights]),
+          builder: (context, _) => _page(context, foods),
         ),
       ),
     );
   }
 
-  Widget _calories(AppTexts texts) {
-    final grams = gramsOf(_typed);
+  Widget _page(BuildContext context, FoodCatalogue foods) {
+    final texts = AppTexts.of(context);
+    final food = _food;
+    final weights =
+        _weights?.of(foods, food.code) ?? const <KitchenUnit, UnitWeight>{};
+    final entry = _entry ??= AmountEntry(
+      unit: _weights?.firstUnit(foods, food.code),
+    );
+    entry.use(
+      weights,
+      ours: _weights?.of(foods, food.code, ours: true) ?? const {},
+    );
+    final isUnread = _weights?.problem != null;
+    return AppPage(
+      title: foodName(foods, food),
+      subtitle: food is BasicFood
+          ? exactNames(texts, foods, food)
+          : texts.yourOwnFood,
+      onBack: _back,
+      action: widget.ownFoods?.infoAction(
+        context,
+        foods,
+        food: food,
+        per100Grams: food.per100Grams,
+        name: foodName(foods, food),
+        isSaving: () => isSaving,
+        onOther: _use,
+      ),
+      foot: [
+        if (saveProblem case final problem?) NotSavedNote(problem),
+        AppButton(
+          entry.button(texts, texts.putInPot),
+          onTap: () {
+            if (!isHasty) unawaited(_put(foods));
+          },
+        ),
+      ],
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppHeading(texts.howMuch),
+            AppText(
+              texts.forWholePot,
+              AppTextStyle.note,
+              color: context.colors.muted,
+            ),
+          ],
+        ),
+        AmountInput(
+          entry,
+          foodName: foodName(foods, food),
+          gramsLabel: texts.inGrams,
+          focus: _focus,
+          weightFocus: _weightFocus,
+          isHasty: () => isHasty || isSaving,
+          canChangeWeight: !isUnread,
+          onChanged: () => setState(() {}),
+          onDone: () => unawaited(_put(foods)),
+        ),
+        if (weights.isNotEmpty && isUnread) const OwnWeightsUnread(),
+        _calories(texts, entry),
+        if (weights.isEmpty)
+          ?widget.ownFoods?.usePieces(
+            context,
+            foods,
+            food: food,
+            name: foodName(foods, food),
+            isSaving: () => isSaving || isHasty,
+          ),
+        ?widget.ownFoods?.missingCalories(
+          context,
+          food: food,
+          isSaving: () => isSaving,
+          onOther: _use,
+        ),
+      ],
+    );
+  }
+
+  Widget _calories(AppTexts texts, AmountEntry entry) {
+    final grams = entry.wholeGrams;
     final per100Grams = _food.per100Grams;
     if (grams == null) {
       return AppBox(
@@ -176,7 +246,10 @@ class _AmountPageState extends State<AmountPage> with Saving {
             spacing: AppSizes.gap,
             children: [
               AppText(
-                texts.thatAdds,
+                // Typed grams stand in the field already.
+                entry.enteredNow == null
+                    ? texts.thatAdds
+                    : '${texts.thatAdds}\n${texts.amountInGrams(grams, entry.enteredNow)}',
                 AppTextStyle.unit,
                 color: context.colors.muted,
               ),

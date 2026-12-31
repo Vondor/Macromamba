@@ -127,7 +127,8 @@ final _skyr = Nutrients({
   Nutrient.salt: Amount.atLeast(0.1),
 });
 
-DataCounts counts(int recipes, int foods) => (recipes: recipes, foods: foods);
+DataCounts counts(int recipes, int foods, [int weights = 0]) =>
+    (recipes: recipes, foods: foods, weights: weights);
 
 /// Skyr, and a chili and a bowl of it.
 Future<({OwnFood skyr, String chili, String bowl})> fill(Phone phone) async {
@@ -160,6 +161,7 @@ void main() {
         added: counts(2, 1),
         known: counts(0, 0),
         hasNumbered: false,
+        keptWeights: 0,
       ));
       expect(await phone.menu(), await old.menu());
       expect(await phone.menu(), [
@@ -208,6 +210,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
           added: counts(0, 0),
           known: counts(2, 1),
           hasNumbered: false,
+          keptWeights: 0,
         ));
         expect(
           (await phone.everything()).where((it) => !it.startsWith('own_dev')),
@@ -308,6 +311,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
         added: counts(1, 1),
         known: counts(1, 0),
         hasNumbered: true,
+        keptWeights: 0,
       ));
       expect((await phone.menu()).where((it) => it.startsWith('Bowl')), [
         'Bowl (2): 4/null/null, Skyr (2) 200.0 -> Skyr (2), Banana 120.0',
@@ -699,7 +703,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
       final phone = await Phone.open();
       expect(
         (await phone.data.add(file)).added,
-        counts(file.recipes.length, file.foods.length),
+        counts(file.recipes.length, file.foods.length, file.weights.length),
       );
     });
 
@@ -708,7 +712,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
           decodeDataFile(utf8.encode(jsonEncode(json)));
       const format = 'macromamba-data';
       for (final newer in [
-        {'format': format, 'version': 2},
+        {'format': format, 'version': 3},
         {'format': format, 'version': 99, 'foods': 'other', 'secret': true},
       ]) {
         expect(() => read(newer), throwsFile(FileProblem.newerApp));

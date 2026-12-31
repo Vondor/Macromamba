@@ -270,7 +270,7 @@ List<Widget> mealContents(
             ingredientName(foods, it),
             isLast: index == meal.ingredients.length - 1,
             trailing: AmountAndCalories(
-              grams: texts.enteredGrams(it.grams),
+              grams: texts.enteredAmount(it.grams, it.entered),
               calories: texts.shownServing(
                 it.ingredient.nutrients,
                 Nutrient.calories,

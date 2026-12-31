@@ -36,7 +36,7 @@ class MealPages extends ChangeNotifier {
       cooking = Cooking(store),
       recipes = Recipes(store),
       pots = Pots(store),
-      ownFoods = OwnFoodPages(OwnFoods(store)) {
+      ownFoods = OwnFoodPages(OwnFoods(store), openFoods: openFoods) {
     cooking.addListener(_onMeal);
     recipes.addListener(_onRecipes);
     ownFoods.foods
@@ -98,6 +98,7 @@ class MealPages extends ChangeNotifier {
       Future.wait([recipes.reloadAll(), ownFoods.foods.load()]);
 
   Future<void> _readUses() async {
+    unawaited(ownFoods.foods.weights.loadHabits());
     final asked = ++_usesAsked;
     try {
       final uses = await readFoodUses(_store);
@@ -152,8 +153,8 @@ class MealPages extends ChangeNotifier {
       food: food,
       openFoods: openFoods,
       ownFoods: ownFoods,
-      onPut: (ingredient) async {
-        await cooking.start(ingredient);
+      onPut: (ingredient, {entered}) async {
+        await cooking.start(ingredient, entered: entered);
         onBegun?.call();
       },
       onDone: (from) =>

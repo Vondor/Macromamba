@@ -15,8 +15,8 @@ import '../widgets/calories_number.dart';
 import '../widgets/foods_credit.dart';
 import '../widgets/navigation.dart';
 
-/// Says where the values of a basic food come from. The weight of a spoon comes
-/// with step M3.2 of docs/BUILD_PLAN.md.
+/// Says where the values of a basic food come from, and what a piece or a spoon
+/// of it weighs.
 class FoodInfoPage extends StatelessWidget {
   const FoodInfoPage({
     super.key,
@@ -24,6 +24,7 @@ class FoodInfoPage extends StatelessWidget {
     required this.translation,
     required this.food,
     required this.per100Grams,
+    this.weights,
     this.onCopy,
   });
 
@@ -37,6 +38,9 @@ class FoodInfoPage extends StatelessWidget {
 
   /// The values that count: those of the food, or an ingredient's own copy.
   final Nutrients per100Grams;
+
+  /// What a piece or a spoon of it weighs ([FoodWeights]).
+  final Widget? weights;
 
   /// Makes a food of the user's own from it. Gets the context of this page.
   final void Function(BuildContext context)? onCopy;
@@ -55,6 +59,7 @@ class FoodInfoPage extends StatelessWidget {
           children: [
             AppRow(texts.valuesAreFor, text: texts.ediblePart),
             AppRow(texts.valuesFrom, text: texts.valuesFromText),
+            ?weights,
             if (translation case final name?)
               AppRow(
                 texts.translatedName,
@@ -106,6 +111,7 @@ class OwnFoodInfoPage extends StatelessWidget {
     super.key,
     required this.name,
     required this.per100Grams,
+    this.weights,
     required this.origin,
     required this.isFromBasicFood,
     required this.onChange,
@@ -113,6 +119,9 @@ class OwnFoodInfoPage extends StatelessWidget {
 
   final String name;
   final Nutrients per100Grams;
+
+  /// As in [FoodInfoPage]. Null if the food was deleted.
+  final Widget? weights;
 
   /// Null if the food was deleted. A meal keeps its copy.
   final FoodOrigin? origin;
@@ -146,8 +155,9 @@ class OwnFoodInfoPage extends StatelessWidget {
                 ),
                 CopiedFrom(:final name?) => texts.copiedAndChanged(name),
               },
-              isLast: !isFromBasicFood,
+              isLast: !isFromBasicFood && weights == null,
             ),
+            ?weights,
             if (isFromBasicFood) const FoodsCredit(),
           ],
         ),

@@ -45,7 +45,7 @@ void main() {
     food: ready(language).foods[code]!,
     openFoods: ready,
     ownFoods: OwnFoodPages(OwnFoods(FakeStore())),
-    onPut: (_) async {},
+    onPut: (_, {entered}) async {},
     onDone: (_) {},
   );
   Widget info(String language, String code) {

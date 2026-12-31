@@ -210,6 +210,7 @@ void main() {
       await app.tapLabel('Search for a food');
       await app.type('Salmon raw');
       await app.tap(find.byType(AppRow).first);
+      await app.tapText('Grams');
       await app.type('100');
       await app.tapText('Put it in the pot');
       await app.tapText('See all values');
@@ -950,6 +951,8 @@ void main() {
         '100 g of what you eat, without waste such as peel or bones',
         'Values from',
         'German food database (BLS), version 4.0, Max Rubner-Institut',
+        'What a piece or spoon weighs',
+        'Not known yet',
         'Name in the database',
         'Zwiebel',
         'Source',

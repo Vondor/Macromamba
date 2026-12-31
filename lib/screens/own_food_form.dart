@@ -42,6 +42,7 @@ class OwnFoodForm extends StatefulWidget {
     this.initialName = '',
     this.initial,
     this.startsAtCalories = false,
+    this.onWeights,
     required this.onSaved,
     this.onDeleted,
   });
@@ -60,6 +61,10 @@ class OwnFoodForm extends StatefulWidget {
 
   /// For a food whose calories are asked for.
   final bool startsAtCalories;
+
+  /// Asks what a piece or a spoon of [food] weighs. Gets the context of this
+  /// page. A new food has to be stored first.
+  final void Function(BuildContext context)? onWeights;
 
   /// Gets the context of this page, which is still open, and what was stored.
   /// That can be a new food although one was to be changed.
@@ -492,6 +497,16 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
             hasArrow: false,
             isLast: true,
             onTap: _openMore,
+          ),
+        if (widget.onWeights case final onWeights?)
+          AppRow(
+            texts.unitWeights,
+            text: texts.usePieces,
+            isLast: true,
+            onTap: () {
+              if (isSaving || isHasty) return;
+              onWeights(context);
+            },
           ),
         if (hasRest) AppText(texts.restStays, AppTextStyle.body, color: muted),
         if (food != null && widget.onDeleted != null)

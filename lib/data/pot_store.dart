@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/pot.dart';
 import 'app_database.dart';
@@ -82,6 +83,10 @@ final class Pot {
             ingredient: Ingredient(
               per100Grams: decodeAmounts(it['nutrients']! as String),
               grams: (it['grams']! as num).toDouble(),
+            ),
+            entered: Entered.ofStored(
+              it['amount'] as num?,
+              it['unit']! as String,
             ),
           ),
     ],
@@ -175,7 +180,11 @@ $_head FROM pot WHERE deleted_at IS NULL
         row['food_key'] == it.foodKey &&
         decodeAmounts(row['nutrients']! as String)
             .isSameAs(it.ingredient.per100Grams);
-    final isSameAmount = row != null && row['grams'] == it.grams;
+    final isSameAmount =
+        row != null &&
+        row['grams'] == it.grams &&
+        Entered.ofStored(row['amount'] as num?, row['unit']! as String) ==
+            it.entered;
     return {
       'position': position,
       'food_source': it.foodSource,
@@ -184,9 +193,13 @@ $_head FROM pot WHERE deleted_at IS NULL
       'nutrients': isSameFood
           ? row['nutrients']
           : encodeAmounts(it.ingredient.per100Grams),
-      'amount': isSameAmount ? row['amount'] : it.grams,
-      'unit': isSameAmount ? row['unit'] : 'g',
-      'grams': it.grams,
+      // A unit that this version does not know stays as it is.
+      if (isSameAmount) ...{
+        'amount': row['amount'],
+        'unit': row['unit'],
+        'grams': row['grams'],
+      } else
+        ...amountColumns(it.grams, it.entered),
     };
   }
 

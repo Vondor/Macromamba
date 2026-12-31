@@ -114,6 +114,7 @@ class MorePage extends StatelessWidget {
         // Moves to a page of its own in step M8.1.
         AppHeading(texts.whereFrom, style: AppTextStyle.sectionTitle),
         const FoodsCredit(),
+        const WeightsCredit(),
         AppText(
           texts.appVersion(version.isEmpty ? texts.unknown : version),
           AppTextStyle.note,

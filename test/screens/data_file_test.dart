@@ -92,10 +92,13 @@ void main() {
   ];
 
   /// What a page with one statement says, without its title and its button.
-  List<String> statement(WidgetTester tester) {
+  List<String> statement(
+    WidgetTester tester, {
+    String button = 'Show my recipes',
+  }) {
     final all = texts(tester);
     expect(all.first, 'From a file');
-    expect(all.last, 'Show my recipes');
+    expect(all.last, button);
     return all.sublist(1, all.length - 1);
   }
 
@@ -115,6 +118,88 @@ void main() {
     files.calls.clear();
     return (app, files);
   }
+
+  group('own weights of pieces and spoons', () {
+    /// An app that has only [grams] for a piece of onion, at the page about the
+    /// file.
+    Future<CookingTester> withWeight(WidgetTester tester, String grams) async {
+      final app = CookingTester(tester);
+      await app.start(openFoods: kitchenFoods);
+      await app.tapLabel('Search for a food');
+      await app.choose('Onion');
+      await app.tapLabel('Where the values come from');
+      await app.tapText('1 piece');
+      await app.type(grams, into: find.byType(TextField).first);
+      await app.tapText('Save');
+      for (var i = 0; i < 3; i++) {
+        await app.systemBack();
+      }
+      await app.openPage();
+      return app;
+    }
+
+    Future<List<Object?>> stored(CookingTester app) async =>
+        (await app.tester.runAsync(
+          () async => [
+            for (final row in await app.store.real.select(
+              'SELECT grams FROM unit_weight WHERE deleted_at IS NULL',
+            ))
+              row['grams'],
+          ],
+        ))!;
+
+    testWidgets('go from one phone to another also without anything '
+        'else', (tester) async {
+      PhoneFiles(tester);
+      final old = await withWeight(tester, '100');
+      expect(find.text('Own weights of pieces and spoons'), findsOneWidget);
+      await old.tapAndWait('Save the file', _saved);
+      expect(
+        find.text('In it: 1 own weight of a piece or spoon.'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+      final app = CookingTester(tester);
+      await app.start(openFoods: kitchenFoods);
+      await app.openPage();
+      await app.tapAndWait('Get data from a file', _question);
+      expect(
+        find.textContaining('1 own weight of a piece or spoon'),
+        findsOneWidget,
+      );
+      await app.tapText('Add it');
+      expect(statement(tester, button: 'OK'), [
+        'Done',
+        'New: 1 own weight of a piece or spoon.',
+      ]);
+      expect(await stored(app), [100]);
+      // Once more, and nothing is new.
+      await app.systemBack();
+      await app.tapAndWait('Get data from a file', _question);
+      await app.tapText('Add it');
+      expect(
+        statement(tester, button: 'OK').first,
+        'Everything was already here',
+      );
+    });
+
+    testWidgets('of the phone count before those of the file, and the app says '
+        'so', (tester) async {
+      PhoneFiles(tester);
+      final old = await withWeight(tester, '100');
+      await old.tapAndWait('Save the file', _saved);
+      await tester.pumpWidget(const SizedBox());
+      final app = await withWeight(tester, '90');
+      await app.tapAndWait('Get data from a file', _question);
+      await app.tapText('Add it');
+      expect(statement(tester, button: 'OK'), [
+        'Nothing was added',
+        'For some pieces or spoons, the file has another weight than this '
+            'phone. What you set on this phone still counts here.',
+      ]);
+      expect(await stored(app), [90]);
+    });
+  });
 
   testWidgets('from one app into another: saved, asked, added, and the second '
       'time nothing is new', (tester) async {
@@ -444,7 +529,7 @@ void main() {
       await app.openPage();
       final good = files.files[_place]!;
       final newer = jsonDecode(utf8.decode(good)) as Map<String, Object?>;
-      newer['version'] = 2;
+      newer['version'] = 3;
       const damaged = 'We can’t read this file';
       for (final (name, bytes, heading) in [
         ('empty', Uint8List(0), damaged),

@@ -20,8 +20,18 @@ start
 # test/screens/cook_test.dart checks these texts and numbers, "the texts that
 # tools/meal-test.sh waits for".
 tap 'Onion"'
-wait_for 'Type in the grams"'
+# Since step M3.2 an onion can also come in pieces. tools/update-test.sh runs
+# this with older versions too, which ask for the grams at once.
+wait_for 'How much?"'
+if grep -qF 'content-desc="Grams"' "$screen"; then
+    tap 'Grams"'
+    # With the keyboard open the button is below the fold on a low screen.
+    wait_for 'In grams: less"'
+else
+    wait_for 'Type in the grams"'
+fi
 adb shell input text 160
+scroll_down
 tap 'Put it in the pot"'
 wait_for 'One portion (the whole pot) has 54 kcal"'
 # The ingredients stand below the chart and the portions.
