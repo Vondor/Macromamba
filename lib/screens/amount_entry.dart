@@ -321,8 +321,8 @@ final class AmountEntry {
   void _takeAsGrams(String text) {
     _choose(null);
     _draft
-      ..count = TypedNumber.read(text)
-      ..countText.text = text;
+      ..count = TypedNumber.read(text, written: text)
+      ..countText.write(text);
   }
 
   void _goBackToOurs() {

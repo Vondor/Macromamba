@@ -11,12 +11,20 @@ import 'tables.dart';
 /// `product` (docs/DATA_FORMAT.md). Its values come from Open Food Facts, which
 /// has to be named wherever they are shown.
 final class Product implements Food {
-  Product._(this.barcode, this.name, this._nutrients);
+  Product._(
+    this.barcode,
+    this.name,
+    this._nutrients, {
+    required this.isPer100Millilitres,
+  });
 
   /// As it is stored.
   final String barcode;
   final String name;
   final String _nutrients;
+
+  @override
+  final bool? isPer100Millilitres;
 
   static const sourceName = 'product';
 
@@ -63,38 +71,66 @@ final class ProductStore {
   /// All, in no order.
   Future<List<Product>> readAll() async => [
     for (final row in await _store.select(
-      'SELECT barcode, name, nutrients FROM product WHERE deleted_at IS NULL',
+      'SELECT barcode, name, nutrients, values_per FROM product '
+      'WHERE deleted_at IS NULL',
     ))
       Product._(
         row['barcode']! as String,
         row['name']! as String,
         row['nutrients']! as String,
+        isPer100Millilitres: _perOf(row['values_per']),
       ),
   ];
 
+  static bool? _perOf(Object? stored) => readsPerMillilitres(stored);
+
   /// Keeps what the user has said yes to. One that is there already gets the
   /// new values; meals keep the copy they have.
-  Future<Product> keep(String barcode, String name, Nutrients per100Grams) =>
+  Future<Product> keep(
+    String barcode,
+    String name,
+    Nutrients per100Grams, {
+    bool? isPer100Millilitres,
+  }) => _store.write((change) async {
+    final id = Product.keyOf(barcode);
+    final columns = {
+      'name': name,
+      'source': openFoodFacts,
+      'fetched_at': _now().millisecondsSinceEpoch,
+      'nutrients': encodeAmounts(per100Grams),
+      'values_per': storedPer(isPer100Millilitres),
+    };
+    final isThere = (await change.select(
+      'SELECT 1 FROM product WHERE id = ? AND deleted_at IS NULL',
+      [id],
+    )).isNotEmpty;
+    if (isThere) {
+      await change.update(SyncedTable.product, id, columns);
+    } else {
+      await change.insert(SyncedTable.product, {
+        'barcode': barcode,
+        ...columns,
+      });
+    }
+    return Product._(
+      barcode,
+      name,
+      columns['nutrients']! as String,
+      isPer100Millilitres: isPer100Millilitres,
+    );
+  });
+
+  /// Notes for what the values of [product] are, and nothing else.
+  Future<Product> label(Product product, {required bool isPer100Millilitres}) =>
       _store.write((change) async {
-        final id = Product.keyOf(barcode);
-        final columns = {
-          'name': name,
-          'source': openFoodFacts,
-          'fetched_at': _now().millisecondsSinceEpoch,
-          'nutrients': encodeAmounts(per100Grams),
-        };
-        final isThere = (await change.select(
-          'SELECT 1 FROM product WHERE id = ? AND deleted_at IS NULL',
-          [id],
-        )).isNotEmpty;
-        if (isThere) {
-          await change.update(SyncedTable.product, id, columns);
-        } else {
-          await change.insert(SyncedTable.product, {
-            'barcode': barcode,
-            ...columns,
-          });
-        }
-        return Product._(barcode, name, columns['nutrients']! as String);
+        await change.update(SyncedTable.product, product.key, {
+          'values_per': storedPer(isPer100Millilitres),
+        });
+        return Product._(
+          product.barcode,
+          product.name,
+          product._nutrients,
+          isPer100Millilitres: isPer100Millilitres,
+        );
       });
 }

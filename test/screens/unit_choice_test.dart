@@ -55,7 +55,7 @@ void main() {
         final before = await tester.runAsync(() => storedRows(app.store.real));
         await app.tapText('Onion');
         await app.tapText('1 piece');
-        expect(field(tester), '1.8750');
+        expect(field(tester), '1.875');
         expect(_shown(), contains('about 1.9 pieces = 150 g'));
         await app.systemBack();
         await app.tapText('Onion');
@@ -113,7 +113,7 @@ void main() {
         await app.pick('Oil', 100);
         await app.tapText('Oil');
         await app.tapText('1 tablespoon');
-        expect(field(tester), '7.4070');
+        expect(field(tester), '7.407');
         await app.tapText('Save');
         expect(await app.storedAmounts(), contains('Oil: 100.0 g = 100.0 g'));
       });
@@ -165,9 +165,21 @@ void main() {
         expect(_shown(), contains('150 g'));
         await app.tap(find.text('Onion').last);
         await app.tapText('1 piece');
-        expect(field(tester), '1.8750');
+        expect(field(tester), '1.875');
+        // Why it is such an odd number.
+        expect(find.text('1 piece = 80 g'), findsOneWidget);
+        // It is what the page wrote, so nobody is asked what it means. The
+        // same typed over something else could be thousands.
+        await app.type('1.87');
+        await app.type('1.875');
+        expect(find.textContaining('1.8750'), findsNothing);
+        await app.type('2.125');
+        expect(find.textContaining('2.1250'), findsOneWidget);
+        await app.type('1.875');
         await app.tapText('Grams');
         expect(field(tester), '150');
+        await app.type('151');
+        await app.type('150');
         await app.tapText('1 piece');
         await app.systemBack();
         expect(_shown(), contains('150 g'));

@@ -98,6 +98,11 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
   double get _gramsOfOne =>
       gramsOfOne(_inRecipe.entered!.count, _inRecipe.grams);
 
+  /// A third of 80 g is 26.7 g.
+  static double _toRead(double grams) => grams < 10
+      ? double.parse(grams.toStringAsPrecision(2))
+      : (grams * 10).round() / 10;
+
   /// What is typed, in the unit of the recipe, or null as long as it can't go
   /// into a pot.
   OpenIngredient? get _amount {
@@ -298,13 +303,25 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
               onDone: _focus.unfocus,
             ),
           if (_amount case final amount?) ...[
-            if (!_isInGrams && unit != null)
+            if (!_isInGrams && unit != null) ...[
               AppText(
                 texts.amountInGrams(amount.grams, amount.entered),
                 AppTextStyle.unit,
                 color: context.colors.muted,
                 align: TextAlign.center,
               ),
+              // Where an odd number such as 1.266 comes from.
+              if (amount.entered?.count != KitchenCount.one)
+                AppText(
+                  texts.oneWeighs(
+                    texts.counted(KitchenCount.one, unit),
+                    texts.enteredGrams(_toRead(_gramsOfOne)),
+                  ),
+                  AppTextStyle.note,
+                  color: context.colors.muted,
+                  align: TextAlign.center,
+                ),
+            ],
             if (_meantGrams case final grams?) ...[
               Semantics(
                 liveRegion: true,

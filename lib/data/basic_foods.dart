@@ -60,6 +60,9 @@ final class BasicFood implements Food {
     for (final (i, nutrient) in _columns.indexed) nutrient: _amount(_values[i]),
   });
 
+  @override
+  bool get isPer100Millilitres => false;
+
   static Amount _amount(String text) {
     if (text == '-') return const Amount.unknown();
     if (text == 'tr') return const Amount.traces();

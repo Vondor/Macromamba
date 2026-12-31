@@ -129,12 +129,14 @@ class PhoneFiles {
 
 extension FileTester on CookingTester {
   /// Files are made and read beside the app, which [finish] knows nothing of.
+  /// On a busy computer the foods are prepared in pieces with a timer between them
+  /// (FoodSearch.inPieces), and timers only run if a pump is given a time.
   Future<void> waitFor(Finder what) async {
     for (var i = 0; i < 2000 && what.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 2)),
       );
-      await tester.pump();
+      await tester.pump(Duration.zero);
     }
     expect(what, findsOneWidget);
     await finish();

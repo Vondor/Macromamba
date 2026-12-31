@@ -4,45 +4,59 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 
 import '../domain/kitchen_unit.dart';
+import '../domain/pot.dart';
 import '../domain/recipe_names.dart';
 import 'app_database.dart';
 import 'data_file.dart';
+import 'day_store.dart';
 import 'device_id.dart';
 import 'nutrients.dart';
 import 'open_meal.dart' show Select;
+import 'pot_store.dart';
 import 'product_store.dart';
 import 'tables.dart';
 
 /// How many there are of each. [weights] are the user's own ones of pieces and
 /// spoons, and [products] the scanned packages, also those that an own food has
-/// corrected.
+/// corrected. [pots] are the cooked ones, and [eaten] what was eaten on all
+/// days.
 typedef DataCounts = ({
   int recipes,
   int foods,
   int products,
   int weights,
   int folders,
+  int pots,
+  int eaten,
 });
 
 /// What [DataFileStore.add] did. [known] was on the phone already. [hasNumbered]
 /// says that something got a number behind its name, because the phone has
 /// something else with that name. [keptWeights] is how many weights of the file
 /// count for nothing, because somebody has set something else on this phone, and
-/// [keptProducts] the same for packages that have other values here.
+/// [keptProducts] the same for packages that have other values here, and
+/// [keptEaten] for what was eaten and corrected on only one of the phones.
+/// [removed] is how many pots and things eaten were removed on this phone and
+/// stay so. In [filledPots] of the pots that were here, something was taken out
+/// or counted on the other phone, which counts here too now.
 typedef AddedData = ({
   DataCounts added,
   DataCounts known,
   bool hasNumbered,
   int keptWeights,
   int keptProducts,
+  int keptEaten,
+  int removed,
+  int filledPots,
 });
 
 /// Whether something in a file is new here, was here already, or was [kept] as
-/// it is here although the file has something else.
-enum Fate { added, known, kept }
+/// it is here although the file has something else, or was [removed] here and
+/// does not come back.
+enum Fate { added, known, kept, removed }
 
 /// Which row on this phone something in a file is, or becomes if it [isNew],
 /// and what that is called here.
@@ -56,6 +70,9 @@ final class FileFate {
     required this.products,
     required this.weights,
     required this.folders,
+    required this.pots,
+    required this.eaten,
+    required this.filledPots,
     required this.hasNumbered,
     required this.barcodes,
   });
@@ -72,6 +89,11 @@ final class FileFate {
   /// By [FileWeight.code].
   final Map<String, Fate> weights;
   final Map<String, Place> folders;
+  final Map<String, Fate> pots;
+  final Map<String, Fate> eaten;
+
+  /// Those of the [pots] that were here and got changes.
+  final Set<String> filledPots;
   final bool hasNumbered;
 
   AddedData get counted {
@@ -87,16 +109,22 @@ final class FileFate {
         products: fates(products),
         weights: fates(weights),
         folders: places(folders),
+        pots: fates(pots),
+        eaten: fates(eaten),
       );
     }
 
     final kept = count(Fate.kept);
+    final removed = count(Fate.removed);
     return (
       added: count(Fate.added),
       known: count(Fate.known),
       hasNumbered: hasNumbered,
       keptWeights: kept.weights,
       keptProducts: kept.products,
+      keptEaten: kept.eaten,
+      removed: removed.pots + removed.eaten,
+      filledPots: filledPots.length,
     );
   }
 
@@ -106,6 +134,9 @@ final class FileFate {
       _haveSamePlaces(foods, other.foods) &&
       _haveSamePlaces(folders, other.folders) &&
       mapEquals(barcodes, other.barcodes) &&
+      mapEquals(pots, other.pots) &&
+      mapEquals(eaten, other.eaten) &&
+      setEquals(filledPots, other.filledPots) &&
       mapEquals(products, other.products) &&
       mapEquals(weights, other.weights);
 }
@@ -152,6 +183,9 @@ final class ReceivedFile {
       fate.foods.values.any((it) => it.isNew) ||
       fate.folders.values.any((it) => it.isNew) ||
       fate.products.containsValue(Fate.added) ||
+      fate.pots.containsValue(Fate.added) ||
+      fate.eaten.containsValue(Fate.added) ||
+      fate.filledPots.isNotEmpty ||
       fate.weights.containsValue(Fate.added);
 
   /// What becomes of the recipe with this id in the file.
@@ -181,6 +215,9 @@ bool isMadeToTakeAlong(DataFile file) {
   final folder = file.folders.firstOrNull?.id;
   final needed = _withOnly(file.recipes, file);
   return file.recipes.isEmpty ||
+      file.pots.isNotEmpty ||
+      file.removedPots.isNotEmpty ||
+      file.eaten.isNotEmpty ||
       file.folders.length > 1 ||
       file.recipes.any((it) => it.originId != null || it.folderId != folder) ||
       file.foods.length != needed.foods.length ||
@@ -188,7 +225,8 @@ bool isMadeToTakeAlong(DataFile file) {
       file.weights.length != needed.weights.length;
 }
 
-/// [file] with only these [recipes] and what they need.
+/// [file] with only these [recipes] and what they need. Never with a pot or
+/// anything eaten.
 DataFile _withOnly(List<FileRecipe> recipes, DataFile file) {
   final used = {
     for (final it in recipes)
@@ -277,26 +315,40 @@ SELECT (SELECT COUNT(*) FROM recipe
     WHERE kind = 'saved' AND deleted_at IS NULL) AS recipes,
   (SELECT COUNT(*) FROM food WHERE deleted_at IS NULL) AS foods,
   (SELECT COUNT(*) FROM product WHERE deleted_at IS NULL) AS products,
-  (SELECT COUNT(*) FROM folder WHERE deleted_at IS NULL) AS folders''');
+  (SELECT COUNT(*) FROM folder WHERE deleted_at IS NULL) AS folders,
+  (SELECT COUNT(*) FROM pot WHERE deleted_at IS NULL) AS pots,
+  (SELECT COUNT(*) FROM day_entry WHERE deleted_at IS NULL) AS eaten''');
     return (
       recipes: rows.single['recipes']! as int,
       foods: rows.single['foods']! as int,
       products: rows.single['products']! as int,
       folders: rows.single['folders']! as int,
+      pots: rows.single['pots']! as int,
+      eaten: rows.single['eaten']! as int,
       weights: (await _readWeights(_store.select)).length,
     );
   }
 
   /// Everything that is not in the bin. Neither the unfinished meal nor changes
   /// of a recipe that nobody has kept yet.
-  Future<DataFile> readAll({required DateTime today}) async => DataFile(
-    savedOn: DateTime.utc(today.year, today.month, today.day),
-    foods: await _readFoods(_store.select),
-    recipes: await _readRecipes(_store.select),
-    weights: await _readWeights(_store.select),
-    products: await _readProducts(_store.select),
-    folders: await _readFolders(_store.select),
-  );
+  ///
+  /// It writes nothing, as [readPicked].
+  Future<DataFile> readAll({required DateTime today}) =>
+      _store.write((change) async {
+        final select = change.select;
+        final (:pots, :removed) = await _readPots(select);
+        return DataFile(
+          savedOn: DateTime.utc(today.year, today.month, today.day),
+          foods: await _readFoods(select),
+          recipes: await _readRecipes(select),
+          weights: await _readWeights(select),
+          products: await _readProducts(select),
+          folders: await _readFolders(select),
+          pots: pots,
+          removedPots: removed,
+          eaten: await _readEaten(select),
+        );
+      });
 
   /// Only what is [picked], for somebody else: the recipes with the own foods and
   /// scanned packages in them, and the user's weights of these. Recipes that are
@@ -457,12 +509,16 @@ SELECT (SELECT COUNT(*) FROM recipe
       for (final MapEntry(:key, :value) in folders.entries) key: value.id,
     }, isShared: isFromSomebody);
     final weights = await _addWeights(rows, file.weights, foods);
+    final days = await _addDays(rows, file, foods, recipes.fates);
     return FileFate(
       recipes: recipes.fates,
       foods: foods.fates,
       products: products,
       weights: weights,
       folders: folders,
+      pots: days.pots,
+      eaten: days.eaten,
+      filledPots: days.filled,
       hasNumbered: foods.names.hasNumbered || recipes.names.hasNumbered,
       barcodes: foods.barcodes,
     );
@@ -486,6 +542,7 @@ SELECT (SELECT COUNT(*) FROM recipe
         final isSame =
             mine != null &&
             mine.name == it.name &&
+            _canBeFor(mine.isPer100Millilitres, it.isPer100Millilitres) &&
             values.areSame(mine.nutrients, it.nutrients);
         fates[it.key] = isSame ? Fate.known : Fate.kept;
         continue;
@@ -496,6 +553,7 @@ SELECT (SELECT COUNT(*) FROM recipe
         'source': it.source,
         'fetched_at': it.fetchedAt,
         'nutrients': it.nutrients,
+        'values_per': it.valuesPer,
       });
       fates[it.key] = Fate.added;
     }
@@ -513,6 +571,7 @@ SELECT (SELECT COUNT(*) FROM recipe
         // It is as wrong as the phone's clock was.
         fetchedAt: (row['fetched_at']! as int).clamp(0, lastMoment),
         nutrients: row['nutrients']! as String,
+        valuesPer: row['values_per'] as String?,
       ),
   ];
 
@@ -702,12 +761,13 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       // One of them can have lost its barcode, because another food stands for
       // the package by now.
       fits: (inFile, here) =>
-          inFile.barcode == here.barcode ||
-          (inFile.barcode == null || here.barcode == null) &&
-              (inFile.id == here.id ||
-                  barcodes.contains(inFile.barcode) ||
-                  inBin.containsKey(inFile.barcode) ||
-                  shared.contains(inFile.barcode)),
+          _canBeFor(inFile.isPer100Millilitres, here.isPer100Millilitres) &&
+          (inFile.barcode == here.barcode ||
+              (inFile.barcode == null || here.barcode == null) &&
+                  (inFile.id == here.id ||
+                      barcodes.contains(inFile.barcode) ||
+                      inBin.containsKey(inFile.barcode) ||
+                      shared.contains(inFile.barcode))),
     );
     final missing = <FileFood>[];
     for (final it in file.foods) {
@@ -757,6 +817,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
             ? result.places[it.copiedFromKey]?.id ?? it.copiedFromKey
             : it.copiedFromKey,
         'nutrients': it.nutrients,
+        'values_per': it.valuesPer,
       });
     }
     return result;
@@ -832,6 +893,447 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       );
     }
     return (fates: fates, names: names);
+  }
+
+  /// What was cooked and eaten (docs/DECISIONS.md, D-048). A pot, something taken
+  /// out of it and something eaten are the same on every phone if they have the
+  /// same id. What is here stays as it is, and what was removed here does not
+  /// come back. A pot that is here gets what is missing: a portion that somebody
+  /// took on the other phone is gone from it.
+  static Future<
+    ({Map<String, Fate> pots, Map<String, Fate> eaten, Set<String> filled})
+  >
+  _addDays(
+    _Rows change,
+    DataFile file,
+    _Foods foods,
+    Map<String, Place> recipes,
+  ) async {
+    final pots = <String, Fate>{};
+    final eaten = <String, Fate>{};
+    final filled = <String>{};
+    if (file.pots.isEmpty && file.removedPots.isEmpty && file.eaten.isEmpty) {
+      return (pots: pots, eaten: eaten, filled: filled);
+    }
+    final erased = {
+      for (final row in await change.select('SELECT id FROM erased')) row['id'],
+    };
+    final potsHere = {
+      for (final row in await change.select('SELECT id, deleted_at FROM pot'))
+        row['id']: row['deleted_at'] == null,
+    };
+    final changesHere = {
+      for (final row in await change.select(
+        'SELECT id, deleted_at, changed_by FROM pot_change',
+      ))
+        row['id']: (
+          isUsed: row['deleted_at'] == null,
+          by: row['changed_by']! as String,
+        ),
+    };
+    // Those that never write again.
+    final copied = {
+      for (final row in await change.select(
+        'SELECT device_id FROM own_device WHERE is_retired = 1',
+      ))
+        row['device_id'],
+    };
+    // Also of what was eaten and removed.
+    final changeOf = {
+      for (final row in await change.select(
+        'SELECT id, pot_change_id FROM day_entry '
+        'WHERE pot_change_id IS NOT NULL',
+      ))
+        if (changesHere.containsKey(row['pot_change_id']))
+          row['id']: row['pot_change_id'],
+    };
+    final linked = {...changeOf.values};
+    final here = {for (final it in await _readEaten(change.select)) it.id: it};
+    final rows = <CopiedRow>[];
+    // By the id of the entry.
+    final links = <String, String>{};
+
+    // What was eaten from a pot, for which the file has no portion that could be
+    // taken over.
+    void takeFor(FileEntry entry) {
+      final id = newId();
+      links[entry.id] = id;
+      if (potsHere[entry.sourceKey] ?? false) filled.add(entry.sourceKey!);
+      rows.add((
+        table: SyncedTable.potChange,
+        id: id,
+        writer: _noPotWriter,
+        values: {
+          'pot_id': entry.sourceKey,
+          'kind': PotChangeKind.eaten.name,
+          'portions': entry.amount,
+          'day': entry.day,
+          'time': entry.time,
+          'counted': null,
+          'counted_at': null,
+        },
+      ));
+    }
+
+    final devices = <int, String>{};
+    // Beyond the writers of the file, which are fewer than its changes.
+    var nextWriter = 1 << 32;
+    for (final (:pot, :id, :changes) in [
+      for (final it in file.pots) (pot: it, id: it.id, changes: it.changes),
+      for (final it in file.removedPots)
+        (pot: null, id: it.id, changes: it.changes),
+    ]) {
+      final isUsed = potsHere[id];
+      final isErased = isUsed == null && erased.contains(id);
+      if (pot != null) {
+        pots[id] = switch (isUsed) {
+          true => Fate.known,
+          false => Fate.removed,
+          null => isErased ? Fate.removed : Fate.added,
+        };
+        if (isErased) continue;
+        if (isUsed == null) {
+          rows.add((
+            table: SyncedTable.pot,
+            id: id,
+            writer: _noPotWriter,
+            values: _columnsOf(pot, foods, recipes),
+          ));
+        }
+      } else if (isUsed == null) {
+        // It was never here, or is gone from here too.
+        continue;
+      }
+      // Whoever wrote something that is here goes on as the same device, so that
+      // this phone too knows what was gone when that person counted. Only with
+      // what comes after it: numbers are given in one direction.
+      final last = <int, int>{};
+      for (final (i, it) in changes.indexed) {
+        if (copied.contains(changesHere[it.id]?.by)) last[it.writer] = i;
+      }
+      final writers = <int, int>{};
+      for (final MapEntry(key: writer, value: i) in last.entries) {
+        writers[writer] = nextWriter;
+        devices[nextWriter++] = changesHere[changes[i].id]!.by;
+      }
+      for (final (i, it) in changes.indexed) {
+        final entry = it.entryId;
+        final mine = changesHere[it.id];
+        final entryHere = switch (here[entry]) {
+          final mine?
+              when mine.kind == DayEntryKind.pot && mine.sourceKey == id =>
+            mine,
+          _ => null,
+        };
+        if (mine != null || erased.contains(it.id)) {
+          if (entry != null &&
+              (mine?.isUsed ?? false) &&
+              !changeOf.containsKey(entry) &&
+              linked.add(it.id)) {
+            links[entry] = it.id;
+          }
+          continue;
+        }
+        // This phone has its own portion for what was eaten, corrected on one of
+        // the two, or taken back here.
+        if (entry != null &&
+            (changeOf.containsKey(entry) ||
+                isUsed != null && erased.contains(entry))) {
+          continue;
+        }
+        // It came without its portion, and was corrected here since.
+        if (entryHere != null &&
+            (entryHere.amount != it.portions ||
+                entryHere.day != it.day ||
+                entryHere.time != it.time)) {
+          if (_canBeTaken(entryHere)) takeFor(entryHere);
+          continue;
+        }
+        if (entry != null) links[entry] = it.id;
+        if (isUsed ?? false) filled.add(id);
+        rows.add((
+          table: SyncedTable.potChange,
+          id: it.id,
+          writer: i > (last[it.writer] ?? i) ? writers[it.writer]! : it.writer,
+          values: {
+            'pot_id': id,
+            'kind': it.kind.name,
+            'portions': it.portions,
+            'day': it.day,
+            'time': it.time,
+            'counted': it.counted,
+            'counted_at': it.countedAt,
+          },
+        ));
+      }
+    }
+    final inFile = {
+      for (final it in file.pots) it.id,
+      for (final it in file.removedPots) it.id,
+    };
+    final taken = await _takenIds(change, SyncedTable.dayEntry);
+    for (final it in file.eaten) {
+      if (here[it.id] case final mine?) {
+        eaten[it.id] = _isSameEntry(it, mine, foods.values)
+            ? Fate.known
+            : Fate.kept;
+        continue;
+      }
+      if (taken.contains(it.id)) {
+        eaten[it.id] = Fate.removed;
+        continue;
+      }
+      eaten[it.id] = Fate.added;
+      // The pot was erased on the other phone, with all that was taken out. What
+      // was eaten is still known.
+      if (!links.containsKey(it.id) &&
+          !inFile.contains(it.sourceKey) &&
+          potsHere.containsKey(it.sourceKey) &&
+          _canBeTaken(it)) {
+        takeFor(it);
+      }
+      rows.add((
+        table: SyncedTable.dayEntry,
+        id: it.id,
+        writer: _noPotWriter,
+        values: {
+          'day': it.day,
+          'time': it.time,
+          'kind': it.kind.name,
+          'source_key': switch (it.kind) {
+            DayEntryKind.own => foods.places[it.sourceKey]?.id ?? it.sourceKey,
+            DayEntryKind.recipe => recipes[it.sourceKey]?.id ?? it.sourceKey,
+            _ => it.sourceKey,
+          },
+          'pot_change_id': links[it.id],
+          'name': it.name,
+          'amount': it.amount,
+          'unit': it.unit,
+          'grams': it.grams,
+          'nutrients': it.nutrients,
+          'whole_portions': it.wholePortions,
+          'whole_grams': it.wholeGrams,
+        },
+      ));
+    }
+    await change.insertCopies(rows, devices: devices);
+    // Entries that came earlier, when nothing was known of their portion.
+    for (final MapEntry(key: entry, value: id) in links.entries) {
+      if (here[entry]?.kind != DayEntryKind.pot) continue;
+      await change.update(SyncedTable.dayEntry, entry, {'pot_change_id': id});
+    }
+    return (pots: pots, eaten: eaten, filled: filled);
+  }
+
+  static bool _canBeTaken(FileEntry it) =>
+      it.kind == DayEntryKind.pot &&
+      it.unit == PotStore.portionUnit &&
+      (it.amount ?? 0) > 0;
+
+  /// Of the rows whose order says nothing about a pot. [FileChange.writer] is
+  /// never below 0.
+  static const _noPotWriter = -1;
+
+  static Map<String, Object?> _columnsOf(
+    FilePot pot,
+    _Foods foods,
+    Map<String, Place> recipes,
+  ) => {
+    'recipe_id': recipes[pot.recipeId]?.id ?? pot.recipeId,
+    'name': pot.name,
+    'cooked_on': pot.cookedOn,
+    'portions': pot.portions,
+    'meals_per_day': pot.mealsPerDay,
+    'finished_weight_g': pot.finishedGrams,
+    'ingredients': jsonEncode([
+      for (final (i, it) in pot.ingredients.indexed)
+        {
+          'position': i,
+          'food_source': it.source,
+          ...foods.linkOf(it),
+          'nutrients': it.nutrients,
+          'amount': it.amount,
+          'unit': it.unit?.name ?? 'g',
+          'grams': it.grams,
+        },
+    ]),
+  };
+
+  /// Where its food, recipe or pot is now does not matter: that can have got
+  /// another id on this phone. Nor whether a package is an own food here, which
+  /// it is while the user has corrected it.
+  static bool _isSameEntry(FileEntry a, FileEntry b, _Values values) =>
+      a.day == b.day &&
+      a.time == b.time &&
+      (a.kind == b.kind || _isOwnFood(a.kind) && _isOwnFood(b.kind)) &&
+      a.name == b.name &&
+      a.amount == b.amount &&
+      a.unit == b.unit &&
+      a.grams == b.grams &&
+      a.wholePortions == b.wholePortions &&
+      a.wholeGrams == b.wholeGrams &&
+      (a.nutrients == b.nutrients || values.areSame(a.nutrients, b.nutrients));
+
+  static bool _isOwnFood(DayEntryKind kind) =>
+      kind == DayEntryKind.own || kind == DayEntryKind.product;
+
+  /// What was eaten on all days, in the order in which the days show it. In
+  /// parts, so that the pages stay alive while they come over from Android.
+  static Future<List<FileEntry>> _readEaten(Select select) async {
+    final products = await _productIds(select);
+    final corrections = await _deletedCorrections(select);
+    final all = await _readInParts(select, '''
+SELECT rowid AS row_no, id, day, time, kind, source_key, name, amount, unit,
+    grams, nutrients, whole_portions, whole_grams, changed_at, change_no
+  FROM day_entry WHERE deleted_at IS NULL''');
+    int by(String column, Map<String, Object?> a, Map<String, Object?> b) =>
+        (a[column]! as Comparable<Object?>).compareTo(b[column]);
+    all.sort((a, b) {
+      for (final it in ['day', 'time', 'changed_at', 'change_no', 'id']) {
+        if (by(it, a, b) case final order when order != 0) return order;
+      }
+      return 0;
+    });
+    final entries = <FileEntry>[];
+    for (final row in all) {
+      var kind = DayEntryKind.values.byName(row['kind']! as String);
+      var key = row['source_key'] as String?;
+      if (kind.isFood) {
+        final food = _foodInFile(kind.name, key!, products, corrections);
+        kind = DayEntryKind.values.byName(food.source);
+        key = food.key;
+      }
+      final amount = row['amount'] as num?;
+      final unit = row['unit']! as String;
+      final entered = Entered.ofStored(amount, unit);
+      entries.add(
+        FileEntry(
+          id: row['id']! as String,
+          day: row['day']! as String,
+          time: row['time']! as String,
+          kind: kind,
+          sourceKey: key,
+          name: nameForFile(row['name']! as String),
+          amount: (entered?.count.number ?? amount)?.toDouble(),
+          unit: unit,
+          grams: (row['grams'] as num?)?.toDouble(),
+          nutrients: row['nutrients']! as String,
+          wholePortions: (row['whole_portions'] as num?)?.toDouble(),
+          wholeGrams: (row['whole_grams'] as num?)?.toDouble(),
+        ),
+      );
+    }
+    return entries;
+  }
+
+  /// [sql] names its first column `row_no` and ends with a condition.
+  static Future<List<Map<String, Object?>>> _readInParts(
+    Select select,
+    String sql,
+  ) async {
+    const some = 500;
+    final all = <Map<String, Object?>>[];
+    while (true) {
+      final rows = await select(
+        '$sql AND rowid > ? ORDER BY rowid LIMIT $some',
+        [all.lastOrNull?['row_no'] ?? 0],
+      );
+      all.addAll(rows);
+      if (rows.length < some) return all;
+    }
+  }
+
+  static Future<({List<FilePot> pots, List<FileRemovedPot> removed})> _readPots(
+    Select select,
+  ) async {
+    final products = await _productIds(select);
+    final corrections = await _deletedCorrections(select);
+    // What was eaten with a change, also if it was removed since. One in use
+    // counts first, and it is one of this pot.
+    final entries = <Object?, String>{};
+    for (final row in await select('''
+SELECT e.id, e.pot_change_id FROM day_entry e
+  JOIN pot_change c ON c.id = e.pot_change_id
+  WHERE e.kind = 'pot' AND e.source_key = c.pot_id AND c.kind = 'eaten'
+  ORDER BY e.deleted_at IS NOT NULL, e.id''')) {
+      entries.putIfAbsent(row['pot_change_id'], () => row['id']! as String);
+    }
+    final writers = <Object?, int>{};
+    final changes = <Object?, List<FileChange>>{};
+    for (final row in PotStore.lastFirst(
+      await _readInParts(
+        select,
+        'SELECT rowid AS row_no, * FROM pot_change WHERE deleted_at IS NULL',
+      ),
+    ).reversed) {
+      (changes[row['pot_id']] ??= []).add(
+        FileChange(
+          id: row['id']! as String,
+          writer: writers[row['changed_by']] ??= writers.length,
+          kind: PotChangeKind.values.byName(row['kind']! as String),
+          portions: (row['portions']! as num).toDouble(),
+          day: row['day']! as String,
+          time: row['time']! as String,
+          counted: (row['counted'] as num?)?.toDouble(),
+          countedAt: (row['counted_at'] as int?)?.clamp(0, lastMoment),
+          entryId: entries[row['id']],
+        ),
+      );
+    }
+    final removed = [
+      for (final row in await select(
+        'SELECT id FROM pot WHERE deleted_at IS NOT NULL ORDER BY id',
+      ))
+        if (changes[row['id']] case final its?)
+          FileRemovedPot(id: row['id']! as String, changes: its),
+    ];
+    final pots = [
+      for (final row in await select(
+        'SELECT * FROM pot WHERE deleted_at IS NULL '
+        'ORDER BY cooked_on, changed_at, change_no, id',
+      ))
+        FilePot(
+          id: row['id']! as String,
+          recipeId: row['recipe_id'] as String?,
+          name: nameForFile(row['name']! as String),
+          cookedOn: row['cooked_on']! as String,
+          portions: (row['portions']! as num).toDouble(),
+          mealsPerDay: row['meals_per_day'] as int?,
+          finishedGrams: (row['finished_weight_g'] as num?)?.toDouble(),
+          changes: changes[row['id']] ?? const [],
+          ingredients: [
+            for (final it in jsonDecode(row['ingredients']! as String) as List)
+              if (it case final Map<String, Object?> it)
+                _ingredientOf(it, products, corrections),
+          ],
+        ),
+    ];
+    return (pots: pots, removed: removed);
+  }
+
+  /// A row of `recipe_ingredient`, or one of the same in a pot.
+  static FileIngredient _ingredientOf(
+    Map<String, Object?> row,
+    Set<Object?> products,
+    Map<Object?, String> corrections,
+  ) {
+    final amount = row['amount'] as num?;
+    final entered = Entered.ofStored(amount, row['unit']! as String);
+    final food = _foodInFile(
+      row['food_source'],
+      row['food_key']! as String,
+      products,
+      corrections,
+    );
+    return FileIngredient(
+      source: food.source,
+      key: food.key,
+      name: nameForFile(row['food_name']! as String),
+      nutrients: row['nutrients']! as String,
+      amount: (entered?.count.number ?? amount)?.toDouble(),
+      unit: entered?.unit,
+      grams: (row['grams']! as num).toDouble(),
+    );
   }
 
   /// All ids that a new row can't have, also of what lies in the bin or was
@@ -939,6 +1441,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
           barcode: row['barcode'] as String?,
           copiedFromSource: copiedFrom(row, 'copied_from_source'),
           copiedFromKey: copiedFrom(row, 'copied_from_key'),
+          valuesPer: row['values_per'] as String?,
         ),
     ];
   }
@@ -965,24 +1468,8 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
   FROM recipe_ingredient i JOIN recipe r ON r.id = i.recipe_id
   WHERE $saved AND i.deleted_at IS NULL
   ORDER BY i.recipe_id, i.position, i.id''', arguments)) {
-      final amount = row['amount'] as num?;
-      final entered = Entered.ofStored(amount, row['unit']! as String);
-      final food = _foodInFile(
-        row['food_source'],
-        row['food_key']! as String,
-        products,
-        corrections,
-      );
       (ingredients[row['recipe_id']] ??= []).add(
-        FileIngredient(
-          source: food.source,
-          key: food.key,
-          name: nameForFile(row['food_name']! as String),
-          nutrients: row['nutrients']! as String,
-          amount: (entered?.count.number ?? amount)?.toDouble(),
-          unit: entered?.unit,
-          grams: (row['grams']! as num).toDouble(),
-        ),
+        _ingredientOf(row, products, corrections),
       );
     }
     return [
@@ -1003,6 +1490,10 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
 
 const _own = 'own';
 
+/// Whether the same numbers can be for the same amount: nobody says that one is
+/// for 100 g and the other for 100 ml.
+bool _canBeFor(bool? a, bool? b) => a == null || b == null || a == b;
+
 /// What the reading of a file does with the tables. Read-only, it leaves out
 /// what it would write.
 final class _Rows {
@@ -1019,6 +1510,22 @@ final class _Rows {
 
   Future<void> insert(SyncedTable table, Map<String, Object?> values) async {
     if (!_isReadOnly) await _change.insert(table, values);
+  }
+
+  Future<void> insertCopies(
+    List<CopiedRow> rows, {
+    required Map<int, String> devices,
+  }) async {
+    if (_isReadOnly || rows.isEmpty) return;
+    await _change.insertCopies(rows, devices: devices);
+  }
+
+  Future<void> update(
+    SyncedTable table,
+    String id,
+    Map<String, Object?> values,
+  ) async {
+    if (!_isReadOnly) await _change.update(table, id, values);
   }
 
   Future<void> insertWhole(
@@ -1081,6 +1588,7 @@ extension on FileFood {
       barcode: barcode,
       copiedFromSource: isOwn ? null : copiedFromSource,
       copiedFromKey: isOwn ? null : copiedFromKey,
+      valuesPer: valuesPer,
     );
   }
 }
@@ -1096,6 +1604,7 @@ extension on FileProduct {
       source: source,
       fetchedAt: DateTime.utc(at.year, at.month).millisecondsSinceEpoch,
       nutrients: nutrients,
+      valuesPer: valuesPer,
     );
   }
 }

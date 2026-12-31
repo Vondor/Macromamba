@@ -66,6 +66,9 @@ class _PotPageState extends State<PotPage> with Saving {
   final _focus = FocusNode();
   var _isFilled = false;
 
+  /// What the page itself has put into the field.
+  var _written = '';
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -82,7 +85,8 @@ class _PotPageState extends State<PotPage> with Saving {
   }
 
   void _show(Portions left) {
-    final text = AppTexts.of(context).fieldNumber(left.number.toDouble());
+    final text = _written = AppTexts.of(context)
+        .fieldNumber(left.number.toDouble());
     _controller.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -91,7 +95,7 @@ class _PotPageState extends State<PotPage> with Saving {
 
   /// Why the number in the field can't be one, or null.
   String? _wrong(AppTexts texts) {
-    final typed = TypedNumber.read(_controller.text);
+    final typed = TypedNumber.read(_controller.text, written: _written);
     return switch (typed) {
       AmbiguousNumber() => texts.numberProblem(typed),
       NumberTyped(:final value) when value <= mostPortions => null,
@@ -100,7 +104,7 @@ class _PotPageState extends State<PotPage> with Saving {
   }
 
   void _onTyped(String text) => setState(() {
-    if (TypedNumber.read(text) case NumberTyped(:final value)
+    if (TypedNumber.read(text, written: _written) case NumberTyped(:final value)
         when value <= mostPortions) {
       _left = Portions.of(value);
     }

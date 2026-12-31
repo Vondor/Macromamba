@@ -752,6 +752,9 @@ void main() {
         hasNumbered: _,
         keptWeights: _,
         keptProducts: _,
+        keptEaten: _,
+        removed: _,
+        filledPots: _,
       ) = await DataFileStore(db)
           .add(file);
       return (added.recipes, added.foods);

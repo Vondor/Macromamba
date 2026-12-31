@@ -302,7 +302,11 @@ class _SearchState extends State<_Search> {
     text: [
       if (food is BasicFood)
         ?exactNames(texts, widget.foods, food, inList: true),
-      texts.valuesPer100Grams(food.per100Grams, isGym: GymView.of(context)),
+      texts.valuesPer100Grams(
+        food.per100Grams,
+        isGym: GymView.of(context),
+        isPer100Millilitres: food.isPer100Millilitres,
+      ),
     ].join('\n'),
     trailing: switch (food) {
       BasicFood() => null,

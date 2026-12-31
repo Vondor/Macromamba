@@ -77,7 +77,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.1 Scan a barcode ([`ARCHITECTURE.md`](ARCHITECTURE.md#scanning-a-package), D-039). Status: built, not tried on a real phone: how fast and from which packages the camera reads is open. A test reads drawn EAN-13, EAN-8 and UPC-A codes.
 
-- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. A new package gets into the day in 4 taps from its page, a known one in 3. Open for the maintainer: Open Food Facts' usage form and Q-011.
+- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. A new package gets into the day in 4 taps from its page, a known one in 3. Open for the maintainer: Open Food Facts' usage form. Whether the values are per 100 g or 100 ml is stored since D-048.
 
 - M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done; correcting scanned products came with M4.2. PR: #20
 
@@ -85,7 +85,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.5 Get recipes from a friend ([`ARCHITECTURE.md`](ARCHITECTURE.md#receiving-recipes), D-046). Status: built, not tried on a real phone nor with a real messenger, which the step asks for; `tools/receive-test.sh` tries it on the emulators of CI.
 
-- M4.6, early part: "Save the file" for recipes and own foods ([`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-take-along), D-029). Status: done; the diary, targets and settings in the file and everything else of the step are open.
+- M4.6, early part: "Save the file" for recipes and own foods ([`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-take-along), D-029). Status: done, since D-048 with cooked pots and days; targets and settings in the file and everything else of the step are open.
 
 - M4.7, early part: "Get data from a file", which only adds ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-file-to-take-along), D-029). Status: done; replacing what is on the phone, going back afterwards and everything else of the step are open. Not tried on a real phone yet.
 
@@ -97,7 +97,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.3 What did you eat? ([`ARCHITECTURE.md`](ARCHITECTURE.md#logging-what-was-eaten), D-038). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. Scanning a package joined with M4.2.
 
-- M5.4 Earlier days ([`ARCHITECTURE.md`](ARCHITECTURE.md#earlier-days), D-045). Status: done, except that "Save the file" and "Get data from a file" still leave out pots and days: that needs a new version of the file, so a change of the format. Not tested by a separate agent and not tried on a real phone yet.
+- M5.4 Earlier days ([`ARCHITECTURE.md`](ARCHITECTURE.md#earlier-days), D-045). Status: done; pots and days are in the file to take along since D-048. Not tested by a separate agent and not tried on a real phone yet.
 
 - M5.5 Target rules, without screens ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-target-rules), D-049). Status: built; not tested by a separate agent yet. Open for the maintainer: Q-008. Some sources could be read only as an abstract or through a tool ([`RESEARCH.md`](RESEARCH.md#sources-of-the-targets)).
 

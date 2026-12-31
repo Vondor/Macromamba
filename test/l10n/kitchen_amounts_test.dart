@@ -125,8 +125,9 @@ void main() {
         final texts = lookupAppTexts(Locale(language));
         for (final count in [0.333, 1.333, 2.667, 1.143, 12.857, 1500, 10.5]) {
           final it = KitchenCount.of(count)!;
+          final text = texts.fieldCount(it);
           expect(
-            KitchenCount.read(texts.fieldCount(it)),
+            KitchenCount.read(text, written: text),
             isA<NumberTyped>().having(
               (it) => KitchenCount.of(it.value),
               'count',
@@ -135,8 +136,9 @@ void main() {
             reason: '$language $count',
           );
         }
+        final text = texts.fieldNumber(133.333);
         expect(
-          TypedNumber.read(texts.fieldNumber(133.333)),
+          TypedNumber.read(text, written: text),
           isA<NumberTyped>().having((it) => it.value, 'grams', 133.333),
         );
       }

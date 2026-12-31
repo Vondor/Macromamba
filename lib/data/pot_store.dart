@@ -13,6 +13,11 @@ import 'open_meal.dart';
 import 'store_exception.dart';
 import 'tables.dart';
 
+/// So many bytes can the ingredients of a pot have in its row, so that every
+/// phone can read it back: Android gives an app 2 MB at a time. That is about
+/// 1500 basic foods.
+const mostPotBytes = 1000000;
+
 /// A cooked pot, a row of `pot` with its changes (docs/DATA_FORMAT.md). It is a
 /// copy: whatever happens to the recipe or its foods, it stays as it is.
 final class Pot {
@@ -179,7 +184,7 @@ final class PotStore {
     final rows = await _store.select('''
 $_head FROM pot WHERE deleted_at IS NULL
   ORDER BY cooked_on, changed_at, change_no, id''');
-    for (final row in _lastFirst(
+    for (final row in lastFirst(
       await _store.select('SELECT * FROM pot_change WHERE deleted_at IS NULL'),
     )) {
       (changes[row['pot_id']] ??= []).add(_changeOf(row));
@@ -303,10 +308,14 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
   }) {
     // Nothing could be said about a portion of it.
     if (ingredients.isEmpty) throw const StoreException(StoreProblem.other);
+    final text = jsonEncode(ingredients);
+    if (utf8.encode(text).length > mostPotBytes) {
+      throw const StoreException(StoreProblem.other);
+    }
     return change.insert(SyncedTable.pot, {
       'recipe_id': recipeId,
       'name': name,
-      'ingredients': jsonEncode(ingredients),
+      'ingredients': text,
       'finished_weight_g': finishedGrams,
       'cooked_on': storedDay(cookedOn),
       ...divisionColumns(division),
@@ -481,10 +490,9 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
 
   /// The changes made on one device stand in the order in which they were made,
   /// whatever its clock said: a change counts as made no earlier than the ones
-  /// before it (docs/DATA_FORMAT.md, "What is left in a pot").
-  static List<Map<String, Object?>> _lastFirst(
-    List<Map<String, Object?>> rows,
-  ) {
+  /// before it (docs/DATA_FORMAT.md, "What is left in a pot"). [rows] are those of
+  /// `pot_change`.
+  static List<Map<String, Object?>> lastFirst(List<Map<String, Object?>> rows) {
     int by(String column, Map<String, Object?> a, Map<String, Object?> b) =>
         (a[column]! as Comparable<Object?>).compareTo(b[column]);
     final newest = <Object?, int>{};
@@ -517,7 +525,7 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     );
     if (rows.isEmpty) throw const StoreException(StoreProblem.other);
     return _potOf(rows.single, [
-      for (final row in _lastFirst(
+      for (final row in lastFirst(
         await select(
           'SELECT * FROM pot_change WHERE pot_id = ? AND deleted_at IS NULL',
           [id],

@@ -15,6 +15,9 @@ Future<List<String>> stored(AppDatabase store) async => [
     'folder',
     'product',
     'unit_weight',
+    'pot',
+    'pot_change',
+    'day_entry',
     'device',
     'own_device',
   ])

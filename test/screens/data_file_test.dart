@@ -341,16 +341,16 @@ void main() {
     expect(find.textContaining('You began to change'), findsOneWidget);
   });
 
-  testWidgets('says that cooked pots are not in the file, if there are any', (
+  testWidgets('cooked pots are in the file, and named if there are any', (
     tester,
   ) async {
-    PhoneFiles(tester);
+    final files = PhoneFiles(tester);
     final app = CookingTester(tester);
     await app.start();
     await app.saveRecipe('Stew', {'Oil': 20});
     await app.openPage();
-    const note = 'What you cooked ahead and ate isn’t in the file.';
-    expect(find.text(note), findsNothing);
+    expect(find.text('Cooked ahead'), findsNothing);
+    expect(find.text('Entries in “My day”'), findsNothing);
     await app.systemBack();
     await app.tapText('Recipes');
     await app.tapText('Stew');
@@ -358,7 +358,10 @@ void main() {
     await app.tapText('Count what’s left');
     await app.systemBack();
     await app.openPage();
-    expect(find.text(note), findsOneWidget);
+    expect(find.text('Cooked ahead'), findsOneWidget);
+    await app.tapAndWait('Save the file', _saved);
+    expect(find.textContaining('1 recipe and 1 cooked pot'), findsOneWidget);
+    expect(decodeDataFile(files.files[_place]!).pots, hasLength(1));
   });
 
   testWidgets('with nothing but an open meal, it says how to take that along', (
@@ -468,11 +471,11 @@ void main() {
 
     testWidgets('data that can’t be read makes no file', (tester) async {
       final (app, files) = await open(tester);
-      app.store.readProblem = StoreProblem.other;
+      app.store.problem = StoreProblem.other;
       await app.tapText('Save the file');
       expect(find.textContaining('put your data into the file'), findsOne);
       expect(files.calls, isEmpty);
-      app.store.readProblem = null;
+      app.store.problem = null;
       await app.tapAndWait('Save the file', _saved);
     });
 

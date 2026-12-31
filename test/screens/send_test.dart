@@ -174,13 +174,13 @@ void main() {
       containsAllInOrder([
         'Your own foods in it go along',
         'Oat drink, mine',
-        '48 kcal per 100 g, from Open Food Facts, corrected by you, with the '
-            'number on its package',
+        '48 kcal per 100 ml, from Open Food Facts, corrected by you, with '
+            'the number on its package',
         'Scanned packages in it go along',
         'Oat bar',
         '400 kcal per 100 g, from Open Food Facts',
         'Oat drink',
-        '45 kcal per 100 g, from Open Food Facts, before your correction',
+        '45 kcal per 100 ml, from Open Food Facts, before your correction',
         'The file also has the number on each package and the month you looked '
             'it up.',
       ]),
@@ -218,10 +218,11 @@ void main() {
       containsAllInOrder([
         'Your own foods in it go along',
         'Oat drink, mine',
-        '48 kcal per 100 g, from Open Food Facts, corrected by you',
+        '48 kcal per 100 g or 100 ml, from Open Food Facts, corrected by you',
         'Scanned packages in it go along',
         'Oat drink',
-        '45 kcal per 100 g, from Open Food Facts, before your correction',
+        '45 kcal per 100 g or 100 ml, from Open Food Facts, before your '
+            'correction',
       ]),
     );
     await send(app, files);
@@ -232,7 +233,8 @@ void main() {
     await app.tapText('Recipes');
     await toRecipe(app, 'Toast');
     expect(app.rows, ['Bread']);
-    expect(app.textOf('Bread'), '250 kcal per 100 g');
+    // A recipe has the values of a food that is gone, but not for what they are.
+    expect(app.textOf('Bread'), '250 kcal per 100 g or 100 ml');
   });
 
   testWidgets('a copy of a basic food is only called changed if it is', (

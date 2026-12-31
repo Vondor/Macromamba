@@ -120,14 +120,24 @@ void main() {
       0.001, 1e-7, 1 / 3, 200 / 3, 123456789012345.0,
     ]) {
       for (final mark in [',', '.']) {
-        final text = typedForm(value, decimalMark: mark);
-        final typed = TypedNumber.read(text);
-        expect(typed, isA<NumberTyped>(), reason: text);
-        expect((typed as NumberTyped).value, value, reason: text);
+        // In the field, and as the app tells somebody to type it.
+        for (final typed in [
+          switch (typedForm(value, decimalMark: mark)) {
+            final text => TypedNumber.read(text, written: text),
+          },
+          TypedNumber.read(typedForm(value, decimalMark: mark, toType: true)),
+        ]) {
+          expect(typed, isA<NumberTyped>(), reason: '$value');
+          expect((typed as NumberTyped).value, value);
+        }
       }
     }
     expect(typedForm(250, decimalMark: ','), '250');
     expect(typedForm(0.7, decimalMark: ','), '0,7');
-    expect(typedForm(1.234, decimalMark: '.'), '1.2340');
+    expect(typedForm(1.234, decimalMark: '.'), '1.234');
+    expect(typedForm(1.234, decimalMark: '.', toType: true), '1.2340');
+    // Typed by somebody, also over something else that the app has written.
+    expect(TypedNumber.read('1.234'), isA<AmbiguousNumber>());
+    expect(TypedNumber.read('1.234', written: '1.235'), isA<AmbiguousNumber>());
   });
 }

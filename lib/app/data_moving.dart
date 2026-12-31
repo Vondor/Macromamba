@@ -12,8 +12,8 @@ import '../platform/user_files.dart';
 /// The [bytes] of a file, and what is in it.
 typedef PreparedFile = ({Uint8List bytes, DataCounts counts});
 
-/// Moves the recipes and foods through a file of the user's own. Turning
-/// them into bytes and back is done beside the pages, which stay alive.
+/// Moves the recipes, foods, pots and days through a file of the user's own.
+/// Turning them into bytes and back is done beside the pages, which stay alive.
 ///
 /// All throw a StoreException if it is about the data on the phone, a
 /// [DataFileException] if it is about what is in the file, and a
@@ -65,4 +65,6 @@ DataCounts countsOf(DataFile file) => (
   products: file.products.length,
   weights: file.weights.length,
   folders: file.folders.length,
+  pots: file.pots.length,
+  eaten: file.eaten.length,
 );

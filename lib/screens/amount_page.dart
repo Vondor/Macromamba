@@ -258,7 +258,11 @@ class _AmountPageState extends State<AmountPage> with Saving {
       return AppBox(
         children: [
           AppText(
-            texts.valuesPer100Grams(per100Grams, isGym: isGym),
+            texts.valuesPer100Grams(
+              per100Grams,
+              isGym: isGym,
+              isPer100Millilitres: _food.isPer100Millilitres,
+            ),
             AppTextStyle.unit,
             color: context.colors.muted,
           ),

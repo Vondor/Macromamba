@@ -147,10 +147,34 @@ void main() {
                   'id': 'LEAK-$table-id-${++rows}',
                 ...more,
               });
+          // What the file of everything can read, but for its names.
+          const readable = {
+            'pot': {
+              'cooked_on': '2026-12-30',
+              'portions': 4,
+              'meals_per_day': 1,
+              'ingredients':
+                  '[{"food_source":"basic","food_key":"X000000",'
+                  '"food_name":"LEAK in a pot","amount":7711111111,"unit":"g",'
+                  '"grams":7711111111,"nutrients":"{}"}]',
+            },
+            'pot_change': {
+              'pot_id': 'LEAK-pot',
+              'kind': 'eaten',
+              'day': '2026-12-30',
+              'time': '12:00',
+            },
+            'day_entry': {
+              'day': '2026-12-30',
+              'time': '12:00',
+              'kind': 'number',
+              'unit': 'kcal',
+            },
+          };
           for (final table in marks.keys) {
             await add(table, {});
             if (!marks[table]!.containsKey('deleted_at')) continue;
-            await add(table, {'deleted_at': null});
+            await add(table, {'deleted_at': null, ...?readable[table]});
           }
           const living = {'deleted_at': null};
           await add('recipe', {...living, 'kind': 'saved'});
@@ -201,6 +225,8 @@ void main() {
       expect(all.recipes.map((it) => it.originId), contains('feedface' * 4));
       expect(all.foods.map((it) => it.name), contains('LEAK-food-name'));
       expect(all.folders.map((it) => it.name), contains('LEAK-folder-name'));
+      expect(all.pots.map((it) => it.name), contains('LEAK-pot-name'));
+      expect(all.eaten.map((it) => it.name), contains('LEAK-day_entry-name'));
 
       final one = await send(phone, PickedRecipes({chili}));
       expectNoMark(one);

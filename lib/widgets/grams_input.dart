@@ -21,6 +21,12 @@ import 'app_stepper.dart';
 final class TypedText {
   /// Null as long as nobody has typed.
   String? text;
+
+  /// What the app itself has last put there.
+  String? written;
+
+  /// Puts [text] there for the user.
+  void write(String text) => this.text = written = text;
 }
 
 /// The amount of a food in grams, typed or with the buttons. It explains itself
@@ -70,7 +76,8 @@ class GramsInput extends StatelessWidget {
       null => '',
       final grams => texts.fieldNumber(grams),
     },
-    read: (text) => TypedNumber.read(text, unit: 'g').upTo(most),
+    read: (text, written) =>
+        TypedNumber.read(text, unit: 'g', written: written).upTo(most),
     less: (texts, grams) =>
         grams == 0 ? null : texts.fieldNumber(lessGrams(grams)),
     more: (texts, grams) => texts.fieldNumber(moreGrams(grams)),
@@ -127,7 +134,7 @@ class CountInput extends StatelessWidget {
     label,
     typed: typed,
     initial: (texts) => texts.fieldCount(initialCount),
-    read: KitchenCount.read,
+    read: (text, written) => KitchenCount.read(text, written: written),
     less: (texts, value) => _step(texts, value, (count) => count.less),
     more: (texts, value) => value == 0
         ? texts.fieldCount(KitchenCount.one)
@@ -178,7 +185,8 @@ class CaloriesInput extends StatelessWidget {
       null => '',
       final calories => texts.fieldNumber(calories),
     },
-    read: (text) => TypedNumber.read(text, unit: 'kcal').upTo(most),
+    read: (text, written) =>
+        TypedNumber.read(text, unit: 'kcal', written: written).upTo(most),
     less: (texts, value) => value == 0
         ? null
         : texts.fieldNumber((value / _step).ceil() * _step.toDouble() - _step),
@@ -216,7 +224,7 @@ class _NumberInput extends StatefulWidget {
   final String? unit;
   final TypedText? typed;
   final String Function(AppTexts texts) initial;
-  final TypedNumber Function(String text) read;
+  final TypedNumber Function(String text, String? written) read;
 
   /// The text one step from a number, 0 for an empty field. Null if there is
   /// none.
@@ -244,14 +252,16 @@ class _NumberInput extends StatefulWidget {
 
 class _NumberInputState extends State<_NumberInput> {
   TextEditingController? _controller;
+  late final _text = widget.typed ?? TypedText();
 
-  TypedNumber get _typed => widget.read(_controller!.text);
+  TypedNumber get _typed => widget.read(_controller!.text, _text.written);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller ??= TextEditingController(
-      text: widget.typed?.text ?? widget.initial(AppTexts.of(context)),
+      text:
+          _text.text ?? (_text.written = widget.initial(AppTexts.of(context))),
     );
   }
 
@@ -263,7 +273,7 @@ class _NumberInputState extends State<_NumberInput> {
 
   void _changed() {
     setState(() {});
-    widget.typed?.text = _controller!.text;
+    _text.text = _controller!.text;
     widget.onChanged(_typed);
   }
 
@@ -277,6 +287,7 @@ class _NumberInputState extends State<_NumberInput> {
     };
     final text = value == null ? null : next(AppTexts.of(context), value);
     if (text == null) return;
+    _text.written = text;
     _controller!.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),

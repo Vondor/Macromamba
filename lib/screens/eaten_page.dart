@@ -174,14 +174,13 @@ class _EatenPageState extends State<EatenPage> with Saving {
   }
 
   /// Shows the plate instead of the portions, or the other way round. That alone
-  /// does not change an entry.
+  /// does not change an entry: with nothing in the field, or with something that
+  /// can't be right, the amount is the one before.
   void _showOther() {
     if (!_isNew && _isTyped) {
-      if (_eaten(AppTexts.of(context)) case final typed?) {
-        _dish = typed;
-        _portions = _plate = _pot = null;
-        _portionsText.text = _plateText.text = null;
-      }
+      _dish = _eaten(AppTexts.of(context)) ?? _dish;
+      _portions = _plate = _pot = null;
+      _portionsText.text = _plateText.text = null;
     }
     _isWeighed = !_isWeighed;
   }
@@ -528,7 +527,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
                 texts.kitchenCount(it),
                 isSelected: _count == it,
                 onTap: () => _set(() {
-                  _portionsText.text = texts.fieldCount(it);
+                  _portionsText.write(texts.fieldCount(it));
                   _portions = KitchenCount.read(_portionsText.text!);
                 }),
               ),
@@ -642,7 +641,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
           texts.number(it),
           isSelected: _guess == it,
           onTap: () => _set(() {
-            _caloriesText.text = texts.fieldNumber(it);
+            _caloriesText.write(texts.fieldNumber(it));
             _calories = TypedNumber.read(_caloriesText.text!);
           }),
         ),

@@ -370,7 +370,7 @@ void main() {
     await app.pick('Onion', 160);
     await app.systemBack();
     expect(find.text('Keep your changes?'), findsOneWidget);
-    expect(find.text('Other values per 100 g: Onion'), findsOneWidget);
+    expect(find.text('Other values: Onion'), findsOneWidget);
     expect(find.textContaining('Another amount'), findsNothing);
     await app.tapText('Go on cooking');
     await app.tapText('Save');

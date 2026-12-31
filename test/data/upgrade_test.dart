@@ -109,6 +109,22 @@ void main() {
           'nutrients': values,
         }),
         row({'name': 'Skyr', 'nutrients': '{}'}, isDeleted: true),
+        // The copies: what its label says in version 3 is in its name.
+        for (final (key, source, from, word) in [
+          ('1', 'basic', 'X000000', 'g'),
+          ('2', 'own', '1' * 32, 'g'),
+          ('3', 'product', 'product:2900000000018', null),
+          ('4', 'own', '3' * 32, null),
+          ('5', 'own', '4' * 32, null),
+          ('6', 'own', '9' * 32, null),
+          ('7', 'own', '7' * 32, 'g'),
+        ])
+          row({
+            'name': 'Copy $word',
+            'copied_from_source': source,
+            'copied_from_key': from,
+            'nutrients': '{}',
+          }, key: key * 32),
       ],
       'product': [
         row({
@@ -249,6 +265,11 @@ void main() {
         'folder_set_at': at,
       });
     },
+    3: (rows) {
+      rows['food']!.first['values_per'] = 'ml';
+      rows['food']!.last['values_per'] = 'g';
+      rows['product']!.first['values_per'] = 'ml';
+    },
   };
 
   /// All rows of [tables], each value with its type. Of [columns] only, which
@@ -347,6 +368,21 @@ void main() {
           },
           {null},
         );
+      }
+      if (version < 3) {
+        // What was typed in is for 100 g. Nobody knows it of a package.
+        final foods = await now.query('food');
+        expect(foods, hasLength(9));
+        for (final row in foods) {
+          final word = switch (row['name']) {
+            'Copy null' => null,
+            _ when row['barcode'] != null => null,
+            _ => 'g',
+          };
+          expect(row['values_per'], word, reason: '$row');
+        }
+        final products = await now.query('product');
+        expect({for (final row in products) row['values_per']}, {null});
       }
     });
   }

@@ -110,17 +110,29 @@ final class Corrected extends FoodOrigin {
   const Corrected();
 }
 
-/// Packages of drinks have their values for 100 ml. Which it was is not stored,
-/// so the page names both.
-class _ForEither extends StatelessWidget {
-  const _ForEither();
+/// Packages of drinks have their values for 100 ml. If nobody has said which it
+/// was, the page names both.
+class _ForMillilitres extends StatelessWidget {
+  const _ForMillilitres({required this.isSure});
+
+  final bool isSure;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    return AppRow(texts.valuesAreFor, text: texts.gramsOrMillilitres);
+    return AppRow(
+      texts.valuesAreFor,
+      text: isSure ? texts.millilitres : texts.gramsOrMillilitres,
+    );
   }
 }
+
+String _hundredHave(AppTexts texts, bool? isPer100Millilitres) =>
+    switch (isPer100Millilitres) {
+      true => texts.hundredMillilitresHave,
+      false => texts.hundredGramsHave,
+      null => texts.hundredOfEitherHave,
+    };
 
 /// Says that the values of a product come from Open Food Facts, and leads to
 /// correcting them.
@@ -129,12 +141,16 @@ class ProductInfoPage extends StatelessWidget {
     super.key,
     required this.name,
     required this.per100Grams,
+    required this.isPer100Millilitres,
     this.weights,
     required this.onCorrect,
   });
 
   final String name;
   final Nutrients per100Grams;
+
+  /// Null if it is not known.
+  final bool? isPer100Millilitres;
 
   /// As in [FoodInfoPage].
   final Widget? weights;
@@ -150,11 +166,15 @@ class ProductInfoPage extends StatelessWidget {
       subtitle: texts.whereFrom,
       onBack: () => closePage(context),
       children: [
-        Per100GramsNumbers(per100Grams, label: texts.hundredOfEitherHave),
+        Per100GramsNumbers(
+          per100Grams,
+          label: _hundredHave(texts, isPer100Millilitres),
+        ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _ForEither(),
+            if (isPer100Millilitres != false)
+              _ForMillilitres(isSure: isPer100Millilitres ?? false),
             AppRow(texts.valuesFrom, text: texts.fromOpenFoodFacts),
             ?weights,
             const OpenFoodFactsCredit(),
@@ -183,7 +203,7 @@ class OwnFoodInfoPage extends StatelessWidget {
     required this.per100Grams,
     this.weights,
     required this.origin,
-    this.isFromPackage = false,
+    this.isPer100Millilitres = false,
     required this.isFromBasicFood,
     required this.onChange,
   });
@@ -198,8 +218,8 @@ class OwnFoodInfoPage extends StatelessWidget {
   /// brought the recipe. A meal keeps its copy.
   final FoodOrigin? origin;
 
-  /// Whether the values are those of a package, or can be.
-  final bool isFromPackage;
+  /// Null if they can be those of a package and nobody has said which.
+  final bool? isPer100Millilitres;
 
   /// Then the source of the basic foods is credited here too.
   final bool isFromBasicFood;
@@ -217,14 +237,13 @@ class OwnFoodInfoPage extends StatelessWidget {
       children: [
         Per100GramsNumbers(
           per100Grams,
-          label: isFromPackage
-              ? texts.hundredOfEitherHave
-              : texts.hundredGramsHave,
+          label: _hundredHave(texts, isPer100Millilitres),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (isFromPackage) const _ForEither(),
+            if (isPer100Millilitres != false)
+              _ForMillilitres(isSure: isPer100Millilitres ?? false),
             AppRow(
               origin == null ? texts.notInMyFoods : texts.yourOwnFood,
               text: switch (origin) {

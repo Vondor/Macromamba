@@ -941,9 +941,9 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 **Accepted when:**
 
 - [ ] A test fills every table and column, saves, reads back and compares every value, including "no value", deletion marks and finished weights.
-- [ ] The numbers on the page are the numbers in the file.
+- [x] The numbers on the page are the numbers in the file.
 - [ ] A failed save (full disk, folder gone) leaves no half file and says why.
-- [ ] The page says that anyone can read a file without a password.
+- [x] The page says that anyone can read a file without a password.
 
 #### M4.7 Get data from a file
 
@@ -1056,7 +1056,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] A day without entries shows a dash and "nothing logged", never 0 kcal.
 - [ ] The list and the open day show the same total for 400 days of made-up data; the list opens within one second.
 - [ ] Adding a meal to last Tuesday changes only that day.
-- [ ] "Save everything" and "get data" now include days and pots; the full comparison of M4.6 runs again.
+- [x] "Save everything" and "get data" now include days and pots; the full comparison of M4.6 runs again (D-048, `test/data/data_file_days_test.dart`).
 - [ ] Tester round 4 (section 5) is passed.
 
 **The maintainer:** Uses pots and day for a few real days.

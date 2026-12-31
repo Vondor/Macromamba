@@ -82,6 +82,9 @@ class Phone {
       'folder',
       'product',
       'unit_weight',
+      'pot',
+      'pot_change',
+      'day_entry',
       'device',
       'own_device',
     ])
@@ -145,6 +148,8 @@ DataCounts counts(
   products: products,
   weights: weights,
   folders: folders,
+  pots: 0,
+  eaten: 0,
 );
 
 /// Skyr, and a chili and a bowl of it.
@@ -180,6 +185,9 @@ void main() {
         hasNumbered: false,
         keptWeights: 0,
         keptProducts: 0,
+        keptEaten: 0,
+        removed: 0,
+        filledPots: 0,
       ));
       expect(await phone.menu(), await old.menu());
       expect(await phone.menu(), [
@@ -230,6 +238,9 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
           hasNumbered: false,
           keptWeights: 0,
           keptProducts: 0,
+          keptEaten: 0,
+          removed: 0,
+          filledPots: 0,
         ));
         expect(
           (await phone.everything()).where((it) => !it.startsWith('own_dev')),
@@ -332,6 +343,9 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
         hasNumbered: true,
         keptWeights: 0,
         keptProducts: 0,
+        keptEaten: 0,
+        removed: 0,
+        filledPots: 0,
       ));
       expect((await phone.menu()).where((it) => it.startsWith('Bowl')), [
         'Bowl (2): 4/null/null, Skyr (2) 200.0 -> Skyr (2), Banana 120.0',
@@ -783,7 +797,15 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
       expect(file.savedOn, DateTime.utc(2026, 12, 27));
       expect(jsonDecode(utf8.decode(encodeDataFile(file))), jsonDecode(text));
       final phone = await Phone.open();
-      expect((await phone.data.add(file)).added, counts(1, 1, 1, 1, 1));
+      expect((await phone.data.add(file)).added, (
+        recipes: 1,
+        foods: 1,
+        weights: 1,
+        products: 1,
+        folders: 1,
+        pots: 1,
+        eaten: 2,
+      ));
     });
 
     test('a file from a later version is told from a damaged one', () {
@@ -791,7 +813,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
           decodeDataFile(utf8.encode(jsonEncode(json)));
       const format = 'macromamba-data';
       for (final newer in [
-        {'format': format, 'version': 4},
+        {'format': format, 'version': 5},
         {'format': format, 'version': 99, 'foods': 'other', 'secret': true},
       ]) {
         expect(() => read(newer), throwsFile(FileProblem.newerApp));
@@ -811,6 +833,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
         {'format': format, 'version': 0},
         {'format': format, 'version': 1},
         {'format': format, 'version': 3},
+        {'format': format, 'version': 4},
       ]) {
         expect(
           () => read(other),

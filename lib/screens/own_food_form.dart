@@ -162,7 +162,7 @@ class _Value {
       : switch (typed) {
           UsualNumber(:final typed) => texts.numberProblem(typed),
           LessThanNumber(:final limit) => texts.lessThanTyped(
-            texts.fieldNumber(limit),
+            texts.numberToType(limit),
           ),
           KilojoulesTyped() => null,
         };
@@ -211,6 +211,22 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
       );
   var _isFilled = false;
 
+  /// Whether the values are for 100 ml, as far as it is known.
+  late final bool? _wasPerMillilitres = switch ((widget.food, widget.copyOf)) {
+    (final food?, _) => food.isPer100Millilitres,
+    (_, final ListedProduct it) => it.isPer100Millilitres,
+    (_, final it?) =>
+      widget.foods.isPer100Millilitres(it.source, it.key) ??
+          it.isPer100Millilitres,
+    // The user looks at the package now and can say it.
+    _ => widget.barcode == null ? false : null,
+  };
+  late var _isPerMillilitres = _wasPerMillilitres;
+
+  /// Not for a copy of a basic food: an onion has no package.
+  bool get _hasPackage =>
+      (widget.food?.copiedFromSource ?? widget.copyOf?.source) != 'basic';
+
   /// What the user has said is right although it looks wrong.
   Nutrients? _accepted;
 
@@ -241,7 +257,9 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
   bool get _hasOtherNumbers => _all.any((it) => it.isTouched);
 
   bool get _isTouched =>
-      _hasOtherNumbers || _typedName != widget.initialName.trim();
+      _hasOtherNumbers ||
+      _isPerMillilitres != _wasPerMillilitres ||
+      _typedName != widget.initialName.trim();
 
   /// All values, also those that have no field here. Only if all numbers can be
   /// read.
@@ -343,6 +361,8 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
       copyOf: widget.food ?? widget.copyOf,
       // Beside the product, which keeps its package.
       barcode: otherName == null ? widget.barcode : null,
+      isFromPackage: widget.barcode != null,
+      isPer100Millilitres: _isPerMillilitres,
     );
     final food = widget.food;
     // A product is corrected like an own food, but its values can't be changed:
@@ -354,17 +374,25 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
     if (before == null) return _finish(add);
     final isSame =
         name == widget.initialName && values.isSameAs(before.per100Grams);
-    if (food != null && isSame) return widget.onSaved(context, food);
+    if (food != null && isSame && _isPerMillilitres == _wasPerMillilitres) {
+      return widget.onSaved(context, food);
+    }
     Future<OwnFood> change() => food != null
-        ? widget.foods.change(food, name, values)
+        ? widget.foods.change(
+            food,
+            name,
+            values,
+            isPer100Millilitres: _isPerMillilitres,
+          )
         : widget.foods.add(
             name,
             values,
             copyOf: corrected,
             barcode: widget.barcode,
             takesPlace: true,
+            isPer100Millilitres: _isPerMillilitres,
           );
-    // Nobody sees a difference.
+    // Nobody sees a difference in a meal.
     if (isSame) return _finish(change);
     final users = await _readUsers(before);
     if (users == null || !mounted) return;
@@ -487,6 +515,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
             widget.foods.hasName(_typedName, except: food))
           Semantics(liveRegion: true, child: AppNote(texts.nameTaken)),
         AppHeading(_perHundred(texts), style: AppTextStyle.sectionTitle),
+        if (_hasPackage) _perChoice(texts),
         _row(texts, rows.first),
         if (kilojoules != null) ...[
           Semantics(
@@ -544,20 +573,47 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
     );
   }
 
-  String _perHundred(AppTexts texts) => switch (widget.copyOf) {
-    // Only the list says for what its values are. It is not stored, so later
-    // the page can only name both.
-    ListedProduct(:final isPer100Millilitres) =>
-      isPer100Millilitres
-          ? texts.perHundredMillilitresFromPackage
-          : texts.perHundredFromPackage,
-    Food(source: Product.sourceName) => texts.perHundredOfEither,
-    // An onion has no package.
-    _? => texts.hundredGramsHave,
-    null when widget.barcode != null || (widget.food?.isFromPackage ?? false) =>
-      texts.perHundredOfEither,
-    null => texts.perHundredFromPackage,
+  String _perHundred(AppTexts texts) => switch (_isPerMillilitres) {
+    _ when !_hasPackage => texts.hundredGramsHave,
+    true => texts.perHundredMillilitresFromPackage,
+    false => texts.perHundredFromPackage,
+    null => texts.perHundredOfEither,
   };
+
+  /// Only the user can say it: the numbers don't, and nothing is converted.
+  Widget _perChoice(AppTexts texts) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 8,
+    children: [
+      if (_isPerMillilitres == null)
+        AppText(texts.whichOnPackage, AppTextStyle.body),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (text, isMillilitres) in [
+            (texts.perHundredGramsChoice, false),
+            (texts.perHundredMillilitresChoice, true),
+          ])
+            AppChip(
+              text,
+              isSelected: _isPerMillilitres == isMillilitres,
+              onTap: () {
+                if (!isSaving) {
+                  setState(() => _isPerMillilitres = isMillilitres);
+                }
+              },
+            ),
+        ],
+      ),
+      if (_isPerMillilitres ?? false)
+        AppText(
+          texts.millilitresAsGrams,
+          AppTextStyle.note,
+          color: context.colors.muted,
+        ),
+    ],
+  );
 
   List<_Value> get _shown => [
     for (final it in _all)
