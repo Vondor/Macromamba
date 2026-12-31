@@ -5,6 +5,7 @@ package io.github.vondor.macromamba
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import com.tekartik.sqflite.SqflitePlugin
@@ -14,6 +15,17 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val userFiles by lazy { UserFiles(this) }
+    private val sentFiles by lazy { SentFiles(this) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sentFiles.deleteOld()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        sentFiles.onResume()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -26,7 +38,10 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "noBackupFolder" -> result.success(noBackupFilesDir.path)
-                    else -> if (!userFiles.handle(call, result)) result.notImplemented()
+                    else ->
+                        if (!userFiles.handle(call, result) && !sentFiles.handle(call, result)) {
+                            result.notImplemented()
+                        }
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.github.vondor.macromamba/browser")

@@ -11,8 +11,10 @@ import '../app/eating.dart';
 import '../app/own_foods.dart';
 import '../app/pots.dart';
 import '../app/recipes.dart';
+import '../app/sending.dart';
 import '../app/today.dart';
 import '../data/app_database.dart';
+import '../data/data_file_store.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/food_uses.dart';
@@ -30,6 +32,7 @@ import 'recipe_page.dart';
 import 'save_recipe_page.dart';
 import 'scan_pages.dart';
 import 'search_page.dart';
+import 'send_page.dart';
 
 /// Opens the pages from the first food to the cooked pot one after the other,
 /// for the tabs, which share the open meal, the recipes and the pots. Tells its
@@ -47,6 +50,7 @@ class MealPages extends ChangeNotifier {
        recipes = Recipes(store),
        pots = Pots(store, now: now),
        today = Today(store, now: now),
+       sending = Sending(store, now: now),
        ownFoods = OwnFoodPages(OwnFoods(store), openFoods: openFoods) {
     scan = openScan(ownFoods);
     cooking.addListener(_onMeal);
@@ -73,6 +77,7 @@ class MealPages extends ChangeNotifier {
   final Recipes recipes;
   final Pots pots;
   final Today today;
+  final Sending sending;
   late final eating = Eating(_store, today: today, pots: pots);
   final OwnFoodPages ownFoods;
   late final ScanPages scan;
@@ -306,6 +311,10 @@ class MealPages extends ChangeNotifier {
     await page;
     pots.forgetRecent();
   }
+
+  /// [onShown] is called when the window with the apps was there.
+  void openSend(BuildContext from, Picked picked, {VoidCallback? onShown}) =>
+      openPage(from, SendPage(pages: this, picked: picked, onShown: onShown));
 
   void openBin(BuildContext from) => openPage(from, BinPage(pages: this));
 

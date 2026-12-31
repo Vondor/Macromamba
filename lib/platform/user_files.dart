@@ -7,7 +7,7 @@ const _channel = MethodChannel('io.github.vondor.macromamba/files');
 
 /// Why a file could not be picked, written or read.
 enum UserFileProblem {
-  /// The phone has no window to pick files in.
+  /// The phone has no window to pick files in, or an app to send one with.
   noWindow,
 
   /// No room left where the file goes.
@@ -71,6 +71,12 @@ Future<PickedFile?> takePicked() async =>
       ),
       _ => null,
     };
+
+/// Shows the apps that can take a file with this [name] and these [bytes], in
+/// Android's own window. Is over when the user is back, whether they picked one
+/// or not: Android does not say. The other side of this one is SentFiles.kt.
+Future<void> sendFile(String name, Uint8List bytes) =>
+    _call<Object?>('sendFile', {'name': name, 'bytes': bytes});
 
 Future<T?> _call<T>(String method, [Map<String, Object?>? arguments]) async {
   try {

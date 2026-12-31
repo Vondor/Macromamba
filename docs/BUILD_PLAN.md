@@ -70,7 +70,7 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M4.1** | Scan a barcode | Scan | M2.8 | standard | D |
 | **M4.2** | Look the product up and check it | ScanCheck, ScanMissing, ScanOffline | M4.1, M2.9 | strong | S |
 | **M4.3** | Own foods | OwnFood, MyFoods, NotFound, FoodInfo (copy and change) | M3.3 | standard | - |
-| **M4.4** | Send one recipe, several or a folder | Send, RecipeMenu (send) | M4.3, M3.2, M3.11 | strong | D, S |
+| **M4.4** | Send one recipe, several or a folder | Send, RecipeMenu (send) | M4.3, M3.2, M3.11 | strong | S |
 | **M4.5** | Receive recipes | Receive | M4.4 | strong | - |
 | **M4.6** | Save everything as a file | SaveFile | M3.4, M4.3 | standard | - |
 | **M4.7** | Get data from a file | Restore | M4.6, M4.5 | strong | - |
@@ -139,7 +139,7 @@ The waves follow the dependencies. The maintainer still gets the milestones in o
 | Tables and migrations | M2.3 creates the tables of all milestones up to M6; what a collection shared with other people needs comes with M7.1 and its own consent. A step that must change one has gate M and is alone with it |
 | Language files | M2.4 makes one block per area and language; a step writes only in its own block |
 | Theme, shared parts | M2.4. Others add a part in a new file and say so |
-| Android manifest, permission list | M2.1, M4.1, M4.2, M4.5, M6.4, one after the other |
+| Android manifest, permission list | M2.1, M4.1, M4.2, M4.4, M4.5, M6.4, one after the other |
 | `More`, `RecipeMenu`, `Amount` | each step adds its own row or mode and leaves the others alone |
 | `DECISIONS.md`, `ROADMAP.md` | own reserved row and own item only |
 
@@ -254,12 +254,11 @@ Versions, dates and licences were read from pub.dev on 2026-12-29. Every one nee
 | M2.1 | Figtree, the font of the pictures | from Google Fonts | OFL-1.1 | has the Polish letters. OFL-1.1 is on the licence allowlist (D-014) |
 | M4.1 | flutter_zxing | 4.2.0 | MIT | reads barcodes on the phone. Brings zxing-cpp (Apache-2.0), camera 0.12.2 (BSD-3-Clause) and image_picker 1.2.4 (Apache-2.0, BSD-3-Clause). The camera part asks for the microphone; we take that out. A version 5 is in beta |
 | M4.2 | url_launcher | 6.3.3 | BSD-3-Clause | links to the sources; later the sign-in in the browser |
-| M4.4 | share_plus | 13.3.1 | BSD-3-Clause | the phone's share panel |
 | M4.8 | sodium | 4.1.5+4 | BSD-3-Clause and ISC | encryption; built from source. Alternative: cryptography 2.9.0 (Apache-2.0), no release since November 2025 |
 | M6.3 | flutter_secure_storage | 11.2.0 | BSD-3-Clause | sign-in keys in Android's secret store; comes with M4.8 if a password is kept there |
 | M6.3 | xml | 7.4.0 | MIT | Nextcloud's file lists |
 
-**On purpose without a package:** internet calls (Dart's own), choosing files and opening received ones (a little Android code of our own), Drive's few calls, state management, charts. Google's own sign-in package is not used, because it needs Google Play services. The food file is made with Python alone on the development side only; it is not in the app.
+**On purpose without a package:** internet calls (Dart's own), choosing files, sending and opening received ones (a little Android code of our own), Drive's few calls, state management, charts. Google's own sign-in package is not used, because it needs Google Play services. The food file is made with Python alone on the development side only; it is not in the app.
 
 **Data:** BLS 4.0 (CC BY 4.0, Max Rubner-Institut, DOI 10.25826/Data20251217-134202-0), Open Food Facts (ODbL and DbCL, by lookup), FoodData Central as a source for portion weights (terms are confirmed in M3.1).
 
@@ -896,19 +895,20 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Goal:** One file, any messenger.
 
-**Screens:** Send, RecipeMenu (send) · **Needs:** M4.3, M3.2, M3.11 · **Tier:** strong, what leaves the phone · **Gate:** D, S
+**Screens:** Send, RecipeMenu (send) · **Needs:** M4.3, M3.2, M3.11 · **Tier:** strong, what leaves the phone · **Gate:** S
 
-**Build:** A small documented file format with a version (`docs/EXCHANGE_FORMAT.md`), used later for the shared collection as well; the phone's share panel.
+**Build:** The file to take along with only what was picked ([`DATA_FORMAT.md`](DATA_FORMAT.md#a-file-for-somebody-else)), used later for the shared collection as well; the phone's share panel, with a little Android code of our own instead of a package.
 
 **Accepted when:**
 
-- [ ] The file holds the recipe, its amounts and own foods, and nothing else. A test fills every table with marked words and finds none of them from the diary, body data, targets, device names or settings.
-- [ ] Values from Open Food Facts stand in their own marked part with the source and its licence. The file to take along has this part since M3.10 (`products`).
-- [ ] Basic foods are named by their key and carry their values, so the receiver sees the same numbers even with another version of the food file.
-- [ ] The page says what is in the file before it is sent.
-- [ ] Several picked recipes or a whole folder go out as one file. Own foods, and foods the sender changed, go along with their values and own weights.
+- [x] The file holds the recipe, its amounts and own foods, and nothing else. A test fills every table with marked words and finds none of them from the diary, body data, targets, device names or settings.
+- [x] Values from Open Food Facts stand in their own marked part with the source and its licence. The file to take along has this part since M3.10 (`products`).
+- [x] Basic foods are named by their key and carry their values, so the receiver sees the same numbers even with another version of the food file.
+- [x] The page says what is in the file before it is sent.
+- [x] Several picked recipes or a whole folder go out as one file. Own foods, and foods the sender changed, go along with their values and own weights.
+- [x] No new permission; closing the share panel changes nothing.
 
-**The maintainer:** Agrees to the package for the share panel.
+**Note, 2026-12-31:** built (D-044). Not tried on a real phone or with a real messenger. M4.5 opens the file from the messenger; until then "Get data from a file" reads it.
 
 #### M4.5 Receive recipes
 

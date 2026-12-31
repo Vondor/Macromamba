@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/cooking.dart';
 import '../app/recipes.dart';
 import '../app/theme.dart';
+import '../data/data_file_store.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../data/recipe_store.dart';
@@ -350,8 +351,8 @@ class _RecipePageState extends State<RecipePage> with Saving {
   }
 }
 
-/// What else can be done with a recipe. Steps M4.4 and M7.2 of
-/// docs/BUILD_PLAN.md each add their own row.
+/// What else can be done with a recipe. Step M7.2 of docs/BUILD_PLAN.md adds a
+/// row.
 class RecipeMenuPage extends StatefulWidget {
   const RecipeMenuPage({super.key, required this.recipe, required this.pages});
 
@@ -396,6 +397,11 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
         onDone: (from) => closeUntil(from, RecipePage.name),
       ),
     );
+  }
+
+  void _send() {
+    if (isSaving || isHasty) return;
+    widget.pages.openSend(context, PickedRecipes({_id}));
   }
 
   /// Opens the copy, whose title says that it is one.
@@ -465,6 +471,7 @@ class _RecipeMenuPageState extends State<RecipeMenuPage> with Saving {
                 icon: AppIcons.folder,
                 onTap: _putInFolder,
               ),
+              AppRow(texts.sendRecipe, icon: AppIcons.share, onTap: _send),
               AppRow(
                 texts.makeCopy,
                 text: texts.makeCopyText,

@@ -8,6 +8,7 @@
 #   - a phone without a camera can have it, and it asks for nothing of Google
 #     Play services
 #   - Android's cloud backup is off
+#   - other apps can read nothing of it but one file that the user sends
 #   - it is the app itself, not the one of tools/build-store-check.sh
 #   - the app can show its version: the number Android has is in its code too
 #   - Flutter's icon font is not in it (docs/THIRD_PARTY.md)
@@ -112,3 +113,36 @@ if grep -q 'E: include' "$tmp/cloud"; then
     exit 1
 fi
 echo "cloud backup is off"
+
+# The part that lends a file to a messenger (SentFiles.kt). The id of the app is
+# in its name: two apps with the same one could not be on one phone.
+id=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$tmp/badging")
+[ -n "$id" ] || { echo "no id in $apk" >&2; exit 1; }
+awk '/E: provider/ { if (part) print part; part = $0; next }
+    /E: / && !/E: meta-data/ { if (part) print part; part = ""; next }
+    part { part = part " " $0 }
+    END { if (part) print part }' "$tmp/manifest" >"$tmp/providers"
+grep -F '.SentFileProvider"' "$tmp/providers" >"$tmp/provider" || true
+if [ "$(wc -l <"$tmp/provider")" -ne 1 ] ||
+    ! grep -qF ":authorities(0x01010018)=\"$id.files\"" "$tmp/provider" ||
+    ! grep -Eq ':exported\(0x[0-9a-f]+\)=false' "$tmp/provider" ||
+    ! grep -Eq ':grantUriPermissions\(0x[0-9a-f]+\)=true' "$tmp/provider"; then
+    echo "the part that lends sent files is not as it has to be:" >&2
+    cat "$tmp/provider" >&2
+    exit 1
+fi
+if grep -E ':exported\(0x[0-9a-f]+\)=true' "$tmp/providers" >&2; then
+    echo "other apps can ask this provider for data" >&2
+    exit 1
+fi
+paths=$(grep -A 1 ' xml/sent_files$' "$tmp/resources" |
+    sed -n 's/.*(file) \([^ ]*\) .*/\1/p')
+[ -n "$paths" ] || { echo "no list of what can be lent in the APK" >&2; exit 1; }
+"$aapt2" dump xmltree --file "$paths" "$apk" |
+    sed -n -e 's/.*E: \([a-z-]*\) .*/\1/p' -e 's/.*A: \([a-z]*\)="\([^"]*\)".*/\1=\2/p' |
+    tr '\n' ' ' >"$tmp/paths"
+if [ "$(cat "$tmp/paths")" != 'paths cache-path name=sent path=sent/ ' ]; then
+    echo "more than the folder for sent files can be lent: $(cat "$tmp/paths")" >&2
+    exit 1
+fi
+echo "only a file that is sent can be read by another app"

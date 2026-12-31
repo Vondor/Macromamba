@@ -1043,7 +1043,7 @@ void main() {
       await app.systemBack();
       await app.tapText('Don’t move them');
       expect(find.byType(PickRecipesPage), findsNothing);
-      expect(app.rows, ['Put recipes in folders']);
+      expect(app.rows, ['Put recipes in folders', 'Send recipes']);
       expect(await app.storedFolders(), _asPictured);
     });
 
@@ -1051,7 +1051,7 @@ void main() {
       final app = await open(tester);
       await pick(app, ['Lasagne', 'Pancakes']);
       await app.systemBack();
-      expect(app.rows, ['Put recipes in folders']);
+      expect(app.rows, ['Put recipes in folders', 'Send recipes']);
       await app.tapText('Put recipes in folders');
       for (final name in ['Lasagne', 'Pancakes', 'Potato soup']) {
         await app.tapText(name);
@@ -1063,25 +1063,23 @@ void main() {
     });
   });
 
-  testWidgets('nothing about sending or receiving is to be seen', (
-    tester,
-  ) async {
+  testWidgets('nothing about receiving is to be seen', (tester) async {
     final app = await open(tester);
     void check() {
       for (final text in shownTexts(tester)) {
-        expect(text.toLowerCase(), isNot(matches('send|receiv|share')));
+        expect(text.toLowerCase(), isNot(matches('receiv|someone sent|share')));
       }
     }
 
     await app.tapLabel(_dots);
     check();
-    expect(app.rows, ['Put recipes in folders']);
+    expect(app.rows, ['Put recipes in folders', 'Send recipes']);
     await app.systemBack();
     await app.tapText('Baking');
     check();
     await app.tapLabel(_folderDots);
     check();
-    expect(app.rows, ['Rename', 'Put more recipes in']);
+    expect(app.rows, ['Rename', 'Put more recipes in', 'Send this folder']);
     await app.systemBack();
     await app.tapText('Cheesecake');
     await app.tapLabel('More for this recipe');

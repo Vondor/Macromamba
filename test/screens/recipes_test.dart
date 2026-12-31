@@ -159,6 +159,7 @@ void main() {
         'Chili con carne',
         'Rename',
         'Put in a folder',
+        'Send to someone',
         'Make a copy',
         'Change the copy, keep the original',
         'Delete',

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Macromamba contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- All that SentFileProvider can ever show: files written to be sent
+     (SentFiles.kt). The user's data lies elsewhere. tools/check-apk.sh fails if
+     there is more in here. -->
+<paths>
+    <cache-path
+        name="sent"
+        path="sent/" />
+</paths>
