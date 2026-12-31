@@ -89,7 +89,7 @@ Empty is allowed only where it says "or empty".
 - otherwise `nutrients` x `amount` / `whole_portions` (a recipe or pot),
 - and just `nutrients` for a number.
 
-If the size of the whole or both amounts are missing, what was eaten is unknown, never 0 (`eatenOf`). `day` and `time` are the user's own when it was logged and are never converted, so an entry stays on its day after a trip and when the clocks change. `DayStore` reads a day by comparing `day` as text, in the order of `time`.
+If the size of the whole or both amounts are missing, what was eaten is unknown, never 0 (`eatenOf`). `day` and `time` are the user's own when it was logged and are never converted, so an entry stays on its day after a trip and when the clocks change. `DayStore` reads a day by comparing `day` as text, in the order of `time`. It also writes everything but new portions of a pot, since M5.3; a number has its calories in `amount` too, with the `unit` `kcal`.
 
 **Whole recipes.** A recipe and its ingredients are one thing. A change of an ingredient also marks its recipe as changed. Devices must take over a recipe with all its ingredients or not at all, never single ingredients. Deleting a recipe marks only the recipe, so it comes back complete.
 
@@ -144,7 +144,7 @@ Example: 14 portions, 5 eaten. The phone counts 8 (`portions` 1), the tablet, wi
 
 Something eaten that the counting device did not know of yet is still taken off, even if it was eaten before the count. The user can count again.
 
-**Something eaten writes two rows in one transaction** (`PotStore`, since M5.1): the `pot_change` of the kind `eaten`, and the `day_entry` with its id in `pot_change_id`. That entry has the `kind` `pot`, the pot in `source_key`, the portions in `amount` with the `unit` `portion`, no `grams`, the `nutrients` of the whole pot, and its portions and finished weight in `whole_portions` and `whole_grams`. `given`, `thrown` and `corrected` write no day entry. "Undo" puts the deletion mark on both rows.
+**Something eaten writes two rows in one transaction** (`PotStore`, since M5.1): the `pot_change` of the kind `eaten`, and the `day_entry` with its id in `pot_change_id`. That entry has the `kind` `pot`, the pot in `source_key`, the portions in `amount` with the `unit` `portion`, no `grams`, the `nutrients` of the whole pot, and its portions and finished weight in `whole_portions` and `whole_grams`. `given`, `thrown` and `corrected` write no day entry. "Undo" puts the deletion mark on both rows. If the portions of that entry are corrected later, its `pot_change` gets the deletion mark and a new one is written, whose id the entry has then. An entry removed from the day keeps its `pot_change` unless the portion is back in the pot.
 
 **"Undo the last change"** takes the change that was made last. Those made on one device (`changed_by`) go by `change_no`, whatever its clock said; a change counts as made no earlier than the ones of the same device before it. Between devices this moment decides. It has no influence on what is left.
 

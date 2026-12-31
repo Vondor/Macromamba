@@ -675,6 +675,10 @@
   "@weightAsPutIn": {
     "description": "Where a weight comes from: what counted when the ingredient was put in"
   },
+  "weightAsLogged": "As when you logged it",
+  "@weightAsLogged": {
+    "description": "As weightAsPutIn, for something eaten"
+  },
   "levelSpoon": "Level, {ml} ml",
   "@levelSpoon": {
     "description": "How a spoon is meant. ml is a number",
@@ -3061,7 +3065,7 @@
   "@privacyBin": {
     "description": "Row on the page privacyTitle"
   },
-  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot. What you take back with “Undo” is erased after the same time.",
+  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot. What you undo or remove from your day isn’t shown in the bin. The app erases it after the same time, or when you empty the bin.",
   "@privacyBinText": {
     "description": "Goes on from privacyBin"
   },
@@ -3196,7 +3200,7 @@
   },
   "showAllPots": "Show all",
   "@showAllPots": {
-    "description": "Row on the page of today below at most two of the pots, under the heading cookedAhead. Leads to all of them"
+    "description": "Row below at most two of the pots, under the heading cookedAhead. Leads to all of them"
   },
   "nothingEaten": "Nothing logged yet",
   "@nothingEaten": {
@@ -3205,14 +3209,6 @@
   "dayNotNeeded": "Only want to calculate a meal? Then you never need this page.",
   "@dayNotNeeded": {
     "description": "Below nothingEaten: nobody has to log anything"
-  },
-  "dayFromPots": "This page adds up what you eat of what you cooked. Tap “I ate one” above, and that portion is in your day.",
-  "@dayFromPots": {
-    "description": "Below dayNotNeeded, if something cooked ahead is left; ateOne is quoted"
-  },
-  "dayWithoutPots": "This page adds up what you eat of what you cooked. Save a meal as a recipe, open it and tap “I cooked it”. Then you can take portions from it here.",
-  "@dayWithoutPots": {
-    "description": "Below dayNotNeeded, if nothing cooked ahead is left; cookedIt is quoted"
   },
   "otherDaysStay": "What you ate on other days stays saved.",
   "@otherDaysStay": {
@@ -3224,7 +3220,7 @@
   },
   "potsUnread": "We can’t read what you cooked ahead right now. Try again. If that doesn’t help, close the app and open it again.",
   "@potsUnread": {
-    "description": "On the page of today, in the place of the cooked pots"
+    "description": "In the place of the cooked pots"
   },
   "ateOne": "I ate one",
   "@ateOne": {
@@ -3371,6 +3367,15 @@
       }
     }
   },
+  "leftWithEntry": "With this entry included, there were {portions}",
+  "@leftWithEntry": {
+    "description": "Below moreThanLeft when an entry of the day is corrected to more portions. {portions} is like \"2 portions\"",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
   "whatsInPot": "What’s in it",
   "@whatsInPot": {
     "description": "Row and title: the ingredients and values of a cooked pot"
@@ -3426,5 +3431,260 @@
   "potsNotInFile": "What you cooked ahead and ate isn’t in the file.",
   "@potsNotInFile": {
     "description": "Before saving the file, if there are any pots"
+  },
+  "eatenNotInFile": "What you ate isn’t in the file. It’s only on this phone.",
+  "@eatenNotInFile": {
+    "description": "As potsNotInFile, if there are no pots but something was logged as eaten. Also there if there is nothing to save"
+  },
+  "ateSomething": "I ate something",
+  "@ateSomething": {
+    "description": "Button of the page of today: leads to whatDidYouEat. Quoted in dayHow. Polish avoids forms for women and men"
+  },
+  "dayHow": "This page adds up what you eat today. Tap “I ate something” to log it.",
+  "@dayHow": {
+    "description": "Below dayNotNeeded; ateSomething is quoted"
+  },
+  "caloriesOnly": "only calories known",
+  "@caloriesOnly": {
+    "description": "In the list of today, after the time: something logged with justNumber"
+  },
+  "withoutNumber": "Carbs, fat and protein don’t include “{name}”, because you only gave its calories.",
+  "@withoutNumber": {
+    "description": "Below the sums of today, if one entry has only calories",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "withoutNumbers": "Carbs, fat and protein don’t include {count, plural, one{{count} entry} other{{count} entries}}, because you only gave the calories.",
+  "@withoutNumbers": {
+    "description": "The same for two entries or more",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "newsAdded": "Added: {name}",
+  "@newsAdded": {
+    "description": "At the bottom of the page of today, beside takeBack",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newsRemoved": "Removed: {name}",
+  "@newsRemoved": {
+    "description": "The same after removeFromDay",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newsTakenBack": "Not in your day any more: {name}",
+  "@newsTakenBack": {
+    "description": "After takeBack beside newsAdded",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newsPutBack": "Back in your day: {name}",
+  "@newsPutBack": {
+    "description": "After takeBack beside newsRemoved",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatDidYouEat": "What did you eat?",
+  "@whatDidYouEat": {
+    "description": "Title of the page that ateSomething leads to. Polish avoids forms for women and men"
+  },
+  "eatenLately": "Eaten before",
+  "@eatenLately": {
+    "description": "Heading above what was eaten recently and often, and title of the page with all of it"
+  },
+  "again": "Again",
+  "@again": {
+    "description": "Button beside something eaten before: logs it at once with the same amount"
+  },
+  "againOf": "{name}: again",
+  "@againOf": {
+    "description": "Read out for the button again",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "otherAmount": "Another amount or time",
+  "@otherAmount": {
+    "description": "Read out as what a tap on the name beside the button again leads to"
+  },
+  "showAllEaten": "Show more",
+  "@showAllEaten": {
+    "description": "Row below the first of eatenLately. Leads to all of them"
+  },
+  "searchEaten": "Search what you ate",
+  "@searchEaten": {
+    "description": "Field above everything eaten before"
+  },
+  "againUnread": "We can’t read what you ate before right now. Try again. If that doesn’t help, close the app and open it again.",
+  "@againUnread": {
+    "description": "In the place of eatenLately"
+  },
+  "somethingElse": "Something else",
+  "@somethingElse": {
+    "description": "Heading above the ways to log something new, if something stands above it"
+  },
+  "oneOfMyRecipes": "One of my recipes",
+  "@oneOfMyRecipes": {
+    "description": "Row on the page whatDidYouEat"
+  },
+  "singleFood": "A single food",
+  "@singleFood": {
+    "description": "Row on the page whatDidYouEat"
+  },
+  "singleFoodText": "A banana, a slice of bread",
+  "@singleFoodText": {
+    "description": "Below singleFood"
+  },
+  "eatenOut": "Restaurant or don’t know",
+  "@eatenOut": {
+    "description": "Row on the page whatDidYouEat and below the foods of a search. Leads to justNumber"
+  },
+  "eatenOutText": "Just type in the calories",
+  "@eatenOutText": {
+    "description": "Below eatenOut"
+  },
+  "whichFood": "Which food?",
+  "@whichFood": {
+    "description": "Title of the search, if somebody logs what they ate"
+  },
+  "whichRecipe": "Which recipe?",
+  "@whichRecipe": {
+    "description": "Title of the list of recipes, if somebody logs what they ate"
+  },
+  "addToMyDay": "Add to my day",
+  "@addToMyDay": {
+    "description": "Button that logs what was eaten"
+  },
+  "countPortions": "Count portions instead",
+  "@countPortions": {
+    "description": "Below a weighed plate"
+  },
+  "weighedInstead": "I weighed it",
+  "@weighedInstead": {
+    "description": "Below the number of portions: leads to the weight of the plate"
+  },
+  "onYourPlate": "On your plate",
+  "@onYourPlate": {
+    "description": "Field for the weight of what was eaten"
+  },
+  "potWeighs": "Whole finished meal in grams",
+  "@potWeighs": {
+    "description": "Field above onYourPlate, if the recipe has none"
+  },
+  "potWeightNeeded": "We need this to work out your plate. Weigh the full pot and subtract the empty pot.",
+  "@potWeightNeeded": {
+    "description": "Below potWeighs"
+  },
+  "plateTooHeavy": "That’s more than the whole finished meal weighs. Check both numbers.",
+  "@plateTooHeavy": {
+    "description": "Below a weighed plate"
+  },
+  "justNumber": "Just a number",
+  "@justNumber": {
+    "description": "Title of the page for something of which only the calories are known"
+  },
+  "whatWasIt": "What was it?",
+  "@whatWasIt": {
+    "description": "Field for a name, which may stay empty"
+  },
+  "unnamedMeal": "Meal",
+  "@unnamedMeal": {
+    "description": "The name of something logged without one, and the hint in whatWasIt"
+  },
+  "howManyCalories": "How many calories?",
+  "@howManyCalories": {
+    "description": "Field"
+  },
+  "caloriesMissing": "Type in the calories",
+  "@caloriesMissing": {
+    "description": "In the place of addToMyDay, as long as howManyCalories is empty"
+  },
+  "guessIsFine": "A guess is fine. Carbs, fat and protein stay unknown for this meal.",
+  "@guessIsFine": {
+    "description": "Below howManyCalories"
+  },
+  "when": "When",
+  "@when": {
+    "description": "Row with the time of an entry"
+  },
+  "now": "Now",
+  "@now": {
+    "description": "The time of an entry, if none was set"
+  },
+  "whenEaten": "When did you eat it?",
+  "@whenEaten": {
+    "description": "Title of the page that sets the time"
+  },
+  "takeTime": "Take {time}",
+  "@takeTime": {
+    "description": "Button; time such as 15:30",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursAgo": "{count, plural, one{{count} hour ago} other{{count} hours ago}}",
+  "@hoursAgo": {
+    "description": "Button that sets the time of an entry",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "hour": "Hour",
+  "@hour": {
+    "description": "Field for the hour of a time of day"
+  },
+  "minute": "Minute",
+  "@minute": {
+    "description": "Field for the minute of a time of day"
+  },
+  "entryStays": "This entry stays as it is, even if you change or delete the recipe.",
+  "@entryStays": {
+    "description": "On the page of an entry"
+  },
+  "removeFromDay": "Remove from my day",
+  "@removeFromDay": {
+    "description": "Button on the page of an entry"
+  },
+  "backInPotQuestion": "Is the portion still there?",
+  "@backInPotQuestion": {
+    "description": "Statement when a portion cooked ahead is removed from the day"
+  },
+  "backInPotText": "It was taken from what you cooked ahead. If nobody ate it, we count it as left again.",
+  "@backInPotText": {
+    "description": "Below backInPotQuestion"
+  },
+  "backInPot": "Yes, put it back",
+  "@backInPot": {
+    "description": "Button"
+  },
+  "notBackInPot": "No, it’s gone",
+  "@notBackInPot": {
+    "description": "Button"
   }
 }

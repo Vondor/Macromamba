@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/bin.dart';
 import '../app/cooking.dart';
+import '../app/eating.dart';
 import '../app/own_foods.dart';
 import '../app/pots.dart';
 import '../app/recipes.dart';
@@ -30,8 +31,8 @@ import 'scan_pages.dart';
 import 'search_page.dart';
 
 /// Opens the pages from the first food to the cooked pot one after the other,
-/// for the tabs, which share the open meal, the recipes and the pots. Tells its listeners
-/// when that meal has changed.
+/// for the tabs, which share the open meal, the recipes and the pots. Tells its
+/// listeners when that meal has changed. `EatingPages` opens those of the day.
 class MealPages extends ChangeNotifier {
   /// [now] is the phone's clock. [openScan] is another one in tests, without a
   /// camera and without the internet.
@@ -50,16 +51,17 @@ class MealPages extends ChangeNotifier {
     cooking.addListener(_onMeal);
     recipes.addListener(_onRecipes);
     ownFoods.foods
-      ..addListener(notifyListeners)
+      ..addListener(_onFoods)
       ..addFollower(_onFoodChanged);
     unawaited(ownFoods.foods.load());
     unawaited(cooking.load());
     pots
       ..addListener(notifyListeners)
-      ..onEaten = today.load;
+      ..onEaten = () => Future.wait([today.load(), eating.load()]);
     unawaited(recipes.load());
     unawaited(pots.load());
     unawaited(today.load());
+    unawaited(eating.load());
   }
 
   final AppDatabase _store;
@@ -70,6 +72,7 @@ class MealPages extends ChangeNotifier {
   final Recipes recipes;
   final Pots pots;
   final Today today;
+  late final eating = Eating(_store, today: today, pots: pots);
   final OwnFoodPages ownFoods;
   late final ScanPages scan;
   late final bin = Bin(
@@ -90,6 +93,7 @@ class MealPages extends ChangeNotifier {
   var _uses = const <FoodUse>[];
   var _usesAsked = 0;
   var _recipesVersion = 0;
+  var _hasFoods = false;
   var _isDisposed = false;
 
   void _onMeal() {
@@ -99,8 +103,18 @@ class MealPages extends ChangeNotifier {
 
   void _onRecipes() {
     if (recipes.version == _recipesVersion) return;
+    final isFirst = _recipesVersion == 0;
     _recipesVersion = recipes.version;
     unawaited(_readUses());
+    if (!isFirst) unawaited(eating.sourcesChanged());
+  }
+
+  /// Also when one was deleted or came back.
+  void _onFoods() {
+    notifyListeners();
+    // The first time they were only read, together with what was eaten.
+    if (_hasFoods) unawaited(eating.sourcesChanged());
+    _hasFoods = true;
   }
 
   /// All meals have taken over its new name and values in the store.
@@ -144,6 +158,17 @@ class MealPages extends ChangeNotifier {
           !codes.contains(code),
     );
   }
+
+  /// The same for the day: what was eaten before stands before what is cooked
+  /// with.
+  List<String> oftenEatenOf(FoodCatalogue? foods) => {
+    for (final it in eating.foodCodes)
+      if (foods == null ||
+          foods.foods[it] != null ||
+          ownFoods.foods.withCode(it) != null)
+        it,
+    ...oftenUsedOf(foods),
+  }.take(oftenUsedCount).toList();
 
   /// Whether there is an open meal with foods in it.
   bool get hasMeal => cooking.meal?.ingredients.isNotEmpty ?? false;
@@ -283,6 +308,7 @@ class MealPages extends ChangeNotifier {
     recipes.dispose();
     pots.dispose();
     today.dispose();
+    eating.dispose();
     ownFoods.foods.dispose();
     super.dispose();
   }

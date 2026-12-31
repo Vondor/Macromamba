@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
@@ -117,6 +119,62 @@ class CountInput extends StatelessWidget {
     more: (texts, value) => value == 0
         ? texts.fieldCount(KitchenCount.one)
         : _step(texts, value, (count) => count.more),
+    focus: focus,
+    onChanged: onChanged,
+    onDone: onDone,
+    isIgnoring: isIgnoring,
+  );
+}
+
+/// About how many calories something had. It never begins with a number that
+/// nobody gave.
+class CaloriesInput extends StatelessWidget {
+  const CaloriesInput(
+    this.label, {
+    super.key,
+    this.initialCalories,
+    this.typed,
+    required this.focus,
+    required this.onChanged,
+    required this.onDone,
+    this.isIgnoring,
+  });
+
+  final String label;
+  final double? initialCalories;
+
+  /// As in [GramsInput].
+  final TypedText? typed;
+  final FocusNode focus;
+  final ValueChanged<TypedNumber> onChanged;
+  final VoidCallback onDone;
+  final ValueGetter<bool>? isIgnoring;
+
+  /// More than anybody eats at once.
+  static const most = 99999;
+
+  /// As exact as a guess is.
+  static const _step = 50;
+
+  @override
+  Widget build(BuildContext context) => _NumberInput(
+    label,
+    unit: 'kcal',
+    typed: typed,
+    initial: (texts) => switch (initialCalories) {
+      null => '',
+      final calories => texts.fieldNumber(calories),
+    },
+    read: (text) => TypedNumber.read(text, unit: 'kcal').upTo(most),
+    less: (texts, value) => value == 0
+        ? null
+        : texts.fieldNumber((value / _step).ceil() * _step.toDouble() - _step),
+    more: (texts, value) => texts.fieldNumber(
+      math.min(
+        (value / _step).floor() * _step.toDouble() + _step,
+        most.toDouble(),
+      ),
+    ),
     focus: focus,
     onChanged: onChanged,
     onDone: onDone,

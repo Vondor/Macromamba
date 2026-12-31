@@ -84,6 +84,8 @@ class _SaveFilePageState extends State<SaveFilePage> {
     widget.pages.meals.recipes,
     widget.pages.meals.ownFoods.foods,
     widget.pages.meals.ownFoods.foods.weights,
+    widget.pages.meals.pots,
+    widget.pages.meals.today,
   ]);
 
   @override
@@ -256,6 +258,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
             AppHeading(texts.nothingToSave),
           AppText(texts.nothingToSaveText, AppTextStyle.lead),
           if (meals.hasMeal) AppNote(texts.openMealFirst),
+          ..._notMoved(texts),
         ] else ...[
           AppHeading(texts.saveFileHead),
           AppText(texts.saveFileText, AppTextStyle.lead),
@@ -281,11 +284,20 @@ class _SaveFilePageState extends State<SaveFilePage> {
           if (meals.hasMeal) AppNote(texts.openMealNotInFile),
           if (meals.recipes.find('').any((it) => it.isChanged))
             AppNote(texts.changesNotInFile),
-          if (meals.pots.all.isNotEmpty) AppNote(texts.potsNotInFile),
+          ..._notMoved(texts),
         ],
       ],
     );
   }
+
+  /// Whoever changes phones has to know what the file does not take along, also
+  /// if there is nothing that it would.
+  List<Widget> _notMoved(AppTexts texts) => [
+    if (widget.pages.meals.pots.all.isNotEmpty)
+      AppNote(texts.potsNotInFile)
+    else if (widget.pages.meals.today.hasEntries)
+      AppNote(texts.eatenNotInFile),
+  ];
 
   Widget _savedPage(AppTexts texts, DataCounts saved) => _Statement(
     title: texts.saveOrGetData,

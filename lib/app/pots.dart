@@ -110,8 +110,9 @@ class Pots extends ChangeNotifier {
     await load();
   }
 
-  /// Takes [portions] out. [kind] says who had them.
-  Future<void> take(Pot pot, PotChangeKind kind, Portions portions) =>
+  /// Takes [portions] out. [kind] says who had them. Returns the id of the
+  /// change.
+  Future<String?> take(Pot pot, PotChangeKind kind, Portions portions) =>
       _change(pot, () => _store.take(pot.id, kind, portions));
 
   Future<void> throwRest(Pot pot) =>
@@ -121,18 +122,25 @@ class Pots extends ChangeNotifier {
   Future<void> count(Pot pot, Portions counted) =>
       _change(pot, () => _store.count(pot.id, counted));
 
-  Future<void> _change(Pot pot, Future<String?> Function() action) async {
+  Future<String?> _change(Pot pot, Future<String?> Function() action) async {
     final visit = _visit;
     final id = await action();
     // Not if the page was left or the day was over meanwhile.
     if (visit == _visit) _recent[pot.id] = id;
     await _reload();
+    return id;
   }
 
   Future<void> undo(Pot pot, PotChange change) async {
     final visit = _visit;
     await _store.undo(change.id);
     if (visit == _visit) _recent[pot.id] = null;
+    await _reload();
+  }
+
+  /// The same for the change with this [id], on a page that shows no pots.
+  Future<void> undoId(String id) async {
+    await _store.undo(id);
     await _reload();
   }
 

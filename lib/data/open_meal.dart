@@ -429,45 +429,53 @@ int? shownMealsPerDay(Object? stored, {required int portions}) =>
     };
 
 /// The row [id] of `recipe` with its ingredients, whatever kind it is.
-Future<OpenMeal> readMeal(Select select, String id) async {
-  final recipe = await select(
-    'SELECT portions, meals_per_day, finished_weight_g FROM recipe WHERE id = ?',
-    [id],
-  );
-  final rows = await select(
-    '''
-SELECT id, position, food_source, food_key, food_name, nutrients, amount, unit,
-    grams
-  FROM recipe_ingredient WHERE recipe_id = ? AND deleted_at IS NULL
-  ORDER BY position, id''',
-    [id],
-  );
-  final portions = shownPortions(recipe.single['portions']! as num);
-  return OpenMeal(
-    id: id,
-    portions: portions,
-    mealsPerDay: shownMealsPerDay(
-      recipe.single['meals_per_day'],
-      portions: portions,
-    ),
-    finishedGrams: (recipe.single['finished_weight_g'] as num?)?.toDouble(),
-    ingredients: [
-      for (final row in rows)
-        OpenIngredient(
-          id: row['id']! as String,
-          position: row['position']! as int,
-          foodSource: row['food_source']! as String,
-          foodKey: row['food_key']! as String,
-          foodName: row['food_name']! as String,
-          ingredient: Ingredient(
-            per100Grams: decodeAmounts(row['nutrients']! as String),
-            grams: (row['grams']! as num).toDouble(),
-          ),
-          entered: Entered.ofStored(
-            row['amount'] as num?,
-            row['unit']! as String,
-          ),
+Future<OpenMeal> readMeal(Select select, String id) async =>
+    (await readMeals(select, [id])).single;
+
+/// The same for several, which would take long one by one. In no order, and
+/// without those that are gone.
+Future<List<OpenMeal>> readMeals(Select select, List<String> ids) async {
+  if (ids.isEmpty) return const [];
+  final marks = List.filled(ids.length, '?').join(', ');
+  final recipes = await select('''
+SELECT id, portions, meals_per_day, finished_weight_g FROM recipe
+  WHERE id IN ($marks)''', ids);
+  final ingredients = <Object?, List<OpenIngredient>>{};
+  for (final row in await select('''
+SELECT id, recipe_id, position, food_source, food_key, food_name, nutrients,
+    amount, unit, grams
+  FROM recipe_ingredient WHERE recipe_id IN ($marks) AND deleted_at IS NULL
+  ORDER BY position, id''', ids)) {
+    (ingredients[row['recipe_id']] ??= []).add(
+      OpenIngredient(
+        id: row['id']! as String,
+        position: row['position']! as int,
+        foodSource: row['food_source']! as String,
+        foodKey: row['food_key']! as String,
+        foodName: row['food_name']! as String,
+        ingredient: Ingredient(
+          per100Grams: decodeAmounts(row['nutrients']! as String),
+          grams: (row['grams']! as num).toDouble(),
         ),
-    ],
-  );
+        entered: Entered.ofStored(
+          row['amount'] as num?,
+          row['unit']! as String,
+        ),
+      ),
+    );
+  }
+  return [
+    for (final row in recipes)
+      if (shownPortions(row['portions']! as num) case final portions)
+        OpenMeal(
+          id: row['id']! as String,
+          portions: portions,
+          mealsPerDay: shownMealsPerDay(
+            row['meals_per_day'],
+            portions: portions,
+          ),
+          finishedGrams: (row['finished_weight_g'] as num?)?.toDouble(),
+          ingredients: ingredients[row['id']] ?? const [],
+        ),
+  ];
 }

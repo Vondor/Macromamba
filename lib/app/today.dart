@@ -29,6 +29,13 @@ class Today extends ChangeNotifier {
   /// Null if it can't be read. It never looks like a day without entries.
   Day? get day => _problem == null ? _day : null;
 
+  /// Whether anything was ever logged, or it can't be read whether.
+  bool get hasEntries => switch (_day) {
+    _ when _problem != null => true,
+    final day? => day.entries.isNotEmpty || day.hasOthers,
+    null => false,
+  };
+
   /// Why it could not be read. [load] tries again.
   StoreProblem? get problem => _problem;
 

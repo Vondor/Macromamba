@@ -26,6 +26,9 @@ enum WeightOrigin {
 
   /// What an ingredient was put in with, if that is none of the others now.
   asPutIn,
+
+  /// The same for something eaten.
+  asLogged,
 }
 
 typedef UnitWeight = ({

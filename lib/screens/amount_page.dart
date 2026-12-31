@@ -27,12 +27,14 @@ import '../widgets/app_text.dart';
 import '../widgets/food_names.dart';
 import '../widgets/navigation.dart';
 import 'amount_entry.dart';
+import 'eaten_at.dart';
 import 'foods_gate.dart';
 import 'own_food_pages.dart';
 import 'own_food_questions.dart';
 import 'saving.dart';
 
-/// Asks how much of a food goes into the pot: in pieces and spoons, or in grams.
+/// Asks how much of a food goes into the pot, or with [at] how much of it was
+/// eaten: in pieces and spoons, or in grams.
 class AmountPage extends StatefulWidget {
   const AmountPage({
     super.key,
@@ -41,6 +43,8 @@ class AmountPage extends StatefulWidget {
     this.ownFoods,
     required this.onPut,
     required this.onDone,
+    this.at,
+    this.last,
   });
 
   final Food food;
@@ -55,6 +59,12 @@ class AmountPage extends StatefulWidget {
 
   /// Leads on once it is stored.
   final void Function(BuildContext context) onDone;
+
+  /// When it was eaten, which the page asks for too. Null for a pot.
+  final EatenAt? at;
+
+  /// The amount that the page begins with.
+  final ({double grams, Entered? entered})? last;
 
   @override
   State<AmountPage> createState() => _AmountPageState();
@@ -88,6 +98,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
   void dispose() {
     _focus.dispose();
     _weightFocus.dispose();
+    widget.at?.dispose();
     super.dispose();
   }
 
@@ -150,7 +161,10 @@ class _AmountPageState extends State<AmountPage> with Saving {
     final weights =
         _weights?.of(foods, food.code) ?? const <KitchenUnit, UnitWeight>{};
     final entry = _entry ??= AmountEntry(
-      unit: _weights?.firstUnit(foods, food.code),
+      // What was in grams last time is so again.
+      unit: widget.last == null ? _weights?.firstUnit(foods, food.code) : null,
+      grams: widget.last?.grams,
+      entered: widget.last?.entered,
     );
     entry.use(
       weights,
@@ -177,7 +191,10 @@ class _AmountPageState extends State<AmountPage> with Saving {
       foot: [
         if (saveProblem case final problem?) NotSavedNote(problem),
         AppButton(
-          entry.button(texts, texts.putInPot),
+          entry.button(
+            texts,
+            widget.at == null ? texts.putInPot : texts.addToMyDay,
+          ),
           onTap: () {
             if (!isHasty) unawaited(_put(foods));
           },
@@ -188,11 +205,12 @@ class _AmountPageState extends State<AmountPage> with Saving {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppHeading(texts.howMuch),
-            AppText(
-              texts.forWholePot,
-              AppTextStyle.note,
-              color: context.colors.muted,
-            ),
+            if (widget.at == null)
+              AppText(
+                texts.forWholePot,
+                AppTextStyle.note,
+                color: context.colors.muted,
+              ),
           ],
         ),
         AmountInput(
@@ -208,6 +226,8 @@ class _AmountPageState extends State<AmountPage> with Saving {
         ),
         if (weights.isNotEmpty && isUnread) const OwnWeightsUnread(),
         _calories(texts, entry),
+        if (widget.at case final at?)
+          WhenRow(at, isSaving: () => isSaving || isHasty),
         if (weights.isEmpty)
           ?widget.ownFoods?.usePieces(
             context,

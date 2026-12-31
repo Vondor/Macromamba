@@ -282,6 +282,9 @@ class CookingTester {
   /// that needs none of them has the real ones, which nothing asks.
   OpenScan openScan = ScanPages.new;
 
+  /// How often [tap] was used, to count how many taps something takes.
+  var taps = 0;
+
   Future<void> start({
     OpenFoods openFoods = exampleFoods,
     Size size = pictureScreen,
@@ -342,6 +345,7 @@ class CookingTester {
     await tester.ensureVisible(what);
     await tester.pumpAndSettle();
     await tester.tap(what);
+    taps++;
     await finish();
   }
 
