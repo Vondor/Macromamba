@@ -300,7 +300,7 @@ The first draft of this plan was written against 62 pictures and found missing s
 | M7.3 | InviteNc, JoinNc |
 | M8.1 | Privacy, Licences, DeleteAll |
 
-Still without a picture: picking files for the inviting person (M7.4), drawn only if the Drive trial (M2.11) shows that it is needed; and the setting for US units with an amount in ounces and pounds (M3.8), drawn before that step begins.
+Still without a picture: picking files for the inviting person (M7.4), drawn only if the Drive trial (M2.11) shows that it is needed; and the setting for US units with an amount in ounces and pounds (M3.8), drawn before that step begins. The overview of the last weeks (M5.10) is drawn before that step begins too.
 
 ## 12. Coverage: screens
 
@@ -821,7 +821,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] The search finds recipes in every folder.
 - [ ] Several recipes can be moved at once.
 
-**The maintainer:** Approves the pictures before this step begins.
+**The maintainer:** Approved the pictures on 2026-12-31.
 
 ### M4 Barcode, own foods, a single recipe, saving to a file
 
