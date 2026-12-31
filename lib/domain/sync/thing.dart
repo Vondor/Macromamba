@@ -27,6 +27,9 @@ final class Version {
     this.passedAt,
     this.isErased = false,
     this.isGoneWithPot = false,
+    this.isReplaced = false,
+    this.isCopy = false,
+    this.knew,
   });
 
   final WriteId id;
@@ -60,6 +63,20 @@ final class Version {
   /// Only of a change of a pot: the pot was deleted by somebody who knew it.
   final bool isGoneWithPot;
 
+  /// Only of a move: somebody who knew it has changed the recipe since, so its
+  /// [content] is not needed any more.
+  final bool isReplaced;
+
+  /// It came out of a file. Nobody knows what happened since that was saved, so
+  /// it takes the place of nothing that a user has written, and holds nothing
+  /// against a deletion.
+  final bool isCopy;
+
+  /// Only of a count of a pot: the ids of the changes whose portions were gone
+  /// already, as far as the counting device knew. Null if nobody has written that
+  /// down.
+  final Set<String>? knew;
+
   bool get isLive => deletedAt == null && passedAt == null;
 
   bool isNewerThan(Version other) {
@@ -75,6 +92,9 @@ final class Version {
       beatenBy.containsKey(by) ? this : _with(beatenBy: {...beatenBy, by: at});
   Version passed(int at) => passedAt == null ? _with(passedAt: at) : this;
   Version erased() => isErased ? this : _with(isErased: true);
+  Version replaced() => isReplaced && content == null
+      ? this
+      : _with(content: (null,), isReplaced: true);
   Version goneWithPot() => isGoneWithPot ? this : _with(isGoneWithPot: true);
 
   /// The same with every date of the bin after [limit] set to [to].
@@ -94,6 +114,7 @@ final class Version {
     int? passedAt,
     bool? isErased,
     bool? isGoneWithPot,
+    bool? isReplaced,
   }) => Version(
     id,
     at: at,
@@ -104,6 +125,9 @@ final class Version {
     passedAt: passedAt ?? this.passedAt,
     isErased: isErased ?? this.isErased,
     isGoneWithPot: isGoneWithPot ?? this.isGoneWithPot,
+    isReplaced: isReplaced ?? this.isReplaced,
+    isCopy: isCopy,
+    knew: knew,
   );
 
   /// The same version on another device. Of two dates the earlier one counts: a
@@ -114,17 +138,17 @@ final class Version {
   /// it: somebody may have changed the thing meanwhile. If nobody has, it is not
   /// shown, and erased again. But a content that a move no longer needs stays
   /// away.
-  Version joinedWith(Version other, {required bool isContent}) {
+  Version joinedWith(Version other) {
     if (identical(this, other)) return this;
     final mine = content, theirs = other.content;
     return Version(
       id,
       at: at,
-      content: mine != null && theirs != null
+      content: isReplaced || other.isReplaced
+          ? null
+          : mine != null && theirs != null
           ? mine.joinedWith(theirs)
-          : isContent
-          ? mine ?? theirs
-          : null,
+          : mine ?? theirs,
       folderId: folderId,
       deletedAt: _earlier(deletedAt, other.deletedAt),
       beatenBy: {
@@ -135,6 +159,9 @@ final class Version {
       passedAt: _earlier(passedAt, other.passedAt),
       isErased: isErased || other.isErased,
       isGoneWithPot: isGoneWithPot || other.isGoneWithPot,
+      isReplaced: isReplaced || other.isReplaced,
+      isCopy: isCopy,
+      knew: knew ?? other.knew,
     );
   }
 
@@ -153,7 +180,17 @@ final class Version {
           sameMap(beatenBy, other.beatenBy) &&
           passedAt == other.passedAt &&
           isErased == other.isErased &&
-          isGoneWithPot == other.isGoneWithPot;
+          isGoneWithPot == other.isGoneWithPot &&
+          isReplaced == other.isReplaced &&
+          isCopy == other.isCopy &&
+          _isSameSet(knew, other.knew);
+
+  static bool _isSameSet(Set<String>? one, Set<String>? other) =>
+      identical(one, other) ||
+      one != null &&
+          other != null &&
+          one.length == other.length &&
+          one.containsAll(other);
 
   @override
   int get hashCode => Object.hash(id, at, deletedAt, passedAt, isErased);
@@ -182,14 +219,23 @@ final class Thing {
       contents.values.followedBy(returns.values).followedBy(moves.values);
 
   /// Whether it is in use: something was written about it that nobody has
-  /// deleted who knew of it.
+  /// deleted who knew of it. What came out of a file only counts if nobody has
+  /// ever deleted the thing.
   late final bool isInUse =
-      contents.values.any((it) => it.isLive && it.content != null) ||
+      contents.values.any(
+        (it) => it.isLive && it.content != null && !it.isCopy,
+      ) ||
       returns.values.any((it) => it.isLive) ||
-      moves.values.any((it) => it.isLive);
+      moves.values.any((it) => it.isLive && !it.isCopy) ||
+      contents.values.any((it) => it.isLive && it.content != null) &&
+          !isEverDeleted;
+
+  /// Whether somebody has deleted anything of it that still counts.
+  late final bool isEverDeleted = all.any((it) => it.deletedAt != null);
 
   /// The version whose content is used, also in the bin: the newest that nobody
-  /// has deleted, otherwise the newest. One that somebody has passed over is only
+  /// has deleted, otherwise the newest. One out of a file is only taken if no
+  /// user has written another one, or that is erased. One that somebody has passed over is only
   /// taken if there is no other: two devices can have deleted the thing, each
   /// with another version in front.
   late final Version? used = contents.values.fold<Version?>(
@@ -204,6 +250,7 @@ final class Thing {
     if ((one.content == null) != (other.content == null)) {
       return one.content != null;
     }
+    if (one.isCopy != other.isCopy) return other.isCopy;
     if ((one.deletedAt == null) != (other.deletedAt == null)) {
       return one.deletedAt == null;
     }
@@ -223,20 +270,23 @@ final class Thing {
 
   /// The content that is used. If it was erased while another device brought the
   /// thing back or moved it, it is what the user had seen there, also after it
-  /// was deleted again.
+  /// was deleted again. That goes before what comes out of a file, too.
   late final Content? content = switch (used) {
-    Version(isErased: false, :final content?) => content,
+    Version(isErased: false, isCopy: false, :final content?) => content,
     final used => seen ?? used?.content ?? _newestSeen((_) => true),
   };
 
-  /// The last move, whatever else happened.
-  late final String? folderId = newestOf(moves.values)?.folderId;
+  /// The last move, whatever else happened. The folder that a file names counts
+  /// only if nobody has moved it.
+  late final String? folderId =
+      (newestOf(moves.values.where((it) => !it.isCopy)) ??
+              newestOf(moves.values))
+          ?.folderId;
 
   /// What another version was used in place of. In the bin for four weeks.
   late final List<Version> older = [
     for (final it in contents.values)
-      if (it.id != used?.id &&
-          !it.isErased &&
+      if (!it.isErased &&
           it.content != null &&
           (content == null || !it.content!.isSameAs(content!)))
         it,
@@ -288,13 +338,7 @@ final class Thing {
       identical(this, other)
       ? this
       : Thing(
-          contents: _join(
-            contents,
-            other.contents,
-            mine,
-            theirs,
-            isContent: true,
-          ),
+          contents: _join(contents, other.contents, mine, theirs),
           returns: _join(returns, other.returns, mine, theirs),
           moves: _join(moves, other.moves, mine, theirs),
         );
@@ -305,12 +349,11 @@ final class Thing {
     Versions one,
     Versions other,
     Knowledge mine,
-    Knowledge theirs, {
-    bool isContent = false,
-  }) => {
+    Knowledge theirs,
+  ) => {
     for (final MapEntry(key: id, value: it) in one.entries)
       if (other[id] case final same?)
-        id: it.joinedWith(same, isContent: isContent)
+        id: it.joinedWith(same)
       else if (!isKnown(theirs, id))
         id: it,
     for (final MapEntry(key: id, value: it) in other.entries)

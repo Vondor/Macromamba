@@ -91,12 +91,26 @@ final class SharedView {
       ]);
     }
     final counts = changes.firstWhere((it) => it.first.id == count.id);
+    final knew = data
+        .thing(SyncKind.potChange, count.id)!
+        .contents
+        .values
+        .map((it) => it.knew)
+        .nonNulls;
+    // The device that counted has written down which portions were gone. Of what
+    // it did not know, only what was eaten before.
+    bool isIn(List<PotChange> change) => knew.isEmpty
+        // One that came through a file was written on each phone. The numbers of
+        // any one of them say which was first.
+        ? change.any((one) => counts.any((other) => isInCount(one, other)))
+        : knew.any((it) => it.contains(change.first.id)) ||
+              isEarlier(
+                (change.first.day, change.first.time),
+                (count.day, count.time),
+              );
     return leftWithoutCorrections(count.counted!, [
       for (final it in changes)
-        // One that came through a file was written on each phone. The numbers
-        // of any one of them say which was first.
-        if (!it.any((one) => counts.any((other) => isInCount(one, other))))
-          it.first,
+        if (!isIn(it)) it.first,
     ]);
   }
 
@@ -109,7 +123,7 @@ final class SharedView {
     final counted = <Object, (String, Thing)>{};
     final its = [
       for (final it in _changes[potId] ?? const <(String, Thing)>[])
-        if (it.$2.used?.content != null) it,
+        if (it.$2.content != null) it,
     ];
     final ids = {for (final (id, _) in its) id};
     for (final (id, thing) in its) {
@@ -162,7 +176,7 @@ final class SharedView {
       change.$2.isInUse &&
       change.$2.contents.values
           .followedBy(change.$2.returns.values)
-          .any((it) => it.isLive && !it.isGoneWithPot);
+          .any((it) => it.isLive && !it.isGoneWithPot && !it.isCopy);
 
   /// The ids of all changes of a pot.
   Iterable<String> changesOf(String potId) => [
@@ -177,15 +191,25 @@ final class SharedView {
   bool isOfGonePot(Thing change) =>
       isGone(SyncKind.pot, '${change.content?['pot_id']}');
 
-  /// Whether what was eaten with this change of a pot still stands on a day.
+  /// Whether what was eaten with this change of a pot still stands on a day, or
+  /// can again with an older version of that entry.
   bool isOnDay(String id, Thing change) =>
       switch (change.content?['entry_id']) {
         final String entry =>
           isInUse(SyncKind.dayEntry, entry) &&
-              data.thing(SyncKind.dayEntry, entry)!.content?['pot_change_id'] ==
-                  id,
+              data
+                  .thing(SyncKind.dayEntry, entry)!
+                  .all
+                  .any((it) => it.content?['pot_change_id'] == id),
         _ => false,
       };
+
+  /// The changes of a pot whose portions are out of it, for a count.
+  Set<String> takenFrom(String potId) => {
+    for (final (id, thing) in _changes[potId] ?? const <(String, Thing)>[])
+      if (thing.isInUse) id,
+    for (final it in _countedOf(potId)) it.first.id,
+  };
 
   Content _withFoods(Content content) => content.parts.isEmpty
       ? content

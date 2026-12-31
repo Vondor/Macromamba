@@ -147,12 +147,19 @@ void main() {
       expect(leftIn(phone, 'pot'), 4);
     });
 
-    test('a count takes in what the same device wrote in the same minute, also '
-        'if another one has that from a file', () {
+    test('a count that does not say what it took in goes by the numbers of its '
+        'device, also if another one has the portion from a file', () {
       final at = dayTimeOf(start);
       // As a file writes them: the same ids, but numbers of another device.
       onPhone((it) => it.give('pot', 1, change: 'c1', at: at));
-      onPhone((it) => it.count('pot', 8, change: 'c2', at: start));
+      onPhone(
+        (it) => it.takeFromFile(
+          SyncKind.potChange,
+          'c2',
+          counted('pot', 8, at: start),
+          savedAt: start,
+        ),
+      );
       onTablet(
         (it) => it.give('pot', 1, change: 'c1', at: at),
         at: day,
@@ -196,6 +203,239 @@ void main() {
       onPhone((it) => it.delete(SyncKind.potChange, 'c2'));
       onPhone((it) => it.bringBack(SyncKind.potChange, 'c2'));
       expect(phone.view.isInBin(SyncKind.pot, 'pot'), isTrue);
+    });
+
+    /// Deleted on the phone, and kept by a portion that the tablet took.
+    void keepByPortion() {
+      onPhone((it) => it.delete(SyncKind.pot, 'pot'), at: 1);
+      onTablet(
+        (it) =>
+            it.eat('pot', 2, entry: 'e', change: 'c1', at: dayTimeOf(start)),
+        at: 2,
+      );
+      meet(start + minute);
+      expect(leftIn(phone, 'pot'), 7);
+    }
+
+    test('correcting the only portion that keeps a pot does not remove it', () {
+      keepByPortion();
+      onTablet((it) {
+        it.delete(SyncKind.potChange, 'c1');
+        it.eat('pot', 3, entry: 'e', change: 'c2', at: dayTimeOf(start));
+      }, at: minute);
+      expect(tablet.view.isInUse(SyncKind.pot, 'pot'), isTrue);
+      expect(leftIn(tablet, 'pot'), 6);
+      meet(start + day);
+      expect(third.view.isInUse(SyncKind.pot, 'pot'), isTrue);
+      expect(leftIn(third, 'pot'), 6);
+      // The other way round it is the same.
+      onTablet((it) {
+        it.eat('pot', 1, entry: 'e', change: 'c3', at: dayTimeOf(start));
+        it.delete(SyncKind.potChange, 'c2');
+      }, at: day);
+      expect(leftIn(tablet, 'pot'), 8);
+      expect(tablet.view.isInUse(SyncKind.potChange, 'c3'), isTrue);
+    });
+
+    test('taking that portion back lays the pot in the bin for four weeks, '
+        'however long ago it was deleted', () {
+      keepByPortion();
+      meet(start + 40 * day);
+      expect(leftIn(phone, 'pot'), 7);
+      onTablet((it) {
+        it.delete(SyncKind.potChange, 'c1');
+        it.delete(SyncKind.dayEntry, 'e');
+      }, at: 40 * day);
+      meet(start + 67 * day);
+      expect(third.view.isInBin(SyncKind.pot, 'pot'), isTrue);
+      onPhone((it) => it.bringBack(SyncKind.pot, 'pot'), at: 67 * day);
+      meet(start + 67 * day);
+      expect(leftIn(third, 'pot'), 9);
+      onPhone((it) => it.delete(SyncKind.pot, 'pot'), at: 68 * day);
+      meet(start + 97 * day);
+      expect(third.view.isGone(SyncKind.pot, 'pot'), isTrue);
+    });
+
+    test('a pot deleted together with a new portion stays deleted', () {
+      onPhone((it) {
+        it.delete(SyncKind.pot, 'pot');
+        it.eat('pot', 1, entry: 'e', change: 'c1', at: dayTimeOf(start));
+      });
+      expect(phone.view.isInBin(SyncKind.pot, 'pot'), isTrue);
+    });
+
+    test('a count takes in every portion that the device knew, whatever the '
+        'clocks say', () {
+      final ahead = dayTimeOf(start + 60 * minute);
+      onPhone((it) => it.eat('pot', 2, entry: 'e', change: 'c1', at: ahead));
+      meet(start);
+      onTablet(
+        (it) => it.count('pot', 7, change: 'c2', at: start + minute),
+        at: minute,
+      );
+      expect(leftIn(tablet, 'pot'), 7);
+      // The same portion, but unknown to the one that counted.
+      third.write(
+        start + minute,
+        (it) => it.eat('pot', 1, entry: 'e2', change: 'c3', at: ahead),
+      );
+      meet(start + day);
+      expect(leftIn(phone, 'pot'), 6);
+    });
+
+    test('a count and a portion before it in the same minute', () {
+      final at = dayTimeOf(start);
+      onPhone((it) => it.eat('pot', 2, entry: 'e', change: 'c1', at: at));
+      meet(start);
+      onTablet((it) => it.count('pot', 7, change: 'c2', at: start));
+      meet(start);
+      expect(leftIn(phone, 'pot'), 7);
+    });
+
+    test('a count out of a file knows what the file says', () {
+      final at = dayTimeOf(start);
+      onPhone((it) {
+        for (final (id, change) in [
+          ('c1', given('pot', 1, at: at)),
+          ('c2', counted('pot', 6, at: start)),
+          ('c3', given('pot', 1, at: at)),
+        ]) {
+          it.takeFromFile(
+            SyncKind.potChange,
+            id,
+            change,
+            savedAt: start,
+            knew: id == 'c2' ? {'c1'} : null,
+          );
+        }
+      });
+      meet(start);
+      expect(leftIn(tablet, 'pot'), 5);
+    });
+
+    test('an entry corrected on two devices and then removed gives back '
+        'everything', () {
+      final at = dayTimeOf(start);
+      onPhone((it) => it.eat('pot', 1, entry: 'e', change: 'c1', at: at));
+      onPhone((it) => it.eat('pot', 1, entry: 'e9', change: 'c9', at: at));
+      meet(start);
+      for (final (on, portions, change) in [
+        (phone, 2, 'c2'),
+        (tablet, 3, 'c3'),
+      ]) {
+        on.write(start + minute * portions, (it) {
+          it.delete(SyncKind.potChange, 'c1');
+          it.eat('pot', portions, entry: 'e', change: change, at: at);
+        });
+      }
+      meet(start + day);
+      expect(leftIn(phone, 'pot'), 5);
+      // As the store does it: only the change that the entry names.
+      onPhone((it) {
+        it.delete(SyncKind.potChange, 'c3');
+        it.delete(SyncKind.dayEntry, 'e');
+      }, at: day);
+      meet(start + day);
+      expect(leftIn(third, 'pot'), 8);
+    });
+
+    test('day and pot still agree when the bin has run out', () {
+      final at = dayTimeOf(start);
+      onPhone((it) => it.eat('pot', 1, entry: 'e', change: 'c1', at: at));
+      meet(start);
+      onTablet((it) {
+        it.delete(SyncKind.potChange, 'c1');
+        it.eat('pot', 3, entry: 'e', change: 'c2', at: at);
+      }, at: 1);
+      onPhone((it) {
+        final entry = phone.view.content(SyncKind.dayEntry, 'e')!;
+        it.put(
+          SyncKind.dayEntry,
+          'e',
+          Content({...entry.values, 'time': '11:00'}),
+        );
+      }, at: 2);
+      for (final after in [1, 40, 80]) {
+        meet(start + after * day);
+        expect(third.view.content(SyncKind.dayEntry, 'e')!['amount'], 1);
+        expect(leftIn(third, 'pot'), 8, reason: '$after');
+      }
+    });
+
+    test('an older version of an entry can be used again, and the pot goes by '
+        'it', () {
+      final at = dayTimeOf(start);
+      onPhone((it) => it.eat('pot', 1, entry: 'e', change: 'c1', at: at));
+      meet(start);
+      for (final (on, portions, change) in [
+        (phone, 2, 'c2'),
+        (tablet, 3, 'c3'),
+      ]) {
+        on.write(start + minute * portions, (it) {
+          it.delete(SyncKind.potChange, 'c1');
+          it.eat('pot', portions, entry: 'e', change: change, at: at);
+        });
+      }
+      meet(start + day);
+      expect(leftIn(phone, 'pot'), 6);
+      final older = phone.view.older(SyncKind.dayEntry, 'e').single;
+      onPhone(
+        (it) => it.useOlder(SyncKind.dayEntry, 'e', older.id),
+        at: 2 * day,
+      );
+      meet(start + 2 * day);
+      expect(third.view.content(SyncKind.dayEntry, 'e')!['amount'], 2);
+      expect(leftIn(third, 'pot'), 7);
+    });
+
+    test('also if its portion was deleted earlier than that version went to '
+        'the bin', () {
+      final at = dayTimeOf(start);
+      onPhone((it) => it.eat('pot', 1, entry: 'e', change: 'c1', at: at));
+      meet(start);
+      onPhone((it) {
+        it.delete(SyncKind.potChange, 'c1');
+        it.eat('pot', 3, entry: 'e', change: 'c2', at: at);
+      }, at: minute);
+      onTablet((it) {
+        final entry = tablet.view.content(SyncKind.dayEntry, 'e')!;
+        it.put(
+          SyncKind.dayEntry,
+          'e',
+          Content({...entry.values, 'time': '11:00'}),
+        );
+      });
+      meet(start + 20 * day);
+      expect(leftIn(third, 'pot'), 6);
+      meet(start + 40 * day);
+      final older = phone.view.older(SyncKind.dayEntry, 'e').single;
+      onPhone(
+        (it) => it.useOlder(SyncKind.dayEntry, 'e', older.id),
+        at: 40 * day,
+      );
+      meet(start + 40 * day);
+      expect(third.view.content(SyncKind.dayEntry, 'e')!['amount'], 1);
+      expect(leftIn(third, 'pot'), 8);
+    });
+
+    test('brought back after another device had erased it, a pot keeps its '
+        'content when it is deleted again elsewhere', () {
+      onPhone((it) => it.delete(SyncKind.pot, 'pot'), at: 1);
+      meet(start + 2);
+      onTablet((it) => it.bringBack(SyncKind.pot, 'pot'), at: 27 * day);
+      phone.readAt(start + 30 * day, const []);
+      meet(start + 30 * day);
+      expect(leftIn(third, 'pot'), 9);
+      onPhone((it) => it.delete(SyncKind.pot, 'pot'), at: 30 * day + 1);
+      third.write(
+        start + 30 * day + 2,
+        (it) =>
+            it.eat('pot', 2, entry: 'e', change: 'c1', at: dayTimeOf(start)),
+      );
+      meet(start + 60 * day, [phone, tablet]);
+      expect(phone.view.isGone(SyncKind.pot, 'pot'), isTrue);
+      meet(start + 60 * day);
+      expect(leftIn(phone, 'pot'), 7);
     });
 
     test('an erased pot leaves only the portions of what stands on a day', () {
@@ -497,6 +737,161 @@ void main() {
     expect(tablet.olderNames(_recipe, 'same'), isEmpty);
   });
 
+  group('a new phone filled from an old file', () {
+    setUp(() {
+      onPhone((it) {
+        it.put(SyncKind.folder, 'f1', named('F1'));
+        it.put(SyncKind.folder, 'f2', named('F2'));
+        it.put(_recipe, 'r', recipe('January'));
+        it.move('r', 'f1');
+        it.put(SyncKind.bodyData, bodyId, named('January'));
+      });
+    });
+
+    void fill(SharedDevice device, int at, {String name = 'January'}) =>
+        device.write(start + at, (it) {
+          for (final (kind, id, content, folder) in [
+            (SyncKind.folder, 'f1', named('F1'), null),
+            (_recipe, 'r', recipe(name), 'f1'),
+            (SyncKind.bodyData, bodyId, named(name), null),
+          ]) {
+            it.takeFromFile(
+              kind,
+              id,
+              content,
+              savedAt: start + (name == 'January' ? minute : day),
+              folderId: folder,
+            );
+          }
+        });
+
+    test('edits and moves that the file did not know win, whatever the clocks '
+        'say, and what the file had is in the bin', () {
+      onPhone((it) {
+        it.put(_recipe, 'r', recipe('February'));
+        it.move('r', 'f2');
+        it.put(SyncKind.bodyData, bodyId, named('February'));
+      }, at: -year);
+      fill(tablet, 60 * day);
+      expect(tablet.nameOf(_recipe, 'r'), 'January');
+      expect(tablet.view.folderOf('r'), 'f1');
+      meet(start + 60 * day);
+      for (final kind in [_recipe, SyncKind.bodyData]) {
+        final id = kind == _recipe ? 'r' : bodyId;
+        expect(third.nameOf(kind, id), 'February');
+        expect(third.olderNames(kind, id), ['January']);
+      }
+      expect(third.view.folderOf('r'), 'f2');
+    });
+
+    test('what was deleted stays deleted, but lies in the bin for four weeks, '
+        'also if it was erased', () {
+      onPhone((it) => it.delete(_recipe, 'r'), at: 1);
+      phone.readAt(start + 60 * day, const []);
+      expect(phone.view.isGone(_recipe, 'r'), isTrue);
+      fill(tablet, 60 * day);
+      meet(start + 60 * day);
+      expect(tablet.view.inUse(_recipe), isEmpty);
+      expect(tablet.nameOf(SyncKind.bodyData, bodyId), 'January');
+      meet(start + 87 * day);
+      expect(third.view.inBin(_recipe), {'r'});
+      expect(third.view.content(_recipe, 'r')!['name'], 'January');
+      meet(start + 89 * day);
+      expect(third.view.isGone(_recipe, 'r'), isTrue);
+    });
+
+    test('what somebody does with it there counts like anything else', () {
+      onPhone((it) => it.delete(_recipe, 'r'), at: 1);
+      fill(tablet, 60 * day);
+      onTablet((it) => it.move('r', null), at: 60 * day);
+      fill(third, 60 * day);
+      meet(start + 60 * day);
+      expect(phone.nameOf(_recipe, 'r'), 'January');
+      expect(phone.view.folderOf('r'), isNull);
+    });
+
+    test(
+      'of two files the one saved later counts, whichever was read last',
+      () {
+        fill(tablet, 61 * day, name: 'March');
+        fill(third, 62 * day);
+        meet(start + 62 * day, [tablet, third]);
+        expect(third.nameOf(_recipe, 'r'), 'March');
+        expect(third.olderNames(_recipe, 'r'), ['January']);
+      },
+    );
+
+    test('a device takes from it only what it does not know', () {
+      onPhone((it) => it.delete(_recipe, 'r'));
+      fill(phone, day);
+      expect(phone.view.inBin(_recipe), {'r'});
+    });
+
+    test('a portion in it does not bring a deleted pot back', () {
+      final (change, entry) = eaten(
+        'pot',
+        1,
+        entry: 'e',
+        change: 'c',
+        at: dayTimeOf(start),
+      );
+      onPhone((it) {
+        it.put(SyncKind.pot, 'pot', pot(9));
+        it.put(SyncKind.potChange, 'c', change);
+        it.put(SyncKind.dayEntry, 'e', entry);
+      });
+      onPhone((it) => it.delete(SyncKind.pot, 'pot'));
+      onTablet((it) {
+        for (final (kind, id, content) in [
+          (SyncKind.pot, 'pot', pot(9)),
+          (SyncKind.potChange, 'c', change),
+          (SyncKind.dayEntry, 'e', entry),
+        ]) {
+          it.takeFromFile(kind, id, content, savedAt: start);
+        }
+      }, at: 60 * day);
+      meet(start + 60 * day);
+      expect(third.view.isInBin(SyncKind.pot, 'pot'), isTrue);
+      expect(third.view.isInUse(SyncKind.dayEntry, 'e'), isTrue);
+    });
+  });
+
+  test(
+    'an older version of anything can be used again, and the one used so far '
+    'lies in the bin then',
+    () {
+      for (final kind in SyncKind.values) {
+        if (kind == SyncKind.potChange || kind == SyncKind.pot) continue;
+        onPhone((it) => it.put(kind, 'x', named('Phone')));
+        onTablet((it) => it.put(kind, 'x', named('Tablet')), at: 1);
+      }
+      meet(start);
+      for (final kind in SyncKind.values) {
+        if (kind == SyncKind.potChange || kind == SyncKind.pot) continue;
+        final older = third.view.older(kind, 'x').single;
+        expect(older.content['name'], 'Phone');
+        third.write(start - day, (it) => it.useOlder(kind, 'x', older.id));
+        meet(start + day);
+        expect(phone.nameOf(kind, 'x'), 'Phone', reason: '$kind');
+        expect(phone.olderNames(kind, 'x'), ['Tablet'], reason: '$kind');
+      }
+      meet(start + 40 * day);
+      expect(phone.olderNames(SyncKind.food, 'x'), isEmpty);
+    },
+  );
+
+  test('a move that knew the last one counts as later, also against a third '
+      'device', () {
+    onPhone((it) => it.put(_recipe, 'r', recipe('Chili')));
+    meet(start);
+    onPhone((it) => it.move('r', 'a'), at: year);
+    tablet.readAt(start, [phone.data]);
+    onTablet((it) => it.move('r', 'b'), at: minute);
+    third.write(start + 2 * minute, (it) => it.move('r', 'c'));
+    meet(start + day);
+    expect(phone.data.thing(_recipe, 'r')!.folderId, 'b');
+  });
+
   test('moved on one device and changed on the other: both are kept', () {
     onPhone((it) => it.put(_recipe, 'r', recipe('Chili')));
     onPhone((it) => it.put(SyncKind.folder, 'f', named('Folder')));
@@ -536,6 +931,16 @@ void main() {
     onPhone((it) => it.move('r', null), at: -year);
     meet(start + day);
     expect(tablet.view.folderOf('r'), isNull);
+    // Changed since, the move does not keep the old words anywhere.
+    onTablet((it) => it.put(_recipe, 'r', recipe('New')), at: day);
+    meet(start + day);
+    expect(
+      [
+        for (final it in phone.data.thing(_recipe, 'r')!.moves.values)
+          it.content,
+      ],
+      [null],
+    );
   });
 
   test(

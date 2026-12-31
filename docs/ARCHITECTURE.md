@@ -381,7 +381,7 @@ On `nutrients_page.dart`, for the open meal and for recipes (D-027). A single fo
 - **`shared_data.dart`**: everything one device has. `joinedWith` reads another device, `tidied` does what the bin needs, `redated` puts right what a wrong clock wrote.
 - **`shared_view.dart`**: what the user sees, computed from the data alone.
 - **`shared_device.dart`**: what a user can do, as the store will have to write it.
-- **The random test** (`test/domain/sync/random_histories_test.dart`) lets three devices do 3,000 random histories with wrong clocks, old files, copied phones and months away. It writes down beside the rules what was done and works out from that what must come out. A failure prints its seed. Try many more with `--dart-define=SEED=1 --dart-define=HISTORIES=100000`.
+- **The random test** (`test/domain/sync/random_histories_test.dart`) lets three devices do 3,000 random histories with wrong clocks, old states, new phones filled from a saved file, copied phones and months away. It writes down beside the rules what was done and works out from that what must come out. A failure prints its seed. Try many more with `--dart-define=SEED=1 --dart-define=HISTORIES=100000`.
 
 ## Files of the app
 

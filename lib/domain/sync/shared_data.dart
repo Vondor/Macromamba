@@ -107,11 +107,16 @@ final class SharedData {
     return erased._withoutLeftovers();
   }
 
-  static Thing _markOlder(Thing thing, int now, bool Function(int) isOver) {
+  static Thing _markOlder(Thing its, int now, bool Function(int) isOver) {
+    // Deleted, and the file did not know. It lies in the bin from now on, so
+    // that nothing vanishes that somebody has just brought along.
+    final thing = its.isInUse || !its.isEverDeleted
+        ? its
+        : its.mapped((it) => it.isCopy ? it.deleted(now) : it);
     final used = thing.used;
     if (used == null) return thing;
     final older = {for (final it in thing.older) it.id};
-    return thing.mapped((it) {
+    final marked = thing.mapped((it) {
       // A move can have the number of the version it was written with.
       if (!identical(thing.contents[it.id], it)) return it;
       if (older.contains(it.id)) {
@@ -126,6 +131,10 @@ final class SharedData {
           ? it.withContent(null)
           : it;
     });
+    // Without its content, another one is used in its place.
+    return marked.used!.id == used.id
+        ? marked
+        : _markOlder(marked, now, isOver);
   }
 
   /// Takes the words and numbers out of what is gone. What reading an old state
@@ -150,11 +159,19 @@ final class SharedData {
         _ => thing.isGone,
       };
       if (!isLeftover) return thing;
-      final kept = kind == SyncKind.food && needed.contains(id)
-          ? thing.used?.id
-          : null;
+      // Day and pot go by the portion that an entry names, also if somebody has
+      // deleted that portion without knowing the entry as it is now.
+      final isNeeded =
+          kind == SyncKind.food && needed.contains(id) ||
+          kind == SyncKind.potChange && view.isOnDay(id, thing);
+      final used = thing.used;
+      bool isKept(Version it) =>
+          isNeeded &&
+          (used?.content == null
+              ? it.content == thing.content
+              : identical(it, used));
       return thing.mapped(
-        (it) => it.content == null || it.id == kept ? it : it.withContent(null),
+        (it) => it.content == null || isKept(it) ? it : it.withContent(null),
       );
     });
   }

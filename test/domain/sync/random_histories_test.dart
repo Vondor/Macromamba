@@ -43,6 +43,8 @@ void main() {
         ('pots compared', seen.pots),
         ('stale files read', seen.stale),
         ('first joins', seen.firstJoins),
+        ('things out of a file', seen.copies),
+        ('counts compared', seen.counts),
       ]) {
         expect(count, greaterThan(100), reason: what);
       }
@@ -52,6 +54,7 @@ void main() {
 
 final class _Seen {
   int conflicts = 0, kept = 0, gone = 0, pots = 0, stale = 0, firstJoins = 0;
+  int copies = 0, counts = 0;
 }
 
 enum _What { put, delete, bringBack, move }
@@ -68,6 +71,8 @@ final class _Done {
     this.folder,
     this.over,
     this.from,
+    this.isCopy = false,
+    this.gone = const {},
   });
 
   final _What what;
@@ -84,6 +89,12 @@ final class _Done {
 
   /// Set if it was begun from an older version.
   final WriteId? from;
+
+  /// Out of a file.
+  final bool isCopy;
+
+  /// Of a count: the changes that the days or the pot showed.
+  final Set<String> gone;
 
   bool knew(_Done other) => isKnown(known, other.id);
 }
@@ -159,6 +170,16 @@ final class _History {
           );
         case 5 when random.nextInt(3) == 0:
           _takeFromFile(user, _oneOf(users));
+        case 6 when random.nextInt(9) == 0 && !isFirstJoin:
+          // A new phone, filled from an old file. The old phone has given all
+          // it knew to another one before.
+          final other = _oneOf(users);
+          if (other == user) continue;
+          other.device.readAt(now, [user.device.data]);
+          user
+            ..device = SharedDevice(_new('new'))
+            ..begun = null;
+          _takeFromFile(user, other);
         default:
           _change(user);
       }
@@ -273,7 +294,7 @@ final class _History {
         view.content(SyncKind.dayEntry, entry)!['source_key'] == id;
     final entries = view.inUse(SyncKind.dayEntry).where(isFromPot);
     final removed = view.inBin(SyncKind.dayEntry).where(isFromPot);
-    final at = dayTimeOf(now);
+    final at = dayTimeOf(now + user.clock);
     final portions = 1 + random.nextInt(3);
     _write(user, (pen) {
       switch (random.nextInt(10)) {
@@ -306,7 +327,12 @@ final class _History {
         case 3:
           pen.give(id, portions, change: _new('change'), at: at);
         case 4 when hasCounts:
-          pen.count(id, random.nextInt(9), change: _new('change'), at: now);
+          pen.count(
+            id,
+            random.nextInt(9),
+            change: _new('change'),
+            at: now + user.clock,
+          );
         case 5:
           pen.delete(SyncKind.pot, id);
         default:
@@ -324,7 +350,8 @@ final class _History {
   /// As the file to take along: the same ids, written anew by this device.
   void _takeFromFile(_User user, _User from) {
     if (user == from) return;
-    final view = from.device.view;
+    final view = SharedView(_oneOf([from.device.data, ...from.files]));
+    final savedAt = now - random.nextInt(40) * day;
     _write(user, (pen) {
       for (final kind in _kinds.toSet().followedBy([SyncKind.potChange])) {
         for (final id in view.inUse(kind)) {
@@ -333,7 +360,21 @@ final class _History {
           final entry = '${content['entry_id']}';
           if (pen.before.thing(kind, id) == null &&
               pen.before.thing(SyncKind.dayEntry, entry) == null) {
-            pen.put(kind, id, content);
+            seen.copies++;
+            pen.takeFromFile(
+              kind,
+              id,
+              content,
+              savedAt: savedAt,
+              folder: view.data.thing(kind, id)!.folderId,
+              knew: view.data
+                  .thing(kind, id)!
+                  .contents
+                  .values
+                  .map((it) => it.knew)
+                  .nonNulls
+                  .firstOrNull,
+            );
           }
         }
       }
@@ -398,7 +439,7 @@ final class _History {
     for (final MapEntry(:key, value: its) in done.entries) {
       _checkThing(result, key, its);
     }
-    if (!isLong && !hasCounts) _checkPots(result);
+    if (!isLong) _checkPots(result);
     if (!isLong) _checkFoods(result);
   }
 
@@ -415,7 +456,13 @@ final class _History {
     final puts = its.where((it) => it.what == _What.put);
 
     // In use, if something was written that nobody deleted who knew it.
-    final stays = its.any((it) => it.what != _What.delete && !isDeleted(it));
+    // Out of a file only if it was never deleted.
+    final stays = its.any(
+      (it) =>
+          it.what != _What.delete &&
+          !isDeleted(it) &&
+          (!it.isCopy || deletions.isEmpty),
+    );
     final latest = [
       for (final it in puts)
         if (!puts.any((by) => by.from == null ? by.knew(it) : by.from == it.id))
@@ -440,7 +487,10 @@ final class _History {
     }
 
     if (view.isInUse(kind, id)) {
-      final undeleted = latest.where((it) => !isDeleted(it));
+      final written = latest.where((it) => !it.isCopy);
+      final undeleted = (written.isEmpty ? latest : written).where(
+        (it) => !isDeleted(it),
+      );
       if (undeleted.isNotEmpty && !isLong) {
         final newest = undeleted.reduce(_newer);
         expect(
@@ -452,7 +502,9 @@ final class _History {
     }
 
     // The last move, whatever happened to the content.
-    final moves = its.where((it) => it.what == _What.move);
+    final allMoves = its.where((it) => it.what == _What.move);
+    final ownMoves = allMoves.where((it) => !it.isCopy);
+    final moves = ownMoves.isEmpty ? allMoves : ownMoves;
     final lastMoves = moves.where((it) => !moves.any((by) => by.knew(it)));
     if (kind == SyncKind.recipe && lastMoves.length == 1) {
       expect(
@@ -498,15 +550,42 @@ final class _History {
     for (final id in view.inUse(SyncKind.pot)) {
       seen.pots++;
       var left = view.content(SyncKind.pot, id)!['portions']! as num;
-      for (final entry in view.inUse(SyncKind.dayEntry)) {
-        final its = view.content(SyncKind.dayEntry, entry)!;
-        if (its['source_key'] == id) left -= its['amount']! as num;
+      final taken = <(String, Content)>[
+        for (final entry in view.inUse(SyncKind.dayEntry))
+          if (view.content(SyncKind.dayEntry, entry)! case final its
+              when its['source_key'] == id)
+            ('${its['pot_change_id']}', its),
+        for (final change in view.inUse(SyncKind.potChange))
+          if (view.content(SyncKind.potChange, change)! case final its
+              when its['pot_id'] == id && its['kind'] == 'given')
+            (change, its),
+      ];
+      final counts = [
+        for (final change in view.inUse(SyncKind.potChange))
+          if (view.content(SyncKind.potChange, change)! case final its
+              when its['pot_id'] == id && its['kind'] == 'corrected')
+            (change, its),
+      ];
+      int at((String, Content) it) => it.$2['counted_at']! as int;
+      var gone = <String>{};
+      var before = '';
+      if (counts.isNotEmpty) {
+        seen.counts++;
+        final last = counts.map(at).reduce(max);
+        final newest = counts.where((it) => at(it) == last);
+        if (newest.length > 1) continue;
+        final (change, its) = newest.single;
+        left = its['counted']! as num;
+        before = '${its['day']} ${its['time']}';
+        // One out of a file has it from the one that counted.
+        gone = {
+          for (final it in done[(SyncKind.potChange, change)]!) ...it.gone,
+        };
       }
-      for (final change in view.inUse(SyncKind.potChange)) {
-        final its = view.content(SyncKind.potChange, change)!;
-        if (its['pot_id'] == id && its['kind'] == 'given') {
-          left -= its['portions']! as num;
-        }
+      for (final (change, its) in taken) {
+        final when = '${its['day']} ${its['time']}';
+        if (gone.contains(change) || when.compareTo(before) < 0) continue;
+        left -= (its['amount'] ?? its['portions'])! as num;
       }
       expect(leftIn(device, id), left, reason: id);
     }
@@ -539,6 +618,8 @@ final class _Pen {
     Content? content,
     String? folder,
     WriteId? from,
+    int? savedAt,
+    Set<String> gone = const {},
   }) {
     final thing = before.thing(kind, id);
     // Begun from what is still used: an edit like any other.
@@ -551,23 +632,66 @@ final class _Pen {
       _Done(
         what,
         change.writeId,
-        history.now + user.clock,
+        savedAt ?? history.now + user.clock,
         before[kind.area].knowledge,
         content: content,
         folder: folder,
         over: isOld ? null : thing?.content,
         from: isOld ? from : null,
+        isCopy: savedAt != null,
+        gone: gone,
       ),
     );
   }
 
-  void put(SyncKind kind, String id, Content content, {WriteId? from}) {
-    _note(_What.put, kind, id, content: content, from: from);
+  void takeFromFile(
+    SyncKind kind,
+    String id,
+    Content content, {
+    required int savedAt,
+    String? folder,
+    Set<String>? knew,
+  }) {
+    _note(_What.put, kind, id, content: content, savedAt: savedAt);
+    if (folder != null) {
+      _note(_What.move, kind, id, folder: folder, savedAt: savedAt);
+    }
+    change.takeFromFile(
+      kind,
+      id,
+      content,
+      savedAt: savedAt,
+      folderId: folder,
+      knew: knew,
+    );
+  }
+
+  void put(
+    SyncKind kind,
+    String id,
+    Content content, {
+    WriteId? from,
+    Set<String> gone = const {},
+  }) {
+    _note(_What.put, kind, id, content: content, from: from, gone: gone);
     change.put(kind, id, content, from: from);
   }
 
   void delete(SyncKind kind, String id) {
     _note(_What.delete, kind, id);
+    if (kind == SyncKind.potChange) {
+      // All that were taken out for the same entry.
+      final view = SharedView(before);
+      final its = view.content(kind, id)!;
+      for (final other in view.changesOf('${its['pot_id']}')) {
+        if (other != id &&
+            its['entry_id'] != null &&
+            view.isInUse(kind, other) &&
+            view.content(kind, other)!['entry_id'] == its['entry_id']) {
+          _note(_What.delete, kind, other);
+        }
+      }
+    }
     change.delete(kind, id);
   }
 
@@ -611,5 +735,22 @@ final class _Pen {
     num number, {
     required String change,
     required int at,
-  }) => put(SyncKind.potChange, change, counted(potId, number, at: at));
+  }) {
+    final view = SharedView(before);
+    put(
+      SyncKind.potChange,
+      change,
+      counted(potId, number, at: at),
+      gone: {
+        for (final entry in view.inUse(SyncKind.dayEntry))
+          if (view.content(SyncKind.dayEntry, entry)! case final its
+              when its['source_key'] == potId)
+            '${its['pot_change_id']}',
+        for (final id in view.inUse(SyncKind.potChange))
+          if (view.content(SyncKind.potChange, id)! case final its
+              when its['pot_id'] == potId)
+            id,
+      },
+    );
+  }
 }

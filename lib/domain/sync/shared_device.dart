@@ -65,14 +65,30 @@ final class SharedChange {
   SharedData _data;
   final _areas = <SyncArea>{};
 
-  SharedData _done() => SharedData({
-    ..._data.areas,
-    for (final area in _areas)
-      area: AreaData(
-        knowledge: {..._data[area].knowledge, _device.id: writeId.no},
-        things: _data[area].things,
-      ),
-  });
+  /// Pots of which a portion was put back, and those that were deleted.
+  final _putBackInto = <String>{}, _deletedPots = <String>{};
+
+  SharedData _done() {
+    for (final pot in _putBackInto.difference(_deletedPots)) {
+      // Only that portion kept a pot that another device had deleted.
+      if (_wasInUse(pot) && !SharedView(_data).isInUse(SyncKind.pot, pot)) {
+        _toBinNow(SyncKind.pot, pot);
+      }
+    }
+    return SharedData({
+      ..._data.areas,
+      for (final area in _areas)
+        area: AreaData(
+          knowledge: {..._data[area].knowledge, _device.id: writeId.no},
+          things: _data[area].things,
+        ),
+    });
+  }
+
+  /// Before this write. Correcting a portion takes the old one out first, which
+  /// may be all that keeps the pot.
+  bool _wasInUse(String pot) =>
+      SharedView(_device.data).isInUse(SyncKind.pot, pot);
 
   void _set(SyncKind kind, String id, Thing thing) {
     _areas.add(kind.area);
@@ -87,7 +103,14 @@ final class SharedChange {
   /// that, so both stay and count as written without knowing of each other.
   void put(SyncKind kind, String id, Content content, {WriteId? from}) {
     final thing = _data.thing(kind, id) ?? Thing();
-    var written = Version(writeId, at: _at, content: content);
+    var written = Version(
+      writeId,
+      at: _at,
+      content: content,
+      knew: content['kind'] == 'corrected' && kind == SyncKind.potChange
+          ? SharedView(_data).takenFrom('${content['pot_id']}')
+          : null,
+    );
     if (kind == SyncKind.potChange) written = _ofPot(written, content);
     final used = thing.used;
     final began = thing.contents[from]?.content;
@@ -103,7 +126,49 @@ final class SharedChange {
       id,
       Thing(
         contents: {..._passed(thing), writeId: written},
-        moves: thing.moves.map((id, it) => MapEntry(id, it.withContent(null))),
+        moves: thing.moves.map((id, it) => MapEntry(id, it.replaced())),
+      ),
+    );
+  }
+
+  /// Something out of a file that was saved at [savedAt], with the folder of a
+  /// recipe. What this device knows already stays as it is, also in the bin and
+  /// erased. Another device may know something newer: then that counts, and what
+  /// it has deleted stays deleted, but lies in the bin here for four weeks.
+  ///
+  /// [knew] is what a count of a pot had taken in, worked out from the order in
+  /// the file.
+  void takeFromFile(
+    SyncKind kind,
+    String id,
+    Content content, {
+    required int savedAt,
+    String? folderId,
+    Set<String>? knew,
+  }) {
+    if (_data.thing(kind, id) != null) return;
+    _set(
+      kind,
+      id,
+      Thing(
+        contents: {
+          writeId: Version(
+            writeId,
+            at: savedAt,
+            content: content,
+            isCopy: true,
+            knew: knew,
+          ),
+        },
+        moves: {
+          if (folderId != null)
+            writeId: Version(
+              writeId,
+              at: savedAt,
+              folderId: folderId,
+              isCopy: true,
+            ),
+        },
       ),
     );
   }
@@ -111,10 +176,13 @@ final class SharedChange {
   /// Only a portion taken from a pot that is in use keeps that pot. Whoever
   /// corrects what was eaten from a deleted one does not want it back, and
   /// neither does a file with a portion of a pot that is not here.
-  Version _ofPot(Version it, Content change) =>
-      SharedView(_data).isInUse(SyncKind.pot, '${change['pot_id']}')
-      ? it
-      : it.goneWithPot();
+  Version _ofPot(Version it, Content change) {
+    final pot = '${change['pot_id']}';
+    return SharedView(_data).isInUse(SyncKind.pot, pot) ||
+            !_deletedPots.contains(pot) && _wasInUse(pot)
+        ? it
+        : it.goneWithPot();
+  }
 
   /// The older versions of [thing], which lie in the bin and stay there.
   Versions _passed(Thing thing) => {
@@ -146,7 +214,29 @@ final class SharedChange {
 
   /// Into the bin. That holds for what this device knows of the thing; what
   /// another one writes without knowing of it keeps the thing in use.
+  ///
+  /// If two devices corrected an entry of a day, each took its portions out of
+  /// the pot anew. The entry names only one of these changes; deleting that one
+  /// deletes the others too, or they would be left when the entry is removed.
   void delete(SyncKind kind, String id) {
+    _deleteOne(kind, id);
+    if (kind != SyncKind.potChange) return;
+    final change = _data.thing(kind, id)!.content;
+    if (change == null) return;
+    final pot = '${change['pot_id']}', entry = change['entry_id'];
+    _putBackInto.add(pot);
+    if (entry == null) return;
+    for (final other in SharedView(_data).changesOf(pot)) {
+      final its = _data.thing(kind, other)!;
+      if (its.isInUse &&
+          its.content!['entry_id'] == entry &&
+          !its.contents.containsKey(writeId)) {
+        _deleteOne(kind, other);
+      }
+    }
+  }
+
+  void _deleteOne(SyncKind kind, String id) {
     final thing = _data.thing(kind, id)!;
     final older = _passed(thing);
     _set(
@@ -158,17 +248,10 @@ final class SharedChange {
     );
     if (!_data.thing(kind, id)!.all.any(_wentNow)) {
       // It was in the bin before, and kept only by what another device wrote.
-      // Its four weeks begin now.
-      final again = Version(writeId, at: _at, content: thing.content);
-      _set(
-        kind,
-        id,
-        _data
-            .thing(kind, id)!
-            .changed(returns: {writeId: again.deleted(_binDate)}),
-      );
+      _toBinNow(kind, id);
     }
     if (kind != SyncKind.pot) return;
+    _deletedPots.add(id);
     for (final change in SharedView(_data).changesOf(id)) {
       _set(
         SyncKind.potChange,
@@ -178,6 +261,13 @@ final class SharedChange {
             .mapped((it) => it.goneWithPot()),
       );
     }
+  }
+
+  /// Its four weeks begin now.
+  void _toBinNow(SyncKind kind, String id) {
+    final thing = _data.thing(kind, id)!;
+    final again = Version(writeId, at: _at, content: thing.content);
+    _set(kind, id, thing.changed(returns: {writeId: again.deleted(_binDate)}));
   }
 
   bool _wentNow(Version it) =>
@@ -195,6 +285,25 @@ final class SharedChange {
       thing.changed(
         returns: {
           writeId: kind == SyncKind.potChange ? _ofPot(back, content) : back,
+        },
+      ),
+    );
+  }
+
+  /// Uses an older version again. The one used so far takes its place in the bin.
+  void useOlder(SyncKind kind, String id, WriteId version) {
+    final now = _data.thing(kind, id)!;
+    final it = now.contents[version]!, used = now.used!;
+    put(kind, id, it.content!);
+    final thing = _data.thing(kind, id)!;
+    _set(
+      kind,
+      id,
+      thing.changed(
+        contents: {
+          ...thing.contents,
+          if (used.id != version && used.content != null)
+            used.id: used.passed(_binDate),
         },
       ),
     );
