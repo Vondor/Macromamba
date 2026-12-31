@@ -3,7 +3,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/bin.dart';
 import '../app/cooking.dart';
@@ -14,6 +14,7 @@ import '../app/receiving.dart';
 import '../app/recipes.dart';
 import '../app/sending.dart';
 import '../app/shown_day.dart';
+import '../app/targets.dart';
 import '../data/app_database.dart';
 import '../data/data_file_store.dart';
 import '../data/food.dart';
@@ -22,6 +23,7 @@ import '../data/food_uses.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
 import '../domain/often_used.dart';
+import '../widgets/app_page.dart' show hideNotice;
 import '../widgets/navigation.dart';
 import 'amount_page.dart';
 import 'bin_page.dart';
@@ -34,6 +36,7 @@ import 'save_recipe_page.dart';
 import 'scan_pages.dart';
 import 'search_page.dart';
 import 'send_page.dart';
+import 'target_pages.dart';
 
 /// Opens the pages from the first food to the cooked pot one after the other,
 /// for the tabs, which share the open meal, the recipes and the pots. Tells its
@@ -51,6 +54,7 @@ class MealPages extends ChangeNotifier {
        recipes = Recipes(store),
        pots = Pots(store, now: now),
        day = ShownDay(store, now: now),
+       targets = Targets(store, now: now),
        sending = Sending(store, now: now),
        receiving = Receiving(store),
        ownFoods = OwnFoodPages(OwnFoods(store), openFoods: openFoods) {
@@ -69,6 +73,7 @@ class MealPages extends ChangeNotifier {
     unawaited(pots.load());
     unawaited(day.load());
     unawaited(eating.load());
+    unawaited(targets.load());
   }
 
   final AppDatabase _store;
@@ -81,6 +86,9 @@ class MealPages extends ChangeNotifier {
 
   /// The one on the tab My day.
   final ShownDay day;
+
+  /// What the user wants to eat per day, if they want such a number at all.
+  final Targets targets;
   final Sending sending;
   final Receiving receiving;
   late final eating = Eating(_store, day: day, pots: pots);
@@ -100,6 +108,10 @@ class MealPages extends ChangeNotifier {
 
   /// Called when the open meal has become a recipe, before its page opens.
   VoidCallback? onSaved;
+
+  /// Called when a target was set, before the pages about it close. The tab My
+  /// day shows it.
+  VoidCallback? onTargetSet;
 
   var _uses = const <FoodUse>[];
   var _usesAsked = 0;
@@ -328,6 +340,13 @@ class MealPages extends ChangeNotifier {
 
   void openBin(BuildContext from) => openPage(from, BinPage(pages: this));
 
+  /// Where a target is set, changed and removed.
+  void openTarget(BuildContext from) {
+    // The one about the last target would cover the buttons of this one.
+    hideNotice(ScaffoldMessenger.of(from));
+    openPage(from, GoalPage(pages: this));
+  }
+
   void openRecipe(BuildContext from, String id) =>
       openPage(from, _recipePage(id), name: RecipePage.name);
 
@@ -373,6 +392,7 @@ class MealPages extends ChangeNotifier {
     recipes.dispose();
     pots.dispose();
     day.dispose();
+    targets.dispose();
     eating.dispose();
     ownFoods.foods.dispose();
     super.dispose();

@@ -10,6 +10,7 @@ import '../app/eating.dart';
 import '../app/gym_view.dart';
 import '../app/pots.dart';
 import '../app/shown_day.dart';
+import '../app/targets.dart';
 import '../app/theme.dart';
 import '../data/day_store.dart';
 import '../domain/calendar.dart';
@@ -31,6 +32,7 @@ import 'eating_pages.dart';
 import 'meal_pages.dart';
 import 'meal_parts.dart';
 import 'saving.dart';
+import 'target_parts.dart';
 
 /// The tab with what was eaten today, or on an earlier day, added up. From here
 /// something is logged and corrected. Nothing in the app asks anybody to come here.
@@ -59,6 +61,7 @@ class _DayPageState extends State<DayPage> with Saving {
   ShownDay get _day => widget.pages.day;
   Eating get _eating => widget.pages.eating;
   Pots get _pots => widget.pages.pots;
+  Targets get _targets => widget.pages.targets;
 
   @override
   void initState() {
@@ -149,8 +152,9 @@ class _DayPageState extends State<DayPage> with Saving {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_day, _pots, _eating]),
-    builder: (context, _) => _day.wasLoaded && _pots.isLoaded
+    listenable: Listenable.merge([_day, _pots, _eating, _targets]),
+    builder: (context, _) =>
+        _day.wasLoaded && _pots.isLoaded && _targets.isLoaded
         ? _page(context)
         : WaitingPage(title: AppTexts.of(context).today),
   );
@@ -236,9 +240,16 @@ class _DayPageState extends State<DayPage> with Saving {
             text: _pots.problem == null
                 ? texts.portionsLeft(_pots.left.number)
                 : null,
-            isLast: true,
             onTap: () => _open(() => unawaited(_openPots())),
           ),
+        if (isToday)
+          TargetRow(
+            _targets,
+            isLast: true,
+            onOpen: () => _open(() => widget.pages.openTarget(context)),
+          )
+        else if (_targets.problem != null)
+          AppNote(texts.targetsUnread, icon: AppIcons.warning, isWarning: true),
       ],
     );
   }

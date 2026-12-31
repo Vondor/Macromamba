@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/food_catalogue.dart';
 import '../l10n/generated/app_texts.dart';
-import '../screens/cook_page.dart';
 import '../platform/user_files.dart';
+import '../screens/cook_page.dart';
 import '../screens/data_file_pages.dart';
 import '../screens/day_page.dart';
 import '../screens/eating_pages.dart';
@@ -95,7 +95,11 @@ class _HomePageState extends State<HomePage> {
     // So that the way back leads to where the meal or the recipe is.
     _pages
       ..onBegun = (() => _select(_cook))
-      ..onSaved = () => _select(_recipes);
+      ..onSaved = (() => _select(_recipes))
+      ..onTargetSet = () {
+        unawaited(_pages.day.openToday());
+        _select(_day);
+      };
     unawaited(_goOnWithFile().whenComplete(_showOpened));
     whenFileOpened(() => unawaited(_showOpened()));
   }
@@ -195,6 +199,8 @@ class _HomePageState extends State<HomePage> {
               settings: widget.settings,
               pots: _pages.pots,
               onOpenPots: _pages.openPots,
+              targets: _pages.targets,
+              onOpenTarget: _pages.openTarget,
               ownFoods: _pages.ownFoods,
               dataFiles: _dataFiles,
               onOpenBin: _pages.openBin,

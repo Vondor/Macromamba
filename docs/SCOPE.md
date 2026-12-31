@@ -66,6 +66,7 @@ The target is optional. The app asks for a goal, and for height, age and sex, be
 | Lose fat, keep muscle | What weight do you want to have, and how much do you train? | What a person of the wanted weight uses in a day | About 2.2 g per kg of slim weight |
 
 - **Slim weight** is today's weight for someone who is slim, and otherwise the weight they would have when slim. The app suggests the top of the normal range (BMI 25), and people can change it, because muscular people weigh more without being fat.
+- A target counts from the day it is set or changed. Earlier days keep theirs, and it can be removed at any time.
 - Each person has their own goal, also when two people share recipes.
 - The app calls the target an estimate and does not offer it to anyone under 18 or to women who are pregnant or breastfeeding.
 - Where the numbers come from: [`RESEARCH.md`](RESEARCH.md).
