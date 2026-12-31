@@ -953,22 +953,26 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     // By the id of the entry.
     final links = <String, String>{};
 
+    final inFile = {for (final it in file.eaten) it.id: it};
+    final taken = await _takenIds(change, SyncedTable.dayEntry);
+
     // What was eaten from a pot, for which the file has no portion that could be
-    // taken over.
-    void takeFor(FileEntry entry) {
+    // taken over, or one of another size: [changed], whose place before or after
+    // a count it gets then.
+    void takeFor(FileEntry entry, {FileChange? changed, int? writer}) {
       final id = newId();
       links[entry.id] = id;
       if (potsHere[entry.sourceKey] ?? false) filled.add(entry.sourceKey!);
       rows.add((
         table: SyncedTable.potChange,
         id: id,
-        writer: _noPotWriter,
+        writer: writer ?? _noPotWriter,
         values: {
           'pot_id': entry.sourceKey,
           'kind': PotChangeKind.eaten.name,
           'portions': entry.amount,
-          'day': entry.day,
-          'time': entry.time,
+          'day': changed?.day ?? entry.day,
+          'time': changed?.time ?? entry.time,
           'counted': null,
           'counted_at': null,
         },
@@ -991,8 +995,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
           false => Fate.removed,
           null => isErased ? Fate.removed : Fate.added,
         };
-        if (isErased) continue;
-        if (isUsed == null) {
+        if (isUsed == null && !isErased) {
           rows.add((
             table: SyncedTable.pot,
             id: id,
@@ -1000,8 +1003,8 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
             values: _columnsOf(pot, foods, recipes),
           ));
         }
-      } else if (isUsed == null) {
-        // It was never here, or is gone from here too.
+      } else if (isUsed == null && !isErased) {
+        // It was never here.
         continue;
       }
       // Whoever wrote something that is here goes on as the same device, so that
@@ -1018,6 +1021,10 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       }
       for (final (i, it) in changes.indexed) {
         final entry = it.entryId;
+        // Of an erased pot only what now comes onto a day, for the next phone.
+        if (isErased && (!inFile.containsKey(entry) || taken.contains(entry))) {
+          continue;
+        }
         final mine = changesHere[it.id];
         final entryHere = switch (here[entry]) {
           final mine?
@@ -1041,20 +1048,32 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
                 isUsed != null && erased.contains(entry))) {
           continue;
         }
-        // It came without its portion, and was corrected here since.
-        if (entryHere != null &&
-            (entryHere.amount != it.portions ||
-                entryHere.day != it.day ||
-                entryHere.time != it.time)) {
-          if (_canBeTaken(entryHere)) takeFor(entryHere);
-          continue;
+        final writer = i > (last[it.writer] ?? i)
+            ? writers[it.writer]!
+            : it.writer;
+        // It came without its portion, and was corrected here since. The time of
+        // the portion says nothing of that: it can be another than that of the
+        // entry, if a clock was changed.
+        if (entryHere != null) {
+          final theirs = inFile[entry];
+          final isSameTime =
+              theirs == null ||
+              theirs.day == entryHere.day && theirs.time == entryHere.time;
+          if (!isSameTime || entryHere.amount != it.portions) {
+            if (_canBeTaken(entryHere)) {
+              isSameTime
+                  ? takeFor(entryHere, changed: it, writer: writer)
+                  : takeFor(entryHere);
+            }
+            continue;
+          }
         }
         if (entry != null) links[entry] = it.id;
         if (isUsed ?? false) filled.add(id);
         rows.add((
           table: SyncedTable.potChange,
           id: it.id,
-          writer: i > (last[it.writer] ?? i) ? writers[it.writer]! : it.writer,
+          writer: writer,
           values: {
             'pot_id': id,
             'kind': it.kind.name,
@@ -1067,11 +1086,10 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         ));
       }
     }
-    final inFile = {
+    final potsInFile = {
       for (final it in file.pots) it.id,
       for (final it in file.removedPots) it.id,
     };
-    final taken = await _takenIds(change, SyncedTable.dayEntry);
     for (final it in file.eaten) {
       if (here[it.id] case final mine?) {
         eaten[it.id] = _isSameEntry(it, mine, foods.values)
@@ -1084,10 +1102,10 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         continue;
       }
       eaten[it.id] = Fate.added;
-      // The pot was erased on the other phone, with all that was taken out. What
-      // was eaten is still known.
+      // The other phone knows nothing of the pot, not even what was taken out of
+      // it. What was eaten is still known.
       if (!links.containsKey(it.id) &&
-          !inFile.contains(it.sourceKey) &&
+          !potsInFile.contains(it.sourceKey) &&
           potsHere.containsKey(it.sourceKey) &&
           _canBeTaken(it)) {
         takeFor(it);
@@ -1147,15 +1165,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     'finished_weight_g': pot.finishedGrams,
     'ingredients': jsonEncode([
       for (final (i, it) in pot.ingredients.indexed)
-        {
-          'position': i,
-          'food_source': it.source,
-          ...foods.linkOf(it),
-          'nutrients': it.nutrients,
-          'amount': it.amount,
-          'unit': it.unit?.name ?? 'g',
-          'grams': it.grams,
-        },
+        {...it.toRow(i), ...foods.linkOf(it)},
     ]),
   };
 
@@ -1280,18 +1290,19 @@ SELECT e.id, e.pot_change_id FROM day_entry e
         ),
       );
     }
+    final rows = await select(
+      'SELECT * FROM pot WHERE deleted_at IS NULL '
+      'ORDER BY cooked_on, changed_at, change_no, id',
+    );
+    // In the bin or erased.
+    final notInUse = {...changes.keys.cast<String>()}
+      ..removeAll([for (final row in rows) row['id']]);
     final removed = [
-      for (final row in await select(
-        'SELECT id FROM pot WHERE deleted_at IS NOT NULL ORDER BY id',
-      ))
-        if (changes[row['id']] case final its?)
-          FileRemovedPot(id: row['id']! as String, changes: its),
+      for (final id in notInUse.toList()..sort())
+        FileRemovedPot(id: id, changes: changes[id]!),
     ];
     final pots = [
-      for (final row in await select(
-        'SELECT * FROM pot WHERE deleted_at IS NULL '
-        'ORDER BY cooked_on, changed_at, change_no, id',
-      ))
+      for (final row in rows)
         FilePot(
           id: row['id']! as String,
           recipeId: row['recipe_id'] as String?,
