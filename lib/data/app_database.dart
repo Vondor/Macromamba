@@ -198,8 +198,9 @@ const _erasable = [
 
 /// Erases what lies in the bin for good, or only what went there [before] a
 /// moment and, before that, the longest of the [breaks] since. A recipe goes
-/// with all its ingredients, a pot with what was taken out of it, and a food
-/// with the user's own weights of its pieces and spoons. Of
+/// with all its ingredients, a pot with what was taken out of it, but for the
+/// portions of what still stands on a day, and a food with the user's own
+/// weights of its pieces and spoons. Of
 /// everything else an entry in `erased` is left, with the columns of the
 /// deletion as they were: a device that has brought it back in the meantime knew
 /// of the deletion, and keeps it (docs/DATA_FORMAT.md).
@@ -230,6 +231,11 @@ Future<void> _erase(
       for (final it in breaks) ...[it.at, before - it.length],
     ],
   ];
+  // Another phone can still have the pot, and learns only from the portion when
+  // it was taken: before or after somebody counted.
+  const isNotOnDay =
+      'id NOT IN (SELECT pot_change_id FROM day_entry '
+      'WHERE pot_change_id IS NOT NULL AND deleted_at IS NULL)';
   // Those that were taken out of a recipe, then those of whole recipes.
   await db.rawDelete('DELETE FROM recipe_ingredient WHERE $isOut', arguments);
   await db.rawDelete(
@@ -239,8 +245,14 @@ Future<void> _erase(
   );
   await db.rawDelete(
     'DELETE FROM pot_change '
-    'WHERE pot_id IN (SELECT id FROM pot WHERE $isOut)',
+    'WHERE pot_id IN (SELECT id FROM pot WHERE $isOut) AND $isNotOnDay',
     arguments,
+  );
+  // Those of pots that were erased earlier, once they are not on a day either.
+  await db.rawDelete(
+    'DELETE FROM pot_change '
+    "WHERE pot_id IN (SELECT id FROM erased WHERE table_name = 'pot') "
+    'AND pot_id NOT IN (SELECT id FROM pot) AND $isNotOnDay',
   );
   // Nobody can reach the weights of a food that is gone. They count as deleted
   // together with it.

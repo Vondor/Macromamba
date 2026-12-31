@@ -13,7 +13,7 @@ import 'day_store.dart';
 import 'food.dart';
 import 'nutrients.dart';
 import 'open_food_facts.dart' show mostCalories, mostGrams;
-import 'pot_store.dart' show PotStore, mostPotBytes;
+import 'pot_store.dart' show PotSize, PotStore, mostPotBytesInFile;
 import 'product_store.dart';
 import 'stored_values.dart';
 
@@ -278,6 +278,18 @@ final class FileIngredient {
     amount: amount,
     unit: unit,
   );
+
+  /// As a cooked pot has it in the store.
+  Map<String, Object?> toRow(int position) => {
+    'position': position,
+    'food_source': source,
+    'food_key': key,
+    'food_name': name,
+    'nutrients': nutrients,
+    'amount': amount,
+    'unit': unit?.name ?? 'g',
+    'grams': grams,
+  };
 }
 
 /// A cooked pot, a copy of its recipe as it was then.
@@ -502,23 +514,21 @@ Map<String, String?> _perInOldFiles(List<FileFood> foods) {
 /// Whether a pot, or all pots and entries together, would get longer in the
 /// store than a phone can read back.
 bool _areDaysTooLong(List<FilePot> pots, List<FileEntry> eaten) {
-  // As the text of a pot has them, with a mark before each quotation mark.
-  final lengths = <String, int>{};
-  int lengthOf(String text) =>
-      lengths[text] ??= utf8.encode(jsonEncode(text)).length;
-  // The names of the fields, the ids and the numbers.
+  final size = PotSize();
+  // About what the ids, days and numbers of a row have.
   const rest = 300;
   var all = 0;
   for (final pot in pots) {
-    var length = rest + lengthOf(pot.name);
-    for (final it in pot.ingredients) {
-      length += rest + lengthOf(it.name) + lengthOf(it.nutrients);
-      if (length > mostPotBytes) return true;
+    var length = 0;
+    for (final (i, it) in pot.ingredients.indexed) {
+      length += size.of(it.toRow(i));
+      if (length > mostPotBytesInFile) return true;
     }
-    all += length + pot.changes.length * rest;
+    all += length + rest + pot.changes.length * rest;
+    if (all > mostDaysBytes) return true;
   }
   for (final it in eaten) {
-    all += rest + lengthOf(it.name) + lengthOf(it.nutrients);
+    all += rest + size.of({'food_name': it.name, 'nutrients': it.nutrients});
   }
   return all > mostDaysBytes;
 }

@@ -633,7 +633,7 @@ SELECT id, name FROM recipe
   /// a pot is ever written over. What somebody has counted since stays.
   Future<void> change(DayEntry entry, Eaten eaten, DayTime at) =>
       _store.write((change) async {
-        final pot = await _potOf(change.select, entry);
+        final pot = await _potOf(change.select, entry, isInUse: false);
         String? taken;
         if (pot != null && eaten.isInPortions) {
           taken = await PotStore.takeAnew(
@@ -697,13 +697,20 @@ SELECT id, name FROM recipe
   Future<void> takeBack(String id) =>
       _store.write((change) => change.delete(SyncedTable.dayEntry, id));
 
-  static Future<String?> _potOf(Select select, DayEntry entry) async {
+  /// The pot that has fewer portions because of [entry], also one that is not
+  /// [isInUse], or null.
+  static Future<String?> _potOf(
+    Select select,
+    DayEntry entry, {
+    bool isInUse = true,
+  }) async {
     final id = entry.potChangeId;
     if (id == null) return null;
     final rows = await select(
       '''
-SELECT c.pot_id FROM pot_change c JOIN pot p ON p.id = c.pot_id
-  WHERE c.id = ? AND c.deleted_at IS NULL AND p.deleted_at IS NULL''',
+SELECT c.pot_id FROM pot_change c LEFT JOIN pot p ON p.id = c.pot_id
+  WHERE c.id = ? AND c.deleted_at IS NULL'''
+      '${isInUse ? ' AND p.id IS NOT NULL AND p.deleted_at IS NULL' : ''}',
       [id],
     );
     return rows.firstOrNull?['pot_id'] as String?;

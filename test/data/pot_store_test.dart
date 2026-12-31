@@ -447,8 +447,8 @@ void main() {
     expect(await left(id), 13);
   });
 
-  test('emptying the bin erases a pot with its changes, but not what was '
-      'eaten', () async {
+  test('emptying the bin erases a pot with its changes, but not what still '
+      'stands on a day', () async {
     final recipe = await prep();
     final kept = await cook(recipe);
     await pots().take(kept, PotChangeKind.eaten, Portions.one);
@@ -456,11 +456,15 @@ void main() {
     await pots().take(id, PotChangeKind.eaten, Portions.one);
     final undone = await pots().take(id, PotChangeKind.eaten, Portions.two);
     await pots().undo(undone);
+    await pots().take(id, PotChangeKind.given, Portions.one);
+    await pots().count(id, Portions.half);
     await pots().delete(id);
     await BinStore(db).empty();
 
     expect((await rows('pot')).single['id'], kept);
-    expect((await rows('pot_change')).single['pot_id'], kept);
+    expect([
+      for (final it in await rows('pot_change')) (it['pot_id'], it['kind']),
+    ], unorderedEquals([(kept, 'eaten'), (id, 'eaten')]));
     final entries = await rows('day_entry');
     expect([for (final it in entries) it['source_key']], [kept, id]);
     expect(eatenCalories(entries.last).round(), 524);
