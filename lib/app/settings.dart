@@ -7,6 +7,7 @@ import '../data/app_database.dart';
 import '../data/tables.dart';
 import 'daily_comparison.dart';
 import 'meal_chart.dart';
+import 'start_tab.dart';
 
 /// The names are what is stored (docs/DATA_FORMAT.md), so they stay.
 enum AppLanguage {
@@ -28,6 +29,7 @@ class AppSettings extends ChangeNotifier {
   AppLook _look = AppLook.phone;
   MealChart _chart = MealChart.standard;
   var _comparesWithDay = DailyComparison.standard;
+  StartTab _startTab = StartTab.standard;
   AppDatabase? _store;
 
   /// What was chosen last in this run of the app.
@@ -41,6 +43,9 @@ class AppSettings extends ChangeNotifier {
   /// Whether amounts are compared with those for a day.
   bool get comparesWithDay => _comparesWithDay;
 
+  /// Counts from the next start of the app.
+  StartTab get startTab => _startTab;
+
   /// A choice counts that could not be saved, and has not been since.
   bool get hasUnsaved => _unsaved.isNotEmpty;
 
@@ -51,6 +56,7 @@ class AppSettings extends ChangeNotifier {
     final look = await store.readSetting(SettingKey.look);
     final chart = await store.readSetting(SettingKey.chart);
     final daily = await store.readSetting(SettingKey.daily);
+    final start = await store.readSetting(SettingKey.start);
     _store = store;
     _language = AppLanguage.values.asNameMap()[language] ?? AppLanguage.phone;
     _look = AppLook.values.asNameMap()[look] ?? AppLook.phone;
@@ -60,6 +66,7 @@ class AppSettings extends ChangeNotifier {
       _off => false,
       _ => DailyComparison.standard,
     };
+    _startTab = StartTab.values.asNameMap()[start] ?? StartTab.standard;
     notifyListeners();
   }
 
@@ -94,6 +101,13 @@ class AppSettings extends ChangeNotifier {
     _comparesWithDay = isOn;
     notifyListeners();
     return _save(SettingKey.daily, isOn ? _on : _off);
+  }
+
+  /// Like [setLanguage].
+  Future<void> setStartTab(StartTab tab) {
+    _startTab = tab;
+    notifyListeners();
+    return _save(SettingKey.start, tab.name);
   }
 
   Future<void> _save(SettingKey key, String value) async {

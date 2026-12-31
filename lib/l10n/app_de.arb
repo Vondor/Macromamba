@@ -13,6 +13,8 @@
   "sameAsPhone": "Wie auf dem Handy",
   "lookLight": "Hell",
   "lookDark": "Dunkel",
+  "startTabTitle": "App beginnt mit",
+  "startTabText": "Such dir aus, was du als Erstes siehst, wenn du die App öffnest. Das gilt ab dem nächsten Start.",
   "chartTitle": "Kalorien-Grafik",
   "chartText": "Such dir aus, wie du siehst, woher die Kalorien kommen. Die Zahlen bleiben gleich.",
   "chartBar": "Balken",

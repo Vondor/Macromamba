@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/meal_chart.dart';
 import '../app/settings.dart';
+import '../app/start_tab.dart';
 import '../app/theme.dart';
 import '../data/store_exception.dart';
 import '../domain/nutrition/amount.dart';
@@ -50,8 +51,13 @@ class SettingsPage extends StatelessWidget {
               AppRow(
                 texts.chartTitle,
                 text: _chartName(texts, settings.chart),
-                isLast: true,
                 onTap: () => open(ChartPage(settings: settings)),
+              ),
+              AppRow(
+                texts.startTabTitle,
+                text: _startTabName(texts, settings.startTab),
+                isLast: true,
+                onTap: () => open(StartTabPage(settings: settings)),
               ),
             ],
           ),
@@ -118,6 +124,23 @@ class ChartPage extends StatelessWidget {
     name: _chartName,
     preview: _ChartPreview.new,
     onChosen: settings.setChart,
+  );
+}
+
+class StartTabPage extends StatelessWidget {
+  const StartTabPage({super.key, required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) => _ChoicePage(
+    title: AppTexts.of(context).startTabTitle,
+    text: AppTexts.of(context).startTabText,
+    settings: settings,
+    choices: StartTab.values,
+    selected: () => settings.startTab,
+    name: _startTabName,
+    onChosen: settings.setStartTab,
   );
 }
 
@@ -256,4 +279,10 @@ String _chartName(AppTexts texts, MealChart chart) => switch (chart) {
   MealChart.plate => texts.chartPlate,
   MealChart.bowl => texts.chartBowl,
   MealChart.snake => texts.chartSnake,
+};
+
+String _startTabName(AppTexts texts, StartTab tab) => switch (tab) {
+  StartTab.cook => texts.tabCook,
+  StartTab.recipes => texts.tabRecipes,
+  StartTab.day => texts.tabDay,
 };

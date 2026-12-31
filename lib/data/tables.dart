@@ -108,6 +108,7 @@ enum SettingKey {
   look,
   chart,
   daily,
+  start,
 
   /// Not chosen by the user: written and read by clock.dart.
   breaks,

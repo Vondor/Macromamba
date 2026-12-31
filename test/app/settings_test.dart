@@ -133,6 +133,65 @@ void main() {
     },
   );
 
+  AppTabs tabs(WidgetTester tester) => tester.widget(find.byType(AppTabs));
+
+  testWidgets('the app opens with the chosen tab, from the next start', (
+    tester,
+  ) async {
+    setPhoneLanguages(tester, [const Locale('en')]);
+    final store = FakeStore();
+    await start(tester, store);
+    expect(tabs(tester).selected, 0);
+    await tap(tester, 'More');
+    await tap(tester, 'Settings');
+    await tap(tester, 'App opens with');
+    await tap(tester, 'Recipes');
+    expect(store.settings[SettingKey.start], 'recipes');
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+    }
+    // Nothing jumps now, and the way back is still the old one.
+    expect(tabs(tester).selected, 3);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tabs(tester).selected, 0);
+
+    await start(tester, store);
+    expect(tabs(tester).selected, 1);
+  });
+
+  for (final (stored, index) in [
+    (null, 0),
+    ('', 0),
+    ('more', 0),
+    ('cook', 0),
+    ('recipes', 1),
+    ('day', 2),
+  ]) {
+    testWidgets('opens with tab $index if "$stored" is stored, and the way '
+        'back leads there', (tester) async {
+      setPhoneLanguages(tester, [const Locale('en')]);
+      final store = FakeStore();
+      if (stored != null) store.settings[SettingKey.start] = stored;
+      await start(tester, store);
+      expect(tabs(tester).selected, index);
+      // Android closes the app from here.
+      expect(
+        tester
+            .widgetList<PopScope>(
+              find.byWidgetPredicate((widget) => widget is PopScope),
+            )
+            .every((scope) => scope.canPop),
+        isTrue,
+      );
+      await tap(tester, 'More');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tabs(tester).selected, index);
+    });
+  }
+
   testWidgets('a choice that cannot be saved counts, and the user is told', (
     tester,
   ) async {
@@ -384,12 +443,26 @@ void main() {
 
         check();
         final words = switch (language) {
-          'de' => ('Mehr', 'Einst', 'Sprache', 'Aus', 'Zur', 'Kal'),
-          'pl' => ('Więcej', 'Ust', 'Język', 'Wyg', 'Wstecz', 'Wykres'),
-          _ => ('More', 'Sett', 'Language', 'Look', 'Back', 'Cal'),
+          'de' => ('Mehr', 'Einst', 'Sprache', 'Aus', 'Zur', 'Kal', 'App'),
+          'pl' => (
+            'Więcej',
+            'Ust',
+            'Język',
+            'Wyg',
+            'Wstecz',
+            'Wykres',
+            'Aplikacja',
+          ),
+          _ => ('More', 'Sett', 'Language', 'Look', 'Back', 'Cal', 'App'),
         };
         await open(words.$1);
+        // High enough for all rows: one that the screen cuts in two would
+        // count as too low.
+        setScreen(tester, size: const Size(320, 3000), text: text);
         await open(words.$2);
+        setScreen(tester, size: smallScreen, text: text);
+        await tester.pumpAndSettle();
+        expectNothingCutOff(tester);
         await open(words.$3);
         await open(words.$5);
         await open(words.$4);
@@ -397,6 +470,8 @@ void main() {
         // High enough for all four pictures.
         setScreen(tester, size: const Size(320, 3000), text: text);
         await open(words.$6);
+        await open(words.$5);
+        await open(words.$7);
       });
     }
   }

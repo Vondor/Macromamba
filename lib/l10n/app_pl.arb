@@ -13,6 +13,8 @@
   "sameAsPhone": "Tak jak w telefonie",
   "lookLight": "Jasny",
   "lookDark": "Ciemny",
+  "startTabTitle": "Aplikacja otwiera się na",
+  "startTabText": "Wybierz, co chcesz widzieć najpierw po otwarciu aplikacji. Zmiana działa od następnego uruchomienia.",
   "chartTitle": "Wykres kalorii",
   "chartText": "Wybierz, jak chcesz widzieć, skąd pochodzą kalorie. Liczby się nie zmieniają.",
   "chartBar": "Pasek",

@@ -34,6 +34,14 @@
   },
   "lookLight": "Light",
   "lookDark": "Dark",
+  "startTabTitle": "App opens with",
+  "@startTabTitle": {
+    "description": "Settings: the tab the app opens with; below it the name of a tab"
+  },
+  "startTabText": "Choose what you see first when you open the app. It counts from the next start.",
+  "@startTabText": {
+    "description": "Below startTabTitle, above the names of three tabs"
+  },
   "chartTitle": "Calorie chart",
   "@chartTitle": {
     "description": "Setting: which of four drawings on a meal shows how its calories split. Not a photo"

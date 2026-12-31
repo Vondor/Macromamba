@@ -66,6 +66,7 @@ void main() {
       await collect(LanguagePage(settings: settings));
       await collect(LookPage(settings: settings));
       await collect(ChartPage(settings: settings));
+      await collect(StartTabPage(settings: settings));
       for (final problem in StoreProblem.values) {
         await collect(StoreProblemPage(problem: problem, onOpen: (_) {}));
       }
