@@ -1153,7 +1153,7 @@ An extra wish of the maintainer.
 
 **Accepted when:**
 
-- [ ] Each week has its average per day, counted over the days with entries, and the page says how many days that were.
+- [ ] Each week has its average per day, counted over the days that are over and completely known (D-045), and the page says how many days that were.
 - [ ] A chart has every day at its place in time; a day without entries is a gap, never 0.
 - [ ] No praise and no blame.
 

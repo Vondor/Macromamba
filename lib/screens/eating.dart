@@ -170,12 +170,17 @@ class EatOneButton extends StatelessWidget {
     super.key,
     this.kind = ButtonKind.primary,
     this.isAccent = false,
+    this.isShown,
     required this.onTap,
   });
 
   final Pot pot;
   final ButtonKind kind;
   final bool isAccent;
+
+  /// If null, it is there as long as something is left. For an earlier day the
+  /// page decides.
+  final bool? isShown;
   final VoidCallback onTap;
 
   @override
@@ -191,9 +196,9 @@ class EatOneButton extends StatelessWidget {
     );
     return SteadyPlace(
       others: [button],
-      child: pot.isEmpty
-          ? const SizedBox.shrink(key: ValueKey('empty'))
-          : button,
+      child: isShown ?? !pot.isEmpty
+          ? button
+          : const SizedBox.shrink(key: ValueKey('empty')),
     );
   }
 }

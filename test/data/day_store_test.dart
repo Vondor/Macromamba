@@ -1,6 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// `dart run` compiles the native code of the packages anew whenever the PATH or
+// the like is another one than last time, and waits while another process does.
+// That takes 40 seconds and more, and a test has 30 without this.
+@Timeout(Duration(minutes: 3))
+library;
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -379,14 +385,169 @@ void main() {
         await eat(pot);
         Future<num> left() async => (await pots().readAll()).single.left.number;
         final entry = (await today()).entries.single;
-        await days().remove(entry, backInPot: backInPot);
+        final removed = await days().remove(entry, backInPot: backInPot);
         expect((await today()).entries, isEmpty);
         expect(await left(), backInPot ? 4 : 3);
-        await days().putBack(entry, backInPot: backInPot);
+        await days().putBack(entry, removed);
         expect(shown(await today()), ['08:10 Chili 628']);
         expect(await left(), 3);
       });
     }
+  });
+
+  // Tester round 4 of docs/BUILD_PLAN.md: 14 portions cooked on Monday, one
+  // eaten at noon each day, and the pot counted by hand on Thursday evening.
+  group('a week with a pot that was counted by hand:', () {
+    late String pot;
+    Future<num> left() async => (await pots().readAll()).single.left.number;
+    Future<Day> day(int of) => days().read('2027-03-0$of');
+    DayTime at(int day, [String time = '12:00']) =>
+        (day: '2027-03-0$day', time: time);
+    Future<String> late(int day, [Portions portions = Portions.one]) =>
+        pots().take(pot, PotChangeKind.eaten, portions, at: at(day));
+    void now(int day, int hour) => clock = DateTime(2027, 3, day, hour);
+
+    setUp(() async {
+      now(1, 11);
+      pot = await cook(await recipe('Chili', _chili(), 14));
+      // Tuesday was forgotten.
+      for (final it in [1, 3, 4]) {
+        now(it, 12);
+        await eat(pot);
+      }
+      expect(await left(), 11);
+      now(4, 18);
+      await pots().count(pot, const Portions.whole(9));
+      expect(await left(), 9);
+      now(5, 9);
+    });
+
+    test('what is added late for a day before it stays off the pot', () async {
+      await late(2);
+      expect(await left(), 9);
+      expect((await day(2)).entries.single.at, at(2));
+      expect((await day(5)).entries, isEmpty);
+      // After the count it is one less, whether it is noted at once or later.
+      await eat(pot);
+      expect(await left(), 8);
+      now(6, 9);
+      await pots().take(
+        pot,
+        PotChangeKind.eaten,
+        Portions.one,
+        at: at(4, '19:00'),
+      );
+      expect(await left(), 7);
+    });
+
+    test('added late and taken back', () async {
+      final id = await late(2);
+      await pots().undo(id);
+      expect(await left(), 9);
+      expect((await day(2)).entries, isEmpty);
+    });
+
+    test('another amount', () async {
+      await late(2);
+      for (final of in [2, 3]) {
+        final entry = (await day(of)).entries.single;
+        await days().change(entry, entry.eaten.inPortions(3), entry.at);
+        expect(await left(), 9, reason: 'day $of');
+        expect((await day(of)).entries.single.amount, 3);
+      }
+    });
+
+    test('moved over the count and back', () async {
+      final entry = (await day(4)).entries.single;
+      expect(await days().isFromPot(entry), isFalse);
+      await days().change(entry, entry.eaten, at(5, '08:00'));
+      expect(await left(), 8);
+      final moved = (await day(5)).entries.single;
+      expect((await day(4)).entries, isEmpty);
+      expect(await days().isFromPot(moved), isTrue);
+      await days().change(moved, moved.eaten, entry.at);
+      expect(await left(), 9);
+    });
+
+    test('moved from one day before it to another', () async {
+      final entry = (await day(3)).entries.single;
+      await days().change(entry, entry.eaten, at(2));
+      expect(await left(), 9);
+      expect((await day(3)).entries, isEmpty);
+      expect((await day(2)).entries, hasLength(1));
+    });
+
+    test('removed, and put back', () async {
+      await late(2);
+      for (final of in [1, 2]) {
+        final entry = (await day(of)).entries.single;
+        final removed = await days().remove(entry);
+        expect(await left(), 9);
+        expect((await day(of)).entries, isEmpty);
+        await days().putBack(entry, removed);
+        expect(await left(), 9);
+        expect((await day(of)).entries, hasLength(1));
+      }
+    });
+
+    test('without the count all of it counts again', () async {
+      await late(2);
+      final entry = (await day(1)).entries.single;
+      await days().remove(entry);
+      final count = (await pots().read(pot)).changes
+          .firstWhere((it) => it.kind == PotChangeKind.corrected);
+      await pots().undo(count.id);
+      // Tuesday, Wednesday and Thursday.
+      expect(await left(), 11);
+    });
+
+    test('counted again, only the newest one matters', () async {
+      await late(2);
+      await eat(pot);
+      now(5, 18);
+      await pots().count(pot, const Portions.whole(4));
+      await late(5);
+      expect(await left(), 4);
+    });
+
+    test('day and pot agree after a trip over the count', () async {
+      // The count was at 18:00 of a place seven hours ahead: 11:00 here.
+      await db.write((change) async {
+        final row = (await change.select(
+          "SELECT id FROM pot_change WHERE kind = 'corrected'",
+        )).single;
+        await change.update(SyncedTable.potChange, row['id']! as String, {
+          'counted_at': DateTime(2027, 3, 4, 11).millisecondsSinceEpoch,
+        });
+      });
+      Future<void> eatenAt(String time) =>
+          pots().take(pot, PotChangeKind.eaten, Portions.one, at: at(4, time));
+      await eatenAt('12:30');
+      expect(await left(), 8, reason: 'after the count');
+      await eatenAt('10:30');
+      expect(await left(), 8, reason: 'before it');
+      expect((await day(4)).entries.map((it) => it.time), [
+        '10:30',
+        '12:00',
+        '12:30',
+      ]);
+    });
+  });
+
+  test('the days on which something is logged', () async {
+    for (final it in ['2027-02-28', '2027-03-01', '2027-03-31', '2027-04-01']) {
+      await days().add(banana(100), (day: it, time: '12:00'));
+      await days().add(banana(100), (day: it, time: '13:00'));
+    }
+    final gone = await days().add(banana(100), (
+      day: '2027-03-05',
+      time: '12:00',
+    ));
+    await days().takeBack(gone);
+    expect(await days().readLogged('2027-03-01', '2027-03-31'), {
+      '2027-03-01',
+      '2027-03-31',
+    });
   });
 
   group('eaten before', () {

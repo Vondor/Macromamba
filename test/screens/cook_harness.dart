@@ -212,6 +212,9 @@ class TestStore implements AppDatabase {
   /// If set, only this table can't be read.
   String? unreadable;
 
+  /// If set, the entries of this day are not in any format we know.
+  String? brokenDay;
+
   /// If set, changes begin when this is completed.
   Completer<void>? slowly;
 
@@ -244,13 +247,22 @@ class TestStore implements AppDatabase {
   Future<List<Map<String, Object?>>> select(
     String sql, [
     List<Object?>? arguments,
-  ]) => _watch(() {
+  ]) => _watch(() async {
     reads++;
     if (readProblem case final problem?) throw StoreException(problem);
     if (unreadable case final table? when sql.contains('FROM $table')) {
       throw const StoreException(StoreProblem.other);
     }
-    return real.select(sql, arguments);
+    final rows = await real.select(sql, arguments);
+    final day = brokenDay;
+    return day == null
+        ? rows
+        : [
+            for (final row in rows)
+              row['day'] == day
+                  ? {...row, 'nutrients': '{"kcal":"many"}'}
+                  : row,
+          ];
   });
 
   @override
@@ -282,6 +294,9 @@ class CookingTester {
   /// that needs none of them has the real ones, which nothing asks.
   OpenScan openScan = ScanPages.new;
 
+  /// The phone's clock.
+  DateTime Function() now = DateTime.now;
+
   /// How often [tap] was used, to count how many taps something takes.
   var taps = 0;
 
@@ -301,6 +316,7 @@ class CookingTester {
         key: UniqueKey(),
         openFoods: openFoods,
         openScan: openScan,
+        now: now,
         openStore: ({WhenLost whenLost = WhenLost.report}) async => store,
       ),
     );

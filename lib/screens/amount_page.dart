@@ -191,10 +191,10 @@ class _AmountPageState extends State<AmountPage> with Saving {
       foot: [
         if (saveProblem case final problem?) NotSavedNote(problem),
         AppButton(
-          entry.button(
-            texts,
-            widget.at == null ? texts.putInPot : texts.addToMyDay,
-          ),
+          entry.button(texts, switch (widget.at) {
+            final at? => addButton(texts, at),
+            null => texts.putInPot,
+          }),
           onTap: () {
             if (!isHasty) unawaited(_put(foods));
           },

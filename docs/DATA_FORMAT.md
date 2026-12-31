@@ -90,7 +90,7 @@ Empty is allowed only where it says "or empty".
 - otherwise `nutrients` x `amount` / `whole_portions` (a recipe or pot),
 - and just `nutrients` for a number.
 
-If the size of the whole or both amounts are missing, what was eaten is unknown, never 0 (`eatenOf`). `day` and `time` are the user's own when it was logged and are never converted, so an entry stays on its day after a trip and when the clocks change. `DayStore` reads a day by comparing `day` as text, in the order of `time`. It also writes everything but new portions of a pot, since M5.3; a number has its calories in `amount` too, with the `unit` `kcal`.
+If the size of the whole or both amounts are missing, what was eaten is unknown, never 0 (`eatenOf`). `day` and `time` are the user's own when it was logged and are never converted, so an entry stays on its day after a trip and when the clocks change. Something logged later has the day it was eaten on (M5.4). `DayStore` reads a day by comparing `day` as text, in the order of `time`. It also writes everything but new portions of a pot, since M5.3; a number has its calories in `amount` too, with the `unit` `kcal`.
 
 **Whole recipes.** A recipe and its ingredients are one thing. A change of an ingredient also marks its recipe as changed. Devices must take over a recipe with all its ingredients or not at all, never single ingredients. Deleting a recipe marks only the recipe, so it comes back complete.
 
@@ -142,21 +142,28 @@ A recipe is in one folder or in none; no folder is inside another one. They have
 
 What is left is never stored, always computed:
 
-> `portions` of the pot, minus the `portions` of all changes that are not corrections, minus the `portions` of **the newest correction**. Older corrections no longer count.
+> `counted` of **the newest correction**, minus the `portions` of all changes that are not corrections and **not in that count yet**. Without a correction: `portions` of the pot, minus the `portions` of all changes. Older corrections no longer count.
+
+**A change is in a count already** (`isInCount`) if
+
+- the same device wrote it before the count: same `changed_by`, smaller `change_no`, or
+- it was eaten before the count: its `day` and `time` are before those of the count. In the same minute it is after the count: rather one portion too few on the page than one that is not there.
+
+Whoever counts sees what is there. What was eaten before is gone by then, so it takes nothing off any more if somebody logs it later, on another day's page, or corrects or removes it (step M5.4). What was eaten after the count is taken off, also if it is logged later. If the count is undone, everything counts again as before.
 
 A correction is a count: the user says how many portions are there. It stores
 
 - `counted`: the number the user gave, also 0,
 - `counted_at`: the moment of the count,
-- `portions`: what the pot would have left **without any correction**, minus `counted`. This can be 0, or below 0 if more is there than expected.
+- `portions`: what the pot would have left **without any correction**, minus `counted`. This can be 0, or below 0 if more is there than expected. Since step M5.4 nothing is computed from it; it says how far the count was off, and stays in the table.
 
 The newest correction is the one in use with the latest `counted_at`, and with the greater id if two are the same. Whoever counts again while knowing of an earlier count writes a `counted_at` after it, even if the phone's clock says otherwise. So a wrong clock never makes an old count win over one made with knowledge of it.
 
-Example: 14 portions, 5 eaten. The phone counts 8 (`portions` 1), the tablet, without internet and a little later, counts 7 (`portions` 2). Together 7 are left. Adding both differences would give 6. One more eaten: 6 left.
+Example: 14 portions, 5 eaten. The phone counts 8 (`portions` 1), the tablet, without internet and a little later, counts 7 (`portions` 2). Together 7 are left. Adding both differences would give 6. One more eaten: 6 left. One eaten the day before and logged only now: still 6.
 
-Something eaten that the counting device did not know of yet is still taken off, even if it was eaten before the count. The user can count again.
+**`day` and `time` of a `pot_change` say on which side of the last count it is.** They are those of the `day_entry`, except after a trip or a changed clock: `PotStore` compares the two as moments (`counted_at`, unless that is more than 26 hours away from the count's own day and time, because the clock was wrong), and if the texts would say something else, the `pot_change` gets the time of the count, or one minute before it. The `day_entry` always has the user's own day and time.
 
-**Something eaten writes two rows in one transaction** (`PotStore`, since M5.1): the `pot_change` of the kind `eaten`, and the `day_entry` with its id in `pot_change_id`. That entry has the `kind` `pot`, the pot in `source_key`, the portions in `amount` with the `unit` `portion`, no `grams`, the `nutrients` of the whole pot, and its portions and finished weight in `whole_portions` and `whole_grams`. `given`, `thrown` and `corrected` write no day entry. "Undo" puts the deletion mark on both rows. If the portions of that entry are corrected later, its `pot_change` gets the deletion mark and a new one is written, whose id the entry has then. An entry removed from the day keeps its `pot_change` unless the portion is back in the pot.
+**Something eaten writes two rows in one transaction** (`PotStore`, since M5.1): the `pot_change` of the kind `eaten`, and the `day_entry` with its id in `pot_change_id`. That entry has the `kind` `pot`, the pot in `source_key`, the portions in `amount` with the `unit` `portion`, no `grams`, the `nutrients` of the whole pot, and its portions and finished weight in `whole_portions` and `whole_grams`. `given`, `thrown` and `corrected` write no day entry. "Undo" puts the deletion mark on both rows. If the portions of that entry are corrected later, its `pot_change` gets the deletion mark and a new one is written, whose id the entry has then. An entry removed from the day keeps its `pot_change` unless the portion is back in the pot. If a later count has the portion already, nobody is asked: the `pot_change` gets the deletion mark too, and what is left stays the same. Put back, it becomes a new `pot_change` with a time before that count.
 
 **"Undo the last change"** takes the change that was made last. Those made on one device (`changed_by`) go by `change_no`, whatever its clock said; a change counts as made no earlier than the ones of the same device before it. Between devices this moment decides. It has no influence on what is left.
 

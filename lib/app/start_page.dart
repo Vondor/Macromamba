@@ -25,12 +25,16 @@ class StartPage extends StatefulWidget {
     required this.openStore,
     required this.openFoods,
     this.openScan = ScanPages.new,
+    this.now = DateTime.now,
   });
 
   final AppSettings settings;
   final OpenStore openStore;
   final OpenFoods openFoods;
   final OpenScan openScan;
+
+  /// The phone's clock, which a test sets by hand.
+  final DateTime Function() now;
 
   @override
   State<StartPage> createState() => _StartPageState();
@@ -92,6 +96,7 @@ class _StartPageState extends State<StartPage> {
         store: store,
         openFoods: widget.openFoods,
         openScan: widget.openScan,
+        now: widget.now,
       );
     }
     final problem = _problem;

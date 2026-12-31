@@ -8,13 +8,14 @@ import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
 import '../data/day_store.dart';
+import '../domain/calendar.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
-import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import 'saving.dart';
 
@@ -26,9 +27,16 @@ class EatenAt extends ValueNotifier<DayTime?> {
   final DateTime Function() now;
 }
 
+/// What the button says that logs something [at] a time.
+String addButton(AppTexts texts, EatenAt at) => switch (at.value) {
+  (:final day, time: _) when day != dayTimeOf(at.now()).day =>
+    texts.addToThisDay,
+  _ => texts.addToMyDay,
+};
+
 /// Such as "Today, 15:30".
 String dayTimeText(AppTexts texts, DayTime at, {required DateTime today}) =>
-    '${texts.recentDay(DateTime.parse(at.day), today: today)}, ${at.time}';
+    '${texts.recentDay(dateOf(at.day), today: today)}, ${at.time}';
 
 /// Says when it was eaten, and leads to another time.
 class WhenRow extends StatelessWidget {
@@ -57,7 +65,7 @@ class WhenRow extends StatelessWidget {
   }
 }
 
-/// Sets the time of day of [at].
+/// Sets the day and the time of [at].
 class WhenPage extends StatefulWidget {
   const WhenPage({super.key, required this.at});
 
@@ -79,12 +87,17 @@ class _WhenPageState extends State<WhenPage> {
   /// Only what is not known yet can be "an hour ago": a time that was set stays
   /// what it is.
   late final _isNow = widget.at.value == null;
-  late final _now = widget.at.now().toLocal();
-  late final _day = (widget.at.value ?? dayTimeOf(_now)).day;
-  late final _time = (widget.at.value ?? dayTimeOf(_now)).time;
+  late final _first = widget.at.value ?? dayTimeOf(widget.at.now());
+  late var _wantedDay = _first.day;
 
-  /// Since midnight.
-  late var _minutes = _minutesOf(_time);
+  /// Not one to come, also if the clock was ahead when it was logged: that is
+  /// what somebody opens this page for then.
+  String _dayAt(DayTime now) =>
+      _wantedDay.compareTo(now.day) > 0 ? now.day : _wantedDay;
+
+  /// Since midnight, as the user wants it. It is not lost by going to a day that
+  /// is not that late yet.
+  late var _wanted = _minutesOf(_first.time);
 
   @override
   void didChangeDependencies() {
@@ -110,35 +123,68 @@ class _WhenPageState extends State<WhenPage> {
   };
 
   /// The last minute of the day that is over or running: nobody has eaten
-  /// something later.
-  int get _latest => switch (dayTimeOf(widget.at.now())) {
-    (:final day, :final time) when day == _day => _minutesOf(time),
-    _ => 24 * 60 - 1,
+  /// something later. One that is later already, after the clock was put back,
+  /// can stay.
+  int _latest(DayTime now, String day) => switch (now) {
+    _ when day.compareTo(now.day) < 0 => 24 * 60 - 1,
+    (:final time, day: _) => math.max(
+      _minutesOf(time),
+      day == _first.day ? _minutesOf(_first.time) : 0,
+    ),
   };
 
   static String _two(int number) => '$number'.padLeft(2, '0');
 
   /// The day has only the hours that it has: both ends stop, and a minute more
   /// than 12:58 is in the next hour.
-  void _goTo(int minutes) {
+  void _goTo(int minutes, int latest) {
     if (_haste.isActive) return;
-    // One that is later already, after the clock was put back, can stay.
-    final most = math.max(_latest, _minutes);
-    setState(() => _minutes = minutes.clamp(0, most));
+    setState(() => _wanted = minutes.clamp(0, latest));
+  }
+
+  void _goToDay(String day) {
+    if (_haste.isActive) return;
+    setState(() => _wantedDay = day);
   }
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final hour = _two(_minutes ~/ 60), minute = _two(_minutes % 60);
+    final now = dayTimeOf(widget.at.now());
+    final today = dateOf(now.day);
+    final shown = _dayAt(now);
+    final latest = _latest(now, shown);
+    final minutes = math.min(_wanted, latest);
+    final hour = _two(minutes ~/ 60), minute = _two(minutes % 60);
     final time = '$hour:$minute';
+    final day = dateOf(shown);
+    SwitchStepper stepper(
+      String label,
+      String value, {
+      (AppIcons, AppIcons) icons = (AppIcons.minus, AppIcons.plus),
+      required String lessLabel,
+      required String moreLabel,
+      required VoidCallback? onLess,
+      required VoidCallback? onMore,
+    }) => SwitchStepper(
+      [
+        (label, AppTextStyle.note, isMuted: true),
+        (value, AppTextStyle.smallStepperNumber, isMuted: false),
+      ],
+      icons: icons,
+      lessLabel: lessLabel,
+      moreLabel: moreLabel,
+      onLess: onLess,
+      onMore: onMore,
+    );
     return AppPage(
       title: texts.whenEaten,
       onBack: () => closePage(context),
+      isCentered: true,
       foot: [
         AppButton(
-          texts.takeTime(time),
-          onTap: () => _take((day: _day, time: time)),
+          texts.takeDayTime(day, time, today: today),
+          onTap: () => _take((day: shown, time: time)),
         ),
       ],
       children: [
@@ -149,33 +195,44 @@ class _WhenPageState extends State<WhenPage> {
             children: [
               AppChip(texts.now, isSelected: null, onTap: () => _take(null)),
               for (final hours in _hours)
-                // Not on the day before, which has a page of its own later
-                // (step M5.4 of docs/BUILD_PLAN.md).
-                if (dayTimeOf(_now.subtract(Duration(hours: hours)))
-                    case final at when at.day == _day)
-                  AppChip(
-                    texts.hoursAgo(hours),
-                    isSelected: null,
-                    onTap: () => _take(at),
+                AppChip(
+                  texts.hoursAgo(hours),
+                  isSelected: null,
+                  // Shortly after midnight that is on the day before.
+                  onTap: () => _take(
+                    dayTimeOf(widget.at.now().subtract(Duration(hours: hours))),
                   ),
+                ),
             ],
           ),
-        AppText(
-          texts.recentDay(DateTime.parse(_day), today: _now),
-          AppTextStyle.lead,
-          color: context.colors.muted,
+        stepper(
+          texts.whenDay,
+          texts.shortDay(day, today: today),
+          icons: (AppIcons.back, AppIcons.next),
+          lessLabel: texts.dayBefore,
+          moreLabel: texts.dayAfter,
+          onLess: shown.compareTo(firstDay) > 0
+              ? () => _goToDay(dayAfter(shown, -1))
+              : null,
+          onMore: shown.compareTo(now.day) < 0
+              ? () => _goToDay(dayAfter(shown))
+              : null,
         ),
-        AppStepper.small(
+        stepper(
           texts.hour,
-          value: hour,
-          onLess: () => _goTo(_minutes - 60),
-          onMore: () => _goTo(_minutes + 60),
+          hour,
+          lessLabel: texts.less(texts.hour),
+          moreLabel: texts.more(texts.hour),
+          onLess: () => _goTo(minutes - 60, latest),
+          onMore: () => _goTo(minutes + 60, latest),
         ),
-        AppStepper.small(
+        stepper(
           texts.minute,
-          value: minute,
-          onLess: () => _goTo(((_minutes / _step).ceil() - 1) * _step),
-          onMore: () => _goTo((_minutes ~/ _step + 1) * _step),
+          minute,
+          lessLabel: texts.less(texts.minute),
+          moreLabel: texts.more(texts.minute),
+          onLess: () => _goTo(((minutes / _step).ceil() - 1) * _step, latest),
+          onMore: () => _goTo((minutes ~/ _step + 1) * _step, latest),
         ),
       ],
     );

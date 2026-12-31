@@ -4,18 +4,27 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/domain/pot.dart';
 
+var _no = 0;
+
+/// Each is written after the one before, by the same phone if none is given.
 PotChange _change(
   PotChangeKind kind,
   num portions, {
   String id = 'a',
+  num? counted,
   int? countedAt,
+  String day = '2027-03-01',
+  String time = '12:00',
+  String by = 'phone',
 }) => (
   id: id,
+  by: by,
+  no: _no++,
   kind: kind,
   portions: Portions.of(portions),
-  day: '2027-03-01',
-  time: '12:00',
-  counted: null,
+  day: day,
+  time: time,
+  counted: counted == null ? null : Portions.of(counted),
   countedAt: countedAt,
 );
 
@@ -46,18 +55,61 @@ void main() {
   test('only the newest correction counts, in any order', () {
     final changes = [
       for (var i = 0; i < 5; i++) _change(eaten, 1),
-      _change(corrected, 1, countedAt: 100, id: 'z'),
-      _change(corrected, 2, countedAt: 200, id: 'b'),
+      _change(corrected, 1, counted: 8, countedAt: 100, id: 'z'),
+      _change(corrected, 2, counted: 7, countedAt: 200, id: 'b'),
     ];
     expect(leftIn(fourteen, changes).number, 7);
     expect(leftIn(fourteen, changes.reversed).number, 7);
     expect(leftIn(fourteen, [...changes, _change(eaten, 1)]).number, 6);
   });
 
+  group('what was gone when somebody counted is not taken off again:', () {
+    final count = _change(
+      corrected,
+      0,
+      counted: 9,
+      countedAt: 100,
+      day: '2027-03-03',
+      time: '18:00',
+    );
+    num left(PotChange change) => leftIn(fourteen, [count, change]).number;
+
+    test('eaten before it, noted after it', () {
+      for (final (day, time) in [
+        ('2027-03-02', '19:00'),
+        ('2027-03-03', '17:59'),
+        ('2026-12-31', '23:59'),
+      ]) {
+        expect(left(_change(eaten, 1, day: day, time: time)), 9);
+      }
+    });
+
+    test('eaten after it, or in the same minute', () {
+      for (final (day, time) in [
+        ('2027-03-03', '18:00'),
+        ('2027-03-03', '18:01'),
+        ('2027-03-04', '08:00'),
+      ]) {
+        expect(left(_change(eaten, 1, day: day, time: time)), 8);
+      }
+    });
+
+    test('noted before it by the same phone, whatever its clock said', () {
+      final before = _change(eaten, 1, day: '2027-03-09');
+      final count = _change(corrected, 0, counted: 9, countedAt: 100);
+      expect(leftIn(fourteen, [before, count]).number, 9);
+    });
+
+    test('of another phone only the time says it', () {
+      expect(left(_change(eaten, 1, day: '2027-03-02', by: 'tablet')), 9);
+      expect(left(_change(eaten, 1, day: '2027-03-04', by: 'tablet')), 8);
+    });
+  });
+
   test('of two corrections at the same moment the greater id counts', () {
     final changes = [
-      _change(corrected, 1, countedAt: 100, id: 'b'),
-      _change(corrected, 2, countedAt: 100, id: 'a'),
+      _change(corrected, 1, counted: 1, countedAt: 100, id: 'b'),
+      _change(corrected, 2, counted: 1, countedAt: 100, id: 'a'),
     ];
     expect(newestCorrection(changes)!.id, 'b');
     expect(newestCorrection(changes.reversed)!.id, 'b');

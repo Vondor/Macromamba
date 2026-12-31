@@ -22,11 +22,15 @@ class MacromambaApp extends StatefulWidget {
     this.openStore = openAppDatabase,
     this.openFoods = openFoodCatalogue,
     this.openScan = ScanPages.new,
+    this.now = DateTime.now,
   });
 
   final OpenStore openStore;
   final OpenFoods openFoods;
   final OpenScan openScan;
+
+  /// The phone's clock, which a test sets by hand.
+  final DateTime Function() now;
 
   @override
   State<MacromambaApp> createState() => _MacromambaAppState();
@@ -77,6 +81,7 @@ class _MacromambaAppState extends State<MacromambaApp> {
         openStore: widget.openStore,
         openFoods: widget.openFoods,
         openScan: widget.openScan,
+        now: widget.now,
       ),
     ),
   );

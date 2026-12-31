@@ -66,13 +66,13 @@ class AppStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     final colors = context.colors;
-    final less = _StepButton(
+    final less = StepButton(
       AppIcons.minus,
       label: texts.less(name ?? label),
       onTap: onLess,
       isSmall: isSmall,
     );
-    final more = _StepButton(
+    final more = StepButton(
       AppIcons.plus,
       label: texts.more(name ?? label),
       onTap: onMore,
@@ -320,29 +320,135 @@ void focusField(FocusNode focus) {
       ?.requestKeyboard();
 }
 
-class _StepButton extends StatelessWidget {
-  const _StepButton(
+/// One line of a [SwitchStepper].
+typedef SwitchLine = (String text, AppTextStyle style, {bool isMuted});
+
+/// Goes through things one after the other, such as days: which one it is stands
+/// between the buttons, or above them with large text. The [lines] are always
+/// so high, and get smaller instead of longer, so that the buttons stay under
+/// the finger.
+class SwitchStepper extends StatelessWidget {
+  const SwitchStepper(
+    this.lines, {
+    super.key,
+    this.icons = (AppIcons.back, AppIcons.next),
+    required this.lessLabel,
+    required this.moreLabel,
+    required this.onLess,
+    required this.onMore,
+  });
+
+  final List<SwitchLine> lines;
+  final (AppIcons, AppIcons) icons;
+
+  /// The spoken names of the buttons.
+  final String lessLabel;
+  final String moreLabel;
+
+  /// Null where it ends. The arrow stays in its place, so that nothing moves.
+  final VoidCallback? onLess;
+  final VoidCallback? onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLarge = context.hasLargeText;
+    final less = StepButton(icons.$1, label: lessLabel, onTap: onLess);
+    final more = StepButton(icons.$2, label: moreLabel, onTap: onMore);
+    final words = Semantics(
+      container: true,
+      liveRegion: true,
+      label: lines.map((it) => it.$1).join(': '),
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: isLarge
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
+          children: [
+            for (final (text, style, :isMuted) in lines)
+              SizedBox(
+                height:
+                    MediaQuery.textScalerOf(context).scale(style.size) *
+                    style.style.height!,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AppText(
+                    text,
+                    style,
+                    color: isMuted ? context.colors.muted : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!isLarge) {
+      return Row(
+        spacing: AppSizes.smallGap,
+        children: [
+          less,
+          Expanded(child: words),
+          more,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.smallGap,
+      children: [
+        words,
+        Row(
+          spacing: AppSizes.smallGap,
+          children: [
+            Expanded(child: less),
+            Expanded(child: more),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The button for less or more, or for the one before or after it.
+class StepButton extends StatelessWidget {
+  const StepButton(
     this.icon, {
+    super.key,
     required this.label,
     required this.onTap,
-    required this.isSmall,
+    this.isSmall = true,
   });
 
   final AppIcons icon;
   final String label;
-  final VoidCallback onTap;
+
+  /// Null where there is nothing further. Only a pale arrow is left then.
+  final VoidCallback? onTap;
   final bool isSmall;
 
   @override
-  Widget build(BuildContext context) => Tappable(
-    onTap: onTap,
-    label: label,
-    color: context.colors.soft,
-    radius: isSmall ? AppSizes.fieldRadius : const Radius.circular(20),
-    child: SizedBox(
+  Widget build(BuildContext context) {
+    final picture = SizedBox(
       width: isSmall ? 52 : 68,
       height: isSmall ? AppSizes.touch : 68,
       child: Center(child: AppIcon(icon, size: isSmall ? AppSizes.icon : 30)),
-    ),
-  );
+    );
+    final onTap = this.onTap;
+    if (onTap == null) {
+      return Semantics(
+        container: true,
+        button: true,
+        enabled: false,
+        label: label,
+        child: Opacity(opacity: 0.25, child: picture),
+      );
+    }
+    return Tappable(
+      onTap: onTap,
+      label: label,
+      color: context.colors.soft,
+      radius: isSmall ? AppSizes.fieldRadius : const Radius.circular(20),
+      child: picture,
+    );
+  }
 }

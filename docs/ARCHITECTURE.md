@@ -153,14 +153,44 @@ D-041. The page of a recipe has the line "Portions". `scaled_pages.dart` holds t
 
 ## The day
 
-`DayStore` reads the entries of one calendar day, `Today` holds those of today, and `DayPage` is the tab My day. `DayStore` also writes entries, apart from new portions of a pot, which come from `PotStore`. Chosen by Claude (claude-opus-5-6) in step M5.2 (D-037), open to change:
+`DayStore` reads the entries of one calendar day, `ShownDay` holds those of the day that is open, today or an earlier one, and `DayPage` is the tab My day. `DayStore` also writes entries, apart from new portions of a pot, which come from `PotStore`. Chosen by Claude (claude-opus-5-6) in step M5.2 (D-037), open to change:
 
 - **The day belongs to where something was logged.** `day_entry` holds the calendar day and the time as the phone showed them, and `DayStore` compares the text. No moment is converted, so neither a trip nor a changed clock moves an entry. On the day the clock goes back, 2:30 can be there twice.
-- **"Today" is asked anew** at midnight, when the app comes back to the front, and otherwise each minute, because the clock or the time zone can change under an open page. The store is read only if the day is another one. The page is then empty, and says that other days stay saved, because they have no page before step M5.4.
+- **"Today" is asked anew** at midnight, when the app comes back to the front, and otherwise each minute, because the clock or the time zone can change under an open page. The store is read only if the day is another one. The page is then empty, and says that other days stay saved. An earlier day that is open stays open; only its name changes.
 - **What was eaten is computed in `eatenOf`** from the copy in the entry; the sum is `Nutrients.sum`, so a missing value makes it "at least". A day without entries has no sum, not 0.
 - **One entry that can't be read, and the page says that it can't read the day.** Leaving it out would show a wrong day as a true one. The same holds if reading fails after "I ate one": the old sum is gone until "Try again" worked. The pots are read on their own and stay.
 - **The box with the numbers** is the one of a portion (`ValuesBox`), with the user's chart. There is no comparison with a day's needs, as in the picture. If an entry has only calories, the chart is drawn from the others.
 - **Nothing asks anybody to log.** No other page mentions the tab, and the empty day begins with the sentence that whoever only calculates never needs it.
+
+### Earlier days
+
+Step M5.4 (D-045), open to change:
+
+- **An earlier day is the same page** with another title, "Add to this day" in place of "I ate something", and "Today" beside it. The arrows at the top are one tap to the day before. They stay where they are, whatever the day is called (`AppPage.tools`), and are not held up by `Haste`, so three quick taps go back three days. What stands below them is.
+- **Every way leads back to today:** "Today", the tab, the phone's own back, a new start. No day to come can be chosen, and none can be opened: `ShownDay.open` takes one for today, also when a trip or the clock has made it one. The exception is a day on which something was logged while the phone's clock was ahead: the weeks and the month lead there, so that it can be moved or removed ("When" begins with today then). Nothing new is logged there.
+- **Days are counted on the calendar** (`lib/domain/calendar.dart`), never in steps of 24 hours, and never as a moment of the phone's time zone: in some places a day has no midnight.
+- **The day goes along through the pages of M5.3** as `ShownDay.timeFor`. "Again" takes the time of last time (`Eaten.lastTime`), everything else 12:00, and the line "When" says so. On the page for the time the day is the first line. A time later than now is not lost on today, only held back.
+- **If the entry is on another day than the open one,** the line at the bottom names that day ("Added: Lasagne (Yesterday)").
+- **A portion can be moved to a day before its pot was cooked.** The page says so in one line and stores it: only the user knows which of the two is wrong.
+- **A pot that somebody has counted as empty** is still offered for days before that count (`Eating.isInReach`), as a forgotten portion of then is gone from it already.
+- **A pot is offered only for days on which it was cooked already;** for earlier ones its recipe is offered instead. On an earlier day all such pots stand in the list, as the page of all pots takes something out now.
+- **A portion of a day before the last count** changes nothing in the pot ([`DATA_FORMAT.md`](DATA_FORMAT.md#what-is-left-in-a-pot)), so there is neither the question for the rest of the pot nor the one whether it is back in there.
+- **"Go to a day"** (`MonthPage`), behind the calendar sign of the weeks, has a dot, spoken as "something is logged", where there are entries. Where seven columns of 48 dp have no room, and with large text, the days are rows, the last one first.
+
+### The last weeks
+
+Step M5.10 (D-045), open to change. `WeeksPage` stands behind the sign with bars on My day; `Week` (`lib/data/week.dart`) says what can be said about seven days.
+
+- **Nothing is stored for it.** Every number is added up from the entries, by the same `Day` as the page of that day, so a bar and the page can't disagree. A year with 20 entries a day takes about a quarter of a second to read on a computer; the page reads nine weeks, about 40 ms there.
+- **What counts in an average** (`averageOf`): days that are over and on which the number is completely known, for each number on its own. The page says over how many days it is, which days are left out and why. If there is no complete day, it is "at least", over all finished days with entries. A meal with calories only (`Day.wholeOf`) leaves its day out of carbs, fat and protein.
+- **Unknown is never 0.** A day without entries has a dash and no bar, is read out as "nothing logged" and counts nowhere. A day with something unknown has a striped end on the bar of what is known, a day without any known value only stripes and a question mark. Today is an outline and is read out "so far". A day that can't be read gives its week no average.
+- **The bars** (`calorie_bars.dart`) begin at 0, and each day has its place, whether there is something or not. The scale ends at 3,000 kcal in every week, or at the next full thousand, so that weeks can be compared. All have one colour, whatever the number, and differ by shape. The striped end is always as long: nobody knows how much is missing.
+- **Days to come with entries,** logged while the clock was ahead, stand in a list of their own with the reason. They count neither for today nor for an average.
+- **No word and no colour judges a number,** and nothing counts days in a row.
+- **Weeks begin on Monday** in every language: that is so in Germany, Poland and Great Britain, and the app has no setting for a region.
+- **Columns where each has 48 dp,** which is from 360 dp on; otherwise, and with large text, rows, without the days to come.
+- **The way back from a day leads to its week** (`ShownDay.isFromWeeks`). The tab My day and "Today" end that.
+- **A tap on a week in the list shows it at the top** and holds up the next tap (`Haste`); the arrows don't, as they stay in their place.
 
 ## Logging what was eaten
 

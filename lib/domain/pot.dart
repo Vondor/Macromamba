@@ -52,9 +52,12 @@ enum PotChangeKind {
 /// left in a pot"). [portions] were taken out; in a correction they are what
 /// the pot would have left without any correction, minus what was counted.
 /// [day] and [time] are the user's own. [counted], what the user said is there,
-/// and [countedAt] are there only in a correction.
+/// and [countedAt] are there only in a correction, and always. The device [by]
+/// has written it as its change [no].
 typedef PotChange = ({
   String id,
+  String by,
+  int no,
   PotChangeKind kind,
   Portions portions,
   String day,
@@ -65,11 +68,31 @@ typedef PotChange = ({
 
 /// What is left of [cooked] portions after the [changes] in use, in any order.
 /// Below nothing if more was taken than there was; pages show nothing then.
-Portions leftIn(Portions cooked, Iterable<PotChange> changes) {
-  final correction = newestCorrection(changes);
-  return leftWithoutCorrections(cooked, changes) -
-      (correction?.portions ?? Portions.none);
-}
+///
+/// Who counts sees what is there. So from the newest count on only that number
+/// matters and what was taken after it, never what was gone by then, even if
+/// somebody logs, corrects or removes that later.
+Portions leftIn(Portions cooked, Iterable<PotChange> changes) =>
+    switch (newestCorrection(changes)) {
+      final count? => leftWithoutCorrections(
+        count.counted!,
+        changes.where((it) => !isInCount(it, count)),
+      ),
+      null => leftWithoutCorrections(cooked, changes),
+    };
+
+/// Whether the portions of [change] were gone already when somebody counted, so
+/// that the number of [count] is without them. It is so if the same device had
+/// written them before, or if they were eaten at an earlier time than that of
+/// the count. In the same minute they were eaten after it: rather one portion
+/// too few than one that nobody finds.
+bool isInCount(PotChange change, PotChange count) =>
+    change.by == count.by && change.no < count.no ||
+    isEarlier((change.day, change.time), (count.day, count.time));
+
+/// Whether [one], a day and a time as they are stored, is before [other].
+bool isEarlier((String, String) one, (String, String) other) =>
+    '${one.$1} ${one.$2}'.compareTo('${other.$1} ${other.$2}') < 0;
 
 /// The same as if nobody had ever counted.
 Portions leftWithoutCorrections(Portions cooked, Iterable<PotChange> changes) =>

@@ -99,7 +99,9 @@ mixin _EatingAgain<T extends StatefulWidget> on Saving<T> {
       isAccent: true,
       onTap: () => it.asksForWeight
           ? _open((from) => pages.openEaten(from, it))
-          : unawaited(_do(() => eating.add(it))),
+          : unawaited(
+              _do(() => eating.add(it, at: eating.day.timeFor(it.lastTime))),
+            ),
     ),
   );
 
@@ -147,7 +149,9 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
 
   void _eatOne(Pot pot) {
     if (isSaving || isHasty) return;
-    if (Portions.one > pot.left) {
+    final at = eating.day.timeFor();
+    // What was gone when somebody counted the pot takes nothing off any more.
+    if (Portions.one > pot.left && pot.wouldTakeOff(at)) {
       unawaited(
         openPage(
           context,
@@ -156,13 +160,13 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
             pots: _pots,
             kind: PotChangeKind.eaten,
             portions: Portions.one,
-            onTake: (portions) => eating.eatFrom(pot, portions),
+            onTake: (portions) => eating.eatFrom(pot, portions, at: at),
           ),
         ),
       );
       return;
     }
-    unawaited(_do(() => eating.eatFrom(pot, Portions.one)));
+    unawaited(_do(() => eating.eatFrom(pot, Portions.one, at: at)));
   }
 
   @override
@@ -182,14 +186,17 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
     if (_pots.problem == null) {
-      _inReach ??= [..._pots.likeliest.where((it) => !it.isEmpty)];
+      _inReach ??= [...eating.potsInReach];
     }
     final again = offered;
     final inReach = _inReach ?? const <Pot>[];
+    // The page with all pots only takes something out now.
+    final isToday = eating.day.isToday;
     // The page Cooked ahead can be left without coming here from the day.
     final shownPots = [
-      for (final it in inReach.take(_mostPots)) ?_pots.withId(it.id),
-    ].where((it) => !it.isEmpty);
+      for (final it in isToday ? inReach.take(_mostPots) : inReach)
+        ?_pots.withId(it.id),
+    ].where(eating.isInReach);
     final hasFirst =
         again.isNotEmpty ||
         shownPots.isNotEmpty ||
@@ -197,6 +204,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
         _pots.problem != null;
     return AppPage(
       title: texts.whatDidYouEat,
+      subtitle: pages.earlierDay(texts),
       onBack: goBack,
       notice: problemNote,
       children: [
@@ -223,10 +231,11 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
                   pot,
                   kind: ButtonKind.secondary,
                   isAccent: true,
+                  isShown: true,
                   onTap: () => _eatOne(pot),
                 ),
               ),
-            if (inReach.length > _mostPots)
+            if (isToday && inReach.length > _mostPots)
               AppRow(
                 texts.showAllPots,
                 text: texts.portionsLeft(_pots.left.number),
@@ -270,7 +279,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
 
 /// How much is left in [pot], and what a portion has.
 String _potText(AppTexts texts, Pot pot) => [
-  texts.leftCount(pot.left.number),
+  pot.isEmpty ? texts.nothingLeft : texts.leftCount(pot.left.number),
   if (pot.meal case final meal?)
     switch (roundForDisplay(
       meal.portion[Nutrient.calories],
@@ -325,6 +334,7 @@ class _EatenBeforePageState extends State<EatenBeforePage>
     return stayWhileSaving(
       AppPage(
         title: texts.eatenLately,
+        subtitle: pages.earlierDay(texts),
         onBack: goBack,
         notice: problemNote,
         list: SliverSemantics(
@@ -405,6 +415,7 @@ class _PickRecipePageState extends State<PickRecipePage> with Saving {
         final isUnread = saveProblem != null || _recipes.problem != null;
         return AppPage(
           title: texts.whichRecipe,
+          subtitle: widget.pages.earlierDay(texts),
           onBack: goBack,
           notice: isUnread
               ? Semantics(

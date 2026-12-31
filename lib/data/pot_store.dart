@@ -56,6 +56,49 @@ final class Pot {
 
   bool get isEmpty => left == Portions.none;
 
+  /// Whether the pot has fewer portions because of the change with this [id].
+  /// Not so if it is gone, or if somebody has counted the pot since.
+  bool takesOff(String? id) =>
+      changes.any((it) => it.id == id && !_isInCount(it));
+
+  /// The same for something new that was eaten [at] a time, or null for now.
+  bool wouldTakeOff(DayTime? at) => switch (newestCorrection(changes)) {
+    final count? when at != null => !_isBefore(at, count),
+    _ => true,
+  };
+
+  bool _isInCount(PotChange change) => switch (newestCorrection(changes)) {
+    final count? => isInCount(change, count),
+    null => false,
+  };
+
+  /// Whether the user means a time before the [count]. It is compared as a
+  /// moment, because the phone can have come into another time zone since. If the
+  /// clock was wrong at the count, its own day and time say more.
+  static bool _isBefore(DayTime at, PotChange count) {
+    int minute(DateTime it) => it.millisecondsSinceEpoch ~/ 60000;
+    final shown = minute(DateTime.parse('${count.day} ${count.time}'));
+    final counted = count.countedAt! ~/ 60000;
+    // No two time zones are further apart.
+    final isRight = (counted - shown).abs() <= 26 * 60;
+    return minute(DateTime.parse('${at.day} ${at.time}')) <
+        (isRight ? counted : shown);
+  }
+
+  /// The day and time for a change of this pot, so that its place before or
+  /// after the last count can be read from them alone. They are those of the
+  /// meal, [at], unless a trip or a changed clock has put that on the wrong side.
+  DayTime _placeOf(DayTime at, {required bool isAfterCount}) {
+    final count = newestCorrection(changes);
+    if (count == null) return at;
+    final isBefore = isEarlier((at.day, at.time), (count.day, count.time));
+    if (isBefore != isAfterCount) return at;
+    if (isAfterCount) return (day: count.day, time: count.time);
+    final before = DateTime.parse('${count.day} ${count.time}Z')
+        .subtract(const Duration(minutes: 1));
+    return (day: storedDay(before), time: storedTime(before));
+  }
+
   /// How many whole days it lasts, or null if nobody said how many portions
   /// they eat a day.
   int? get daysLeft => switch (mealsPerDay) {
@@ -149,6 +192,10 @@ $_head FROM pot WHERE deleted_at IS NULL
 
   /// One pot with what was in it.
   Future<Pot> read(String id) => _read(_store.select, id);
+
+  /// The same inside of a [change].
+  static Future<Pot> readIn(Change change, String id) =>
+      _read(change.select, id);
 
   /// Returns the id of the pot.
   Future<String> cook(NewPot pot) => _store.write((change) async {
@@ -267,12 +314,80 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
   }
 
   /// Takes [portions] out of the pot and returns the id of that change. More
-  /// than is left is taken too: whoever says so was asked.
-  Future<String> take(String potId, PotChangeKind kind, Portions portions) =>
-      _store.write((change) async {
-        final pot = await _read(change.select, potId);
-        return _take(change, pot, kind, portions);
-      });
+  /// than is left is taken too: whoever says so was asked. They were eaten [at]
+  /// a time that the user has set, or now. If somebody has counted the pot after
+  /// that, it stays at what was counted.
+  Future<String> take(
+    String potId,
+    PotChangeKind kind,
+    Portions portions, {
+    DayTime? at,
+  }) => _store.write((change) async {
+    final pot = await _read(change.select, potId);
+    return _take(change, pot, kind, portions, at: at);
+  });
+
+  /// Inside of another change: writes the change [id] of a pot anew, with other
+  /// [portions] or eaten [at] another time than [before]. Returns the new id.
+  /// Whoever only corrects the amount does not say that the portion was eaten
+  /// after a count that had it already.
+  static Future<String> takeAnew(
+    Change change,
+    String potId,
+    String id,
+    Portions portions, {
+    required DayTime before,
+    required DayTime at,
+  }) async {
+    final pot = await _read(change.select, potId);
+    final isAfterCount = at == before ? pot.takesOff(id) : pot.wouldTakeOff(at);
+    await change.delete(SyncedTable.potChange, id);
+    return _insertEaten(change, pot, portions, at, isAfterCount: isAfterCount);
+  }
+
+  static Future<String> _insertEaten(
+    Change change,
+    Pot pot,
+    Portions portions,
+    DayTime at, {
+    required bool isAfterCount,
+  }) {
+    final place = pot._placeOf(at, isAfterCount: isAfterCount);
+    return change.insert(SyncedTable.potChange, {
+      'pot_id': pot.id,
+      'kind': PotChangeKind.eaten.name,
+      'portions': portions.number,
+      'day': place.day,
+      'time': place.time,
+    });
+  }
+
+  /// Inside of another change: the way back after the change [id] of a pot was
+  /// deleted. It was in the last count already if not [isAfterCount]. Returns
+  /// the id that it has now.
+  static Future<String> putBack(
+    Change change,
+    String potId,
+    String id, {
+    required bool isAfterCount,
+  }) async {
+    if (isAfterCount) {
+      await change.restore(SyncedTable.potChange, id);
+      return id;
+    }
+    // Restored, it would count as written after the count.
+    final row = (await change.select(
+      'SELECT portions, day, time FROM pot_change WHERE id = ?',
+      [id],
+    )).single;
+    return _insertEaten(
+      change,
+      await _read(change.select, potId),
+      Portions.of(row['portions']! as num),
+      (day: row['day']! as String, time: row['time']! as String),
+      isAfterCount: false,
+    );
+  }
 
   /// Null if nothing is left.
   Future<String?> throwRest(String potId) => _store.write((change) async {
@@ -286,21 +401,25 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     Change change,
     Pot pot,
     PotChangeKind kind,
-    Portions portions,
-  ) async {
+    Portions portions, {
+    DayTime? at,
+  }) async {
     if (kind == PotChangeKind.corrected || !(portions > Portions.none)) {
       throw ArgumentError('not something that is taken out');
     }
-    final at = _dayAndTime();
+    final eatenAt = at ?? dayTimeOf(now());
+    final place = pot._placeOf(eatenAt, isAfterCount: pot.wouldTakeOff(at));
     final id = await change.insert(SyncedTable.potChange, {
       'pot_id': pot.id,
       'kind': kind.name,
       'portions': portions.number,
-      ...at,
+      'day': place.day,
+      'time': place.time,
     });
     if (kind == PotChangeKind.eaten) {
       await change.insert(SyncedTable.dayEntry, {
-        ...at,
+        'day': eatenAt.day,
+        'time': eatenAt.time,
         'kind': 'pot',
         'source_key': pot.id,
         'pot_change_id': id,
@@ -321,7 +440,9 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     change,
   ) async {
     final pot = await _read(change.select, potId);
-    final at = now().millisecondsSinceEpoch;
+    final moment = now();
+    final at = moment.millisecondsSinceEpoch;
+    final (:day, :time) = dayTimeOf(moment);
     // Later than any count that is known, whatever the clock says.
     final countedAt = switch (newestCorrection(pot.changes)?.countedAt) {
       final before? => math.max(at, before + 1),
@@ -332,7 +453,8 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
       'kind': PotChangeKind.corrected.name,
       'portions':
           (leftWithoutCorrections(pot.portions, pot.changes) - counted).number,
-      ..._dayAndTime(),
+      'day': day,
+      'time': time,
       'counted': counted.number,
       'counted_at': countedAt,
     });
@@ -356,11 +478,6 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
 
   Future<void> bringBack(String id) =>
       _store.write((change) => change.restore(SyncedTable.pot, id));
-
-  Map<String, Object?> _dayAndTime() {
-    final at = now().toLocal();
-    return {'day': storedDay(at), 'time': storedTime(at)};
-  }
 
   /// The changes made on one device stand in the order in which they were made,
   /// whatever its clock said: a change counts as made no earlier than the ones
@@ -430,6 +547,8 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
 
   static PotChange _changeOf(Map<String, Object?> row) => (
     id: row['id']! as String,
+    by: row['changed_by']! as String,
+    no: row['change_no']! as int,
     kind: PotChangeKind.values.byName(row['kind']! as String),
     portions: Portions.of(row['portions']! as num),
     day: row['day']! as String,
@@ -440,6 +559,15 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     },
     countedAt: row['counted_at'] as int?,
   );
+}
+
+/// A calendar day and a time of day, as `day_entry` and `pot_change` have them.
+typedef DayTime = ({String day, String time});
+
+/// The user's own day and time at the moment [at].
+DayTime dayTimeOf(DateTime at) {
+  final local = at.toLocal();
+  return (day: storedDay(local), time: storedTime(local));
 }
 
 /// The calendar day of [at] as it is stored, such as 2026-03-01.
