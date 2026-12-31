@@ -115,10 +115,18 @@ class Cooking extends ChangeNotifier {
 
   /// Begins a new meal. The one before can be brought back with [goToEarlier].
   /// [entered] says how the amount was entered, if not in grams, here and in
-  /// the other changes.
-  Future<void> start(NewIngredient ingredient, {Entered? entered}) => _replace(
-    (portions) =>
-        _meals.start(ingredient, entered: entered, openPortions: portions),
+  /// the other changes. With [folderId] it goes in that folder once it is saved.
+  Future<void> start(
+    NewIngredient ingredient, {
+    Entered? entered,
+    String? folderId,
+  }) => _replace(
+    (portions) => _meals.start(
+      ingredient,
+      entered: entered,
+      openPortions: portions,
+      folderId: folderId,
+    ),
   );
 
   Future<void> goToEarlier() => _replace(

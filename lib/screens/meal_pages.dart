@@ -22,6 +22,7 @@ import '../domain/often_used.dart';
 import '../widgets/navigation.dart';
 import 'amount_page.dart';
 import 'bin_page.dart';
+import 'folder_page.dart';
 import 'meal_page.dart';
 import 'own_food_pages.dart';
 import 'pots_page.dart';
@@ -177,18 +178,36 @@ class MealPages extends ChangeNotifier {
   void openMeal(BuildContext from) =>
       openPage(from, _mealPage(), name: MealPage.name);
 
-  /// Searches the first food of a new meal.
-  void beginMeal(BuildContext from, FoodCatalogue? foods) => openPage(
-    from,
-    SearchPage(
-      openFoods: openFoods,
-      ownFoods: ownFoods,
-      isNewMeal: hasMeal,
-      oftenUsed: oftenUsedOf(foods),
-      onPick: beginMealWith,
-      onScan: (from) => scan.open(from, onFood: beginMealWith),
-    ),
-  );
+  /// The same as [beginMeal] from a page that works without the foods. If they are
+  /// not open, the search says why.
+  void beginRecipe(BuildContext from, {String? folderId}) {
+    final opening = openFoods(Localizations.localeOf(from).languageCode);
+    if (opening is Future<FoodCatalogue>) opening.ignore();
+    beginMeal(
+      from,
+      opening is FoodCatalogue ? opening : null,
+      folderId: folderId,
+    );
+  }
+
+  /// Searches the first food of a new meal. Saved as a recipe, that one is in
+  /// the folder [folderId].
+  void beginMeal(BuildContext from, FoodCatalogue? foods, {String? folderId}) =>
+      openPage(
+        from,
+        SearchPage(
+          openFoods: openFoods,
+          ownFoods: ownFoods,
+          isNewMeal: hasMeal,
+          oftenUsed: oftenUsedOf(foods),
+          onPick: (from, food) => beginMealWith(from, food, folderId: folderId),
+          onScan: (from) => scan.open(
+            from,
+            onFood: (from, food) =>
+                beginMealWith(from, food, folderId: folderId),
+          ),
+        ),
+      );
 
   /// Reads the first food of a new meal from its package.
   void beginMealByScan(BuildContext from) => scan.open(
@@ -197,20 +216,25 @@ class MealPages extends ChangeNotifier {
     onSearch: (from) => beginMeal(from, null),
   );
 
-  void beginMealWith(BuildContext from, Food food) => openPage(
-    from,
-    AmountPage(
-      food: food,
-      openFoods: openFoods,
-      ownFoods: ownFoods,
-      onPut: (ingredient, {entered}) async {
-        await cooking.start(ingredient, entered: entered);
-        onBegun?.call();
-      },
-      onDone: (from) =>
-          openPageAfterFirst(from, _mealPage(), name: MealPage.name),
-    ),
-  );
+  void beginMealWith(BuildContext from, Food food, {String? folderId}) =>
+      openPage(
+        from,
+        AmountPage(
+          food: food,
+          openFoods: openFoods,
+          ownFoods: ownFoods,
+          onPut: (ingredient, {entered}) async {
+            await cooking.start(
+              ingredient,
+              entered: entered,
+              folderId: folderId,
+            );
+            onBegun?.call();
+          },
+          onDone: (from) =>
+              openPageAfterFirst(from, _mealPage(), name: MealPage.name),
+        ),
+      );
 
   /// Searches one more food for the meal of [cooking], whose page is [from].
   void addFood(BuildContext from, FoodCatalogue foods, Cooking cooking) {
@@ -250,7 +274,7 @@ class MealPages extends ChangeNotifier {
         openFoods: openFoods,
         onSaved: (from, id, {required isCooked}) {
           onSaved?.call();
-          isCooked ? showPots(from) : showRecipe(from, id);
+          isCooked ? showPots(from) : _showSaved(from, id);
         },
       ),
     ),
@@ -288,9 +312,31 @@ class MealPages extends ChangeNotifier {
   void openRecipe(BuildContext from, String id) =>
       openPage(from, _recipePage(id), name: RecipePage.name);
 
-  /// Closes everything above the first page before.
-  void showRecipe(BuildContext from, String id) =>
-      openPageAfterFirst(from, _recipePage(id), name: RecipePage.name);
+  /// Closes everything above the first page before, or above the folder it was
+  /// opened from.
+  void showRecipe(BuildContext from, String id) => openPageAfterFirst(
+    from,
+    _recipePage(id),
+    name: RecipePage.name,
+    keep: FolderPage.name,
+  );
+
+  /// The way back leads to the folder that the new recipe is in.
+  void _showSaved(BuildContext from, String id) =>
+      switch (recipes.folderOf(id)) {
+        final folder? => openTwoAfterFirst(
+          from,
+          (FolderPage(id: folder.id, pages: this), FolderPage.name),
+          (_recipePage(id), RecipePage.name),
+        ),
+        null => showRecipe(from, id),
+      };
+
+  void openFolder(BuildContext from, String id) => openPage(
+    from,
+    FolderPage(id: id, pages: this),
+    name: FolderPage.name,
+  );
 
   /// Another recipe is another page, not the same one with other numbers.
   Widget _recipePage(String id) =>

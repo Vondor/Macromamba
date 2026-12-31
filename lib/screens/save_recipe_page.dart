@@ -18,7 +18,9 @@ import '../l10n/numbers.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_field.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
+import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import 'foods_gate.dart';
@@ -98,11 +100,21 @@ class _SaveRecipePageState extends State<SaveRecipePage> {
             texts.recipeRemembersWeight(texts.enteredGrams(grams)),
         ],
       ].join(' '),
-      more: SwitchBox(
-        texts.cookedNow,
-        text: texts.cookedNowText,
-        isOn: _isCooked,
-        onChanged: _setCooked,
+      more: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.gap,
+        children: [
+          // As it is now: it can have another name since the meal was begun, or
+          // be gone, and then the recipe is in none.
+          if (widget.recipes.folder(meal?.folderId) case final folder?)
+            AppNote(texts.goesInFolder(folder.name), icon: AppIcons.folder),
+          SwitchBox(
+            texts.cookedNow,
+            text: texts.cookedNowText,
+            isOn: _isCooked,
+            onChanged: _setCooked,
+          ),
+        ],
       ),
       store: _store,
       onStored: (from, saved) =>

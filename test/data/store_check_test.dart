@@ -178,6 +178,19 @@ void main() {
     // Both times are judged.
     await expectLater(check(opening: Duration.zero), throwsA(isA<TooSlow>()));
     await expectLater(check(scrolling: Duration.zero), throwsA(isA<TooSlow>()));
+
+    await tester.runAsync(() => putInFolders(store));
+    Future<String> folders({Duration opening = openingLimit}) =>
+        checkFolders(store, tester.pumpWidget, frame, opening: opening);
+    expect(
+      await inTime(folders),
+      matches(RegExp(r'^the same in 50 folders after \d+ ms$')),
+    );
+    await expectLater(folders(opening: Duration.zero), throwsA(isA<TooSlow>()));
+    // What else the pages read, such as the pots, comes to its end too.
+    for (var i = 0; i < 200; i++) {
+      await frame();
+    }
   });
 }
 

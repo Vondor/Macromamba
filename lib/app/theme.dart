@@ -162,6 +162,7 @@ abstract final class AppSizes {
   static const icon = 24.0;
   static const rowIcon = 26.0;
   static const chevron = 20.0;
+  static const tick = 28.0;
   static const bigIcon = 64.0;
   static const boxRadius = Radius.circular(18);
   static const buttonRadius = Radius.circular(16);

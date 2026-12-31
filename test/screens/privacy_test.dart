@@ -107,9 +107,10 @@ void main() {
         'Back',
         'Privacy',
         'We have no server and get nothing from you.',
-        'Your meals, recipes, own foods, scanned packages, what you cooked, '
-            'ate and counted, and settings\nStay on this phone. If you set up a new phone directly '
-            'from this one, Android may copy them there.',
+        'Your meals, recipes, folders, own foods, scanned packages, what you '
+            'cooked, ate and counted, and settings\nStay on this phone. If you '
+            'set up a new phone directly from this one, Android may copy them '
+            'there.',
         'Scanning a package\nOpen Food Facts gets the number on the package, '
             'the app’s name and version and our e-mail address, and sees your '
             'internet address. Only when you look up a new package: the app '
@@ -122,7 +123,7 @@ void main() {
         'What you delete\nStays in the bin for 4 weeks, in case you want it '
             'back, or longer if you rarely open the app. Then the app erases '
             'it when you open it. You can also empty the bin yourself. '
-            'Recipes with an own food keep its name and values. What you ate '
+            'If you delete a folder, the recipes in it stay. Recipes with an own food keep its name and values. What you ate '
             'from a cooked pot stays saved, even if you delete the pot. '
             'What you undo or remove from your day isn’t shown in the bin. The '
             'app erases it after the same time, or when you empty the bin.',

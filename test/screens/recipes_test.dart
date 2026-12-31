@@ -158,6 +158,7 @@ void main() {
       expect(shownTexts(tester), [
         'Chili con carne',
         'Rename',
+        'Put in a folder',
         'Make a copy',
         'Change the copy, keep the original',
         'Delete',

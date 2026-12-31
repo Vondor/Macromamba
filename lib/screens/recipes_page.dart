@@ -8,8 +8,9 @@ import 'package:flutter/widgets.dart';
 
 import '../app/recipes.dart';
 import '../app/theme.dart';
-import '../data/food_catalogue.dart';
+import '../data/folder_store.dart';
 import '../data/recipe_store.dart';
+import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/rounding.dart';
 import '../l10n/generated/app_texts.dart';
@@ -20,10 +21,12 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
+import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
+import 'folder_choice_pages.dart';
 import 'meal_pages.dart';
 
-/// The tab with all saved recipes.
+/// The tab with all saved recipes: the folders first, then those in none.
 class RecipesPage extends StatefulWidget {
   const RecipesPage({super.key, required this.pages});
 
@@ -52,39 +55,28 @@ class _RecipesPageState extends State<RecipesPage> {
         : WaitingPage(title: AppTexts.of(context).tabRecipes),
   );
 
-  /// This page works without the foods. If they are not open, the search says
-  /// why.
-  void _begin() {
-    final opening = widget.pages.openFoods(
-      Localizations.localeOf(context).languageCode,
-    );
-    if (opening is Future<FoodCatalogue>) opening.ignore();
-    widget.pages.beginMeal(context, opening is FoodCatalogue ? opening : null);
-  }
+  void _begin() => widget.pages.beginRecipe(context);
 
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
     final typed = _controller.text.trim();
     final found = _recipes.find(typed);
+    final folders = _recipes.findFolders(typed);
     return AppPage(
       title: texts.tabRecipes,
+      // There is nothing to sort before there are recipes.
+      moreAction: _recipes.isEmpty
+          ? null
+          : IconAction(
+              AppIcons.more,
+              label: texts.moreForRecipes,
+              onTap: () =>
+                  openPage(context, RecipesMenuPage(pages: widget.pages)),
+            ),
       action: IconAction(AppIcons.plus, label: texts.newRecipe, onTap: _begin),
-      list: RecipeRows(
-        _recipes,
-        found: found,
-        isSearch: typed.isNotEmpty,
-        showsChanges: true,
-        onTap: (it) => widget.pages.openRecipe(context, it.id),
-      ),
+      list: _list(context, folders, found, isSearch: typed.isNotEmpty),
       children: [
-        if (_recipes.problem != null) ...[
-          AppNote(texts.recipesUnread, icon: AppIcons.warning, isWarning: true),
-          AppButton(
-            texts.tryAgain,
-            kind: ButtonKind.secondary,
-            onTap: () => unawaited(_recipes.load()),
-          ),
-        ],
+        ...recipesUnread(texts, _recipes),
         if (!_recipes.isEmpty)
           RecipeSearchField(
             controller: _controller,
@@ -104,7 +96,7 @@ class _RecipesPageState extends State<RecipesPage> {
           AppText(texts.noRecipesText, AppTextStyle.lead),
           AppButton(texts.newRecipe, onTap: _begin),
         ],
-        if (!_recipes.isEmpty && found.isEmpty)
+        if (!_recipes.isEmpty && found.isEmpty && folders.isEmpty)
           Semantics(
             liveRegion: true,
             child: AppHeading(
@@ -115,7 +107,73 @@ class _RecipesPageState extends State<RecipesPage> {
       ],
     );
   }
+
+  /// The search looks into all folders, so the recipes it finds stand in one
+  /// list, below the folders with such a name.
+  Widget _list(
+    BuildContext context,
+    List<RecipeFolder> folders,
+    List<ListedRecipe> found, {
+    required bool isSearch,
+  }) {
+    final texts = AppTexts.of(context);
+    final others = isSearch ? found : _recipes.inFolder(null);
+    final hasHeading = !isSearch && folders.isNotEmpty && others.isNotEmpty;
+    return SliverMainAxisGroup(
+      slivers: [
+        if (folders.isNotEmpty)
+          SliverSemantics(
+            container: true,
+            explicitChildNodes: true,
+            liveRegion: isSearch,
+            label: isSearch ? texts.folderCount(folders.length) : null,
+            sliver: SliverList.builder(
+              itemCount: folders.length,
+              itemBuilder: (context, i) => AppRow(
+                key: ValueKey(folders[i].id),
+                folders[i].name,
+                text: texts.recipeCount(folders[i].recipes),
+                icon: AppIcons.folder,
+                isLast:
+                    i == folders.length - 1 && (hasHeading || others.isEmpty),
+                onTap: () => widget.pages.openFolder(context, folders[i].id),
+              ),
+            ),
+          ),
+        if (hasHeading)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: AppSizes.gap, bottom: 6),
+              child: AppHeading(
+                texts.withoutFolder,
+                style: AppTextStyle.sectionTitle,
+              ),
+            ),
+          ),
+        RecipeRows(
+          _recipes,
+          found: others,
+          isSearch: isSearch,
+          showsFolder: isSearch,
+          showsChanges: true,
+          onTap: (it) => widget.pages.openRecipe(context, it.id),
+        ),
+      ],
+    );
+  }
 }
+
+/// Says on a page of recipes that they could not be read.
+List<Widget> recipesUnread(AppTexts texts, Recipes recipes) => [
+  if (recipes.problem != null) ...[
+    AppNote(texts.recipesUnread, icon: AppIcons.warning, isWarning: true),
+    AppButton(
+      texts.tryAgain,
+      kind: ButtonKind.secondary,
+      onTap: () => unawaited(recipes.load()),
+    ),
+  ],
+];
 
 class RecipeSearchField extends StatelessWidget {
   const RecipeSearchField({
@@ -150,7 +208,9 @@ class RecipeRows extends StatelessWidget {
     super.key,
     required this.found,
     required this.isSearch,
+    this.showsFolder = false,
     this.showsChanges = false,
+    this.ticked,
     required this.onTap,
   });
 
@@ -158,8 +218,14 @@ class RecipeRows extends StatelessWidget {
   final List<ListedRecipe> found;
   final bool isSearch;
 
+  /// Whether a row says which folder its recipe is in.
+  final bool showsFolder;
+
   /// Whether a row says that its recipe has changes that are not saved.
   final bool showsChanges;
+
+  /// The ids of those that are ticked, if that is what [onTap] is for.
+  final Set<String>? ticked;
   final ValueChanged<ListedRecipe> onTap;
 
   @override
@@ -173,30 +239,57 @@ class RecipeRows extends StatelessWidget {
       label: isSearch ? texts.recipesFound(found.length) : null,
       sliver: SliverList.builder(
         itemCount: found.length,
-        itemBuilder: (context, i) => AppRow(
-          key: ValueKey(found[i].id),
-          found[i].name,
-          text: [
-            if (recipes.isNamedTwice(found[i]))
-              texts.portions(found[i].portions),
+        itemBuilder: (context, i) {
+          final it = found[i];
+          final text = [
+            if (recipes.isNamedTwice(it)) texts.portions(it.portions),
             _calories(texts, i),
-            if (showsChanges && found[i].isChanged) texts.changesNotSaved,
-          ].join('\n'),
-          isLast: i == found.length - 1,
-          onTap: () => onTap(found[i]),
-        ),
+            if (showsChanges && it.isChanged) texts.changesNotSaved,
+          ].join('\n');
+          final isLast = i == found.length - 1;
+          return ticked == null
+              ? AppRow(
+                  key: ValueKey(it.id),
+                  it.name,
+                  text: text,
+                  isLast: isLast,
+                  onTap: () => onTap(it),
+                )
+              : TickRow(
+                  key: ValueKey(it.id),
+                  it.name,
+                  text: text,
+                  isTicked: ticked!.contains(it.id),
+                  isLast: isLast,
+                  onTap: () => onTap(it),
+                );
+        },
       ),
     );
   }
 
+  /// The calories, behind the folder if that is wanted.
   String _calories(AppTexts texts, int i) {
     final amount = recipes.caloriesAt(found, i);
+    if (showsFolder) {
+      if (recipes.folder(found[i].folderId) case final folder?) {
+        return texts.inFolder(folder.name, switch (amount) {
+          // About as wide as what comes, or a long name would then need one
+          // more line and move the rows below.
+          null => texts.caloriesPerPortion('\u2007\u2007… kcal'),
+          final amount => _known(texts, amount, texts.caloriesUnknownInside),
+        });
+      }
+    }
     // For a moment only. The line keeps its place, so that nothing jumps.
-    if (amount == null) return '…';
+    return amount == null ? '…' : _known(texts, amount, texts.caloriesUnknown);
+  }
+
+  static String _known(AppTexts texts, Amount amount, String unknown) {
     const calories = Nutrient.calories;
     final shown = roundForDisplay(amount, calories, ShownFor.serving);
     return shown is ShownUnknown
-        ? texts.caloriesUnknown
+        ? unknown
         : texts.caloriesPerPortion(texts.shownAmount(shown, calories.unit));
   }
 }

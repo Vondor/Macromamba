@@ -35,7 +35,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `test/` | Tests of the app and of the check scripts | |
 | `tools/` | The checks, the build and the emulator start, the same ones CI runs | |
 
-`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)), tries the store, and opens and scrolls the page with 1,000 recipes of 10 foods each (1 second to open; while scrolling, the app's part of a typical frame 16 ms at most). `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there. `tools/restart-test.sh` ends and starts the activity while the app opens its data. `tools/update-test.sh` installs a newer test version over an older one with a weighed meal in it and compares the page of the meal; `tools/app-on-device.sh` is what these three share.
+`tools/ci/store_check.dart` is an app of its own for the emulators of CI: it opens the foods (3 seconds at most), types into the search page (100 ms at most for the app's part of a key, [why only that](FOOD_DATA.md#how-fast-it-is)), tries the store, and opens and scrolls the page with 1,000 recipes of 10 foods each (1 second to open, also with all of them in 50 folders; while scrolling, the app's part of a typical frame 16 ms at most). `tools/meal-test.sh` uses the app itself there: it puts a food into a meal, kills the app and looks whether the meal is still there. `tools/restart-test.sh` ends and starts the activity while the app opens its data. `tools/update-test.sh` installs a newer test version over an older one with a weighed meal in it and compares the page of the meal; `tools/app-on-device.sh` is what these three share.
 
 Calculations and rules go into `lib/domain/`, and whatever needs Android itself behind a small Dart interface in `lib/platform/` ([`BUILD_PLAN.md`](BUILD_PLAN.md) section 2).
 
@@ -209,17 +209,26 @@ D-041. The page of a recipe has the line "Portions". `scaled_pages.dart` holds t
 
 ## Folders
 
-Only in the store and in the file so far; the pages come with step M3.11, and until then nothing in the app speaks of folders. The rules are in [`DATA_FORMAT.md`](DATA_FORMAT.md#folders), chosen by Claude (claude-opus-5-6) in step M3.10 (D-042), open to change:
+The rules of the store are in [`DATA_FORMAT.md`](DATA_FORMAT.md#folders), chosen by Claude (claude-opus-5-6) in step M3.10 (D-042), open to change:
 
 - **`FolderStore`** makes, renames, deletes, brings back and lists folders, and moves any number of recipes at once, all of them or none.
 - **`Recipes.inFolder`** gives the recipes of one folder, or those in none; `Recipes.find` searches all. `ListedRecipe.folderId` is empty if the folder is not there, so no page has to ask.
-- **The bin** erases deleted folders with everything else, but does not list them yet.
+
+The pages (`folder_page.dart`, `folder_choice_pages.dart`), chosen by Claude (claude-opus-5-6) in step M3.11 (D-043), open to change:
+
+- **The tab Recipes** shows the folders first and then the recipes in none. A recipe in a folder stands only there and in the search, which looks into every folder and says "In Baking" before the calories. Folders whose name fits stand above what it finds. Without folders only the three dots are new, and without recipes they are not there either.
+- **A folder is made on the way,** when recipes are moved: `PickRecipesPage` ticks them, `WhichFolderPage` asks where to, `FolderNamePage` makes a new one. The ticks belong to the page, not to what the search shows; "Also picked" names those out of sight.
+- **One name, one folder:** `Recipes.folderNamed` compares as the file does. A new folder with the name of another puts the recipes into that one and says so before; renaming to such a name is refused. Only bringing one back from the bin can still make two.
+- **A meal begun with "+" in a folder** is put there when its first food is stored (`OpenMealStore.start`), so a closed app forgets nothing. The page Save reads the folder anew: it may have another name by then, or be gone, and then the recipe is in none.
+- **The way back leads to the folder** a recipe was opened from, also after it was deleted or copied (`FolderPage.name`), and to the folder a new recipe was saved into (`openTwoAfterFirst`).
+- **Buttons below a list that can be long** stay in sight with large text (`AppPage.isFootPinned`), at most half as high as the page.
+- **All other lists of recipes** show all of them and say nothing of folders.
 
 ## The bin
 
 `BinStore` reads and empties it, and each thing is brought back by the store it belongs to. When things are erased and what is left of them is in [`DATA_FORMAT.md`](DATA_FORMAT.md#what-is-erased-and-when). Chosen by Claude (claude-opus-5-6) in step M3.4 (D-031), open to change:
 
-- **Recipes, own foods, cooked pots and unfinished meals** stand in one list, last deleted first, each with the days it has left. "Gone soon" means that its time is over and it goes at a next start.
+- **Recipes, folders, own foods, cooked pots and unfinished meals** stand in one list, last deleted first, each with the days it has left. "Gone soon" means that its time is over and it goes at a next start.
 - **What was brought back keeps its place** and says where it is now, until the page is left, so nothing jumps under the finger.
 - **Something comes back under its old name,** also if another one has that name now, because names need not differ anywhere else either.
 - **A recipe takes changes that nobody has kept yet along** into the bin and back. The question before says so. Changes forgotten earlier stay forgotten.
@@ -238,7 +247,7 @@ What is in it and how it is read: [`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-
 - **Any type of file can be picked,** because many places don't know the type of a JSON file and would show it in grey.
 - **Reading, writing and checking** happen away from the main thread, so the pages stay alive.
 - **Scanned products are in the file since step M3.10** (D-042), with their source and licence, and the pages count them. What the phone knows of a package stays, and the page says so if the file differs. Files made before that have no products; the page about such a file says so if a recipe in it has one.
-- **Folders are in it too, but the pages don't say so before step M3.11:** nobody can have any. A file with nothing but folders counts as empty until then.
+- **Folders are in it too** and counted, for whoever has some. A file with nothing but folders is not empty. The pages say that a recipe that is here already stays where it is, in its folder or without one.
 
 ## The finished weight
 

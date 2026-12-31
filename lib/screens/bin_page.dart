@@ -212,10 +212,7 @@ class _BinPageState extends State<BinPage> with Saving {
             _back.contains(thing.id)
                 ? Semantics(
                     liveRegion: true,
-                    child: AppRow(
-                      _isBack(texts, thing.kind, name),
-                      isLast: isLast,
-                    ),
+                    child: AppRow(_isBack(texts, thing, name), isLast: isLast),
                   )
                 : _row(texts, thing, name, isLast),
             if (saveProblem case final problem? when _tried == thing.id)
@@ -235,6 +232,7 @@ class _BinPageState extends State<BinPage> with Saving {
           BinKind.meal => texts.binMeal(name),
           BinKind.food => texts.binFood(name),
           BinKind.pot => texts.binPot(name),
+          BinKind.folder => texts.binFolder(name),
         },
         text: [
           if (thing.portions case final portions?) texts.portions(portions),
@@ -256,12 +254,20 @@ class _BinPageState extends State<BinPage> with Saving {
         onTap: () => unawaited(_bringBack(thing)),
       );
 
-  static String _isBack(AppTexts texts, BinKind kind, String name) =>
-      switch (kind) {
-        BinKind.recipe => texts.recipeIsBack(name),
+  String _isBack(AppTexts texts, BinThing thing, String name) =>
+      switch (thing.kind) {
+        BinKind.recipe => switch (widget.pages.recipes.folderOf(thing.id)) {
+          final folder? => texts.recipeIsBackIn(name, folder.name),
+          null => texts.recipeIsBack(name),
+        },
         BinKind.meal => texts.mealIsBack(name),
         BinKind.food => texts.foodIsBack(name),
         BinKind.pot => texts.potIsBack(name),
+        BinKind.folder => switch (widget.pages.recipes.folder(thing.id)) {
+          (:final recipes, id: _, name: _) when recipes > 0 =>
+            texts.folderIsBack(name, texts.recipeCount(recipes)),
+          _ => texts.recipeIsBack(name),
+        },
       };
 
   static String _nameOf(AppTexts texts, FoodCatalogue? foods, BinThing thing) {

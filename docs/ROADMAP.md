@@ -63,9 +63,9 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.9 Cook more or less of a recipe, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#more-or-less-of-a-recipe), D-041). Status: done; not tried on a real phone yet.
 
-- M3.10 Folders in the store and in the file, an extra wish ([`DATA_FORMAT.md`](DATA_FORMAT.md#folders), D-042). Status: done; the new version of the store is not tried on a real phone yet, and nothing of it is visible before M3.11.
+- M3.10 Folders in the store and in the file, an extra wish ([`DATA_FORMAT.md`](DATA_FORMAT.md#folders), D-042). Status: done; the new version of the store is not tried on a real phone yet.
 
-- M3.11 Folders for recipes: the pages. Status: planned, pictures approved.
+- M3.11 Folders for recipes: the pages, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#folders), D-043). Status: done; not tried on a real phone yet.
 
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
 

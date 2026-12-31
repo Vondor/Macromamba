@@ -442,7 +442,9 @@ Future<String> _checkRecipes(
   await fillWithRecipes(path);
   final store = await open();
   try {
-    return await inTime(() => checkRecipesPage(store, show, frame));
+    final list = await inTime(() => checkRecipesPage(store, show, frame));
+    await putInFolders(store);
+    return '$list, ${await inTime(() => checkFolders(store, show, frame))}';
   } finally {
     await store.close();
   }
@@ -549,6 +551,62 @@ Future<String> checkRecipesPage(
     return '$manyRecipes recipes opened after ${opened.inMilliseconds} ms, '
         'build and layout of ${times.length} frames while scrolling: typical '
         '${typical.inMilliseconds} ms, slowest ${times.last.inMilliseconds} ms';
+  } finally {
+    await show(const SizedBox());
+    pages.dispose();
+  }
+}
+
+/// How many folders the [manyRecipes] are put in.
+const manyFolders = 50;
+
+/// Puts as many recipes into each of [manyFolders], and none beside them.
+Future<void> putInFolders(AppDatabase store) async {
+  const each = manyRecipes ~/ manyFolders;
+  for (var i = 0; i < manyFolders; i++) {
+    await FolderStore(store).make(
+      'Folder ${'$i'.padLeft(2, '0')}',
+      recipes: [
+        for (var k = 0; k < each; k++) '${i * each + k}'.padLeft(32, '0'),
+      ],
+    );
+  }
+}
+
+/// Opens the page of the recipes when all of them are in folders.
+Future<String> checkFolders(
+  AppDatabase store,
+  FutureOr<void> Function(Widget page) show,
+  Frame frame, {
+  Duration opening = openingLimit,
+}) async {
+  final foods = await openFoodCatalogue('en');
+  final watch = Stopwatch()..start();
+  final pages = MealPages(store: store, openFoods: (_) => foods);
+  try {
+    await show(_inApp(RecipesPage(pages: pages)));
+    while (!_texts().contains('Folder 00')) {
+      _expect(
+        watch.elapsed < const Duration(seconds: 20),
+        'no folder in the list of recipes: ${_texts().take(20)}',
+      );
+      await frame();
+    }
+    final opened = watch.elapsed;
+    _expect(
+      _texts().contains('${manyRecipes ~/ manyFolders} recipes'),
+      'a folder does not say how many recipes are in it: ${_texts().take(20)}',
+    );
+    _expectInTime(
+      opened <= opening,
+      'the list of $manyFolders folders opened after '
+      '${opened.inMilliseconds} ms, not ${opening.inMilliseconds}',
+    );
+    // The pages still read the pots and foods, and the store is closed next.
+    for (var i = 0; i < 20; i++) {
+      await frame();
+    }
+    return 'the same in $manyFolders folders after ${opened.inMilliseconds} ms';
   } finally {
     await show(const SizedBox());
     pages.dispose();

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/app_database.dart';
+import '../data/folder_store.dart';
 import '../data/open_meal.dart';
 import '../data/recipe_store.dart';
 import '../data/store_exception.dart';
@@ -13,16 +14,20 @@ import '../domain/nutrition/amount.dart';
 import '../domain/recipe_names.dart';
 import 'cooking.dart';
 
-/// The saved recipes, as all pages see them. The changes throw a
+/// The saved recipes and their folders, as all pages see them. The changes throw a
 /// [StoreException] if they could not be stored; nothing has changed then.
 class Recipes extends ChangeNotifier {
-  Recipes(this._store) : _recipes = RecipeStore(_store);
+  Recipes(this._store)
+    : _recipes = RecipeStore(_store),
+      _folders = FolderStore(_store);
 
   final AppDatabase _store;
   final RecipeStore _recipes;
+  final FolderStore _folders;
 
   /// Sorted by name, each with its name as [nameFits] wants it.
   var _all = const <(String, ListedRecipe)>[];
+  var _allFolders = const <RecipeFolder>[];
   final _calories = <String, Amount>{};
   final _asked = <String>{};
   StoreProblem? _problem;
@@ -55,6 +60,33 @@ class Recipes extends ChangeNotifier {
   bool isNamedTwice(ListedRecipe recipe) =>
       _all.where((it) => it.$2.name == recipe.name).length > 1;
 
+  /// All folders, sorted by name, with how many recipes are in each.
+  List<RecipeFolder> get folders => _allFolders;
+
+  /// The folder with this [id], or null if there is none, or it was deleted.
+  RecipeFolder? folder(String? id) => [
+    for (final it in _allFolders)
+      if (it.id == id) it,
+  ].firstOrNull;
+
+  /// The folder that counts as called [name]: capitals and accents make no other
+  /// one, as in a file. Not the one with the id [except].
+  RecipeFolder? folderNamed(String name, {String? except}) {
+    final plain = plainName(name);
+    return [
+      for (final it in _allFolders)
+        if (it.id != except && plainName(it.name) == plain) it,
+    ].firstOrNull;
+  }
+
+  /// The folder that the recipe [id] is in, or null.
+  RecipeFolder? folderOf(String id) => folder(
+    [
+      for (final (_, it) in _all)
+        if (it.id == id) it.folderId,
+    ].firstOrNull,
+  );
+
   /// Those in the folder with this [id], or with null those that are in none,
   /// sorted by name.
   List<ListedRecipe> inFolder(String? id) => [
@@ -72,14 +104,26 @@ class Recipes extends ChangeNotifier {
     ];
   }
 
+  /// The folders whose name has all [typed] words in it, sorted by name.
+  List<RecipeFolder> findFolders(String typed) {
+    final words = plainName(typed);
+    return [
+      for (final it in _allFolders)
+        if (nameFits(plainName(it.name), words)) it,
+    ];
+  }
+
   Future<void> load() async {
     final version = ++_version;
     try {
       final read = [
         for (final it in await _recipes.readAll()) (plainName(it.name), it),
       ]..sort(_byName);
+      final folders = await _folders.readAll();
+      // A change in between is read by the next call.
       if (version != _version) return;
       _all = read;
+      _allFolders = folders;
       _problem = null;
     } catch (error) {
       if (version != _version) return;
@@ -213,6 +257,28 @@ class Recipes extends ChangeNotifier {
   Future<void> bringBack(String id) async {
     await _recipes.bringBack(id);
     await _reload(id);
+  }
+
+  /// Makes a folder with these [recipes] in it.
+  Future<void> makeFolder(String name, Iterable<String> recipes) =>
+      _inFolders(_folders.make(name, recipes: recipes));
+
+  Future<void> renameFolder(String id, String name) =>
+      _inFolders(_folders.rename(id, name));
+
+  /// Into the bin. Its recipes stay and are in none then.
+  Future<void> deleteFolder(String id) => _inFolders(_folders.delete(id));
+
+  /// Its recipes are in it again.
+  Future<void> bringBackFolder(String id) => _inFolders(_folders.bringBack(id));
+
+  /// Puts all these [recipes] into the folder [id], or into none.
+  Future<void> move(Iterable<String> recipes, String? id) =>
+      _inFolders(_folders.move(recipes, id));
+
+  Future<void> _inFolders(Future<Object?> change) async {
+    await change;
+    await load();
   }
 
   /// Reads everything again, because foods in them have changed.
