@@ -15,6 +15,7 @@ import '../screens/day_page.dart';
 import '../screens/meal_pages.dart';
 import '../screens/more_page.dart';
 import '../screens/recipes_page.dart';
+import '../screens/scan_pages.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_tabs.dart';
 import '../widgets/navigation.dart';
@@ -29,11 +30,13 @@ class HomePage extends StatefulWidget {
     required this.settings,
     required this.store,
     required this.openFoods,
+    this.openScan = ScanPages.new,
   });
 
   final AppSettings settings;
   final AppDatabase store;
   final OpenFoods openFoods;
+  final OpenScan openScan;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -56,6 +59,7 @@ class _HomePageState extends State<HomePage> {
   late final _pages = MealPages(
     store: widget.store,
     openFoods: widget.openFoods,
+    openScan: widget.openScan,
   );
   late final _dataFiles = DataFilePages(
     meals: _pages,

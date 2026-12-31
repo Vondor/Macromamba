@@ -23,6 +23,14 @@ Future<void> openPageAfterFirst(
     Navigator.of(context)
         .pushAndRemoveUntil(_route(page, name), (route) => route.isFirst);
 
+/// Opens [page] in the place of the page of [context], unless that one has
+/// another above it or is closing already.
+void replacePage(BuildContext context, Widget page) {
+  if (!ModalRoute.of(context)!.isCurrent) return;
+  FocusManager.instance.primaryFocus?.unfocus();
+  Navigator.of(context).pushReplacement(_route(page, null));
+}
+
 /// Closes the page of [context], unless it is closing already: the second of
 /// two quick taps would close the one below it.
 void closePage(BuildContext context) {

@@ -435,7 +435,7 @@ String _cut(String text, int most) {
   return text.substring(0, isHalf ? most - 1 : most);
 }
 
-/// Products come with a later version.
+/// Products come with a later version (Q-010 in docs/DECISIONS.md).
 void _checkFood(Object? source, Object? key) {
   if (key is! String) _refuse();
   final fits = switch (source) {

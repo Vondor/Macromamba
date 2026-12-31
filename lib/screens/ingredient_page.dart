@@ -13,6 +13,7 @@ import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
+import '../data/product_store.dart';
 import '../data/store_exception.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
@@ -155,6 +156,12 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
   Future<void> _putWaiting() async {
     final waiting = _waiting;
     if (waiting == null) return;
+    // A corrected product: its ingredients were given the new food already.
+    if (_ingredient.foodSource == waiting.source &&
+        _ingredient.foodKey == waiting.key) {
+      _waiting = null;
+      return;
+    }
     // It may have been changed since.
     final food = widget.ownFoods?.foods.withCode(waiting.code) ?? waiting;
     await widget.cooking.setFood(_ingredient, food, food.name);
@@ -314,11 +321,11 @@ String ingredientName(FoodCatalogue foods, OpenIngredient ingredient) {
 BasicFood? _basicFood(FoodCatalogue foods, OpenIngredient ingredient) =>
     ingredient.foodSource == 'basic' ? foods.foods[ingredient.foodKey] : null;
 
-/// The food that [ingredient] was made of, for the page about it. One of the
-/// user's own is there also after it was deleted, with the ingredient's copy.
+/// The food that [ingredient] was made of, for the page about it. A product, or
+/// one of the user's own, is there also after it was deleted, with the ingredient's copy.
 Food? _foodOf(FoodCatalogue foods, OpenIngredient ingredient) =>
     switch (ingredient.foodSource) {
-      OwnFood.sourceName => _UsedFood(ingredient),
+      OwnFood.sourceName || Product.sourceName => _UsedFood(ingredient),
       _ => _basicFood(foods, ingredient),
     };
 

@@ -106,11 +106,16 @@ void main() {
       [
         'Back',
         'Privacy',
-        'We have no server, and the app sends nothing to us or to anybody else.',
-        'Your meals, recipes, own foods, what you cooked, ate and counted, '
-            'and settings\nStay on this phone. If you set up a new phone directly '
+        'We have no server and get nothing from you.',
+        'Your meals, recipes, own foods, scanned packages, what you cooked, '
+            'ate and counted, and settings\nStay on this phone. If you set up a new phone directly '
             'from this one, Android may copy them there.',
-        'No account, no advertising\nAnd no permission to use the internet',
+        'Scanning a package\nOpen Food Facts gets the number on the package, '
+            'the app’s name and version and our e-mail address, and sees your '
+            'internet address. Only when you look up a new package: the app '
+            'uses the internet for nothing else. The camera picture is read on '
+            'this phone and never stored or sent.',
+        'No account, no advertising\nAnd we don’t track what you do',
         'Files you save\nStay where you put them, even without the app. They '
             'are not encrypted: anyone who gets one can read it. If you '
             'put one into a cloud, its provider has it too.',

@@ -11,6 +11,7 @@ import '../app/theme.dart';
 import '../data/basic_foods.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
+import '../data/product_store.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
@@ -34,6 +35,7 @@ class SearchPage extends StatelessWidget {
     required this.oftenUsed,
     required this.onPick,
     this.ownFoods,
+    this.onScan,
     this.isNewMeal = false,
     this.onJustNumber,
   });
@@ -55,6 +57,9 @@ class SearchPage extends StatelessWidget {
   /// can be added.
   final OwnFoodPages? ownFoods;
 
+  /// Leads to scanning a package. Gets the context of this page.
+  final void Function(BuildContext context)? onScan;
+
   /// The codes of the foods to offer before anything is typed.
   final List<String> oftenUsed;
 
@@ -70,6 +75,7 @@ class SearchPage extends StatelessWidget {
       oftenUsed: oftenUsed,
       onPick: onPick,
       ownFoods: ownFoods,
+      onScan: onScan,
       onJustNumber: onJustNumber,
     ),
   );
@@ -89,6 +95,7 @@ class _Search extends StatefulWidget {
     required this.oftenUsed,
     required this.onPick,
     required this.ownFoods,
+    required this.onScan,
     required this.onJustNumber,
   });
 
@@ -98,6 +105,7 @@ class _Search extends StatefulWidget {
   final List<String> oftenUsed;
   final void Function(BuildContext context, Food food) onPick;
   final OwnFoodPages? ownFoods;
+  final void Function(BuildContext context)? onScan;
   final void Function(BuildContext context, String name)? onJustNumber;
 
   @override
@@ -213,6 +221,8 @@ class _SearchState extends State<_Search> {
             codes: widget.oftenUsed,
             onPick: _pick,
           ),
+          if (widget.onScan case final onScan?)
+            ScanRow(onTap: () => onScan(context), isLast: pages == null),
           if (pages != null)
             AppRow(
               texts.myFoods,
@@ -226,6 +236,10 @@ class _SearchState extends State<_Search> {
             text: _controller.text.trim(),
             finds: (word) => !_findAll(word, limit: 1).isGuess,
             onSearch: _searchFor,
+            onScan: switch (widget.onScan) {
+              final onScan? => () => onScan(context),
+              null => null,
+            },
             onAdd: pages == null ? null : () => _add(pages),
             onJustNumber: _onJustNumber,
           )
@@ -289,19 +303,43 @@ class _SearchState extends State<_Search> {
         ?exactNames(texts, widget.foods, food, inList: true),
       texts.caloriesPer100Grams(food.per100Grams),
     ].join('\n'),
-    trailing: food is BasicFood ? null : AppTag(texts.mine),
+    trailing: switch (food) {
+      BasicFood() => null,
+      Product() => AppTag(texts.scanned),
+      _ => AppTag(texts.mine),
+    },
     isLast: isLast,
     onTap: () => _pick(food),
   );
 }
 
-/// The page NotFound of the pictures. It offers only what works already;
-/// scanning a package comes with step M4.1 of docs/BUILD_PLAN.md.
+/// Leads to scanning a package.
+class ScanRow extends StatelessWidget {
+  const ScanRow({super.key, required this.onTap, this.isLast = false});
+
+  final VoidCallback onTap;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppRow(
+      texts.scanPackage,
+      text: texts.needsInternet,
+      icon: AppIcons.barcode,
+      isLast: isLast,
+      onTap: onTap,
+    );
+  }
+}
+
+/// The page NotFound of the pictures.
 class _NothingFound extends StatelessWidget {
   const _NothingFound({
     required this.text,
     required this.finds,
     required this.onSearch,
+    required this.onScan,
     required this.onAdd,
     required this.onJustNumber,
   });
@@ -311,6 +349,7 @@ class _NothingFound extends StatelessWidget {
   /// Whether there surely is something for a word.
   final bool Function(String word) finds;
   final ValueChanged<String> onSearch;
+  final VoidCallback? onScan;
   final VoidCallback? onAdd;
   final VoidCallback? onJustNumber;
 
@@ -335,7 +374,14 @@ class _NothingFound extends StatelessWidget {
             style: AppTextStyle.pageTitle,
           ),
         ),
-        if (onAdd case final onAdd?) AddItYourselfRow(onTap: onAdd),
+        if (onScan != null || onAdd != null)
+          Column(
+            children: [
+              if (onScan case final onScan?)
+                ScanRow(onTap: onScan, isLast: onAdd == null),
+              if (onAdd case final onAdd?) AddItYourselfRow(onTap: onAdd),
+            ],
+          ),
         if (onJustNumber case final onTap?) JustNumberRow(onTap: onTap),
         AppText(
           words.isEmpty ? texts.nothingFoundHint : texts.nothingFoundWords,
@@ -394,7 +440,7 @@ class OftenUsed extends StatelessWidget {
     // A food can be missing in a newer food file, or be deleted.
     final found = <Food>[
       for (final code in codes)
-        ?(foods.foods[code] ?? ownFoods?.withCode(code)),
+        ?(foods.foods[code] ?? ownFoods?.anyWithCode(code)),
     ];
     // No heading with nothing below it.
     if (found.isEmpty) return const SizedBox.shrink();
@@ -414,7 +460,9 @@ class OftenUsed extends StatelessWidget {
               AppChip(
                 [
                   foodName(foods, food),
-                  if (food is! BasicFood)
+                  if (food is Product)
+                    '(${texts.scanned})'
+                  else if (food is! BasicFood)
                     '(${texts.mine})'
                   // An everyday name is no translation.
                   else if (foods.nameOf(food) == foods.translationOf(food))

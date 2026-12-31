@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Macromamba contributors -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- The app asks for no permission: tools/check-apk.sh compares the built APK
-     with tools/permissions.txt. -->
+<!-- The app asks for the camera and the internet and for nothing else:
+     tools/check-apk.sh compares the built APK with tools/permissions.txt. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <!-- AndroidX (androidx.core) adds a permission of the app's own that guards
          receivers registered in code on Android 12L and older. It asks the user
-         for nothing, but it is left out so that the APK holds no permission at
-         all. Nothing in the app registers such a receiver. A later package that
+         for nothing, but it is left out so that the APK holds only what the app
+         needs. Nothing in the app registers such a receiver. A later package that
          does would crash there without it: then remove these two lines and add
          the name to tools/permissions.txt. -->
     <permission
@@ -17,6 +17,37 @@
     <uses-permission
         android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />
+
+    <!-- Reads the barcode of a package (docs/privacy.md). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Asks Open Food Facts about a barcode, and for nothing else. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- What the camera package and its parts ask for to record films and to
+         keep them. The app records and keeps nothing. READ_ would come with
+         WRITE_, ACCESS_NETWORK_STATE from a video library. -->
+    <uses-permission
+        android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+    <!-- A phone without a camera can have the app: the number can be typed. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false"
+        tools:replace="android:required" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
 
     <!-- allowBackup="false": no cloud backup. What a direct phone-to-phone copy
          may still take along is in docs/ARCHITECTURE.md. -->
@@ -45,6 +76,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The scanner package brings a picture picker, which the app does not
+             use. Its two parts here would lend pictures to a camera app and ask
+             Google Play services for a module. -->
+        <provider
+            android:name="io.flutter.plugins.imagepicker.ImagePickerFileProvider"
+            android:authorities="${applicationId}.flutter.image_provider"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.gms.metadata.ModuleDependencies"
+            tools:node="remove" />
         <!-- Used by the Flutter tool to generate GeneratedPluginRegistrant.java. -->
         <meta-data
             android:name="flutterEmbedding"

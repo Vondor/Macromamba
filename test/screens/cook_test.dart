@@ -310,6 +310,7 @@ void main() {
         'Macromamba',
         'What are you cooking?',
         'Butter, rice, chicken …',
+        'Scan a package',
         'Pick what goes into the pot. The app adds it up.',
         'Cook',
         'Recipes',

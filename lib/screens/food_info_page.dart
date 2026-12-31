@@ -105,6 +105,76 @@ final class CopiedFrom extends FoodOrigin {
   final bool isChanged;
 }
 
+/// From Open Food Facts, and corrected by the user.
+final class Corrected extends FoodOrigin {
+  const Corrected();
+}
+
+/// Packages of drinks have their values for 100 ml. Which it was is not stored,
+/// so the page names both.
+class _ForEither extends StatelessWidget {
+  const _ForEither();
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppRow(texts.valuesAreFor, text: texts.gramsOrMillilitres);
+  }
+}
+
+/// Says that the values of a product come from Open Food Facts, and leads to
+/// correcting them.
+class ProductInfoPage extends StatelessWidget {
+  const ProductInfoPage({
+    super.key,
+    required this.name,
+    required this.per100Grams,
+    this.weights,
+    required this.onCorrect,
+  });
+
+  final String name;
+  final Nutrients per100Grams;
+
+  /// As in [FoodInfoPage].
+  final Widget? weights;
+
+  /// Gets the context of this page.
+  final void Function(BuildContext context) onCorrect;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppPage(
+      title: name,
+      subtitle: texts.whereFrom,
+      onBack: () => closePage(context),
+      children: [
+        Per100GramsNumbers(per100Grams, label: texts.hundredOfEitherHave),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _ForEither(),
+            AppRow(texts.valuesFrom, text: texts.fromOpenFoodFacts),
+            ?weights,
+            const OpenFoodFactsCredit(),
+          ],
+        ),
+        AppText(
+          texts.correctItText,
+          AppTextStyle.body,
+          color: context.colors.muted,
+        ),
+        AppButton(
+          texts.correctIt,
+          kind: ButtonKind.secondary,
+          onTap: () => onCorrect(context),
+        ),
+      ],
+    );
+  }
+}
+
 /// Says where the values of an own food come from, and leads to changing them.
 class OwnFoodInfoPage extends StatelessWidget {
   const OwnFoodInfoPage({
@@ -113,6 +183,7 @@ class OwnFoodInfoPage extends StatelessWidget {
     required this.per100Grams,
     this.weights,
     required this.origin,
+    this.isFromPackage = false,
     required this.isFromBasicFood,
     required this.onChange,
   });
@@ -120,16 +191,20 @@ class OwnFoodInfoPage extends StatelessWidget {
   final String name;
   final Nutrients per100Grams;
 
-  /// As in [FoodInfoPage]. Null if the food was deleted.
+  /// As in [FoodInfoPage]. Null if the food is not there.
   final Widget? weights;
 
-  /// Null if the food was deleted. A meal keeps its copy.
+  /// Null if the food is not there: it was deleted, or was not in the file that
+  /// brought the recipe. A meal keeps its copy.
   final FoodOrigin? origin;
+
+  /// Whether the values are those of a package, or can be.
+  final bool isFromPackage;
 
   /// Then the source of the basic foods is credited here too.
   final bool isFromBasicFood;
 
-  /// Gets the context of this page. Null if the food was deleted.
+  /// Gets the context of this page. Null if the food is not there.
   final void Function(BuildContext context)? onChange;
 
   @override
@@ -140,25 +215,34 @@ class OwnFoodInfoPage extends StatelessWidget {
       subtitle: texts.whereFrom,
       onBack: () => closePage(context),
       children: [
-        Per100GramsNumbers(per100Grams, label: texts.hundredGramsHave),
+        Per100GramsNumbers(
+          per100Grams,
+          label: isFromPackage
+              ? texts.hundredOfEitherHave
+              : texts.hundredGramsHave,
+        ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (isFromPackage) const _ForEither(),
             AppRow(
-              texts.yourOwnFood,
+              origin == null ? texts.notInMyFoods : texts.yourOwnFood,
               text: switch (origin) {
-                null => texts.foodIsDeleted,
+                null => texts.foodIsGone,
                 TypedIn() => texts.typedInByYou,
+                Corrected() => texts.correctedByYou,
                 CopiedFrom(name: null) => texts.copiedFromGone,
                 CopiedFrom(:final name?, isChanged: false) => texts.copiedFrom(
                   name,
                 ),
                 CopiedFrom(:final name?) => texts.copiedAndChanged(name),
               },
-              isLast: !isFromBasicFood && weights == null,
+              isLast:
+                  !isFromBasicFood && origin is! Corrected && weights == null,
             ),
             ?weights,
             if (isFromBasicFood) const FoodsCredit(),
+            if (origin is Corrected) const OpenFoodFactsCredit(),
           ],
         ),
         if (onChange case final onChange?)

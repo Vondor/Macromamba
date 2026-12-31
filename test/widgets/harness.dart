@@ -88,7 +88,7 @@ class FakeStore implements AppDatabase {
   final settings = <SettingKey, String>{};
 
   /// What reading how often foods were used finds. There is no unfinished meal
-  /// and no own food, own weight or pot.
+  /// and no own food, product, own weight or pot.
   List<Map<String, Object?>> rows = const [];
 
   /// If set, nothing can be written.
@@ -121,6 +121,7 @@ class FakeStore implements AppDatabase {
     if (readProblem case final problem?) throw StoreException(problem);
     return sql.contains("kind = 'draft'") ||
             sql.contains('FROM food') ||
+            sql.contains('FROM product') ||
             sql.contains('FROM unit_weight') ||
             sql.contains('FROM pot')
         ? const []

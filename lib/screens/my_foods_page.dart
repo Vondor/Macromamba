@@ -10,6 +10,7 @@ import '../app/own_foods.dart';
 import '../app/theme.dart';
 import '../data/food.dart';
 import '../data/own_food_store.dart';
+import '../data/product_store.dart';
 import '../domain/food_search.dart';
 import '../domain/recipe_names.dart';
 import '../l10n/generated/app_texts.dart';
@@ -24,7 +25,7 @@ import '../widgets/waiting_page.dart';
 import 'own_food_pages.dart';
 import 'saving.dart';
 
-/// All foods the user has added.
+/// All foods the user has added or scanned.
 class MyFoodsPage extends StatefulWidget {
   const MyFoodsPage({super.key, required this.pages, this.onPick});
 
@@ -69,9 +70,17 @@ class _MyFoodsPageState extends State<MyFoodsPage> with Saving {
     );
   }
 
-  void _open(OwnFood food) {
+  void _open(Food food) {
     if (isSaving) return;
     if (widget.onPick case final onPick?) return onPick(context, food);
+    if (food is! OwnFood) {
+      return widget.pages.openProduct(
+        context,
+        food,
+        name: _nameOf(food),
+        per100Grams: food.per100Grams,
+      );
+    }
     widget.pages.openChange(
       context,
       food,
@@ -90,16 +99,22 @@ class _MyFoodsPageState extends State<MyFoodsPage> with Saving {
     });
   }
 
-  /// Those that fit, with the deleted ones in between.
-  List<OwnFood> _shown(String typed) {
+  static String _nameOf(Food food) => switch (food) {
+    OwnFood(:final name) || Product(:final name) => name,
+    _ => '',
+  };
+
+  /// Those that fit, with the scanned and the deleted ones in between.
+  List<Food> _shown(String typed) {
     final found = _foods.find(typed);
-    final gone = [
+    final others = [
+      ..._foods.findProducts(typed),
       for (final it in _deleted)
         if (nameFits(plainName(it.name), plainName(typed))) it,
     ];
-    if (gone.isEmpty) return found;
-    return [...found, ...gone]
-      ..sort((a, b) => plainName(a.name).compareTo(plainName(b.name)));
+    if (others.isEmpty) return found;
+    return [...found, ...others]
+      ..sort((a, b) => plainName(_nameOf(a)).compareTo(plainName(_nameOf(b))));
   }
 
   @override
@@ -116,7 +131,8 @@ class _MyFoodsPageState extends State<MyFoodsPage> with Saving {
     final texts = AppTexts.of(context);
     final typed = _controller.text.trim();
     final shown = _shown(typed);
-    final isEmpty = _foods.count == 0 && _deleted.isEmpty;
+    final isEmpty =
+        _foods.count == 0 && _foods.products.isEmpty && _deleted.isEmpty;
     return AppPage(
       title: texts.myFoods,
       onBack: goBack,
@@ -177,7 +193,7 @@ class _MyFoodsPageState extends State<MyFoodsPage> with Saving {
   }
 
   /// Only the rows in sight are built.
-  Widget _list(AppTexts texts, List<OwnFood> shown, {required bool isSearch}) {
+  Widget _list(AppTexts texts, List<Food> shown, {required bool isSearch}) {
     if (shown.isEmpty) return const SliverToBoxAdapter();
     return SliverSemantics(
       container: true,
@@ -189,14 +205,18 @@ class _MyFoodsPageState extends State<MyFoodsPage> with Saving {
         itemBuilder: (context, i) {
           final food = shown[i];
           final isLast = i == shown.length - 1;
-          if (_deleted.contains(food)) return _deletedRow(texts, food, isLast);
+          if (food is OwnFood && _deleted.contains(food)) {
+            return _deletedRow(texts, food, isLast);
+          }
           final calories = texts.caloriesPer100Grams(food.per100Grams);
           return AppRow(
-            key: ValueKey(food.id),
-            food.name,
-            text: food.copiedFromSource == null
-                ? texts.listTypedIn(calories)
-                : texts.listCopied(calories),
+            key: ValueKey(food.code),
+            _nameOf(food),
+            text: switch (food) {
+              OwnFood(copiedFromSource: null) => texts.listTypedIn(calories),
+              OwnFood() => texts.listCopied(calories),
+              _ => texts.listScanned(calories),
+            },
             isLast: isLast,
             onTap: () => _open(food),
           );

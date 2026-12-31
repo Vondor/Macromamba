@@ -2,5 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Every permission the released APK may hold, one full name per line, checked
-# by tools/check-apk.sh. Empty: the app asks for none. Later only step M4.1
-# (camera) and M4.2 (internet) add to it (docs/BUILD_PLAN.md).
+# by tools/check-apk.sh. The camera reads barcodes (M4.1), the internet is for
+# looking them up at Open Food Facts (M4.2, docs/privacy.md). Any other one is
+# the maintainer's decision.
+android.permission.CAMERA
+android.permission.INTERNET

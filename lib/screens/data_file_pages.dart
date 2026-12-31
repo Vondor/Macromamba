@@ -9,6 +9,8 @@ import '../app/data_moving.dart';
 import '../app/theme.dart';
 import '../data/data_file.dart';
 import '../data/data_file_store.dart';
+import '../data/own_food_store.dart';
+import '../data/product_store.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../platform/user_files.dart';
@@ -75,6 +77,9 @@ class _SaveFilePageState extends State<SaveFilePage> {
   List<String> Function(AppTexts texts)? _problem;
 
   DataMoving get _moving => widget.pages.moving;
+
+  /// The form of the file has no place for them yet (docs/DATA_FORMAT.md).
+  bool get _hasScanned => widget.pages.meals.ownFoods.foods.hasScanned;
   late final _data = Listenable.merge([
     widget.pages.meals.recipes,
     widget.pages.meals.ownFoods.foods,
@@ -246,13 +251,18 @@ class _SaveFilePageState extends State<SaveFilePage> {
             onTap: () => unawaited(_count()),
           ),
         ] else if (isEmpty) ...[
-          AppHeading(texts.nothingToSave),
+          if (_hasScanned) ...[
+            AppHeading(texts.onlyScanned),
+            AppText(texts.onlyScannedText, AppTextStyle.lead),
+          ] else
+            AppHeading(texts.nothingToSave),
           AppText(texts.nothingToSaveText, AppTextStyle.lead),
           if (meals.hasMeal) AppNote(texts.openMealFirst),
           ..._notMoved(texts),
         ] else ...[
           AppHeading(texts.saveFileHead),
           AppText(texts.saveFileText, AppTextStyle.lead),
+          if (_hasScanned) AppNote(texts.scannedNotInFile),
           Column(
             children: [
               AppRow(texts.tabRecipes, value: texts.number(here!.recipes)),
@@ -293,7 +303,11 @@ class _SaveFilePageState extends State<SaveFilePage> {
     title: texts.saveOrGetData,
     icon: AppIcons.check,
     heading: texts.fileSaved,
-    lines: [texts.inTheFile(texts.dataCounts(saved)), texts.fileSavedNext],
+    lines: [
+      texts.inTheFile(texts.dataCounts(saved)),
+      if (_hasScanned) texts.scannedNotInFile,
+      texts.fileSavedNext,
+    ],
     note: texts.fileSavedKeep,
     foot: [AppButton(texts.ok, onTap: () => closePage(context))],
   );
@@ -394,6 +408,14 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
         if (!isEmpty) ...[
           AppHeading(texts.addQuestion),
           AppText(texts.addText, AppTextStyle.lead),
+          if (file.recipes.any(
+            (it) => it.ingredients.any(
+              (it) =>
+                  it.source == OwnFood.sourceName &&
+                  Product.isKeyInFile(it.key),
+            ),
+          ))
+            AppNote(texts.scannedNotInThisFile),
         ],
       ],
     );

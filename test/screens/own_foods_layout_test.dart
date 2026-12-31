@@ -74,7 +74,7 @@ void main() {
           await check('02-search-found');
           await app.type('proteinnudeln');
           await check('03-nothing-found');
-          await app.tap(find.byType(AppRow).first);
+          await app.tapText(texts.addItYourself);
           await check('04-form');
           await checkWithKeyboard(texts.caloriesField);
           await checkWithKeyboard(protein);
@@ -200,7 +200,7 @@ void main() {
 
           await app.tapText(texts.addFood);
           await app.type('proteinnudelauflauf 250 g');
-          await app.tap(find.byType(AppRow).first);
+          await app.tapText(texts.addItYourself);
           await check('29-form-with-all-fields');
           await app.tapText(texts.save);
           await check('30-amount-no-calories');

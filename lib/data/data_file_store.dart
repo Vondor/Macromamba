@@ -10,6 +10,7 @@ import 'data_file.dart';
 import 'device_id.dart';
 import 'nutrients.dart';
 import 'open_meal.dart' show Select;
+import 'product_store.dart';
 import 'tables.dart';
 
 /// How many there are of each. [weights] are the user's own ones of pieces and
@@ -322,6 +323,16 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     return parts;
   }
 
+  /// Of a product the file has the name and values that a recipe holds, and says
+  /// what it says of an own food that is gone: the form of the file has no
+  /// products yet (docs/DATA_FORMAT.md). The same product gets the same id.
+  static ({String source, String key}) _foodInFile(
+    Object? source,
+    String key,
+  ) => source == Product.sourceName
+      ? (source: _own, key: Product.keyInFile(key))
+      : (source: source! as String, key: key);
+
   static Future<List<FileFood>> _readFoods(Select select) async => [
     for (final row in await select(
       'SELECT * FROM food WHERE deleted_at IS NULL ORDER BY id',
@@ -331,10 +342,15 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         name: nameForFile(row['name']! as String),
         nutrients: row['nutrients']! as String,
         barcode: row['barcode'] as String?,
-        copiedFromSource: row['copied_from_source'] as String?,
-        copiedFromKey: row['copied_from_key'] as String?,
+        copiedFromSource: _copiedFrom(row, 'copied_from_source'),
+        copiedFromKey: _copiedFrom(row, 'copied_from_key'),
       ),
   ];
+
+  static String? _copiedFrom(Map<String, Object?> row, String column) =>
+      row['copied_from_source'] == Product.sourceName
+      ? null
+      : row[column] as String?;
 
   static Future<List<FileRecipe>> _readRecipes(Select select) async {
     const saved = "r.kind = 'saved' AND r.deleted_at IS NULL";
@@ -350,10 +366,11 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
   ORDER BY i.recipe_id, i.position, i.id''')) {
       final amount = row['amount'] as num?;
       final entered = Entered.ofStored(amount, row['unit']! as String);
+      final food = _foodInFile(row['food_source'], row['food_key']! as String);
       (ingredients[row['recipe_id']] ??= []).add(
         FileIngredient(
-          source: row['food_source']! as String,
-          key: row['food_key']! as String,
+          source: food.source,
+          key: food.key,
           name: nameForFile(row['food_name']! as String),
           nutrients: row['nutrients']! as String,
           amount: (entered?.count.number ?? amount)?.toDouble(),

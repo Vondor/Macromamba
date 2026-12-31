@@ -102,6 +102,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
         Column(
           children: [
             AppRow(texts.privacyData, text: texts.privacyDataText),
+            AppRow(texts.privacyScan, text: texts.privacyScanText),
             AppRow(texts.privacyNoAccount, text: texts.privacyNoAccountText),
             AppRow(texts.privacyFiles, text: texts.privacyFilesText),
             AppRow(texts.privacyBin, text: texts.privacyBinText),

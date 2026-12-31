@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
 import '../app/theme.dart';
+import '../data/food.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
 import '../data/recipe_store.dart';
@@ -64,7 +65,8 @@ class _CookedPageState extends State<CookedPage> with Saving {
     super.dispose();
   }
 
-  Future<void> _onFoodChanged(OwnFood food) => _cooking.foodChanged(food);
+  Future<void> _onFoodChanged(OwnFood food, {Food? before}) =>
+      _cooking.foodChanged(food, before: before);
 
   void _divide(int portions, int? mealsPerDay) => unawaited(
     _cooking.setDivision((portions: portions, mealsPerDay: mealsPerDay)),

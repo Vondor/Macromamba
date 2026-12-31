@@ -7,6 +7,7 @@ import '../data/app_database.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/food_uses.dart';
+import '../data/product_store.dart';
 import '../data/store_exception.dart';
 import '../data/unit_weight_store.dart';
 import '../domain/kitchen_unit.dart';
@@ -136,6 +137,13 @@ class UnitWeights extends ChangeNotifier {
 
   /// Those the user has given to this very food.
   Map<KitchenUnit, double> ownOf(String code) => _own[code] ?? const {};
+
+  /// Whether the user has given one to a scanned product.
+  bool get hasOfProducts => _own.entries.any(
+    (it) =>
+        it.value.isNotEmpty &&
+        it.key.startsWith(foodCode(Product.sourceName, '')),
+  );
 
   /// The unit in which the page of a food opens, null for grams: as the food
   /// was entered last. One that is new begins with grams if somebody lately

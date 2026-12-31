@@ -8,10 +8,12 @@ import '../domain/nutrition/eaten.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../domain/pot.dart';
+import '../domain/recipe_names.dart';
 import 'app_database.dart';
 import 'nutrients.dart';
 import 'open_meal.dart';
 import 'pot_store.dart';
+import 'product_store.dart';
 import 'tables.dart';
 
 /// Where something eaten came from. The names are the words in `day_entry.kind`.
@@ -344,7 +346,8 @@ SELECT EXISTS (
   /// order in which somebody most likely eats it again on [today]. It is read
   /// from the entries, so it needs no food or recipe that is still there. An own
   /// food or a recipe that is there comes with the name and values it has now:
-  /// the user may have corrected them.
+  /// the user may have corrected them. A product that they have corrected is the
+  /// own food that came of it, as everywhere else.
   ///
   /// A dish counts as one, whether it came from its recipe or from a pot, and is
   /// offered as a portion of the recipe: a pot has its own count. Two recipes are
@@ -369,6 +372,11 @@ SELECT e.id, e.day, e.kind, e.source_key, e.name, p.recipe_id,
     };
     String? dishOf(Map<String, Object?> row) =>
         recipeOf(row) ?? byName[row['name']];
+    final corrected = await _corrected({
+      for (final row in rows)
+        if (row['kind'] == DayEntryKind.product.name)
+          ?row['source_key'] as String?,
+    });
     final recipeIds = <String, String?>{};
     final uses = <Object, EatenUse<String>>{};
     for (final (i, row) in rows.indexed) {
@@ -378,6 +386,10 @@ SELECT e.id, e.day, e.kind, e.source_key, e.name, p.recipe_id,
         DayEntryKind.recipe ||
         DayEntryKind.pot => ('dish', dishOf(row) ?? name),
         DayEntryKind.number => (row['number'], name),
+        DayEntryKind.product when corrected.containsKey(row['source_key']) => (
+          DayEntryKind.own,
+          corrected[row['source_key']]!.id,
+        ),
         _ => (kind, row['source_key'] ?? name),
       };
       if (thing case ('dish', _)) {
@@ -409,6 +421,13 @@ SELECT e.*, f.name AS food_name, f.nutrients AS food_nutrients
           },
           'name': row['food_name'] ?? row['name'],
           'nutrients': row['food_nutrients'] ?? row['nutrients'],
+          if (row['kind'] == DayEntryKind.product.name)
+            if (corrected[row['source_key']] case final own?) ...{
+              'kind': DayEntryKind.own.name,
+              'source_key': own.id,
+              'name': own.name,
+              'nutrients': own.nutrients,
+            },
         }),
     };
     return [
@@ -419,6 +438,35 @@ SELECT e.*, f.name AS food_name, f.nutrients AS food_nutrients
             null => it,
           },
     ];
+  }
+
+  /// The own foods that have taken the place of the [products], by the key of
+  /// the product. If there are several for one package, it is the one that
+  /// `OwnFoods.withBarcode` gives.
+  Future<Map<String, ({String id, String name, String nutrients})>> _corrected(
+    Set<String> products,
+  ) async {
+    if (products.isEmpty) return const {};
+    final foods = [
+      for (final row in await _store.select('''
+SELECT id, name, barcode, nutrients FROM food
+  WHERE barcode IS NOT NULL AND deleted_at IS NULL'''))
+        (
+          named: (
+            plainName(row['name']! as String),
+            row['name']! as String,
+            row['id']! as String,
+          ),
+          product: Product.keyOf(row['barcode']! as String),
+          nutrients: row['nutrients']! as String,
+        ),
+    ]..sort((a, b) => compareNamed(a.named, b.named));
+    return {
+      // Of two with the same key the last one stays.
+      for (final (:named, :product, :nutrients) in foods.reversed)
+        if (products.contains(product))
+          product: (id: named.$3, name: named.$2, nutrients: nutrients),
+    };
   }
 
   /// Those of the recipes with these [ids] that are saved and not in the bin.

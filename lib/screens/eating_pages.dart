@@ -40,11 +40,25 @@ extension EatingPages on MealPages {
           ownFoods: ownFoods,
           oftenUsed: oftenEatenOf(opening is FoodCatalogue ? opening : null),
           onPick: openEatAmount,
+          onScan: (from) => scan.open(
+            from,
+            onFood: openEatAmount,
+            onJustNumber: openJustNumber,
+          ),
           onJustNumber: (from, name) => openJustNumber(from, name: name),
         ),
       ),
     );
   }
+
+  /// Something from a package, scanned right after it was eaten. A product that
+  /// is known goes straight to its amount.
+  void openEatPackage(BuildContext from) => scan.open(
+    from,
+    onFood: openEatAmount,
+    onSearch: openEatFood,
+    onJustNumber: openJustNumber,
+  );
 
   void openEatAmount(BuildContext from, Food food) {
     final at = EatenAt(today.now);

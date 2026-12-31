@@ -9,6 +9,7 @@ import '../data/app_database.dart';
 import '../data/database_file.dart';
 import '../data/food_catalogue.dart';
 import '../data/store_exception.dart';
+import '../screens/scan_pages.dart';
 import '../screens/store_problem_page.dart';
 import '../widgets/waiting_page.dart';
 import 'home_page.dart';
@@ -23,11 +24,13 @@ class StartPage extends StatefulWidget {
     required this.settings,
     required this.openStore,
     required this.openFoods,
+    this.openScan = ScanPages.new,
   });
 
   final AppSettings settings;
   final OpenStore openStore;
   final OpenFoods openFoods;
+  final OpenScan openScan;
 
   @override
   State<StartPage> createState() => _StartPageState();
@@ -88,6 +91,7 @@ class _StartPageState extends State<StartPage> {
         settings: widget.settings,
         store: store,
         openFoods: widget.openFoods,
+        openScan: widget.openScan,
       );
     }
     final problem = _problem;

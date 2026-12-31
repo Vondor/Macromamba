@@ -17,6 +17,7 @@ import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/domain/nutrition/nutrients.dart';
+import 'package:macromamba/screens/scan_pages.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/store_helper.dart';
@@ -277,6 +278,10 @@ class CookingTester {
   final Directory folder;
   late TestStore store;
 
+  /// For the camera, the list of products and the settings of the phone. A test
+  /// that needs none of them has the real ones, which nothing asks.
+  OpenScan openScan = ScanPages.new;
+
   /// How often [tap] was used, to count how many taps something takes.
   var taps = 0;
 
@@ -295,6 +300,7 @@ class CookingTester {
       MacromambaApp(
         key: UniqueKey(),
         openFoods: openFoods,
+        openScan: openScan,
         openStore: ({WhenLost whenLost = WhenLost.report}) async => store,
       ),
     );

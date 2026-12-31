@@ -10,8 +10,10 @@ import '../app/unit_weights.dart';
 import '../data/basic_foods.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
+import '../data/open_food_facts.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
+import '../data/product_store.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
@@ -171,9 +173,11 @@ class _AmountPageState extends State<AmountPage> with Saving {
     final isUnread = _weights?.problem != null;
     return AppPage(
       title: foodName(foods, food),
-      subtitle: food is BasicFood
-          ? exactNames(texts, foods, food)
-          : texts.yourOwnFood,
+      subtitle: switch (food) {
+        BasicFood() => exactNames(texts, foods, food),
+        Product() => openFoodFactsName,
+        _ => texts.yourOwnFood,
+      },
       onBack: _back,
       action: widget.ownFoods?.infoAction(
         context,

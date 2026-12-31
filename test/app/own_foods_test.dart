@@ -8,6 +8,7 @@ import 'package:macromamba/app/own_foods.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/basic_foods.dart';
 import 'package:macromamba/data/food_catalogue.dart';
+import 'package:macromamba/data/open_food_facts.dart';
 import 'package:macromamba/data/own_food_store.dart';
 import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
@@ -51,6 +52,51 @@ void main() {
         _ => '?',
       },
   ];
+
+  test('a scanned product is found by its barcode and its name until an own '
+      'food takes its place', () async {
+    ListedProduct listed(String barcode) => ListedProduct(
+      barcode: barcode,
+      name: 'Oat biscuits',
+      quantity: null,
+      per100Grams: values,
+    );
+    expect(foods.withBarcode('2900000000018'), isNull);
+    var changes = 0;
+    foods.addListener(() => changes++);
+    final kept = await foods.keepProduct(
+      listed('2900000000018'),
+      'Oat biscuits',
+    );
+    expect(changes, 1);
+    for (var i = 0; i < 2; i++) {
+      expect(foods.withBarcode('2900000000018')?.code, kept.code);
+      expect(foods.anyWithCode(kept.code)?.code, kept.code);
+      expect(foods.withCode(kept.code), isNull);
+      expect(foods.products.map((it) => it.name), ['Oat biscuits']);
+      expect(foods.findProducts('bisc'), hasLength(1));
+      expect(foods.count, 0);
+      final found = foods.findAmongAll(basic['en']!, 'oat biscuits').foods;
+      expect(found.first.code, kept.code);
+      // The same after it was read again.
+      await foods.load();
+    }
+
+    final own = await foods.add(
+      'My biscuits',
+      values,
+      copyOf: kept,
+      barcode: '2900000000018',
+    );
+    expect(own.copiedFromSource, 'product');
+    expect(foods.withBarcode('2900000000018'), same(own));
+    expect(foods.products, isEmpty);
+    expect(foods.anyWithCode(kept.code), isNull);
+    final changed = await foods.change(own, 'Biscuits, mine', values);
+    expect(foods.withBarcode('2900000000018'), same(changed));
+    await foods.delete(changed);
+    expect(foods.withBarcode('2900000000018')?.code, kept.code);
+  });
 
   test('without any the search is that of the basic foods', () {
     for (final typed in ['butter', 'chese', 'grandma’s jam', '']) {

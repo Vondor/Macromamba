@@ -827,6 +827,8 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 #### M4.1 Scan a barcode
 
+**Note, 2026-12-31:** the maintainer approved the package, the connection and the contact address (D-039). What needs a real phone below is open.
+
 **Goal:** The camera reads the number on a package, on the phone itself.
 
 **Screens:** Scan · **Needs:** M2.8 · **Tier:** standard, needs a real phone · **Gate:** D
@@ -1028,7 +1030,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [ ] "I weighed it instead": 400 g of the chili with a finished weight of 1,900 g are 529 kcal. Without a finished weight the app asks for it.
 - [ ] An entry can be changed in amount and time and removed with undo; removing a portion from a pot asks whether it goes back into the pot.
 - [ ] From an open day the button never leads into a pot, and the other way round.
-- [ ] Few taps, counted from the day page: something eaten before, in the same amount, at most 3; one portion of a saved recipe at most 4; a new food at most 5 besides typing its name; a scanned product comes with M4.2. What was eaten recently and often comes first.
+- [ ] Few taps, counted from the day page: something eaten before, in the same amount, at most 3; one portion of a saved recipe at most 4; a new food at most 5 besides typing its name; a scanned product at most 4 (M4.2). What was eaten recently and often comes first.
 - [ ] Somebody without any recipe or pot can do all of this, and nothing on the way asks for one.
 - [ ] Calories, carbohydrates, fat and protein of the day are visible at once.
 

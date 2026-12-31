@@ -5,6 +5,8 @@
 # Looks at the built APK, so at the manifest merged from the app and all its
 # packages:
 #   - the permissions in it are exactly those in tools/permissions.txt
+#   - a phone without a camera can have it, and it asks for nothing of Google
+#     Play services
 #   - Android's cloud backup is off
 #   - it is the app itself, not the one of tools/build-store-check.sh
 #   - the app can show its version: the number Android has is in its code too
@@ -72,7 +74,21 @@ if ! diff -u "$tmp/expected" "$tmp/found" >"$tmp/diff"; then
 fi
 echo "permissions as listed: $(wc -l <"$tmp/found")"
 
+# Google Play hides the app from phones that lack what it says it needs.
+if grep -E "uses-(implied-)?feature: name='android.hardware.camera" "$tmp/badging" >&2; then
+    echo "the app can't be installed without a camera" >&2
+    exit 1
+fi
+grep -q "uses-feature-not-required: name='android.hardware.camera'" "$tmp/badging" ||
+    { echo "unexpected features of $apk" >&2; exit 1; }
+echo "no camera needed"
+
 "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" >"$tmp/manifest"
+if grep -F 'com.google.android.gms' "$tmp/manifest" >&2; then
+    echo "a part for Google Play services is in the APK" >&2
+    exit 1
+fi
+echo "no Google Play services"
 if ! grep -Eq 'android:allowBackup\(0x[0-9a-f]+\)=false' "$tmp/manifest" ||
     ! grep -q 'android:dataExtractionRules' "$tmp/manifest"; then
     echo "cloud backup is not off: allowBackup=false and dataExtractionRules are needed" >&2

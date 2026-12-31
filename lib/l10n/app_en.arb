@@ -417,7 +417,7 @@
   "@myFoods": {
     "description": "The list of the foods the user added; title of the page, and of the rows that lead to it"
   },
-  "myFoodsText": "What you added yourself",
+  "myFoodsText": "What you added or scanned yourself",
   "@myFoodsText": {
     "description": "Below “My foods” on the search page"
   },
@@ -1734,6 +1734,14 @@
   "@hundredGramsHave": {
     "description": "Above the calories of a food"
   },
+  "hundredOfEitherHave": "100 g or 100 ml have",
+  "@hundredOfEitherHave": {
+    "description": "Like hundredGramsHave, for a food from a package, which can be a drink"
+  },
+  "gramsOrMillilitres": "100 g, or 100 ml if that’s what the package says. The app counts 100 ml as 100 g.",
+  "@gramsOrMillilitres": {
+    "description": "Goes on from valuesAreFor, for a food from a package"
+  },
   "valuesFrom": "Values from",
   "@valuesFrom": {
     "description": "Above valuesFromText"
@@ -1836,9 +1844,13 @@
   "@copiedFromGone": {
     "description": "Where the values of a food come from"
   },
-  "foodIsDeleted": "You deleted this food. Here it keeps its name and values.",
-  "@foodIsDeleted": {
-    "description": "On the page about an ingredient whose food was deleted"
+  "notInMyFoods": "Not among your foods",
+  "@notInMyFoods": {
+    "description": "On the page about an ingredient whose food is not there, with foodIsGone below it"
+  },
+  "foodIsGone": "It was deleted, or a file brought only the recipe. Here it keeps its name and values.",
+  "@foodIsGone": {
+    "description": "Below notInMyFoods. Both can be the case: the user deleted it, or a recipe came out of a file without it"
   },
   "listTypedIn": "{calories}, typed in",
   "@listTypedIn": {
@@ -1869,6 +1881,14 @@
   "perHundredFromPackage": "From the package, per 100 g",
   "@perHundredFromPackage": {
     "description": "Heading above the fields for calories, carbs, fat and protein"
+  },
+  "perHundredMillilitresFromPackage": "From the package, per 100 ml",
+  "@perHundredMillilitresFromPackage": {
+    "description": "Like perHundredFromPackage, for a drink"
+  },
+  "perHundredOfEither": "From the package, per 100 g or 100 ml",
+  "@perHundredOfEither": {
+    "description": "Like perHundredFromPackage, if it can be a drink"
   },
   "caloriesField": "Calories in kcal",
   "@caloriesField": {
@@ -2087,6 +2107,10 @@
   "@notFoundAnyMore": {
     "description": "Before a food is deleted"
   },
+  "productCountsAgain": "The package you scanned stays in your foods, with the values from Open Food Facts and without your changes. You can bring this food back for 4 weeks: you’ll find it in the bin, under More.",
+  "@productCountsAgain": {
+    "description": "Instead of notFoundAnyMore, for a food that is a correction of a scanned package"
+  },
   "keepIt": "Keep it",
   "@keepIt": {
     "description": "Button: don’t delete"
@@ -2103,6 +2127,245 @@
   "undo": "Undo",
   "@undo": {
     "description": "Behind foodDeleted: brings the food back"
+  },
+  "scanPackage": "Scan a package",
+  "@scanPackage": {
+    "description": "Button, and title of the pages about scanning a barcode"
+  },
+  "needsInternet": "Needs internet",
+  "@needsInternet": {
+    "description": "Below scanPackage"
+  },
+  "holdBarcode": "Hold the barcode in the frame",
+  "@holdBarcode": {
+    "description": "Below the picture of the camera"
+  },
+  "whatScanSends": "The number on the package goes to Open Food Facts, a free food list on the internet. It sees your internet address, like any website. We send nothing else about you.",
+  "@whatScanSends": {
+    "description": "On the page with the camera, and where the number is typed"
+  },
+  "typeNumberInstead": "Type the number instead",
+  "@typeNumberInstead": {
+    "description": "Button on the page with the camera"
+  },
+  "typeNumber": "Type the number",
+  "@typeNumber": {
+    "description": "Title of the page"
+  },
+  "numberUnderLines": "Number under the lines",
+  "@numberUnderLines": {
+    "description": "Name of the field for the number of a barcode"
+  },
+  "usualDigits": "Usually 13 digits, sometimes 12 or 8.",
+  "@usualDigits": {
+    "description": "Below numberUnderLines"
+  },
+  "lookItUp": "Look it up",
+  "@lookItUp": {
+    "description": "Button"
+  },
+  "numberMissing": "Type the digits under the lines.",
+  "@numberMissing": {
+    "description": "Below the empty field numberUnderLines"
+  },
+  "numberOnlyDigits": "Only digits, please. Leave out everything else.",
+  "@numberOnlyDigits": {
+    "description": "Below the field numberUnderLines"
+  },
+  "numberLength": "Digits typed so far: {count}. There should be 13, 12 or 8.",
+  "@numberLength": {
+    "description": "Below the field numberUnderLines",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "numberWrong": "One digit must be wrong. Compare the number with the package.",
+  "@numberWrong": {
+    "description": "Below the field numberUnderLines, if the check digit does not fit"
+  },
+  "cameraDenied": "The app may not use the camera",
+  "@cameraDenied": {
+    "description": "Heading"
+  },
+  "cameraDeniedText": "You said no to the camera once. It’s only used to read the lines on the package. No pictures are taken.",
+  "@cameraDeniedText": {
+    "description": "Below cameraDenied"
+  },
+  "openPhoneSettings": "Open phone settings",
+  "@openPhoneSettings": {
+    "description": "Button below cameraDeniedText"
+  },
+  "settingsNotOpened": "The settings didn’t open. Look for this app in the phone’s settings and allow the camera there.",
+  "@settingsNotOpened": {
+    "description": "If openPhoneSettings did nothing"
+  },
+  "searchFoodList": "Search the food list",
+  "@searchFoodList": {
+    "description": "Button that leads from scanning to the search"
+  },
+  "cameraFails": "The camera doesn’t work right now",
+  "@cameraFails": {
+    "description": "Heading"
+  },
+  "cameraFailsText": "Maybe another app is using it, or this device has none. You can type the number under the lines instead.",
+  "@cameraFailsText": {
+    "description": "Below cameraFails, above typeNumberInstead"
+  },
+  "lookingUp": "Looking it up …",
+  "@lookingUp": {
+    "description": "While the app waits for Open Food Facts"
+  },
+  "isThisRight": "Is this right?",
+  "@isThisRight": {
+    "description": "Title of the page with what Open Food Facts has about a package"
+  },
+  "compareWithPackage": "Compare it with the package. Volunteers fill this list, so mistakes happen.",
+  "@compareWithPackage": {
+    "description": "Below isThisRight"
+  },
+  "notInTheList": "not in the list",
+  "@notInTheList": {
+    "description": "Instead of an amount that Open Food Facts does not have"
+  },
+  "per100GramsFromList": "per 100 g, from Open Food Facts",
+  "@per100GramsFromList": {
+    "description": "Below the values"
+  },
+  "per100MillilitresFromList": "per 100 ml, from Open Food Facts. The app counts 100 ml as 100 g.",
+  "@per100MillilitresFromList": {
+    "description": "Below the values of a drink"
+  },
+  "valuesLookOdd": "These numbers don’t fit together. Look closely before you say yes.",
+  "@valuesLookOdd": {
+    "description": "A warning above the values"
+  },
+  "yesThatsRight": "Yes, that’s right",
+  "@yesThatsRight": {
+    "description": "Button below isThisRight"
+  },
+  "correctIt": "Correct it",
+  "@correctIt": {
+    "description": "Button: leads to the form for an own food with these values"
+  },
+  "productWithNumber": "Package {number}",
+  "@productWithNumber": {
+    "description": "Name of a package that has none in the list",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "notKnownYet": "We don’t know this one yet",
+  "@notKnownYet": {
+    "description": "Heading"
+  },
+  "notKnownYetText": "Type in the four numbers from the back of the package. Next time, the app knows it.",
+  "@notKnownYetText": {
+    "description": "Below notKnownYet"
+  },
+  "withoutValues": "The list has no values for this one",
+  "@withoutValues": {
+    "description": "Heading"
+  },
+  "withoutValuesText": "Open Food Facts knows the package, but not what 100 g of it have. Type in the four numbers from the back of the package. Next time, the app knows it.",
+  "@withoutValuesText": {
+    "description": "Below withoutValues"
+  },
+  "typeItIn": "Type it in",
+  "@typeItIn": {
+    "description": "Button: leads to the form for an own food"
+  },
+  "scanAgain": "Scan again",
+  "@scanAgain": {
+    "description": "Button"
+  },
+  "checkTheNumber": "Check the number",
+  "@checkTheNumber": {
+    "description": "Button: leads back to where the number was typed"
+  },
+  "noInternet": "No internet right now",
+  "@noInternet": {
+    "description": "Heading"
+  },
+  "noInternetText": "Looking up a new package needs it. Everything else works without.",
+  "@noInternetText": {
+    "description": "Below noInternet"
+  },
+  "typeItInMyself": "Type it in myself",
+  "@typeItInMyself": {
+    "description": "Button: leads to the form for an own food"
+  },
+  "justGuessCalories": "Just guess the calories",
+  "@justGuessCalories": {
+    "description": "Button when a scanned package is not known and somebody wants to log what they ate. Leads to justNumber"
+  },
+  "answerSlow": "That’s taking too long",
+  "@answerSlow": {
+    "description": "Heading"
+  },
+  "answerSlowText": "Open Food Facts hasn’t answered for 10 seconds. Try again, or go on without it.",
+  "@answerSlowText": {
+    "description": "Below answerSlow"
+  },
+  "tooManyLookups": "Too many packages in one minute",
+  "@tooManyLookups": {
+    "description": "Heading"
+  },
+  "tooManyLookupsText": "Open Food Facts allows 15 a minute. Wait a minute, then try again.",
+  "@tooManyLookupsText": {
+    "description": "Below tooManyLookups"
+  },
+  "listUnavailable": "Open Food Facts can’t answer right now",
+  "@listUnavailable": {
+    "description": "Heading"
+  },
+  "listUnavailableText": "Try again later, or type in the numbers from the package.",
+  "@listUnavailableText": {
+    "description": "Below listUnavailable"
+  },
+  "valuesImpossible": "These values can’t be right",
+  "@valuesImpossible": {
+    "description": "Heading"
+  },
+  "valuesImpossibleText": "Open Food Facts has numbers for this package that no food has. We don’t use them. Type in the ones from the package.",
+  "@valuesImpossibleText": {
+    "description": "Below valuesImpossible"
+  },
+  "scanned": "scanned",
+  "@scanned": {
+    "description": "A tag beside a package in the search, instead of “mine”"
+  },
+  "listScanned": "{calories}, scanned",
+  "@listScanned": {
+    "description": "A row of My foods, see listTypedIn",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "fromOpenFoodFacts": "Open Food Facts, a free list that volunteers fill. You compared it with the package.",
+  "@fromOpenFoodFacts": {
+    "description": "Below valuesFrom"
+  },
+  "correctedByYou": "From Open Food Facts, corrected by you",
+  "@correctedByYou": {
+    "description": "Where the values of an own food come from"
+  },
+  "correctItText": "Is a value wrong, or did the maker change it? Correct it as it is on the package.",
+  "@correctItText": {
+    "description": "Above correctIt"
+  },
+  "privacyScan": "Scanning a package",
+  "@privacyScan": {
+    "description": "A row of the page about privacy"
+  },
+  "privacyScanText": "Open Food Facts gets the number on the package, the app’s name and version and our e-mail address, and sees your internet address. Only when you look up a new package: the app uses the internet for nothing else. The camera picture is read on this phone and never stored or sent.",
+  "@privacyScanText": {
+    "description": "Below privacyScan"
   },
   "noOwnFoods": "No foods of your own yet",
   "noOwnFoodsText": "Is something missing in the search? Type in the numbers from the package once. After that, you’ll always find it.",
@@ -2363,6 +2626,10 @@
   "@saveFileText": {
     "description": "Below saveFileHead"
   },
+  "scannedNotInFile": "Packages you scanned aren’t in the file, only ones you corrected. Weights you set for a scanned package stay here too. Recipes keep the names and values. On the other phone, you can scan the packages again.",
+  "@scannedNotInFile": {
+    "description": "Below saveFileText and inTheFile, only if there are scanned packages"
+  },
   "anyoneCanRead": "Anyone who gets the file can read it.",
   "@anyoneCanRead": {
     "description": "The file has no password"
@@ -2386,6 +2653,14 @@
   "nothingToSave": "There’s nothing to save yet",
   "@nothingToSave": {
     "description": "Heading instead of saveFileHead, if there are neither recipes nor own foods"
+  },
+  "onlyScanned": "Scanned packages can’t go into a file",
+  "@onlyScanned": {
+    "description": "Heading instead of nothingToSave, if there are only scanned packages"
+  },
+  "onlyScannedText": "You can save recipes, your own foods and your own weights for other foods, but you don’t have any yet. On another phone, scan the packages again.",
+  "@onlyScannedText": {
+    "description": "Below onlyScanned, before nothingToSaveText"
   },
   "nothingToSaveText": "Did you save a file on another phone or in another Macromamba? Then get your recipes and foods from it here.",
   "@nothingToSaveText": {
@@ -2468,6 +2743,10 @@
   "addText": "Everything you have here stays as it is. What’s already here isn’t added again.",
   "@addText": {
     "description": "Below addQuestion"
+  },
+  "scannedNotInThisFile": "Some recipes have scanned packages in them. Their names and values come along, but the packages won’t be among your foods. Scan them again if you need them.",
+  "@scannedNotInThisFile": {
+    "description": "Below addText, only if a recipe in the file has a scanned package"
   },
   "addIt": "Add it",
   "@addIt": {
@@ -2589,11 +2868,11 @@
   "@privacyTitle": {
     "description": "Row on the page More, and title of its page"
   },
-  "privacyLead": "We have no server, and the app sends nothing to us or to anybody else.",
+  "privacyLead": "We have no server and get nothing from you.",
   "@privacyLead": {
     "description": "At the top of the page privacyTitle"
   },
-  "privacyData": "Your meals, recipes, own foods, what you cooked, ate and counted, and settings",
+  "privacyData": "Your meals, recipes, own foods, scanned packages, what you cooked, ate and counted, and settings",
   "@privacyData": {
     "description": "Row on the page privacyTitle, above privacyDataText"
   },
@@ -2605,7 +2884,7 @@
   "@privacyNoAccount": {
     "description": "Row on the page privacyTitle"
   },
-  "privacyNoAccountText": "And no permission to use the internet",
+  "privacyNoAccountText": "And we don’t track what you do",
   "@privacyNoAccountText": {
     "description": "Goes on from privacyNoAccount"
   },

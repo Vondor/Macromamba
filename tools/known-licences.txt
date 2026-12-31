@@ -14,11 +14,16 @@ d0d5322751d806cbdce2d92a7209142b6724e5c9 BSD-2-Clause # sqflite
 # MIT, with and without its name as the first line
 c6ba1ad69fc7a76c49ad9cdac3abf829ca481d1b MIT
 4d9c84a611a82374292bc8522676c65ded119301 MIT
+0b03b4543cc9f1c02ac74ee3705b0ff0586b4c70 MIT # archive, image: with "All rights reserved."
 
 # Apache, compared with the text of the Apache Software Foundation; the second
 # has the owner filled in at the end
 7f46c3719a0a403d4334c3edcf49eb61b6f10a48 Apache-2.0
 f1ebaf177cc094069a5ffa3a965e9d871ff093c8 Apache-2.0
+
+# Two texts in one file: the BSD one of Flutter above, and for one file, a
+# file chooser, the second Apache one above.
+cdaabc416f2c04e397b744dd4148ad91e68b5a3e BSD-3-Clause # image_picker, also Apache-2.0
 
 # Fonts
 e9fa63f8a1e3acf3a48a5787df4b8441a76e6bf3 OFL-1.1 # Figtree

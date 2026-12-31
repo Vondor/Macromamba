@@ -33,6 +33,7 @@ import 'meal_pages.dart';
 import 'pot_page.dart';
 import 'recipes_page.dart';
 import 'saving.dart';
+import 'search_page.dart' show ScanRow;
 
 /// How much of something was eaten, as it was entered: "1 piece", "1½
 /// portions". Null for a number, which has no amount.
@@ -245,8 +246,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
             icon: AppIcons.apple,
             onTap: () => _open(pages.openEatFood),
           ),
-          // "Something from a package" has its place here, once a package can
-          // be scanned (step M4.1 of docs/BUILD_PLAN.md).
+          ScanRow(onTap: () => _open(pages.openEatPackage)),
           AppRow(
             texts.eatenOut,
             text: texts.eatenOutText,

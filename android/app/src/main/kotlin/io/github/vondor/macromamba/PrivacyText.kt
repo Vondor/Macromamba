@@ -8,8 +8,8 @@ import android.content.Intent
 import android.net.Uri
 
 /**
- * Opens docs/privacy.md on GitHub in the phone's browser. The app itself may not
- * use the internet. The two addresses are all it can open: Dart only says which.
+ * Opens docs/privacy.md on GitHub in the phone's browser. The app itself
+ * uses the internet for barcodes only. The two addresses are all it can open: Dart only says which.
  * They stand in lib/platform/privacy_text.dart too, and a test compares them.
  */
 internal class PrivacyText(private val activity: Activity) {

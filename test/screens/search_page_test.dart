@@ -184,7 +184,7 @@ void main() {
     await type(tester, 'a' * 300);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, 'a' * 200);
-    expect(rows(tester), ['Add it yourself']);
+    expect(rows(tester), ['Scan a package', 'Add it yourself']);
     expect(find.textContaining('Nothing found'), findsOneWidget);
   });
 
@@ -363,12 +363,14 @@ void main() {
     expect(find.textContaining('These are the first'), findsNothing);
   });
 
-  testWidgets('nothing found: only what works is offered', (tester) async {
+  testWidgets('nothing found: a simpler word, scanning, typing it in', (
+    tester,
+  ) async {
     await start(tester);
     await openSearch(tester);
     await type(tester, 'grandma’s jam');
     expect(find.text('Nothing found for “grandma’s jam”'), findsOneWidget);
-    expect(rows(tester), ['Add it yourself']);
+    expect(rows(tester), ['Scan a package', 'Add it yourself']);
     expect(
       [
         for (final button in tester.widgetList<AppButton>(
@@ -378,7 +380,6 @@ void main() {
       ],
       ['Search for “jam”'],
     );
-    expect(find.textContaining('Scan'), findsNothing);
     await tap(tester, find.text('Search for “jam”'));
     expect(rows(tester).first, 'Jam');
     final field = tester.widget<TextField>(find.byType(TextField));

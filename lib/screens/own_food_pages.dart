@@ -8,6 +8,7 @@ import '../data/basic_foods.dart';
 import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/own_food_store.dart';
+import '../data/product_store.dart';
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
@@ -38,23 +39,90 @@ final class OwnFoodPages {
     void Function(BuildContext context, Food food)? onPick,
   }) => openPage(from, MyFoodsPage(pages: this, onPick: onPick));
 
-  /// Asks for a new food called [name]. [onSaved] gets it when the form is
-  /// closed again.
+  /// Asks for a new food called [name], for the package with this [barcode] if
+  /// it was scanned. [onSaved] gets it when the form is closed again.
   void openNew(
     BuildContext from, {
     String name = '',
+    String? barcode,
     required ValueChanged<OwnFood> onSaved,
   }) => openPage(
     from,
     OwnFoodForm(
       foods: foods,
       initialName: name,
+      barcode: barcode,
       onSaved: (form, food) {
         closePage(form);
         onSaved(food);
       },
     ),
   );
+
+  /// Makes an own food out of a [product], with the values as they are on the
+  /// package. From then on it takes the product's place.
+  void openCorrection(
+    BuildContext from,
+    Food product,
+    String name, {
+    required String barcode,
+    required ValueChanged<OwnFood> onSaved,
+  }) => openPage(
+    from,
+    OwnFoodForm(
+      foods: foods,
+      initialName: name,
+      initial: product.per100Grams,
+      copyOf: product,
+      barcode: barcode,
+      onSaved: (form, food) {
+        closePage(form);
+        onSaved(food);
+      },
+    ),
+  );
+
+  /// The page about a [product]. [per100Grams] are the values that count where
+  /// it is opened. [onOther] gets the own food if the user corrects it; this
+  /// page is closed then.
+  void openProduct(
+    BuildContext from,
+    Food product, {
+    required String name,
+    required Nutrients per100Grams,
+    Widget? weights,
+    ValueChanged<OwnFood>? onOther,
+  }) {
+    final barcode = Product.barcodeOf(product.key);
+    openPage(
+      from,
+      ProductInfoPage(
+        name: name,
+        per100Grams: per100Grams,
+        weights: weights,
+        onCorrect: (page) {
+          void done(OwnFood food) {
+            if (!page.mounted) return;
+            closePage(page);
+            onOther?.call(food);
+          }
+
+          // A meal can still have the product after it was corrected.
+          if (foods.withBarcode(barcode) case final OwnFood corrected) {
+            return openChange(
+              page,
+              corrected,
+              onSaved: (form, food) {
+                closePage(form);
+                done(food);
+              },
+            );
+          }
+          openCorrection(page, product, name, barcode: barcode, onSaved: done);
+        },
+      ),
+    );
+  }
 
   /// Without [onDeleted] the food can't be deleted there.
   void openChange(
@@ -169,6 +237,16 @@ final class OwnFoodPages {
       onTap: () {
         // A page above this one would keep it from closing once it is stored.
         if (isSaving()) return;
+        if (food.source == Product.sourceName) {
+          return openProduct(
+            context,
+            food,
+            name: name,
+            per100Grams: per100Grams,
+            weights: FoodWeights(foods, basic, food, name),
+            onOther: onOther,
+          );
+        }
         openPage(
           context,
           food is BasicFood
@@ -200,6 +278,7 @@ final class OwnFoodPages {
                           ? null
                           : FoodWeights(foods, basic, now, now.name),
                       origin: now == null ? null : _originOf(basic, now),
+                      isFromPackage: now?.isFromPackage ?? true,
                       isFromBasicFood: now != null && _comesFromBasic(now),
                       onChange: now == null
                           ? null
@@ -227,6 +306,7 @@ final class OwnFoodPages {
 
   FoodOrigin _originOf(FoodCatalogue basic, OwnFood food) {
     if (food.copiedFromSource == null) return const TypedIn();
+    if (food.copiedFromSource == Product.sourceName) return const Corrected();
     final from = _copied(basic, food);
     if (from == null) return const CopiedFrom(null, isChanged: false);
     return CopiedFrom(
