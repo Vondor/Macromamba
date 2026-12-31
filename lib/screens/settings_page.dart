@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/meal_chart.dart';
 import '../app/settings.dart';
+import '../app/start_tab.dart';
 import '../app/theme.dart';
 import '../data/store_exception.dart';
 import '../domain/nutrition/amount.dart';
@@ -50,8 +51,13 @@ class SettingsPage extends StatelessWidget {
               AppRow(
                 texts.chartTitle,
                 text: _chartName(texts, settings.chart),
-                isLast: true,
                 onTap: () => open(ChartPage(settings: settings)),
+              ),
+              AppRow(
+                texts.startTabTitle,
+                text: _startTabName(texts, settings.startTab),
+                isLast: true,
+                onTap: () => open(StartTabPage(settings: settings)),
               ),
             ],
           ),
@@ -121,6 +127,24 @@ class ChartPage extends StatelessWidget {
   );
 }
 
+class StartTabPage extends StatelessWidget {
+  const StartTabPage({super.key, required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) => _ChoicePage(
+    title: AppTexts.of(context).startTabTitle,
+    text: AppTexts.of(context).startTabText,
+    settings: settings,
+    choices: StartTab.values,
+    selected: () => settings.startTab,
+    name: _startTabName,
+    countsNow: false,
+    onChosen: settings.setStartTab,
+  );
+}
+
 /// The chart as a meal shows it on a phone of usual width, only smaller. A
 /// picture, so its texts do not grow with the text size.
 class _ChartPreview extends StatelessWidget {
@@ -176,6 +200,7 @@ class _ChoicePage<T> extends StatelessWidget {
     required this.selected,
     required this.name,
     this.preview,
+    this.countsNow = true,
     required this.onChosen,
   });
 
@@ -188,6 +213,9 @@ class _ChoicePage<T> extends StatelessWidget {
   final T Function() selected;
   final String Function(AppTexts texts, T choice) name;
   final Widget Function(T choice)? preview;
+
+  /// False if a choice has no effect before the next start of the app.
+  final bool countsNow;
   final Future<void> Function(T choice) onChosen;
 
   @override
@@ -206,7 +234,12 @@ class _ChoicePage<T> extends StatelessWidget {
                 name(AppTexts.of(context), choice),
                 preview: preview?.call(choice),
                 isSelected: choice == selected(),
-                onTap: () => _save(context, settings, () => onChosen(choice)),
+                onTap: () => _save(
+                  context,
+                  settings,
+                  () => onChosen(choice),
+                  countsNow: countsNow,
+                ),
               ),
           ],
         ),
@@ -219,8 +252,9 @@ class _ChoicePage<T> extends StatelessWidget {
 Future<void> _save(
   BuildContext context,
   AppSettings settings,
-  Future<void> Function() save,
-) async {
+  Future<void> Function() save, {
+  bool countsNow = true,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     await save();
@@ -232,7 +266,9 @@ Future<void> _save(
       messenger,
       (texts) => error.problem == StoreProblem.diskFull
           ? texts.settingNotSavedFull
-          : texts.settingNotSaved,
+          : countsNow
+          ? texts.settingNotSaved
+          : texts.settingNotSavedAgain,
     );
   }
 }
@@ -256,4 +292,10 @@ String _chartName(AppTexts texts, MealChart chart) => switch (chart) {
   MealChart.plate => texts.chartPlate,
   MealChart.bowl => texts.chartBowl,
   MealChart.snake => texts.chartSnake,
+};
+
+String _startTabName(AppTexts texts, StartTab tab) => switch (tab) {
+  StartTab.cook => texts.tabCook,
+  StartTab.recipes => texts.tabRecipes,
+  StartTab.day => texts.tabDay,
 };

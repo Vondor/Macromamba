@@ -42,6 +42,19 @@ All three share the same recipes and foods. Someone who only wants to calculate 
 
 An extra wish of the maintainer, not part of the ordered scope above (step M3.8). A setting switches from metric units, which are the default, to US ones. The app then shows and takes ounces and pounds instead of grams, and US cups and spoons; later also pounds, feet and inches for body weight and height. The American sizes are meant, not the British ones, and the setting's name says so. Everything stays stored in metric, so switching never changes a value.
 
+## Added later: other extra wishes
+
+Wishes of the maintainer from 2026-12-31, not part of the ordered scope above:
+
+- **Cook more or less of a recipe** (M3.9): the number of portions scales all ingredients, for example from 1 to 21, and one portion keeps its values.
+- **Folders for recipes** (M3.10, M3.11): a recipe is in one folder or in none.
+- **Sending several recipes or a whole folder** in one file (M4.4, M4.5). What the receiver has is never changed.
+- **Logging without recipes, with few taps** (M5.3): the page of the day is enough for somebody who never cooks from a recipe.
+- **The last weeks** (M5.10): averages per week and a chart.
+- **The tab the app opens with** (M5.9): cooking, the recipes or the day.
+
+Every value is free for everyone. Nothing in the app is behind a payment.
+
 ## Daily target
 
 The target is optional. The app asks for a goal, and for height, age and sex, because the formula needs them. Then it suggests calories and protein per day. Anyone can type in their own numbers instead.

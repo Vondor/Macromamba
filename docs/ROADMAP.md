@@ -61,6 +61,10 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.8 US units, an extra wish outside the ordered scope ([`BUILD_PLAN.md`](BUILD_PLAN.md)). Status: planned.
 
+- M3.9 Cook more or less of a recipe, an extra wish. Status: planned, pictures approved.
+
+- M3.10 and M3.11 Folders for recipes, an extra wish. Status: planned; storing them is agreed, pictures approved.
+
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
 
 - A portion beside what a day needs ([`ARCHITECTURE.md`](ARCHITECTURE.md#a-portion-beside-a-day), D-027). Status: done for one portion. The page of the day has no such comparison, as in its picture (M5.2). PR: #22
@@ -78,6 +82,10 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 - M5.1 The cooked pot ([`ARCHITECTURE.md`](ARCHITECTURE.md#cooked-pots), D-032). Status: done; not tried on a real phone yet. What was eaten is stored for the day (M5.2).
 
 - M5.2 The day ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-day), D-037). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. So far only portions of a cooked pot can be logged; everything else comes with M5.3, earlier days with M5.4.
+
+- M5.9 The tab the app opens with, an extra wish. Status: done; not tried on a real phone yet.
+
+- M5.10 The last weeks, an extra wish. Status: planned.
 
 ## M8: tests and store release
 

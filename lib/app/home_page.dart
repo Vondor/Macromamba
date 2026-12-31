@@ -20,6 +20,7 @@ import '../widgets/app_tabs.dart';
 import '../widgets/navigation.dart';
 import 'data_moving.dart';
 import 'settings.dart';
+import 'start_tab.dart';
 
 /// The tabs. A page opened from one of them covers them.
 class HomePage extends StatefulWidget {
@@ -44,7 +45,14 @@ class _HomePageState extends State<HomePage> {
   static const _day = 2;
   static const _more = 3;
 
-  var _selected = _cook;
+  /// Where the app began. Another choice in the settings counts from the next
+  /// start, so that the way back doesn't change on the way.
+  late final int _start = switch (widget.settings.startTab) {
+    StartTab.cook => _cook,
+    StartTab.recipes => _recipes,
+    StartTab.day => _day,
+  };
+  late int _selected = _start;
   late final _pages = MealPages(
     store: widget.store,
     openFoods: widget.openFoods,
@@ -96,10 +104,10 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     return PopScope(
-      // Going back leads to the first tab, and from there out of the app.
-      canPop: _selected == _cook,
+      // Going back leads to where the app began, and from there out of the app.
+      canPop: _selected == _start,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _select(_cook);
+        if (!didPop) _select(_start);
       },
       child: Scaffold(
         body: IndexedStack(
