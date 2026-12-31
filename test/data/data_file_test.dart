@@ -13,9 +13,12 @@ import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/food.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
+import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/data/unit_weight_store.dart';
+import 'package:macromamba/domain/kitchen_unit.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/domain/nutrition/nutrients.dart';
@@ -663,6 +666,47 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
     expect(its.copiedFromSource, 'own');
     expect(its.copiedFromKey, isNot(skyr.id));
     expect(its.copiedFromKey, all.singleWhere((it) => it.name == 'Skyr').id);
+  });
+
+  test('a recipe with a scanned product comes back with its name and values, '
+      'and the same file twice doubles nothing', () async {
+    final old = await Phone.open();
+    final biscuits = await ProductStore(old.store)
+        .keep('2900000000018', 'Oat biscuits', example.rice);
+    await UnitWeightStore(old.store).set(biscuits, {KitchenUnit.piece: 12});
+    await old.cook('Trifle', [
+      (
+        foodSource: biscuits.source,
+        foodKey: biscuits.key,
+        foodName: biscuits.name,
+        per100Grams: biscuits.per100Grams,
+        grams: 150,
+      ),
+      basic('Onion', example.onion, 20),
+    ]);
+    await old.foods.add(
+      'My biscuits',
+      example.onion,
+      copyOf: biscuits,
+      barcode: biscuits.barcode,
+    );
+    final file = await old.save();
+    final before = await old.everything();
+    expect((await old.read(file)).added, counts(0, 0));
+    expect(await old.everything(), before);
+
+    final phone = await Phone.open();
+    expect((await phone.read(file)).added, counts(1, 1));
+    expect((await phone.read(file)).added, counts(0, 0));
+    final id = (await phone.recipes.readAll()).single.id;
+    final it = (await phone.recipes.read(id)).meal.ingredients.first;
+    expect((it.foodName, it.grams), ('Oat biscuits', 150));
+    expect(it.ingredient.per100Grams.isSameAs(example.rice), isTrue);
+    final own = (await phone.foods.readAll()).single;
+    expect((own.name, own.barcode), ('My biscuits', '2900000000018'));
+    expect(own.copiedFromSource, isNull);
+    // And back again.
+    expect((await old.read(await phone.save())).added, counts(0, 0));
   });
 
   test('all or nothing', () async {
