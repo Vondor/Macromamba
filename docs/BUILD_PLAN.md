@@ -1135,15 +1135,15 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Screens:** OwnTarget, DayTarget, GymMeal (target per meal), More (target) · **Needs:** M5.7, M5.4, M3.6 · **Tier:** standard · **Gate:** -
 
-**Build:** Own numbers per day and per meal, the day with calories and, if set, protein, targets in "save everything".
+**Build:** Own numbers per day and per meal, the day with calories and, if set, protein, targets in "save everything" (open: it needs the next version of the file, D-051).
 
 **Accepted when:**
 
-- [ ] 2,090 of 1,900 kcal shows "190 kcal over your target", in the same neutral colour; no red, no advice.
-- [ ] With a range of 3,230 to 3,350, a day of 3,000 is 230 below, 3,300 is within, 3,400 is 50 over.
-- [ ] With a protein target of 183 g, 104 g are shown as 104 of 183 g; the restaurant meal makes it "at least 104 g".
-- [ ] Per meal: 44 of 50 g protein for the prep in 14 portions. An empty field shows nothing at all.
-- [ ] A changed target counts from that day on; earlier days keep theirs. Removing it gives the plain day back.
+- [x] 2,090 of 1,900 kcal shows "190 kcal over your target", in the same neutral colour; no red, no advice.
+- [x] With a range of 3,230 to 3,350, a day of 3,000 is 230 below, 3,300 is within, 3,400 is 50 over.
+- [x] With a protein target of 183 g, 104 g are shown as 104 of 183 g; the restaurant meal makes it "at least 104 g".
+- [x] Per meal: 44 of 50 g protein for the prep in 14 portions. An empty field shows nothing at all.
+- [x] A changed target counts from that day on; earlier days keep theirs. Removing it gives the plain day back.
 
 **The maintainer:** Sets a target and uses it for a few days.
 

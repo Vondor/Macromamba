@@ -26,6 +26,7 @@ import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/steady_place.dart';
+import '../widgets/target_box.dart';
 import '../widgets/waiting_page.dart';
 import 'add_eaten_page.dart';
 import 'eating_pages.dart';
@@ -165,6 +166,7 @@ class _DayPageState extends State<DayPage> with Saving {
     final date = dateOf(_day.date), today = dateOf(_day.today);
     final isToday = _day.isToday;
     final isGym = GymView.of(context);
+    final target = _targets.on(_day.date);
     return AppPage(
       title: isToday ? texts.today : texts.dayName(date, today: today),
       subtitle: texts.belowDayName(date, today: today),
@@ -215,11 +217,19 @@ class _DayPageState extends State<DayPage> with Saving {
                 ...isToday ? _empty(texts, day) : _emptyEarlier(texts)
               else ...[
                 if (_day.isToCome) AppNote(texts.dayToCome),
-                ValuesBox(
-                  isGym ? _gymTotal(day) : day.total,
-                  chart: day.withoutNumbers,
-                  label: isToday ? texts.eatenSoFar : texts.eatenOnDay,
-                ),
+                if (target != null && target.hasDay)
+                  DayTargetBox(
+                    day.total,
+                    protein: day.wholeOf(Nutrient.protein),
+                    target: target,
+                    isToday: isToday,
+                  )
+                else
+                  ValuesBox(
+                    isGym ? _gymTotal(day) : day.total,
+                    chart: day.withoutNumbers,
+                    label: isToday ? texts.eatenSoFar : texts.eatenOnDay,
+                  ),
                 if (day.numbers.isNotEmpty)
                   AppNote(
                     day.numbers.length == 1

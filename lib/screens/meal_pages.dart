@@ -291,6 +291,7 @@ class MealPages extends ChangeNotifier {
     cooking: cooking,
     openFoods: openFoods,
     ownFoods: ownFoods,
+    targets: targets,
     onAdd: (from, foods) => addFood(from, foods, cooking),
     onSave: (from) => openPage(
       from,

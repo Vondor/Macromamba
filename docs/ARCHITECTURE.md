@@ -381,6 +381,14 @@ On `nutrients_page.dart`, for the open meal and for recipes (D-027). A single fo
 - **`DailyTarget.own`** keeps a range if its field was not touched, since a field can show one number only.
 - **`TargetSources`** has the addresses; a test compares them with `RESEARCH.md` and with the page.
 
+## The day with a target
+
+Step M5.8, D-051:
+
+- **`TargetComparison`** compares the numbers as they are shown, so that the difference is the one somebody would work out from the page. "At least" is never below or within a target.
+- **`DayTargetBox`** takes the place of the box with the chart on a day whose target has a number per day. **`MealTargetBox`** stands below the values of a portion.
+- **The weeks** ask `Targets.on` for each day, so a changed target makes a step in the dashed line. `TargetLine` draws it; the numbers above the bars lie on top of it.
+
 ## Files of the app
 
 Read them with `assetText`, not with `rootBundle` directly. In tests `rootBundle` answers with a `SynchronousFuture`, and `await` on one crashed the test process (Flutter 3.50.4) when much work followed.

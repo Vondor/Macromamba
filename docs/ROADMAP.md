@@ -103,6 +103,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.6 and M5.7 Setting a target for a weight, for muscle or for less fat ([`ARCHITECTURE.md`](ARCHITECTURE.md#setting-a-target), D-051). Status: built; not tested by a separate agent and not tried on a real phone yet. US units come with M3.8.
 
+- M5.8 Own numbers, and the day with a target ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-day-with-a-target), D-051). Status: built; not tested by a separate agent and not tried on a real phone yet. Open: targets in the file to take along.
+
 - M5.9 The tab the app opens with, an extra wish. Status: done; not tried on a real phone yet.
 
 - M5.10 The last weeks, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-last-weeks), D-045). Status: done. Not tested by a separate agent and not tried on a real phone yet.

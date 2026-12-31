@@ -3,11 +3,13 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/data/day_store.dart';
 import 'package:macromamba/domain/targets/target_suggestion.dart';
 
 import '../widgets/harness.dart';
 import 'cook_harness.dart';
 import 'target_harness.dart';
+import 'week_harness.dart';
 
 /// The pages of steps M5.6 to M5.8 in each state that looks different.
 void main() {
@@ -97,6 +99,58 @@ void main() {
             await app.systemBack();
             await app.systemBack();
           }
+        });
+
+        testWidgets('days with a target fit 320 x 640, $name', (tester) async {
+          tester.platformDispatcher.platformBrightnessTestValue = brightness;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final app = await startOnThursday(
+            tester,
+            size: smallScreen,
+            text: text,
+            language: language,
+            prepare: (db) async {
+              await eatInPictures(db);
+              await DayStore(db).add(Eaten.number('Restaurant', 700), (
+                day: '2026-12-31',
+                time: '12:59',
+              ));
+              await targetFrom(
+                db,
+                '2026-12-22',
+                targetOf(calories: exactly(1900)),
+              );
+              await targetFrom(
+                db,
+                '2026-12-30',
+                targetOf(
+                  goal: TargetGoal.muscle,
+                  calories: (from: 3230, to: 3350),
+                  protein: (from: 128, to: 176),
+                  mealProtein: 50,
+                  mealCalories: 600,
+                ),
+              );
+            },
+          );
+          final texts = app.texts;
+          await app.tapTab(texts.tabDay);
+          await check(tester, 'today');
+          await app.tapLabel(texts.dayBefore);
+          await app.tapLabel(texts.dayBefore);
+          await check(tester, 'earlier');
+          await app.tapLabel(texts.weeks);
+          await check(tester, 'week');
+          await app.tapLabel(texts.weekBefore);
+          await check(tester, 'week before');
+          await app.systemBack();
+          await app.tapTab(texts.tabMore);
+          await check(tester, 'more');
+          await app.tapTab(texts.tabRecipes);
+          await app.tap(find.textContaining('Chicken with rice').first);
+          await check(tester, 'recipe');
         });
       }
     }
