@@ -6,15 +6,19 @@ import 'dart:typed_data';
 
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/nutrient.dart';
+import '../domain/pot.dart';
 import '../domain/recipe_names.dart';
 import 'device_id.dart';
+import 'day_store.dart';
+import 'food.dart';
 import 'nutrients.dart';
 import 'open_food_facts.dart' show mostCalories, mostGrams;
+import 'pot_store.dart' show PotStore;
 import 'product_store.dart';
 import 'stored_values.dart';
 
-/// The recipes and foods in a file that the user moves from one app to
-/// another (docs/DATA_FORMAT.md, "The file to take along"). Nothing in here
+/// The recipes, foods, cooked pots and days in a file that the user moves from
+/// one app to another (docs/DATA_FORMAT.md, "The file to take along"). Nothing in here
 /// touches the store.
 final class DataFile {
   const DataFile({
@@ -24,6 +28,8 @@ final class DataFile {
     this.weights = const [],
     this.products = const [],
     this.folders = const [],
+    this.pots = const [],
+    this.eaten = const [],
   });
 
   /// The user's own calendar day, in UTC so that it stays that day.
@@ -38,6 +44,13 @@ final class DataFile {
   final List<FileProduct> products;
   final List<FileFolder> folders;
 
+  /// What was cooked, with everything taken out of it. Never in a file for
+  /// somebody else, nor what was [eaten].
+  final List<FilePot> pots;
+
+  /// What was eaten, all days in one list.
+  final List<FileEntry> eaten;
+
   /// The same with every name as [change] makes it.
   DataFile withNames(String Function(String name) change) => DataFile(
     savedOn: savedOn,
@@ -51,6 +64,7 @@ final class DataFile {
           barcode: it.barcode,
           copiedFromSource: it.copiedFromSource,
           copiedFromKey: it.copiedFromKey,
+          valuesPer: it.valuesPer,
         ),
     ],
     products: [
@@ -61,8 +75,26 @@ final class DataFile {
           source: it.source,
           fetchedAt: it.fetchedAt,
           nutrients: it.nutrients,
+          valuesPer: it.valuesPer,
         ),
     ],
+    pots: [
+      for (final it in pots)
+        FilePot(
+          id: it.id,
+          recipeId: it.recipeId,
+          name: change(it.name),
+          cookedOn: it.cookedOn,
+          portions: it.portions,
+          mealsPerDay: it.mealsPerDay,
+          finishedGrams: it.finishedGrams,
+          ingredients: [
+            for (final part in it.ingredients) part.withName(change(part.name)),
+          ],
+          changes: it.changes,
+        ),
+    ],
+    eaten: [for (final it in eaten) it.withName(change(it.name))],
     folders: [
       for (final it in folders) FileFolder(id: it.id, name: change(it.name)),
     ],
@@ -77,16 +109,7 @@ final class DataFile {
           originId: it.originId,
           folderId: it.folderId,
           ingredients: [
-            for (final part in it.ingredients)
-              FileIngredient(
-                source: part.source,
-                key: part.key,
-                name: change(part.name),
-                nutrients: part.nutrients,
-                grams: part.grams,
-                amount: part.amount,
-                unit: part.unit,
-              ),
+            for (final part in it.ingredients) part.withName(change(part.name)),
           ],
         ),
     ],
@@ -102,6 +125,7 @@ final class FileProduct {
     required this.source,
     required this.fetchedAt,
     required this.nutrients,
+    this.valuesPer,
   });
 
   /// As it is stored.
@@ -116,6 +140,12 @@ final class FileProduct {
 
   /// As [encodeNutrients] writes it.
   final String nutrients;
+
+  /// The word of the column, or null if it is not known.
+  final String? valuesPer;
+
+  bool? get isPer100Millilitres =>
+      readsPerMillilitres(valuesPer, isFromPackage: true);
 
   String get key => Product.keyOf(barcode);
 }
@@ -137,6 +167,7 @@ final class FileFood {
     this.barcode,
     this.copiedFromSource,
     this.copiedFromKey,
+    this.valuesPer,
   });
 
   final String id;
@@ -147,6 +178,14 @@ final class FileFood {
   final String? barcode;
   final String? copiedFromSource;
   final String? copiedFromKey;
+
+  /// The word of the column, or null if it says nothing.
+  final String? valuesPer;
+
+  bool? get isPer100Millilitres => readsPerMillilitres(
+    valuesPer,
+    isFromPackage: barcode != null || copiedFromSource == Product.sourceName,
+  );
 }
 
 /// What one [unit] of a food weighs.
@@ -218,6 +257,134 @@ final class FileIngredient {
 
   /// Null for grams.
   final KitchenUnit? unit;
+
+  FileIngredient withName(String name) => FileIngredient(
+    source: source,
+    key: key,
+    name: name,
+    nutrients: nutrients,
+    grams: grams,
+    amount: amount,
+    unit: unit,
+  );
+}
+
+/// A cooked pot, a copy of its recipe as it was then.
+final class FilePot {
+  const FilePot({
+    required this.id,
+    this.recipeId,
+    required this.name,
+    required this.cookedOn,
+    required this.portions,
+    this.mealsPerDay,
+    this.finishedGrams,
+    required this.ingredients,
+    required this.changes,
+  });
+
+  final String id;
+
+  /// The recipe need not be in the file.
+  final String? recipeId;
+  final String name;
+
+  /// A calendar day, as it is stored.
+  final String cookedOn;
+  final double portions;
+  final int? mealsPerDay;
+  final double? finishedGrams;
+
+  /// In their order, at least one.
+  final List<FileIngredient> ingredients;
+
+  /// In the order in which they were made.
+  final List<FileChange> changes;
+}
+
+/// What changed the number of portions in a pot.
+final class FileChange {
+  const FileChange({
+    required this.id,
+    required this.writer,
+    required this.kind,
+    required this.portions,
+    required this.day,
+    required this.time,
+    this.counted,
+    this.countedAt,
+    this.entryId,
+  });
+
+  final String id;
+
+  /// A number for the phone that wrote it, the same for all in the file that
+  /// this phone wrote. What a count takes in depends on it ([isInCount]).
+  final int writer;
+  final PotChangeKind kind;
+
+  /// Can be below nothing in a correction.
+  final double portions;
+  final String day;
+  final String time;
+
+  /// Both only in a correction, and always.
+  final double? counted;
+  final int? countedAt;
+
+  /// What somebody ate with it. It need not be in the file: the entry can have
+  /// been removed while the portion stayed taken.
+  final String? entryId;
+}
+
+/// Something eaten. The names of all fields are those of the columns.
+final class FileEntry {
+  const FileEntry({
+    required this.id,
+    required this.day,
+    required this.time,
+    required this.kind,
+    this.sourceKey,
+    required this.name,
+    this.amount,
+    required this.unit,
+    this.grams,
+    required this.nutrients,
+    this.wholePortions,
+    this.wholeGrams,
+  });
+
+  final String id;
+  final String day;
+  final String time;
+  final DayEntryKind kind;
+
+  /// Of a food, recipe or pot that need not be in the file.
+  final String? sourceKey;
+  final String name;
+  final double? amount;
+  final String unit;
+  final double? grams;
+
+  /// Of the whole, as [encodeNutrients] writes it.
+  final String nutrients;
+  final double? wholePortions;
+  final double? wholeGrams;
+
+  FileEntry withName(String name) => FileEntry(
+    id: id,
+    day: day,
+    time: time,
+    kind: kind,
+    sourceKey: sourceKey,
+    name: name,
+    amount: amount,
+    unit: unit,
+    grams: grams,
+    nutrients: nutrients,
+    wholePortions: wholePortions,
+    wholeGrams: wholeGrams,
+  );
 }
 
 enum FileProblem {
@@ -242,12 +409,17 @@ class DataFileException implements Exception {
   String toString() => 'DataFileException: ${problem.name}';
 }
 
-/// More than 1,000 recipes of 20 foods. No larger file is read into memory.
+/// More than 1,000 recipes of 20 foods, and besides them ten years of days with
+/// eight entries each. No larger file is read into memory.
 const mostBytes = 32 * 1024 * 1024;
 
 /// So many recipes, foods, products and folders at most: adding more would block
 /// the app for minutes.
 const mostRows = 10000;
+
+/// So many entries of the days at most, and as many changes of pots: ten a day
+/// for 27 years.
+const mostEntries = 100000;
 
 const _format = 'macromamba-data';
 
@@ -257,7 +429,11 @@ const _onlyGrams = 1;
 
 /// Nor did the second one know folders and scanned packages.
 const _withUnits = 2;
-const _version = 3;
+
+/// The third one knew neither days nor cooked pots, nor for what the values of a
+/// package are.
+const _withFolders = 3;
+const _version = 4;
 
 /// The licence of Open Food Facts for what it knows, as SPDX calls it. Whoever
 /// gets the file has to be told (docs/THIRD_PARTY.md).
@@ -269,22 +445,41 @@ Uint8List encodeDataFile(DataFile file) {
   final day = file.savedOn;
   final Uint8List bytes;
   if ([
-    file.foods,
-    file.recipes,
-    file.products,
-    file.folders,
-  ].any((it) => it.length > mostRows)) {
+        file.foods,
+        file.recipes,
+        file.products,
+        file.folders,
+        file.pots,
+      ].any((it) => it.length > mostRows) ||
+      file.eaten.length > mostEntries ||
+      file.pots.fold(0, (sum, it) => sum + it.changes.length) > mostEntries) {
     throw const DataFileException(FileProblem.tooLarge);
   }
-  final version = file.products.isNotEmpty || file.folders.isNotEmpty
+  final version =
+      file.pots.isNotEmpty ||
+          file.eaten.isNotEmpty ||
+          file.foods.any((it) => it.valuesPer != null) ||
+          file.products.any((it) => it.valuesPer != null)
       ? _version
+      : file.products.isNotEmpty || file.folders.isNotEmpty
+      ? _withFolders
       : file.weights.isEmpty &&
             file.recipes.every(
               (it) => it.ingredients.every((it) => it.unit == null),
             )
       ? _onlyGrams
       : _withUnits;
+  // Somebody who eats the same every day has the same values in a thousand
+  // entries. The file has them once.
+  final sets = <String, int>{};
+  int setOf(String nutrients) => sets[nutrients] ??= sets.length;
   try {
+    final days = version < _version
+        ? const <String, Object?>{}
+        : {
+            'pots': [for (final it in file.pots) _writtenPot(it, setOf)],
+            'eaten': [for (final it in file.eaten) _writtenEntry(it, setOf)],
+          };
     bytes = Uint8List.fromList(
       JsonUtf8Encoder().convert({
         'format': _format,
@@ -302,6 +497,7 @@ Uint8List encodeDataFile(DataFile file) {
                 'source': it.source,
                 'licence': _openFoodFactsLicence,
                 'fetched_at': it.fetchedAt,
+                'values_per': ?it.valuesPer,
                 'nutrients': jsonDecode(it.nutrients),
               },
           ],
@@ -314,6 +510,7 @@ Uint8List encodeDataFile(DataFile file) {
               'barcode': ?it.barcode,
               'copied_from_source': ?it.copiedFromSource,
               'copied_from_key': ?it.copiedFromKey,
+              'values_per': ?it.valuesPer,
               'nutrients': jsonDecode(it.nutrients),
             },
         ],
@@ -351,6 +548,10 @@ Uint8List encodeDataFile(DataFile file) {
               ],
             },
         ],
+        if (version == _version) ...{
+          ...days,
+          'nutrient_sets': [for (final it in sets.keys) jsonDecode(it)],
+        },
       }),
     );
   } on FormatException {
@@ -362,6 +563,63 @@ Uint8List encodeDataFile(DataFile file) {
   decodeDataFile(bytes);
   return bytes;
 }
+
+Map<String, Object?> _writtenPot(
+  FilePot pot,
+  int Function(String nutrients) setOf,
+) => {
+  'id': pot.id,
+  'recipe_id': ?pot.recipeId,
+  'name': pot.name,
+  'cooked_on': pot.cookedOn,
+  'portions': pot.portions,
+  'meals_per_day': ?pot.mealsPerDay,
+  'finished_weight_g': ?pot.finishedGrams,
+  'ingredients': [
+    for (final it in pot.ingredients)
+      {
+        'food_source': it.source,
+        'food_key': it.key,
+        'food_name': it.name,
+        'amount': ?it.amount,
+        'unit': it.unit?.name ?? 'g',
+        'grams': it.grams,
+        'nutrients': setOf(it.nutrients),
+      },
+  ],
+  'changes': [
+    for (final it in pot.changes)
+      {
+        'id': it.id,
+        'writer': it.writer,
+        'kind': it.kind.name,
+        'portions': it.portions,
+        'day': it.day,
+        'time': it.time,
+        'counted': ?it.counted,
+        'counted_at': ?it.countedAt,
+        'entry_id': ?it.entryId,
+      },
+  ],
+};
+
+Map<String, Object?> _writtenEntry(
+  FileEntry it,
+  int Function(String nutrients) setOf,
+) => {
+  'id': it.id,
+  'day': it.day,
+  'time': it.time,
+  'kind': it.kind.name,
+  'source_key': ?it.sourceKey,
+  'name': it.name,
+  'amount': ?it.amount,
+  'unit': it.unit,
+  'grams': ?it.grams,
+  'nutrients': setOf(it.nutrients),
+  'whole_portions': ?it.wholePortions,
+  'whole_grams': ?it.wholeGrams,
+};
 
 /// Reads a file from anywhere. It is either right from the first to the last
 /// field or refused as a whole, with a [DataFileException].
@@ -381,19 +639,26 @@ DataFile decodeDataFile(Uint8List bytes) {
     }
     final hasUnits = version > _onlyGrams;
     final hasFolders = version > _withUnits;
+    final hasDays = version > _withFolders;
     _only(file, {
       'format', 'version', 'saved_on', 'foods', 'recipes', //
       if (hasUnits) 'unit_weights',
       if (hasFolders) ...{'folders', 'products'},
+      if (hasDays) ...{'pots', 'eaten', 'nutrient_sets'},
     });
     final folders = !hasFolders
         ? const <FileFolder>[]
         : _list(file['folders'], _folder, (it) => it.id);
     final products = !hasFolders
         ? const <FileProduct>[]
-        : _list(file['products'], _product, (it) => it.barcode);
+        : _list(
+            file['products'],
+            (json) => _product(json, hasDays: hasDays),
+            (it) => it.barcode,
+          );
     final known = (
       hasUnits: hasUnits,
+      hasDays: hasDays,
       products: {for (final it in products) it.key},
       // Null: this version has no field for it.
       folders: hasFolders ? {for (final it in folders) it.id} : null,
@@ -404,7 +669,12 @@ DataFile decodeDataFile(Uint8List bytes) {
       (it) => it.id,
     );
     final ids = {for (final it in foods) it.id};
+    final (:pots, :eaten) = hasDays
+        ? _days(file, known)
+        : (pots: const <FilePot>[], eaten: const <FileEntry>[]);
     return DataFile(
+      pots: pots,
+      eaten: eaten,
       folders: folders,
       products: products,
       savedOn: _day(file['saved_on']),
@@ -491,16 +761,22 @@ List<T> _list<T>(
 
 /// What else is in the file, to which the rest of it may refer. A source or a
 /// field that its version does not have is wrong there.
-typedef _Known = ({bool hasUnits, Set<String> products, Set<String>? folders});
+typedef _Known = ({
+  bool hasUnits,
+  bool hasDays,
+  Set<String> products,
+  Set<String>? folders,
+});
 
 FileFolder _folder(Object? json) {
   final it = _fields(json, const {'id', 'name'});
   return FileFolder(id: _id(it['id']), name: _name(it['name']));
 }
 
-FileProduct _product(Object? json) {
-  final it = _fields(json, const {
+FileProduct _product(Object? json, {required bool hasDays}) {
+  final it = _fields(json, {
     'barcode', 'name', 'source', 'licence', 'fetched_at', 'nutrients', //
+    if (hasDays) 'values_per',
   });
   final barcode = it['barcode'];
   final fetchedAt = it['fetched_at'];
@@ -530,13 +806,21 @@ FileProduct _product(Object? json) {
     source: ProductStore.openFoodFacts,
     fetchedAt: fetchedAt,
     nutrients: nutrients,
+    valuesPer: _valuesPer(it['values_per']),
   );
 }
 
+String? _valuesPer(Object? json) => switch (json) {
+  null => null,
+  perGrams || perMillilitres => json as String,
+  _ => _refuse(),
+};
+
 FileFood _food(Object? json, _Known known) {
-  final it = _fields(json, const {
+  final it = _fields(json, {
     'id', 'name', 'barcode', 'copied_from_source', 'copied_from_key', //
     'nutrients',
+    if (known.hasDays) 'values_per',
   });
   final source = it['copied_from_source'];
   final key = it['copied_from_key'];
@@ -553,6 +837,7 @@ FileFood _food(Object? json, _Known known) {
     copiedFromSource: source as String?,
     copiedFromKey: key as String?,
     nutrients: _nutrients(it['nutrients']),
+    valuesPer: _valuesPer(it['values_per']),
   );
 }
 
@@ -593,13 +878,7 @@ FileRecipe _recipe(Object? json, _Known known) {
   });
   final folder = it['folder_id'];
   if (folder != null && !known.folders!.contains(folder)) _refuse();
-  final portions = _number(it['portions']);
-  final meals = it['meals_per_day'];
-  if (meals != null && (meals is! int || meals < 1 || meals > _mostPortions)) {
-    _refuse();
-  }
-  final finished = _numberOrNull(it['finished_weight_g']);
-  if (portions <= 0 || portions > _mostPortions || finished == 0) _refuse();
+  final (:portions, :meals, :finished) = _division(it);
   final ingredients = it['ingredients'];
   if (ingredients is! List) _refuse();
   return FileRecipe(
@@ -608,13 +887,31 @@ FileRecipe _recipe(Object? json, _Known known) {
     originId: it['origin_id'] == null ? null : _id(it['origin_id']),
     folderId: folder as String?,
     portions: portions,
-    mealsPerDay: meals as int?,
+    mealsPerDay: meals,
     finishedGrams: finished,
     ingredients: [for (final it in ingredients) _ingredient(it, known)],
   );
 }
 
-FileIngredient _ingredient(Object? json, _Known known) {
+({double portions, int? meals, double? finished}) _division(
+  Map<String, Object?> it,
+) {
+  final portions = _number(it['portions']);
+  final meals = it['meals_per_day'];
+  if (meals != null && (meals is! int || meals < 1 || meals > _mostPortions)) {
+    _refuse();
+  }
+  final finished = _numberOrNull(it['finished_weight_g']);
+  if (portions <= 0 || portions > _mostPortions || finished == 0) _refuse();
+  return (portions: portions, meals: meals as int?, finished: finished);
+}
+
+/// [nutrientsOf] reads the values if they stand elsewhere.
+FileIngredient _ingredient(
+  Object? json,
+  _Known known, {
+  String Function(Object? json) nutrientsOf = _nutrients,
+}) {
   final it = _fields(json, const {
     'food_source', 'food_key', 'food_name', 'amount', 'unit', 'grams', //
     'nutrients',
@@ -634,9 +931,181 @@ FileIngredient _ingredient(Object? json, _Known known) {
     amount: amount,
     unit: unit,
     grams: _number(it['grams']),
-    nutrients: _nutrients(it['nutrients']),
+    nutrients: nutrientsOf(it['nutrients']),
   );
 }
+
+({List<FilePot> pots, List<FileEntry> eaten}) _days(
+  Map<String, Object?> file,
+  _Known known,
+) {
+  final json = file['nutrient_sets'];
+  if (json is! List) _refuse();
+  final sets = [for (final it in json) _nutrients(it)];
+  String nutrientsOf(Object? json) =>
+      json is int && json >= 0 && json < sets.length ? sets[json] : _refuse();
+  final eaten = _list(
+    file['eaten'],
+    (json) => _entry(json, known, nutrientsOf),
+    (it) => it.id,
+    most: mostEntries,
+  );
+  final pots = _list(
+    file['pots'],
+    (json) => _pot(json, known, nutrientsOf),
+    (it) => it.id,
+  );
+  final entries = {for (final it in eaten) it.id: it};
+  final changes = <String>{};
+  final taken = <String>{};
+  for (final pot in pots) {
+    for (final it in pot.changes) {
+      if (!changes.add(it.id) || changes.length > mostEntries) _refuse();
+      final id = it.entryId;
+      if (id == null) continue;
+      // Each portion was eaten once, and out of this pot.
+      if (!taken.add(id)) _refuse();
+      if (entries[id] case final entry?
+          when entry.kind != DayEntryKind.pot || entry.sourceKey != pot.id) {
+        _refuse();
+      }
+    }
+  }
+  return (pots: pots, eaten: eaten);
+}
+
+FilePot _pot(
+  Object? json,
+  _Known known,
+  String Function(Object? json) nutrientsOf,
+) {
+  final it = _fields(json, const {
+    'id', 'recipe_id', 'name', 'cooked_on', 'portions', 'meals_per_day', //
+    'finished_weight_g', 'ingredients', 'changes',
+  });
+  final (:portions, :meals, :finished) = _division(it);
+  final ingredients = it['ingredients'];
+  final changes = it['changes'];
+  // Nothing could be said about a portion of an empty one.
+  if (ingredients is! List || ingredients.isEmpty || changes is! List) {
+    _refuse();
+  }
+  return FilePot(
+    id: _id(it['id']),
+    recipeId: it['recipe_id'] == null ? null : _id(it['recipe_id']),
+    name: _name(it['name']),
+    cookedOn: _written(_day(it['cooked_on'])),
+    portions: portions,
+    mealsPerDay: meals,
+    finishedGrams: finished,
+    ingredients: [
+      for (final it in ingredients)
+        _ingredient(it, known, nutrientsOf: nutrientsOf),
+    ],
+    changes: [for (final it in changes) _change(it)],
+  );
+}
+
+FileChange _change(Object? json) {
+  final it = _fields(json, const {
+    'id', 'writer', 'kind', 'portions', 'day', 'time', 'counted', //
+    'counted_at', 'entry_id',
+  });
+  final kind = PotChangeKind.values.asNameMap()[it['kind']] ?? _refuse();
+  final isCount = kind == PotChangeKind.corrected;
+  final writer = it['writer'];
+  final portions = it['portions'];
+  final counted = _numberOrNull(it['counted']);
+  final countedAt = it['counted_at'];
+  if (writer is! int ||
+      writer < 0 ||
+      writer >= mostEntries ||
+      portions is! num ||
+      !(portions.abs() <= _mostTaken) ||
+      !isCount && portions <= 0 ||
+      isCount != (counted != null) ||
+      (counted ?? 0) > _mostTaken ||
+      isCount != (countedAt != null) ||
+      countedAt != null &&
+          (countedAt is! int || countedAt < 0 || countedAt > lastMoment) ||
+      kind != PotChangeKind.eaten && it['entry_id'] != null) {
+    _refuse();
+  }
+  return FileChange(
+    id: _id(it['id']),
+    writer: writer,
+    kind: kind,
+    portions: portions.toDouble(),
+    day: _written(_day(it['day'])),
+    time: _time(it['time']),
+    counted: counted,
+    countedAt: countedAt as int?,
+    entryId: it['entry_id'] == null ? null : _id(it['entry_id']),
+  );
+}
+
+FileEntry _entry(
+  Object? json,
+  _Known known,
+  String Function(Object? json) nutrientsOf,
+) {
+  final it = _fields(json, const {
+    'id', 'day', 'time', 'kind', 'source_key', 'name', 'amount', 'unit', //
+    'grams', 'nutrients', 'whole_portions', 'whole_grams',
+  });
+  final kind = DayEntryKind.values.asNameMap()[it['kind']] ?? _refuse();
+  final key = it['source_key'];
+  if (kind.isFood) {
+    _checkFood(kind.name, key, known);
+  } else if (kind == DayEntryKind.number) {
+    if (key != null) _refuse();
+  } else if (key != null) {
+    _id(key);
+  }
+  final unit = it['unit'];
+  final amount = _numberOrNull(it['amount']);
+  final grams = _numberOrNull(it['grams']);
+  final wholePortions = _numberOrNull(it['whole_portions']);
+  final wholeGrams = _numberOrNull(it['whole_grams']);
+  // The words that this kind can have, and what belongs to them.
+  final fits = switch (unit) {
+    Eaten.calorieUnit => kind == DayEntryKind.number && grams == null,
+    PotStore.portionUnit =>
+      !kind.isFood &&
+          kind != DayEntryKind.number &&
+          grams == null &&
+          (amount ?? 0) <= _mostTaken,
+    Eaten.gramUnit => kind != DayEntryKind.number && grams != null,
+    final String word =>
+      kind.isFood && grams != null && Entered.ofStored(amount, word) != null,
+    _ => false,
+  };
+  if (!fits || amount == null || wholePortions == 0 || wholeGrams == 0) {
+    _refuse();
+  }
+  return FileEntry(
+    id: _id(it['id']),
+    day: _written(_day(it['day'])),
+    time: _time(it['time']),
+    kind: kind,
+    sourceKey: key as String?,
+    name: _name(it['name']),
+    amount: amount,
+    unit: unit! as String,
+    grams: grams,
+    nutrients: nutrientsOf(it['nutrients']),
+    wholePortions: wholePortions,
+    wholeGrams: wholeGrams,
+  );
+}
+
+/// Far more than 999 portions can be taken out of a pot of 999, a few at a time.
+const _mostTaken = 1e9;
+
+final _timeOfDay = RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+String _time(Object? json) =>
+    json is String && _timeOfDay.hasMatch(json) ? json : _refuse();
 
 const _mostPortions = 999;
 

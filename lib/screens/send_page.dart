@@ -344,7 +344,8 @@ class _SendPageState extends State<SendPage> {
         } else {
           deleted.add((
             it.name,
-            '${_calories(texts, it.nutrients)}, ${texts.correctedInFile}',
+            '${_calories(texts, it.nutrients, isPer100Millilitres: package.isPer100Millilitres)}, '
+                '${texts.correctedInFile}',
           ));
         }
       }
@@ -358,9 +359,15 @@ class _SendPageState extends State<SendPage> {
         (
           it.name,
           [
-            used.contains(it.key)
-                ? texts.packageValues(_calories(texts, it.nutrients))
-                : texts.beforeCorrection(_calories(texts, it.nutrients)),
+            (used.contains(it.key)
+                ? texts.packageValues
+                : texts.beforeCorrection)(
+              _calories(
+                texts,
+                it.nutrients,
+                isPer100Millilitres: it.isPer100Millilitres,
+              ),
+            ),
             ..._weights(texts, file, Product.sourceName, it.key),
           ].join(', '),
         ),
@@ -394,7 +401,11 @@ class _SendPageState extends State<SendPage> {
   );
 
   String _aboutFood(AppTexts texts, DataFile file, FileFood food) => [
-    _calories(texts, food.nutrients),
+    _calories(
+      texts,
+      food.nutrients,
+      isPer100Millilitres: food.isPer100Millilitres,
+    ),
     switch (food.copiedFromSource) {
       null => null,
       Product.sourceName => texts.correctedInFile,
@@ -430,8 +441,14 @@ class _SendPageState extends State<SendPage> {
     return [if (units.isNotEmpty) texts.withYourWeight(units.join(', '))];
   }
 
-  static String _calories(AppTexts texts, String nutrients) =>
-      texts.caloriesPer100Grams(decodeAmounts(nutrients));
+  static String _calories(
+    AppTexts texts,
+    String nutrients, {
+    bool? isPer100Millilitres,
+  }) => texts.caloriesPer100Grams(
+    decodeAmounts(nutrients),
+    isPer100Millilitres: isPer100Millilitres,
+  );
 
   static List<T> _sorted<T>(List<T> all, String Function(T) nameOf) =>
       [...all]

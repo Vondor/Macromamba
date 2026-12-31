@@ -20,6 +20,7 @@ import 'package:macromamba/data/migrations.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
+import 'package:macromamba/data/pot_store.dart';
 import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
@@ -32,6 +33,7 @@ import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/platform/no_backup_folder.dart';
 import 'package:macromamba/screens/meal_pages.dart';
 import 'package:macromamba/screens/recipes_page.dart';
+import 'package:macromamba/domain/pot.dart';
 import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/widgets/app_text.dart';
 import 'package:sqflite/sqflite.dart';
@@ -682,8 +684,8 @@ Future<void> _checkOwnFoods(AppDatabase db) async {
   );
 }
 
-/// The recipe and its own food go through a file into another store, once, and
-/// come out of it the same.
+/// The recipe, its own food, a pot and what was eaten go through a file into
+/// another store, once, and come out of it the same.
 Future<void> _checkDataFile(AppDatabase db) async {
   final meal = (await OpenMealStore(db).read())!;
   await RecipeStore(db).save(meal.id, 'Example meal');
@@ -698,7 +700,18 @@ Future<void> _checkDataFile(AppDatabase db) async {
     '2900000000018',
     'Example bar',
     Nutrients({Nutrient.calories: Amount.known(452)}),
+    isPer100Millilitres: true,
   );
+  final pots = PotStore(db);
+  final pot = await pots.cook((
+    recipeId: meal.id,
+    name: 'Example meal',
+    meal: meal,
+    division: (portions: 4, mealsPerDay: 2),
+    cookedOn: DateTime(2024, 2, 28),
+  ));
+  await pots.take(pot, PotChangeKind.eaten, Portions.one);
+  await pots.count(pot, Portions.half);
   await FolderStore(db).make('Example folder', recipes: [meal.id]);
   final day = DateTime(2024, 2, 29);
   Future<String> content(AppDatabase store) async => String.fromCharCodes(
@@ -712,8 +725,18 @@ Future<void> _checkDataFile(AppDatabase db) async {
     products: file.products.length,
     weights: file.weights.length,
     folders: file.folders.length,
+    pots: file.pots.length,
+    eaten: file.eaten.length,
   );
-  const wanted = (recipes: 1, foods: 1, products: 1, weights: 0, folders: 1);
+  const wanted = (
+    recipes: 1,
+    foods: 1,
+    products: 1,
+    weights: 0,
+    folders: 1,
+    pots: 1,
+    eaten: 1,
+  );
   _expect(counts == wanted, 'the file has $counts');
   _expect(file.recipes.single.folderId != null, 'the recipe is in no folder');
 
@@ -725,7 +748,15 @@ Future<void> _checkDataFile(AppDatabase db) async {
     path: '${folder.path}/other.db',
     idFile: DeviceIdFile(folder),
   );
-  const none = (recipes: 0, foods: 0, products: 0, weights: 0, folders: 0);
+  const none = (
+    recipes: 0,
+    foods: 0,
+    products: 0,
+    weights: 0,
+    folders: 0,
+    pots: 0,
+    eaten: 0,
+  );
   try {
     for (final (store, expected) in [
       (db, none),
@@ -738,6 +769,8 @@ Future<void> _checkDataFile(AppDatabase db) async {
         await content(store) == String.fromCharCodes(bytes),
         'what came out of the file is not what went in',
       );
+      final left = (await PotStore(store).readAll()).single.left;
+      _expect(left == Portions.half, 'the pot has ${left.number} left');
     }
   } finally {
     await other.close();
@@ -935,6 +968,7 @@ Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
     'copied_from_source': 'basic',
     'copied_from_key': 'X000000',
     'nutrients': _nutrients,
+    'values_per': 'ml',
   });
   await insert(SyncedTable.product, {
     'barcode': '2900000000018',
@@ -942,6 +976,7 @@ Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
     'source': 'example',
     'fetched_at': 0,
     'nutrients': _nutrients,
+    'values_per': null,
   });
   await insert(SyncedTable.unitWeight, {
     'food_source': 'basic',

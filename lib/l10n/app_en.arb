@@ -339,6 +339,24 @@
       }
     }
   },
+  "perHundredMillilitres": "{amount} per 100 ml",
+  "@perHundredMillilitres": {
+    "description": "Like perHundredGrams, for a drink whose package says its values per 100 ml",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "perHundredGramsOrMillilitres": "{amount} per 100 g or 100 ml",
+  "@perHundredGramsOrMillilitres": {
+    "description": "Like perHundredGrams, for a package of which nobody has said whether its values are per 100 g or per 100 ml",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "caloriesUnknown": "Calories unknown",
   "@caloriesUnknown": {
     "description": "Instead of perHundredGrams"
@@ -1738,9 +1756,17 @@
   "@hundredOfEitherHave": {
     "description": "Like hundredGramsHave, for a food from a package, which can be a drink"
   },
+  "hundredMillilitresHave": "100 ml have",
+  "@hundredMillilitresHave": {
+    "description": "Like hundredGramsHave, for a drink"
+  },
   "gramsOrMillilitres": "100 g, or 100 ml if that’s what the package says. The app counts 100 ml as 100 g.",
   "@gramsOrMillilitres": {
     "description": "Goes on from valuesAreFor, for a food from a package"
+  },
+  "millilitres": "100 ml, as on the package. The app counts 100 ml as 100 g.",
+  "@millilitres": {
+    "description": "Like gramsOrMillilitres, for a drink"
   },
   "valuesFrom": "Values from",
   "@valuesFrom": {
@@ -1889,6 +1915,30 @@
   "perHundredOfEither": "From the package, per 100 g or 100 ml",
   "@perHundredOfEither": {
     "description": "Like perHundredFromPackage, if it can be a drink"
+  },
+  "whichOnPackage": "What does it say on the package?",
+  "@whichOnPackage": {
+    "description": "Above two buttons, perHundredGramsChoice and perHundredMillilitresChoice, of which nothing is chosen yet"
+  },
+  "whichOnPackageText": "Are the numbers there per 100 g or per 100 ml? You only have to say it once.",
+  "@whichOnPackageText": {
+    "description": "Below whichOnPackage, on a page after somebody has scanned a package that they have already. Below it are the buttons perHundredGramsChoice, perHundredMillilitresChoice and dontKnow"
+  },
+  "perHundredGramsChoice": "per 100 g",
+  "@perHundredGramsChoice": {
+    "description": "Button: the numbers on the package are per 100 g"
+  },
+  "perHundredMillilitresChoice": "per 100 ml",
+  "@perHundredMillilitresChoice": {
+    "description": "Button: the numbers on the package are per 100 ml"
+  },
+  "millilitresAsGrams": "The app counts 100 ml as 100 g.",
+  "@millilitresAsGrams": {
+    "description": "Below perHundredMillilitresChoice, if that is chosen"
+  },
+  "dontKnow": "I don’t know",
+  "@dontKnow": {
+    "description": "Quiet button below whichOnPackageText: goes on without saying it"
   },
   "caloriesField": "Calories in kcal",
   "@caloriesField": {
@@ -2645,6 +2695,14 @@
   "@staysInFolder": {
     "description": "About a file with folders"
   },
+  "eatenGoesToDays": "What you ate is added to the days it belongs to.",
+  "@eatenGoesToDays": {
+    "description": "Note on the page fromFile, before the user adds a file with what they ate"
+  },
+  "potsAreJoined": "If a cooked pot is on both phones, portions taken on either one count here.",
+  "@potsAreJoined": {
+    "description": "Note on the page fromFile, before the user adds a file with cooked pots"
+  },
   "recipeIsBackIn": "{name}: back in your folder “{folder}”",
   "@recipeIsBackIn": {
     "description": "A recipe was brought back from the bin and is in its folder again",
@@ -3005,7 +3063,7 @@
       }
     }
   },
-  "otherValues": "Other values per 100 g: {foods}",
+  "otherValues": "Other values: {foods}",
   "@otherValues": {
     "description": "Below keepChanges: foods that were put in again and have other values than before",
     "placeholders": {
@@ -3073,7 +3131,7 @@
   "@saveFileHead": {
     "description": "Heading of the page saveOrGetData, for saving"
   },
-  "saveFileText": "The file has all your recipes and folders, your foods and your own weights in it. You choose where it goes.",
+  "saveFileText": "The file has all your recipes and folders, your foods and your own weights in it, and what you cooked ahead and ate. You choose where it goes.",
   "@saveFileText": {
     "description": "Below saveFileHead"
   },
@@ -3101,7 +3159,7 @@
   "@nothingToSave": {
     "description": "Heading instead of saveFileHead, if there are neither recipes nor own foods"
   },
-  "nothingToSaveText": "Did you save a file on another phone or in another Macromamba? Then get your recipes and foods from it here.",
+  "nothingToSaveText": "Did you save a file on another phone or in another Macromamba? Then get everything from it here.",
   "@nothingToSaveText": {
     "description": "Below nothingToSave. Another Macromamba is for example the test version on the same phone"
   },
@@ -3233,6 +3291,26 @@
   "@keptPackages": {
     "description": "Only if so. Like keptWeights, for packages that were scanned on both phones"
   },
+  "keptEaten": "Some entries in “My day” are different in the file. What this phone has still counts here.",
+  "@keptEaten": {
+    "description": "Like keptPackages, for what somebody ate"
+  },
+  "potsFilled": "Portions taken from your cooked pots or counted on the other phone now count here too.",
+  "@potsFilled": {
+    "description": "After a file was added: pots that were on this phone already got the changes from the other one"
+  },
+  "removedStays": "What you removed from your days or from “Cooked ahead” on this phone stays away, even if it’s in the file.",
+  "@removedStays": {
+    "description": "After a file was added. “Cooked ahead” is cookedAhead"
+  },
+  "staysRemoved": "You removed it on this phone, so it stays away",
+  "@staysRemoved": {
+    "description": "Below something in a file, if the user has removed it on this phone"
+  },
+  "potGetsPortions": "Already here. Portions taken on the other phone count here too.",
+  "@potGetsPortions": {
+    "description": "Below a cooked pot in a file that is on this phone already"
+  },
   "showRecipes": "Show my recipes",
   "@showRecipes": {
     "description": "Button: to the tab with the recipes"
@@ -3300,6 +3378,30 @@
         "format": "decimalPattern"
       }
     }
+  },
+  "potCount": "{count, plural, one{{count} cooked pot} other{{count} cooked pots}}",
+  "@potCount": {
+    "description": "Like recipeCount: what is under cookedAhead",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "entryCount": "{count, plural, one{{count} entry in “My day”} other{{count} entries in “My day”}}",
+  "@entryCount": {
+    "description": "Like recipeCount: what somebody has eaten, on all days. “My day” is tabDay",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "entriesOfDays": "Entries in “My day”",
+  "@entriesOfDays": {
+    "description": "Row on the page saveOrGetData, with a number behind it: what somebody has eaten, on all days"
   },
   "ownWeights": "Own weights of pieces and spoons",
   "@ownWeights": {
@@ -3888,14 +3990,6 @@
         "type": "String"
       }
     }
-  },
-  "potsNotInFile": "What you cooked ahead and ate isn’t in the file.",
-  "@potsNotInFile": {
-    "description": "Before saving the file, if there are any pots"
-  },
-  "eatenNotInFile": "What you ate isn’t in the file. It’s only on this phone.",
-  "@eatenNotInFile": {
-    "description": "As potsNotInFile, if there are no pots but something was logged as eaten. Also there if there is nothing to save"
   },
   "ateSomething": "I ate something",
   "@ateSomething": {

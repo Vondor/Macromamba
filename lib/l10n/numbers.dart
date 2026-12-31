@@ -328,17 +328,28 @@ extension Numbers on AppTexts {
   }
 
   /// Such as "741 kcal per 100 g". [isInside] a line, behind other words, it
-  /// does not begin with a capital where the language has none there.
-  String caloriesPer100Grams(Nutrients per100Grams, {bool isInside = false}) {
+  /// does not begin with a capital where the language has none there. For a
+  /// package it can be "per 100 ml"; null says that nobody knows which.
+  String caloriesPer100Grams(
+    Nutrients per100Grams, {
+    bool isInside = false,
+    bool? isPer100Millilitres = false,
+  }) {
     const calories = Nutrient.calories;
     final amount = roundForDisplay(
       per100Grams[calories],
       calories,
       ShownFor.per100Grams,
     );
-    return amount is ShownUnknown
-        ? (isInside ? caloriesUnknownInside : caloriesUnknown)
-        : perHundredGrams(shownAmount(amount, calories.unit));
+    if (amount is ShownUnknown) {
+      return isInside ? caloriesUnknownInside : caloriesUnknown;
+    }
+    final shown = shownAmount(amount, calories.unit);
+    return switch (isPer100Millilitres) {
+      true => perHundredMillilitres(shown),
+      false => perHundredGrams(shown),
+      null => perHundredGramsOrMillilitres(shown),
+    };
   }
 
   /// With other words before it the line may break, but not inside of "1 g".

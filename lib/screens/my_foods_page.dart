@@ -208,7 +208,10 @@ class _MyFoodsPageState extends State<MyFoodsPage> with Saving {
           if (food is OwnFood && _deleted.contains(food)) {
             return _deletedRow(texts, food, isLast);
           }
-          final calories = texts.caloriesPer100Grams(food.per100Grams);
+          final calories = texts.caloriesPer100Grams(
+            food.per100Grams,
+            isPer100Millilitres: food.isPer100Millilitres,
+          );
           return AppRow(
             key: ValueKey(food.code),
             _nameOf(food),

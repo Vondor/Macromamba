@@ -249,6 +249,10 @@ void main() {
         'folder_set_at': at,
       });
     },
+    3: (rows) {
+      rows['food']!.first['values_per'] = 'g';
+      rows['product']!.first['values_per'] = 'ml';
+    },
   };
 
   /// All rows of [tables], each value with its type. Of [columns] only, which
@@ -347,6 +351,12 @@ void main() {
           },
           {null},
         );
+      }
+      if (version < 3) {
+        for (final table in ['food', 'product']) {
+          final rows = await now.query(table, columns: ['values_per']);
+          expect({for (final row in rows) row['values_per']}, {null});
+        }
       }
     });
   }

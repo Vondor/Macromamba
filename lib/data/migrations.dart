@@ -12,7 +12,7 @@ typedef Migration = Future<void> Function(Transaction db);
 /// The oldest phones we support bring SQLite 3.9, so no newer SQL: no upsert,
 /// STRICT, RETURNING, RENAME COLUMN, DROP COLUMN or JSON functions. A
 /// migration that people already have is never edited.
-const List<Migration> migrations = [_version1, _version2];
+const List<Migration> migrations = [_version1, _version2, _version3];
 
 /// The columns of [syncColumns]; [id] is the rule for the id.
 String _syncWith(String id) =>
@@ -252,5 +252,16 @@ $_sync,
         '${_integer('folder_set_at', optional: true)}',
   ]) {
     await db.execute(statement);
+  }
+}
+
+/// Whether the values of a package are for 100 g or for 100 ml. Empty: nobody
+/// has said it, as for all that were stored before.
+Future<void> _version3(Transaction db) async {
+  for (final table in ['food', 'product']) {
+    await db.execute(
+      'ALTER TABLE $table ADD COLUMN values_per TEXT '
+      "CHECK (values_per IS NULL OR values_per IN ('g', 'ml'))",
+    );
   }
 }

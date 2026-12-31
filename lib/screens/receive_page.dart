@@ -479,7 +479,9 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           name: it.name,
           text: [
             _differs(texts, it.name, file.fate.foods[it.id]!, isFood: true) ??
-                texts.valuesFromSender(_calories(texts, it.nutrients)),
+                texts.valuesFromSender(
+                  _calories(texts, it.nutrients, it.isPer100Millilitres),
+                ),
             if (file.fate.barcodes[it.id] case final barcode?)
               texts.scanFinds(barcode),
             ..._weights(texts, file, weights[('own', it.id)]),
@@ -492,9 +494,11 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           name: it.name,
           text: [
             switch (file.fate.products[it.key]!) {
-              Fate.added => texts.packageValues(_calories(texts, it.nutrients)),
+              Fate.added => texts.packageValues(
+                _calories(texts, it.nutrients, it.isPer100Millilitres),
+              ),
               Fate.known => texts.sameHere,
-              Fate.kept => texts.packageStays,
+              Fate.kept || Fate.removed => texts.packageStays,
             },
             ..._weights(texts, file, weights[(Product.sourceName, it.key)]),
           ].join('\n'),
@@ -539,9 +543,12 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
     ];
   }
 
-  /// What only a file to take along has: folders, and own weights of basic foods.
+  /// What only a file to take along has: folders, own weights of basic foods,
+  /// cooked pots and what was eaten.
   List<WidgetBuilder> _backupRows(AppTexts texts, ReceivedFile file) {
     final folders = _sorted(file.whole.folders, (it) => it.name);
+    final DataFile(:pots, :eaten) = file.whole;
+    final counted = file.fate.counted;
     final weights = [
       for (final it in file.whole.weights)
         if (it.source == 'basic') (_basicName(it.key), it),
@@ -567,6 +574,33 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
             isNew: file.fate.weights[it.code] == Fate.added,
           ),
           isLast: i == weights.length - 1,
+        ),
+      if (pots.isNotEmpty) _section(texts.cookedAhead),
+      for (final (i, it) in pots.indexed)
+        (context) => AppRow(
+          it.name,
+          text: switch (file.fate.pots[it.id]) {
+            Fate.removed => texts.staysRemoved,
+            Fate.known when file.fate.filledPots.contains(it.id) =>
+              texts.potGetsPortions,
+            _ => null,
+          },
+          trailing: _tag(texts, isNew: file.fate.pots[it.id] == Fate.added),
+          isLast: i == pots.length - 1,
+        ),
+      if (eaten.isNotEmpty) _section(texts.tabDay),
+      if (eaten.isNotEmpty)
+        (context) => AppRow(
+          texts.entryCount(eaten.length),
+          text: [
+            if (counted.added.eaten > 0)
+              texts.addedNew(texts.entryCount(counted.added.eaten)),
+            if (counted.known.eaten > 0)
+              texts.addedKnown(texts.entryCount(counted.known.eaten)),
+            if (counted.keptEaten > 0) texts.keptEaten,
+            if (file.fate.eaten.containsValue(Fate.removed)) texts.staysRemoved,
+          ].join('\n'),
+          isLast: true,
         ),
     ];
   }
@@ -712,8 +746,14 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
       [...all]
         ..sort((a, b) => plainName(nameOf(a)).compareTo(plainName(nameOf(b))));
 
-  static String _calories(AppTexts texts, String nutrients) =>
-      texts.caloriesPer100Grams(decodeAmounts(nutrients));
+  static String _calories(
+    AppTexts texts,
+    String nutrients,
+    bool? isPer100Millilitres,
+  ) => texts.caloriesPer100Grams(
+    decodeAmounts(nutrients),
+    isPer100Millilitres: isPer100Millilitres,
+  );
 
   /// Whether something in it can't be so. A food of one's own may have such
   /// values too, so they are shown and not refused.

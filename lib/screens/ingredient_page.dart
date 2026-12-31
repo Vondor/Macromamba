@@ -346,4 +346,8 @@ final class _UsedFood implements Food {
 
   @override
   Nutrients get per100Grams => _ingredient.ingredient.per100Grams;
+
+  /// A meal has no copy of it.
+  @override
+  bool? get isPer100Millilitres => null;
 }

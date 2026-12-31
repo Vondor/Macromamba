@@ -61,11 +61,13 @@ extension FillSending on CookingTester {
       '2900000000018',
       'Oat bar',
       ofCalories(400),
+      isPer100Millilitres: false,
     );
     final drink = await products.keep(
       '2900000000025',
       'Oat drink',
       ofCalories(45),
+      isPer100Millilitres: true,
     );
     final corrected = await OwnFoodStore(store.real).add(
       'Oat drink, mine',
