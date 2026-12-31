@@ -303,6 +303,12 @@ class Cooking extends ChangeNotifier {
     () => _outdated = null,
   );
 
+  /// What the user has written about the meal, as `tidyNote` makes it; null takes
+  /// the note away.
+  Future<void> setNote(String? note) => _change(
+    (id, portions, _) => _meals.setNote(id, note, portions: portions),
+  );
+
   /// Takes away what [putBack] could bring back, because its page was left.
   void forgetTakenOut() => _takenOut.clear();
 

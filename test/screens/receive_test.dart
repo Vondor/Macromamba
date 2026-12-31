@@ -468,7 +468,7 @@ void main() {
 
     await check(
       place,
-      changed(bytes, (it) => it['version'] = 5),
+      changed(bytes, (it) => it['version'] = 6),
       'This file needs a newer Macromamba',
     );
     await check(place, Uint8List(mostBytes + 1), _bad);

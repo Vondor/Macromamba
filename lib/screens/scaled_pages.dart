@@ -516,6 +516,7 @@ class _SaveScaledPageState extends State<SaveScaledPage> with Saving {
               ),
             ],
           ),
+          if (_meal.note != null) AppNote(texts.noteAsWritten),
         ],
       ),
     );
@@ -680,6 +681,7 @@ class _MoreOrDividePageState extends State<MoreOrDividePage> with Saving {
             isSelected: !_isMore,
             onTap: () => setState(() => _isMore = false),
           ),
+          if (_isMore && _meal.note != null) AppNote(texts.noteAsWritten),
         ],
       ),
     );

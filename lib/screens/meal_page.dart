@@ -11,6 +11,7 @@ import '../app/theme.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../domain/nutrition/nutrient.dart';
+import '../domain/recipe_note.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
@@ -26,6 +27,7 @@ import 'finished_page.dart';
 import 'foods_gate.dart';
 import 'ingredient_page.dart';
 import 'meal_parts.dart';
+import 'note_page.dart';
 import 'nutrients_page.dart';
 import 'own_food_pages.dart';
 import 'saving.dart';
@@ -46,6 +48,7 @@ class MealPage extends StatefulWidget {
     this.done,
     this.onLeave,
     this.isRecipe = false,
+    this.hasNote = true,
   });
 
   /// The name of its route, for the way back to it.
@@ -79,6 +82,9 @@ class MealPage extends StatefulWidget {
 
   /// Whether a saved recipe is being changed, not a pot on the stove.
   final bool isRecipe;
+
+  /// Not for a single pot: the note is one of the recipe.
+  final bool hasNote;
 
   @override
   State<MealPage> createState() => _MealPageState();
@@ -174,6 +180,8 @@ class _MealPageState extends State<MealPage> with Saving {
       ),
     );
   }
+
+  void _writeNote() => _open(WriteNotePage(cooking: _cooking, title: _title));
 
   void _weigh() => _open(FinishedPage(cooking: _cooking));
 
@@ -303,6 +311,16 @@ class _MealPageState extends State<MealPage> with Saving {
             ..._rows(context, texts, foods, meal),
           ],
         ),
+        if (widget.hasNote)
+          if (meal.note case final note?)
+            AppRow(
+              texts.note,
+              text: shortened(startOfNote(note), most: 100),
+              isLast: true,
+              onTap: _writeNote,
+            )
+          else if (!isEmpty)
+            AppButton(texts.addNote, kind: ButtonKind.link, onTap: _writeNote),
         if (_cooking.earlier case final earlier?) ...[
           AppButton(
             texts.earlierMeal(texts.foodsInMeal(earlier.ingredients.length)),

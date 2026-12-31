@@ -341,6 +341,7 @@ void main() {
         'Onion',
         '160 g',
         '48 kcal',
+        'Add a note',
         'Add a food',
         'Save',
       ]);

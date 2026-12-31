@@ -36,6 +36,7 @@ final class LooseMealStore implements OpenMealStore {
       mealsPerDay: before.mealsPerDay,
       finishedGrams: grams,
       ingredients: ingredients ?? before.ingredients,
+      note: before.note,
     );
     final after = made(before.finishedGrams);
     return _meal = !changesPot
@@ -220,6 +221,11 @@ final class LooseMealStore implements OpenMealStore {
     changesPot: true,
     weighing: grams == null ? null : (grams: grams, pot: _meal.pot),
   );
+
+  /// A pot has no note of its own, so nobody can ask for that.
+  @override
+  Future<OpenMeal> setNote(String id, String? note, {int? portions}) =>
+      throw UnsupportedError('a loose meal has no note');
 
   /// There is only the one meal, and it is never put away.
   static Never _onlyOne() => throw UnsupportedError('a loose meal is only one');

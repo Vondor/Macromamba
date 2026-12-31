@@ -48,6 +48,7 @@ Wishes of the maintainer from 2026-12-31, not part of the ordered scope above:
 
 - **Cook more or less of a recipe** (M3.9): the number of portions scales all ingredients, for example from 1 to 21, and one portion keeps its values.
 - **Folders for recipes** (M3.10, M3.11): a recipe is in one folder or in none.
+- **A note for each recipe** (M3.12): any words, up to whole cooking instructions. It goes along with the recipe.
 - **Sending several recipes or a whole folder** in one file (M4.4, M4.5). What the receiver has is never changed.
 - **Logging without recipes, with few taps** (M5.3): the page of the day is enough for somebody who never cooks from a recipe.
 - **The last weeks** (M5.10): averages per week and a chart.

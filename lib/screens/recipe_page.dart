@@ -34,6 +34,7 @@ import 'ingredient_page.dart';
 import 'meal_page.dart';
 import 'meal_pages.dart';
 import 'meal_parts.dart';
+import 'note_page.dart';
 import 'nutrients_page.dart';
 import 'save_recipe_page.dart';
 import 'saving.dart';
@@ -196,7 +197,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
     );
   }
 
-  Future<void> _change() async {
+  Future<void> _change({bool beginsWithNote = false}) async {
     if (isHasty) return;
     ({SavedRecipe recipe, Cooking changing})? begun;
     final isBegun = await save(
@@ -209,6 +210,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
         recipe: begun!.recipe,
         cooking: begun!.changing,
         pages: widget.pages,
+        beginsWithNote: beginsWithNote,
       ),
       name: MealPage.name,
     );
@@ -259,6 +261,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
     final meal = _scaled(original);
     final isScaled = meal.portions != original.portions;
     final own = isScaled ? _ownNow : const <String, OpenIngredient>{};
+    void writeNote() => unawaited(_change(beginsWithNote: true));
     return AppPage(
       title: name,
       onBack: _leave,
@@ -347,6 +350,15 @@ class _RecipePageState extends State<RecipePage> with Saving {
             null => texts.oilLess,
           }),
         if (own.isEmpty && _hasOwn) AppNote(texts.amountsOfOther),
+        if (original.note case final note?)
+          NoteSection(
+            note,
+            title: name,
+            hint: isScaled ? texts.noteAsWritten : null,
+            onChange: writeNote,
+          )
+        else
+          AppButton(texts.addNote, kind: ButtonKind.link, onTap: writeNote),
       ],
     );
   }

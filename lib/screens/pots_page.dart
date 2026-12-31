@@ -52,7 +52,17 @@ class _PotsPageState extends State<PotsPage> with Saving, EatingFromPots {
     forgetProblem();
     openPage(
       context,
-      PotPage(id: pot.id, pots: pots, openFoods: widget.pages.openFoods),
+      PotPage(
+        id: pot.id,
+        pots: pots,
+        openFoods: widget.pages.openFoods,
+        onRecipe: switch (pot.recipeId) {
+          final recipe? when widget.pages.recipes.has(recipe) => (
+            from,
+          ) => widget.pages.openRecipe(from, recipe),
+          _ => null,
+        },
+      ),
     );
   }
 

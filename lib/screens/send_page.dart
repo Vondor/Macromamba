@@ -16,6 +16,7 @@ import '../data/own_food_store.dart';
 import '../data/product_store.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/recipe_names.dart';
+import '../domain/recipe_note.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../platform/user_files.dart';
@@ -28,6 +29,7 @@ import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
 import 'meal_pages.dart';
+import 'note_page.dart';
 import 'saving.dart';
 
 /// Says what goes to somebody else before it does. All of it is read out of the
@@ -63,6 +65,7 @@ class _SendPageState extends State<SendPage> {
   var _isBusy = false;
   var _hasAllNames = false;
   var _hasAllFoods = false;
+  var _hasAllNotes = false;
 
   /// So many stand there at first: what is not in the file shall not be out of
   /// sight below 60 recipes.
@@ -286,6 +289,7 @@ class _SendPageState extends State<SendPage> {
           ),
         if (hidden > 0)
           _showAll(texts.showAllRecipes, () => _hasAllNames = true),
+        ..._notes(texts, recipes),
         ..._foods(texts, file),
         AppBox(
           children: [
@@ -323,6 +327,50 @@ class _SendPageState extends State<SendPage> {
       setState(show);
     },
   );
+
+  /// The notes of the recipes. Of several only how each begins; a tap shows all
+  /// of it.
+  List<Widget> _notes(AppTexts texts, List<FileRecipe> recipes) {
+    if (recipes case [FileRecipe(:final name, :final note)]) {
+      return [
+        if (note != null)
+          NoteSection(note, title: name, heading: texts.notesGoAlong(1)),
+      ];
+    }
+    final all = [
+      for (final FileRecipe(:name, :note) in recipes)
+        if (note != null) (name, note),
+    ];
+    if (all.isEmpty) return const [];
+    final most = _hasAllNotes || all.length <= _few + 2 ? all.length : _few;
+    return [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: AppText(
+              texts.notesGoAlong(all.length),
+              AppTextStyle.sectionTitle,
+            ),
+          ),
+          for (final (i, (name, note)) in all.take(most).indexed)
+            AppRow(
+              name,
+              text: shortened(startOfNote(note), most: 100),
+              isLast: i == most - 1,
+              onTap: () {
+                if (!_isBusy && !_haste.isActive) {
+                  openPage(context, ReadNotePage(note, title: name));
+                }
+              },
+            ),
+        ],
+      ),
+      if (most < all.length)
+        _showAll(texts.showAllNotes(all.length), () => _hasAllNotes = true),
+    ];
+  }
 
   /// The own foods and the scanned packages that go along, also those own foods
   /// that are deleted: a recipe has their names and values.

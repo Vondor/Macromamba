@@ -46,11 +46,16 @@ class PotPage extends StatefulWidget {
     required this.id,
     required this.pots,
     required this.openFoods,
+    this.onRecipe,
   });
 
   final String id;
   final Pots pots;
   final OpenFoods openFoods;
+
+  /// Opens the recipe it was cooked from, where the note is. Null if that one is
+  /// gone.
+  final void Function(BuildContext context)? onRecipe;
 
   @override
   State<PotPage> createState() => _PotPageState();
@@ -286,7 +291,7 @@ class _PotPageState extends State<PotPage> with Saving {
                 ),
               AppRow(
                 texts.whatsInPot,
-                isLast: true,
+                isLast: widget.onRecipe == null,
                 onTap: () => isSaving || isHasty
                     ? null
                     : openPage(
@@ -298,6 +303,12 @@ class _PotPageState extends State<PotPage> with Saving {
                         ),
                       ),
               ),
+              if (widget.onRecipe case final onRecipe?)
+                AppRow(
+                  texts.seeRecipe,
+                  isLast: true,
+                  onTap: () => isSaving || isHasty ? null : onRecipe(context),
+                ),
             ],
           ),
           AppStepper.small(

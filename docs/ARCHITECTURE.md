@@ -98,6 +98,17 @@ Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 - **The list reads names first and calories in blocks** of 60, shortly before their rows come into sight. A row without them yet says nothing, never 0. The number of portions is read with them, never taken from the list, which may be older. If they cannot be read, the page says so with "Try again" and asks for none until then. A recipe with unknown values says "unknown" or "at least".
 - **An emptied recipe cannot be kept,** because it would have no numbers. Forget the changes or go on.
 
+### The note of a recipe
+
+`note_page.dart`, stored as [`DATA_FORMAT.md`](DATA_FORMAT.md#the-note-of-a-recipe) says. Chosen by Claude (claude-opus-5-6) in step M3.12 (D-053), open to change:
+
+- **On the page of a recipe** the note stands below the ingredients: up to 15 lines as a whole, of a longer one the first 12 and "Read the whole note", which opens a page with nothing else on it. Lines are counted as they stand on this phone in its text size.
+- **"Change the note"** opens the field alone, with "Save", because nothing else is to be done. It is the changed copy of the recipe all the same: going back asks "Keep your changes?". If other changes were begun before, the page with them lies below, so that nothing is saved without a word.
+- **`WriteNotePage` stores while somebody types,** every half second, when the app goes out of sight and when the page closes. If that fails, it says so, and "Don't save" leaves.
+- **More than fits is refused as a whole.** Half of a pasted recipe would look like a whole one.
+- **Its numbers are text.** For another number of portions the page says that they stay as written.
+- **The search does not look into notes.** The list has only the names in memory. Reading up to 10,000 characters of each recipe for it, and showing where a word was found, is a step of its own.
+
 ## Pieces, spoons and cups
 
 What is stored is in [`DATA_FORMAT.md`](DATA_FORMAT.md#amounts-as-entered). `KitchenWeights` is our list, `UnitWeights` puts the user's own weights before it, `AmountEntry` knows what was chosen and typed, and `AmountInput` shows it on the Amount page and on that of an ingredient. Chosen by Claude (claude-opus-5-6) in step M3.2 (D-034), open to change:
