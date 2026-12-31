@@ -1189,13 +1189,15 @@ An extra wish of the maintainer.
 
 **Accepted when:**
 
-- [ ] Three devices, 1,000 random histories, all orders of reading: the results are the same on all, and reading twice changes nothing.
-- [ ] 9 portions left; phone and tablet each log one without internet: 7 left, not 8.
-- [ ] The same recipe changed on two offline devices: the newer one is used, the other is kept in the bin as "older version" for 4 weeks. "Newer" is only used when neither device knew the other's change.
-- [ ] A phone whose clock is a year ahead does not win against a change made later with knowledge of its own.
-- [ ] Deleted on one, changed on the other at the same time: the changed one stays.
-- [ ] A device that was away for 6 months brings back nothing that was deleted.
-- [ ] Two filled devices joined for the first time lose nothing.
+- [x] Three devices, 1,000 random histories, all orders of reading: the results are the same on all, and reading twice changes nothing.
+- [x] 9 portions left; phone and tablet each log one without internet: 7 left, not 8.
+- [x] The same recipe changed on two offline devices: the newer one is used, the other is kept in the bin as "older version" for 4 weeks. "Newer" is only used when neither device knew the other's change.
+- [x] A phone whose clock is a year ahead does not win against a change made later with knowledge of its own.
+- [x] Deleted on one, changed on the other at the same time: the changed one stays.
+- [x] A device that was away for 6 months brings back nothing that was deleted.
+- [x] Two filled devices joined for the first time lose nothing.
+
+**Still open after M6.1:** the seven points hold for the rules in memory (`test/domain/sync/`). Nothing is stored and nothing in the app calls them. [`DATA_FORMAT.md`](DATA_FORMAT.md#what-would-have-to-be-stored) lists what the tables lack; that migration needs the maintainer's consent and comes before M6.2.
 
 #### M6.2 What goes into the cloud files
 
