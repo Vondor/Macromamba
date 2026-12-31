@@ -101,7 +101,8 @@ void main() {
     expect(find.text('Put recipes in'), findsNothing);
   });
 
-  testWidgets('without folders nothing is said about them', (tester) async {
+  testWidgets('without folders only the sentence about the whole file names '
+      'them', (tester) async {
     PhoneFiles(tester);
     final app = CookingTester(tester);
     await app.start();
@@ -109,7 +110,8 @@ void main() {
       null: {'Lasagne': 640},
     });
     await openPage(app);
-    expect(find.textContaining('older'), findsNothing);
+    expect(find.textContaining('all your recipes and folders'), findsOneWidget);
+    expect(find.textContaining('older'), findsOneWidget);
     await app.tapAndWait('Save the file', 'The file is saved');
     expect(find.textContaining('older'), findsNothing);
     await app.tapText('OK');

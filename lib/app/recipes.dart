@@ -104,6 +104,15 @@ class Recipes extends ChangeNotifier {
     ];
   }
 
+  /// The folders whose name has all [typed] words in it, sorted by name.
+  List<RecipeFolder> findFolders(String typed) {
+    final words = plainName(typed);
+    return [
+      for (final it in _allFolders)
+        if (nameFits(plainName(it.name), words)) it,
+    ];
+  }
+
   Future<void> load() async {
     final version = ++_version;
     try {

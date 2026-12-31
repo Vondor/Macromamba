@@ -256,7 +256,10 @@ class _BinPageState extends State<BinPage> with Saving {
 
   String _isBack(AppTexts texts, BinThing thing, String name) =>
       switch (thing.kind) {
-        BinKind.recipe => texts.recipeIsBack(name),
+        BinKind.recipe => switch (widget.pages.recipes.folderOf(thing.id)) {
+          final folder? => texts.recipeIsBackIn(name, folder.name),
+          null => texts.recipeIsBack(name),
+        },
         BinKind.meal => texts.mealIsBack(name),
         BinKind.food => texts.foodIsBack(name),
         BinKind.pot => texts.potIsBack(name),

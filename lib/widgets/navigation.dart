@@ -25,6 +25,33 @@ Future<void> openPageAfterFirst(
   (route) => route.isFirst || keep != null && route.settings.name == keep,
 );
 
+/// The same with the page [between], which the way back leads to. Nobody sees
+/// that one come.
+void openTwoAfterFirst(
+  BuildContext context,
+  (Widget, String) between,
+  (Widget, String) page,
+) => Navigator.of(context)
+  ..pushAndRemoveUntil(
+    _HiddenRoute(
+      settings: RouteSettings(name: between.$2),
+      builder: (_) => between.$1,
+    ),
+    (route) => route.isFirst,
+  )
+  ..push(_route(page.$1, page.$2));
+
+/// It is there at once, and leaves like any other.
+class _HiddenRoute extends MaterialPageRoute<void> {
+  _HiddenRoute({required super.builder, super.settings});
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Duration get reverseTransitionDuration => super.transitionDuration;
+}
+
 /// Opens [page] in the place of the page of [context], unless that one has
 /// another above it or is closing already.
 void replacePage(BuildContext context, Widget page) {

@@ -2645,6 +2645,49 @@
   "@staysInFolder": {
     "description": "About a file with folders"
   },
+  "recipeIsBackIn": "{name}: back in your folder “{folder}”",
+  "@recipeIsBackIn": {
+    "description": "A recipe was brought back from the bin and is in its folder again",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyInHere": "Already in this folder: {recipes}",
+  "@alreadyInHere": {
+    "description": "Names of recipes that the search fits, while recipes are picked for a folder that has these already",
+    "placeholders": {
+      "recipes": {
+        "type": "String"
+      }
+    }
+  },
+  "notMovedYet": "Nothing is moved yet",
+  "@notMovedYet": {
+    "description": "Heading of the question when somebody leaves with ticked recipes"
+  },
+  "ticksAreGone": "{count, plural, one{You picked {count} recipe. If you leave now, the tick is gone.} other{You picked {count} recipes. If you leave now, the ticks are gone.}}",
+  "@ticksAreGone": {
+    "description": "Below notMovedYet",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "goOnPicking": "Go on picking",
+  "@goOnPicking": {
+    "description": "Button: go back to ticking recipes"
+  },
+  "dontMove": "Don’t move them",
+  "@dontMove": {
+    "description": "Button: leave without putting the ticked recipes in a folder"
+  },
   "changesNotSaved": "Changes not saved yet",
   "@changesNotSaved": {
     "description": "In the list of recipes: somebody began to change this one"
@@ -2846,7 +2889,7 @@
   "@saveFileHead": {
     "description": "Heading of the page saveOrGetData, for saving"
   },
-  "saveFileText": "The file has all your recipes, your foods and your own weights in it. You choose where it goes.",
+  "saveFileText": "The file has all your recipes and folders, your foods and your own weights in it. You choose where it goes.",
   "@saveFileText": {
     "description": "Below saveFileHead"
   },
@@ -3255,7 +3298,7 @@
       }
     }
   },
-  "emptyBinStays": "Everything else stays as it is, also recipes with a food you deleted.",
+  "emptyBinStays": "Everything else stays as it is, also the recipes of a folder you deleted and recipes with a food you deleted.",
   "@emptyBinStays": {
     "description": "Below emptyBinText"
   },

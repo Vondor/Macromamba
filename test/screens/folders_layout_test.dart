@@ -75,6 +75,11 @@ void main() {
           await toTop();
           await app.type('chili');
           await check('06-picked');
+          await tapRow('Chili con carne');
+          await app.systemBack();
+          await check('06b-leave');
+          await app.tapText(texts.goOnPicking);
+          await tapRow('Chili con carne');
           await app.tap(button());
           expect(find.byType(WhichFolderPage), findsOneWidget);
           await check('07-which-folder');
@@ -117,6 +122,9 @@ void main() {
           await app.systemBack();
           await app.tapText(texts.putMoreIn);
           await check('19-put-more-in');
+          await toTop();
+          await app.type('cheese');
+          await check('19b-already-in-it');
           await app.systemBack();
           await app.tapText(texts.deleteTheFolder);
           await check('20-delete');

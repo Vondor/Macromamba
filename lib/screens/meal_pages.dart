@@ -274,7 +274,7 @@ class MealPages extends ChangeNotifier {
         openFoods: openFoods,
         onSaved: (from, id, {required isCooked}) {
           onSaved?.call();
-          isCooked ? showPots(from) : showRecipe(from, id);
+          isCooked ? showPots(from) : _showSaved(from, id);
         },
       ),
     ),
@@ -320,6 +320,17 @@ class MealPages extends ChangeNotifier {
     name: RecipePage.name,
     keep: FolderPage.name,
   );
+
+  /// The way back leads to the folder that the new recipe is in.
+  void _showSaved(BuildContext from, String id) =>
+      switch (recipes.folderOf(id)) {
+        final folder? => openTwoAfterFirst(
+          from,
+          (FolderPage(id: folder.id, pages: this), FolderPage.name),
+          (_recipePage(id), RecipePage.name),
+        ),
+        null => showRecipe(from, id),
+      };
 
   void openFolder(BuildContext from, String id) => openPage(
     from,

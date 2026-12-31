@@ -11,6 +11,7 @@ import 'package:macromamba/screens/folder_choice_pages.dart';
 import 'package:macromamba/screens/folder_page.dart';
 import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/screens/recipes_page.dart';
+import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -656,6 +657,12 @@ void main() {
         (await app.storedFolders()).first,
         'Baking: Banana bread, Cheesecake, Onion tart',
       );
+      // The way back leads into it, and from there to all recipes.
+      await app.systemBack();
+      expect(find.byType(FolderPage), findsOneWidget);
+      expect(app.rows, contains('Onion tart'));
+      await app.systemBack();
+      expect(app.rows.first, 'Baking');
     });
 
     testWidgets('also after the app was closed, with the name the folder has '
@@ -897,6 +904,163 @@ void main() {
     // On this computer, unoptimised and beside other tests, so no exact limit.
     expect(times.values, everyElement(lessThan(3000)), reason: '$times');
     debugPrint('$times');
+  });
+
+  testWidgets('the search finds folders by their name too, above the recipes', (
+    tester,
+  ) async {
+    final app = await open(tester, {
+      ...pictured,
+      'Bread and rolls': {'Bagels': 250},
+    });
+    await app.type('bread');
+    expect(app.rows, ['Bread and rolls', 'Banana bread']);
+    expect(app.textOf('Bread and rolls'), '1 recipe');
+    expect(find.bySemanticsLabel('1 folder'), findsOneWidget);
+    await app.type('meal PREP');
+    expect(app.rows, ['Meal prep']);
+    expect(saying('Nothing found'), findsNothing);
+    await app.tapText('Meal prep');
+    expect(app.rows, hasLength(3));
+    await app.systemBack();
+    await app.type('zzz');
+    expect(saying('Nothing found'), findsOneWidget);
+  });
+
+  testWidgets('searching what is in the folder already says so', (
+    tester,
+  ) async {
+    final app = await open(tester);
+    await app.tapText('Baking');
+    await app.tapLabel(_folderDots);
+    await app.tapText('Put more recipes in');
+    await app.type('cheesecake');
+    expect(find.text('Already in this folder: Cheesecake'), findsOneWidget);
+    expect(saying('Nothing found'), findsNothing);
+    // Beside what can be picked, too.
+    await app.type('ch');
+    expect(app.rows, ['Chicken with rice', 'Chili con carne']);
+    expect(find.text('Already in this folder: Cheesecake'), findsOneWidget);
+    await app.type('zzz');
+    expect(saying('Already in'), findsNothing);
+    expect(saying('Nothing found'), findsOneWidget);
+    await app.type('');
+    expect(saying('Already in'), findsNothing);
+  });
+
+  testWidgets('a recipe back from the bin says in which folder it is', (
+    tester,
+  ) async {
+    final app = await open(tester);
+    await behindThePage(app, (it) async {
+      await it.delete(it.find('Cheesecake').single.id);
+      await it.delete(it.find('Lasagne').single.id);
+    });
+    await app.tapText('More');
+    await app.tapText('Bin');
+    await app.tapText('Cheesecake');
+    expect(
+      find.text('Cheesecake: back in your folder “Baking”'),
+      findsOneWidget,
+    );
+    await app.tapText('Lasagne');
+    expect(find.text('Lasagne: back in your recipes'), findsOneWidget);
+  });
+
+  testWidgets('emptying the bin says that the recipes of a folder stay', (
+    tester,
+  ) async {
+    final app = await open(tester);
+    await behindThePage(
+      app,
+      (it) => it.deleteFolder(it.folderNamed('Baking')!.id),
+    );
+    await app.tapText('More');
+    await app.tapText('Bin');
+    await app.tapText('Empty the bin now');
+    expect(saying('also the recipes of a folder you deleted'), findsOneWidget);
+  });
+
+  for (final isLong in [false, true]) {
+    for (final (text, keyboard) in [(1.0, 260.0), (2.0, 0.0), (2.0, 260.0)]) {
+      testWidgets(
+        'with ticks out of sight the button stays in sight: 320 x 640, '
+        'text $text, keyboard $keyboard, long names $isLong',
+        (tester) async {
+          final tail = isLong
+              ? ' with roasted vegetables and a lot of cheese'
+              : '';
+          final names = [
+            for (final it in ['Lasagne', 'Pancakes', 'Risotto']) '$it$tail',
+          ];
+          final app = CookingTester(tester);
+          await app.start(size: smallScreen, text: text);
+          await app.fillFolders({
+            null: {for (final it in names) it: 100, 'Zucchini soup': 5},
+          });
+          await app.restart(size: smallScreen, text: text);
+          await app.tapText('Recipes');
+          await pick(app, []);
+          final list = find.byType(Scrollable).first;
+          for (final name in names) {
+            await tester.scrollUntilVisible(
+              find.text(name),
+              60,
+              scrollable: list,
+            );
+            await app.tapText(name);
+          }
+          await tester.drag(list, const Offset(0, 9000));
+          await tester.pumpAndSettle();
+          await app.type('soup');
+          tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+          await tester.pumpAndSettle();
+          expect(find.text('Also picked: 3'), findsOneWidget);
+          expect(
+            tester.getRect(find.byType(AppButton)).top + 48,
+            lessThan(smallScreen.height - keyboard),
+          );
+        },
+      );
+    }
+  }
+
+  group('leaving with ticks', () {
+    testWidgets('asks from three on', (tester) async {
+      final app = await open(tester);
+      await pick(app, ['Lasagne', 'Pancakes', 'Potato soup']);
+      for (final leave in [app.systemBack, () => app.tapLabel('Back')]) {
+        await leave();
+        expect(
+          find.text(
+            'You picked 3 recipes. If you leave now, the ticks are gone.',
+          ),
+          findsOneWidget,
+        );
+        await app.tapText('Go on picking');
+        expect(app.rows.where((it) => it.startsWith('x ')), hasLength(3));
+      }
+      await app.systemBack();
+      await app.tapText('Don’t move them');
+      expect(find.byType(PickRecipesPage), findsNothing);
+      expect(app.rows, ['Put recipes in folders']);
+      expect(await app.storedFolders(), _asPictured);
+    });
+
+    testWidgets('does not for two, and not after moving three', (tester) async {
+      final app = await open(tester);
+      await pick(app, ['Lasagne', 'Pancakes']);
+      await app.systemBack();
+      expect(app.rows, ['Put recipes in folders']);
+      await app.tapText('Put recipes in folders');
+      for (final name in ['Lasagne', 'Pancakes', 'Potato soup']) {
+        await app.tapText(name);
+      }
+      await app.tapText('Choose a folder for 3 recipes');
+      await app.tapText('Baking');
+      expect(app.rows, ['Baking', 'Meal prep']);
+      expect(saying('ticks are gone'), findsNothing);
+    });
   });
 
   testWidgets('nothing about sending or receiving is to be seen', (

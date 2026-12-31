@@ -216,11 +216,11 @@ The rules of the store are in [`DATA_FORMAT.md`](DATA_FORMAT.md#folders), chosen
 
 The pages (`folder_page.dart`, `folder_choice_pages.dart`), chosen by Claude (claude-opus-5-6) in step M3.11 (D-043), open to change:
 
-- **The tab Recipes** shows the folders first and then the recipes in none. A recipe in a folder stands only there and in the search, which looks into every folder and says "In Baking" before the calories. Without folders only the three dots are new, and without recipes they are not there either.
+- **The tab Recipes** shows the folders first and then the recipes in none. A recipe in a folder stands only there and in the search, which looks into every folder and says "In Baking" before the calories. Folders whose name fits stand above what it finds. Without folders only the three dots are new, and without recipes they are not there either.
 - **A folder is made on the way,** when recipes are moved: `PickRecipesPage` ticks them, `WhichFolderPage` asks where to, `FolderNamePage` makes a new one. The ticks belong to the page, not to what the search shows; "Also picked" names those out of sight.
 - **One name, one folder:** `Recipes.folderNamed` compares as the file does. A new folder with the name of another puts the recipes into that one and says so before; renaming to such a name is refused. Only bringing one back from the bin can still make two.
 - **A meal begun with "+" in a folder** is put there when its first food is stored (`OpenMealStore.start`), so a closed app forgets nothing. The page Save reads the folder anew: it may have another name by then, or be gone, and then the recipe is in none.
-- **The way back leads to the folder** a recipe was opened from, also after it was deleted or copied (`FolderPage.name`).
+- **The way back leads to the folder** a recipe was opened from, also after it was deleted or copied (`FolderPage.name`), and to the folder a new recipe was saved into (`openTwoAfterFirst`).
 - **Buttons below a list that can be long** stay in sight with large text (`AppPage.isFootPinned`), at most half as high as the page.
 - **All other lists of recipes** show all of them and say nothing of folders.
 

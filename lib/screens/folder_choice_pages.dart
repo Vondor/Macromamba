@@ -12,6 +12,7 @@ import '../app/theme.dart';
 import '../data/folder_store.dart';
 import '../domain/recipe_names.dart';
 import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_field.dart';
 import '../widgets/app_icon.dart';
@@ -90,6 +91,30 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
     });
   }
 
+  /// Those that are ticked and still there.
+  Set<String> get _there => {
+    for (final it in _recipes.find(''))
+      if (_ticked.contains(it.id)) it.id,
+  };
+
+  /// A tick or two are quickly made again. More of them are not lost without a
+  /// question.
+  bool get _asks => _there.length >= 3;
+
+  void _leave() {
+    if (!_asks) return goBack();
+    if (isSaving || isHasty) return;
+    openPage(
+      context,
+      _LeaveTicksPage(
+        count: _there.length,
+        onLeave: () {
+          if (mounted) closePage(context);
+        },
+      ),
+    );
+  }
+
   Future<void> _goOn(Set<String> ticked) async {
     if (isSaving || isHasty) return;
     if (ticked.isEmpty) return setState(() => _isNoneTicked = true);
@@ -114,10 +139,14 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
   }
 
   @override
-  Widget build(BuildContext context) => stayWhileSaving(
-    ListenableBuilder(
-      listenable: _recipes,
-      builder: (context, _) => _page(context),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _recipes,
+    builder: (context, _) => PopScope(
+      canPop: !isSaving && !_asks,
+      onPopInvokedWithResult: (isClosed, _) {
+        if (!isClosed) _leave();
+      },
+      child: _page(context),
     ),
   );
 
@@ -139,23 +168,34 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
         if (fitting.contains(it.id)) it,
     ];
     // Without one that is gone.
-    final ticked = {
-      for (final it in all)
-        if (_ticked.contains(it.id)) it.id,
-    };
+    final ticked = _there;
     final hidden = [
       for (final it in all)
         if (ticked.contains(it.id) && !fitting.contains(it.id)) it.name,
     ];
+    // What the search would find if it were not there already.
+    final here = [
+      if (folderId != null && typed.isNotEmpty)
+        for (final it in _recipes.find(typed))
+          if (it.folderId == folderId && !_ticked.contains(it.id)) it.name,
+    ];
+    // Long names would push the button out of sight.
+    final isTight =
+        context.hasLargeText ||
+        MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom <
+            600;
     return AppPage(
       title: folderId == null ? texts.putInFolder : texts.putMoreIn,
-      onBack: goBack,
+      onBack: _leave,
       isFootPinned: true,
       foot: [
         if (all.isNotEmpty) ...[
           if (hidden.isNotEmpty)
             AppText(
-              texts.alsoPicked(_someOf(texts, hidden)),
+              texts.alsoPicked(
+                isTight ? texts.number(hidden.length) : _someOf(texts, hidden),
+              ),
               AppTextStyle.note,
               color: context.colors.muted,
             ),
@@ -194,7 +234,15 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
             controller: _controller,
             onChanged: () => setState(() {}),
           ),
-        if (all.isNotEmpty && found.isEmpty)
+        if (all.isNotEmpty && here.isNotEmpty)
+          Semantics(
+            liveRegion: true,
+            child: AppNote(
+              texts.alreadyInHere(_someOf(texts, here)),
+              icon: AppIcons.folder,
+            ),
+          )
+        else if (all.isNotEmpty && found.isEmpty)
           Semantics(
             liveRegion: true,
             child: AppHeading(
@@ -210,6 +258,46 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
   static String _someOf(AppTexts texts, List<String> names) => names.length > 3
       ? texts.namesAndMore(names.take(2).join(', '), names.length - 2)
       : names.join(', ');
+}
+
+/// Asks whoever leaves with ticked recipes.
+class _LeaveTicksPage extends StatelessWidget {
+  const _LeaveTicksPage({required this.count, required this.onLeave});
+
+  final int count;
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppPage(
+      isCentered: true,
+      foot: [
+        AppButton(texts.goOnPicking, onTap: () => closePage(context)),
+        AppButton(
+          texts.dontMove,
+          kind: ButtonKind.secondary,
+          onTap: () {
+            if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+            closePage(context);
+            onLeave();
+          },
+        ),
+      ],
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppIcon(
+            AppIcons.folder,
+            size: AppSizes.bigIcon,
+            color: context.colors.accent,
+          ),
+        ),
+        AppHeading(texts.notMovedYet),
+        AppText(texts.ticksAreGone(count), AppTextStyle.lead),
+      ],
+    );
+  }
 }
 
 void _showMoved(ScaffoldMessengerState messenger, int count, String? folder) =>

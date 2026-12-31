@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/recipes.dart';
 import '../app/theme.dart';
+import '../data/folder_store.dart';
 import '../data/recipe_store.dart';
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
@@ -60,6 +61,7 @@ class _RecipesPageState extends State<RecipesPage> {
     final texts = AppTexts.of(context);
     final typed = _controller.text.trim();
     final found = _recipes.find(typed);
+    final folders = _recipes.findFolders(typed);
     return AppPage(
       title: texts.tabRecipes,
       // There is nothing to sort before there are recipes.
@@ -72,7 +74,7 @@ class _RecipesPageState extends State<RecipesPage> {
                   openPage(context, RecipesMenuPage(pages: widget.pages)),
             ),
       action: IconAction(AppIcons.plus, label: texts.newRecipe, onTap: _begin),
-      list: _list(context, found, isSearch: typed.isNotEmpty),
+      list: _list(context, folders, found, isSearch: typed.isNotEmpty),
       children: [
         ...recipesUnread(texts, _recipes),
         if (!_recipes.isEmpty)
@@ -94,7 +96,7 @@ class _RecipesPageState extends State<RecipesPage> {
           AppText(texts.noRecipesText, AppTextStyle.lead),
           AppButton(texts.newRecipe, onTap: _begin),
         ],
-        if (!_recipes.isEmpty && found.isEmpty)
+        if (!_recipes.isEmpty && found.isEmpty && folders.isEmpty)
           Semantics(
             liveRegion: true,
             child: AppHeading(
@@ -106,35 +108,44 @@ class _RecipesPageState extends State<RecipesPage> {
     );
   }
 
-  /// The search looks into all folders, so what it finds stands in one list.
+  /// The search looks into all folders, so the recipes it finds stand in one
+  /// list, below the folders with such a name.
   Widget _list(
     BuildContext context,
+    List<RecipeFolder> folders,
     List<ListedRecipe> found, {
     required bool isSearch,
   }) {
-    final folders = _recipes.folders;
-    final showsFolders = !isSearch && folders.isNotEmpty;
-    final others = showsFolders ? _recipes.inFolder(null) : found;
+    final texts = AppTexts.of(context);
+    final others = isSearch ? found : _recipes.inFolder(null);
+    final hasHeading = !isSearch && folders.isNotEmpty && others.isNotEmpty;
     return SliverMainAxisGroup(
       slivers: [
-        if (showsFolders)
-          SliverList.builder(
-            itemCount: folders.length,
-            itemBuilder: (context, i) => AppRow(
-              key: ValueKey(folders[i].id),
-              folders[i].name,
-              text: AppTexts.of(context).recipeCount(folders[i].recipes),
-              icon: AppIcons.folder,
-              isLast: i == folders.length - 1,
-              onTap: () => widget.pages.openFolder(context, folders[i].id),
+        if (folders.isNotEmpty)
+          SliverSemantics(
+            container: true,
+            explicitChildNodes: true,
+            liveRegion: isSearch,
+            label: isSearch ? texts.folderCount(folders.length) : null,
+            sliver: SliverList.builder(
+              itemCount: folders.length,
+              itemBuilder: (context, i) => AppRow(
+                key: ValueKey(folders[i].id),
+                folders[i].name,
+                text: texts.recipeCount(folders[i].recipes),
+                icon: AppIcons.folder,
+                isLast:
+                    i == folders.length - 1 && (hasHeading || others.isEmpty),
+                onTap: () => widget.pages.openFolder(context, folders[i].id),
+              ),
             ),
           ),
-        if (showsFolders && others.isNotEmpty)
+        if (hasHeading)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(top: AppSizes.gap, bottom: 6),
               child: AppHeading(
-                AppTexts.of(context).withoutFolder,
+                texts.withoutFolder,
                 style: AppTextStyle.sectionTitle,
               ),
             ),
