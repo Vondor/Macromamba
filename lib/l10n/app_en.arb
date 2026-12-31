@@ -3958,5 +3958,24 @@
   "howMuchTaken": "How much do you take?",
   "@howMuchTaken": {
     "description": "Above the grams on the page for one ingredient after scaling"
+  },
+  "about": "about {amount}",
+  "@about": {
+    "description": "An amount of an ingredient in a scaled recipe, such as about 133 g or about 1 1/3 tablespoons. Also inside a sentence",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountsNotSaved": "{count, plural, one{You changed amounts for {count} portion. If you leave now, they are gone.} other{You changed amounts for {count} portions. If you leave now, they are gone.}}",
+  "@amountsNotSaved": {
+    "description": "Below notSavedYet, when somebody leaves a scaled recipe",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
   }
 }

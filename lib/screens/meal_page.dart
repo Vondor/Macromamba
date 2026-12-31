@@ -337,7 +337,7 @@ class _MealPageState extends State<MealPage> with Saving {
             isLast: index == all.length - 1,
             hasArrow: true,
             trailing: AmountAndCalories(
-              grams: texts.enteredAmount(it.grams, it.entered),
+              grams: texts.listedAmount(it.grams, it.entered),
               calories: texts.shownServing(
                 it.ingredient.nutrients,
                 Nutrient.calories,

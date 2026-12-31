@@ -237,6 +237,7 @@ class _BinPageState extends State<BinPage> with Saving {
           BinKind.pot => texts.binPot(name),
         },
         text: [
+          if (thing.portions case final portions?) texts.portions(portions),
           thing.daysLeft == 0 ? texts.goneSoon : texts.goneIn(thing.daysLeft),
           if (thing.kind == BinKind.meal && widget.pages.hasMeal)
             texts.openMealComesHere,

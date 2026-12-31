@@ -709,12 +709,12 @@
   "notBackInPot": "Nein, sie ist weg",
   "onePortionHas": "Eine Portion hat",
   "recipeIsFor": "Das Rezept ist für {count}",
-  "oilTimes": "Öl, Salz und Gewürze braucht es selten {times}-mal so viel. Tipp eins davon an, um weniger zu nehmen.",
+  "oilTimes": "Öl, Salz und Gewürze braucht es selten {times} Mal so viel. Tipp eins davon an, um weniger zu nehmen.",
   "oilLess": "Öl, Salz und Gewürze braucht es selten um so viel mehr. Tipp eins davon an, um weniger zu nehmen.",
   "yourAmount": "Deine Menge",
   "amountsOfOther": "Du hast Mengen für eine andere Zahl von Portionen geändert. Für diese kommen sie aus dem Rezept.",
   "weightNotForThis": "Gewogen wurde eine andere Menge. Deshalb zählt es hier nicht.",
-  "timesWouldBe": "{times}-mal so viel wären {amount}.",
+  "timesWouldBe": "{times} Mal so viel wären {amount}.",
   "portionsWouldNeed": "{count, plural, one{Für {count} Portion wären es {amount}.} other{Für {count} Portionen wären es {amount}.}}",
   "portionThenHas": "Eine Portion hat dann",
   "insteadOf": "statt {amount}",
@@ -736,7 +736,7 @@
   "potIsForNow": "{count, plural, one{Was im Topf ist, zählt bisher als {count} Portion.} other{Was im Topf ist, zählt bisher als {count} Portionen.}}",
   "cookMore": "Mehr kochen",
   "cookLess": "Weniger kochen",
-  "ingredientsTimes": "{times}-mal so viele Zutaten.",
+  "ingredientsTimes": "{times} Mal so viele Zutaten.",
   "ingredientsGrow": "Von jeder Zutat mehr.",
   "ingredientsShrink": "Von jeder Zutat weniger.",
   "portionStaysAt": "Eine Portion bleibt bei {amount}.",
@@ -746,5 +746,7 @@
   "portionThenHasAmount": "Eine Portion hat dann {amount}.",
   "ifOnlyDivided": "Wenn du nur aufteilst, was im Topf ist:",
   "goOn": "Weiter",
-  "howMuchTaken": "Wie viel nimmst du?"
+  "howMuchTaken": "Wie viel nimmst du?",
+  "about": "etwa {amount}",
+  "amountsNotSaved": "{count, plural, one{Du hast Mengen für {count} Portion geändert. Wenn du jetzt gehst, sind sie weg.} other{Du hast Mengen für {count} Portionen geändert. Wenn du jetzt gehst, sind sie weg.}}"
 }

@@ -26,6 +26,18 @@ void main() {
     expect(names, unorderedEquals(files.keys.map((l) => 'app_$l.arb')));
   });
 
+  test('"21 Mal" stays on one line in German', () {
+    final de = lookupAppTexts(const Locale('de'));
+    for (final text in [
+      de.oilTimes('21'),
+      de.timesWouldBe('21', '42 g'),
+      de.ingredientsTimes('21'),
+    ]) {
+      expect(text, contains('21\u00a0Mal'));
+      expect(text, isNot(contains('-mal')));
+    }
+  });
+
   test('no text is missing in German, English or Polish', () {
     expect(problems(files), isEmpty);
   });

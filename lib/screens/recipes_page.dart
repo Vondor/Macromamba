@@ -177,6 +177,8 @@ class RecipeRows extends StatelessWidget {
           key: ValueKey(found[i].id),
           found[i].name,
           text: [
+            if (recipes.isNamedTwice(found[i]))
+              texts.portions(found[i].portions),
             _calories(texts, i),
             if (showsChanges && found[i].isChanged) texts.changesNotSaved,
           ].join('\n'),

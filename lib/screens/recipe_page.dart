@@ -157,6 +157,41 @@ class _RecipePageState extends State<RecipePage> with Saving {
     );
   }
 
+  /// Amounts that the user has changed are nowhere but here, so they are not
+  /// dropped without a word.
+  bool get _hasOwn => _own.values.any((it) => it.isNotEmpty);
+
+  void _leave() {
+    if (isSaving) return;
+    if (!_hasOwn) return closePage(context);
+    final portions = _ownNow.isNotEmpty
+        ? _portions!
+        : _own.entries.lastWhere((it) => it.value.isNotEmpty).key;
+    openPage(
+      context,
+      LeaveScaledPage(
+        title: _recipe!.name,
+        portions: portions,
+        onSave: () {
+          final recipe = _recipe;
+          if (!mounted || recipe == null) return;
+          setState(() => _portions = portions);
+          openPage(
+            context,
+            SaveScaledPage(
+              recipe: recipe,
+              scaled: _scaled(recipe.meal),
+              pages: widget.pages,
+            ),
+          );
+        },
+        onDrop: () {
+          if (mounted) closePage(context);
+        },
+      ),
+    );
+  }
+
   Future<void> _change() async {
     if (isHasty) return;
     ({SavedRecipe recipe, Cooking changing})? begun;
@@ -178,11 +213,15 @@ class _RecipePageState extends State<RecipePage> with Saving {
   @override
   Widget build(BuildContext context) {
     final title = _recipe?.name ?? _recipes.nameOf(widget.id);
-    return stayWhileSaving(
-      FoodsGate(
+    return PopScope(
+      canPop: !isSaving && !_hasOwn,
+      onPopInvokedWithResult: (isClosed, _) {
+        if (!isClosed) _leave();
+      },
+      child: FoodsGate(
         openFoods: widget.pages.openFoods,
         title: title,
-        onBack: goBack,
+        onBack: _leave,
         builder: (context, foods) => switch (_recipe) {
           final recipe? => _page(context, foods, recipe),
           null when _isUnread => _problem(context, title),
@@ -218,7 +257,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
     final own = isScaled ? _ownNow : const <String, OpenIngredient>{};
     return AppPage(
       title: name,
-      onBack: goBack,
+      onBack: _leave,
       action: IconAction(
         AppIcons.more,
         label: texts.moreForRecipe,
@@ -303,8 +342,7 @@ class _RecipePageState extends State<RecipePage> with Saving {
             final times? => texts.oilTimes(texts.number(times)),
             null => texts.oilLess,
           }),
-        if (own.isEmpty && _own.values.any((it) => it.isNotEmpty))
-          AppNote(texts.amountsOfOther),
+        if (own.isEmpty && _hasOwn) AppNote(texts.amountsOfOther),
       ],
     );
   }

@@ -21,6 +21,7 @@ import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/screens/save_recipe_page.dart';
 import 'package:macromamba/screens/saving.dart';
 import 'package:macromamba/screens/scaled_pages.dart';
+import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_stepper.dart';
 import 'package:macromamba/widgets/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -192,7 +193,7 @@ void main() {
       final before = texts(tester);
       final values = portion(tester);
       await app.setPortions(1);
-      expectTexts(tester, ['40 g', '26.667 g', '33.333 g']);
+      expectTexts(tester, ['40 g', 'about 27 g', 'about 33 g']);
       expect(portion(tester), values);
       expect(find.textContaining('rarely need'), findsNothing);
       await app.setPortions(4);
@@ -285,7 +286,13 @@ void main() {
       expect(find.text('Rice bowl'), findsOneWidget);
       await app.tapText('More');
       await app.tapText('Bin');
+      // Both have the same name.
+      expect(find.textContaining('1 portion\nGone in'), findsOneWidget);
       await app.tapText('Bring back');
+      await app.systemBack();
+      await app.tapTab('Recipes');
+      expect(find.text('1 portion\n596 kcal per portion'), findsOneWidget);
+      expect(find.text('21 portions\n596 kcal per portion'), findsOneWidget);
       expect(
         await app.storedAmounts(),
         unorderedEquals([...bowl, ...bowlFor21]),
@@ -650,6 +657,7 @@ void main() {
     await app.type('8');
     await app.tapText('Take 8 tablespoons');
     await app.systemBack();
+    await app.tapText('Don’t save');
     await app.tapTab('My day');
     await app.tapText('I ate something');
     await app.tapText('One of my recipes');
@@ -822,5 +830,231 @@ void main() {
       tester.getSemantics(find.text('One portion then has')),
       isSemantics(isLiveRegion: true),
     );
+  });
+
+  group('thirds', () {
+    testWidgets('of a piece are whole ones for 3, also in the pot', (
+      tester,
+    ) async {
+      // What typing "1/3" stores.
+      final app = await openBowl(
+        tester,
+        foods: [
+          (
+            food(11, 'Egg', example.rice, 17.316),
+            Entered(KitchenUnit.piece, KitchenCount.of(0.333)!),
+          ),
+        ],
+      );
+      expectTexts(tester, ['about 1/3 piece']);
+      await app.setPortions(21);
+      expectTexts(tester, ['7 pieces']);
+      await app.setPortions(3);
+      expectTexts(tester, ['1 piece']);
+      await app.tapText('I cooked it');
+      await app.tapText('Count what’s left');
+      expect(await pot(app), ['Egg: 1.0 piece = 52.0 g']);
+      expect(await app.storedAmounts(), ['Egg: 0.333 piece = 17.316 g']);
+    });
+
+    testWidgets('of a recipe for 3 saved for 1 add up again', (tester) async {
+      final app = await openBowl(
+        tester,
+        division: (portions: 3, mealsPerDay: null),
+      );
+      await app.setPortions(1);
+      await app.tapText('Save');
+      await app.tapText('Instead of the old one');
+      expect(
+        await app.storedAmounts(),
+        contains('Broccoli: 33.333 g = 33.333 g'),
+      );
+      // Its own list says it as simply.
+      expectTexts(tester, ['about 33 g', '40 g']);
+      await app.setPortions(3);
+      await app.tapText('Save');
+      await app.tapText('Instead of the old one');
+      expect(await app.storedAmounts(), bowl);
+    });
+  });
+
+  testWidgets('odd amounts are said simply in the list, and exactly on their '
+      'own page, whose field takes back what stands in it', (tester) async {
+    for (final (language, grams, spoons, exact, pot) in [
+      ('en', 'about 133 g', 'about 1 1/3 tablespoons', '133.3330', 'Oil'),
+      ('de', 'etwa 133 g', 'etwa 1 1/3 Esslöffel', '133,3330', 'Öl'),
+      ('pl', 'ok. 133 g', 'ok. 1 1/3 łyżki', '133,3330', 'Olej'),
+    ]) {
+      final app = await openBowl(
+        tester,
+        language: language,
+        division: (portions: 3, mealsPerDay: null),
+        foods: [
+          (food(10, 'Broccoli', example.broccoli, 200), null),
+          (
+            food(4, 'Oil', example.oil, 27),
+            const Entered(KitchenUnit.tablespoon, KitchenCount.whole(2)),
+          ),
+          (food(9, 'Chicken breast', example.chicken, 5), null),
+        ],
+      );
+      await app.setPortions(2);
+      expectTexts(tester, [grams, spoons, if (language == 'en') 'about 3.3 g']);
+      expect(find.textContaining(RegExp('[.,]333')), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(RegExp.escape(grams).replaceAll(' ', r'\s')),
+        ),
+        findsWidgets,
+      );
+      for (final (name, typed) in [('Broccoli', exact), (pot, '1 1/3')]) {
+        await app.tapText(name);
+        expect(number(tester), typed);
+        await app.type('8');
+        await app.type(typed);
+        // One button, and no question.
+        final own = language == 'en' ? 'as in the recipe' : null;
+        if (own != null) expectTexts(tester, [own]);
+        expect(find.byType(AppNote), findsNothing);
+        await app.systemBack();
+        expect(find.byType(RecipePage), findsOneWidget);
+        expectTexts(tester, [grams, spoons]);
+      }
+      if (language == 'de') {
+        await app.tapText(pot);
+        // A button begins with a capital, whatever comes first.
+        expectTexts(tester, ['Etwa 1 1/3 Esslöffel behalten']);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('100 spoons of oil for 2 are asked about, and one tap makes them '
+      'grams', (tester) async {
+    final app = await openBowl(tester);
+    await app.setPortions(2);
+    await app.tapText('Oil');
+    expect(find.textContaining('Did you mean'), findsNothing);
+    await app.type('100');
+    expect(find.textContaining('Did you mean 100 g?'), findsOneWidget);
+    await app.tapText('Use 100 g');
+    expect(find.textContaining('Did you mean'), findsNothing);
+    expect(number(tester), '100');
+    await app.tapText('Take 100 g');
+    expectTexts(tester, ['100 g', 'Your amount']);
+    // It is still in grams, and the way back to the spoons is there.
+    await app.tapText('Oil');
+    expect(number(tester), '100');
+    await app.tapText('Back to 2 tablespoons');
+    expectTexts(tester, ['2 tablespoons']);
+  });
+
+  testWidgets('without known calories nothing says "as in the recipe" about '
+      'another amount', (tester) async {
+    final app = await openBowl(
+      tester,
+      foods: [(food(6, 'Mystery jam', Nutrients({}), 30), null)],
+    );
+    await app.setPortions(21);
+    await app.tapText('Mystery jam');
+    expect(find.text('as in the recipe'), findsOneWidget);
+    await app.type('5');
+    expect(find.text('One portion then has'), findsOneWidget);
+    expect(find.text('as in the recipe'), findsNothing);
+    expect(find.textContaining('instead of'), findsNothing);
+  });
+
+  testWidgets('one button as long as both would do the same', (tester) async {
+    final app = await openBowl(tester);
+    await app.setPortions(2);
+    await app.tapText('Oil');
+    expect(find.text('Keep 2 tablespoons'), findsOneWidget);
+    expect(find.text('Take 2 tablespoons'), findsNothing);
+    await app.type('1');
+    expect(find.text('Take 1 tablespoon'), findsOneWidget);
+    expect(find.text('Keep 2 tablespoons'), findsOneWidget);
+    await app.type('2');
+    expect(find.text('Take 2 tablespoons'), findsNothing);
+    await app.type('1');
+    await app.tapText('Take 1 tablespoon');
+    await app.tapText('Oil');
+    expect(find.text('Take 1 tablespoon'), findsOneWidget);
+    expect(find.text('Back to 2 tablespoons'), findsOneWidget);
+  });
+
+  group('leaving with a changed amount', () {
+    Future<CookingTester> changed(WidgetTester tester) async {
+      final app = await openBowl(tester);
+      await app.setPortions(21);
+      await app.tapText('Oil');
+      await app.type('8');
+      await app.tapText('Take 8 tablespoons');
+      return app;
+    }
+
+    for (final (name, back) in [
+      ('the arrow', (CookingTester app) => app.tapLabel('Back')),
+      ('the phone', (CookingTester app) => app.systemBack()),
+    ]) {
+      testWidgets('by $name asks, and goes on or leaves', (tester) async {
+        final app = await changed(tester);
+        // Also when another number is looked at by then.
+        await app.setPortions(3);
+        await back(app);
+        expect(find.byType(LeaveScaledPage), findsOneWidget);
+        expectTexts(tester, [
+          'You haven’t saved this yet',
+          'You changed amounts for 21 portions. If you leave now, they are '
+              'gone.',
+        ]);
+        await app.tapText('Go on cooking');
+        expect(find.byType(RecipePage), findsOneWidget);
+        await app.setPortions(21);
+        expectTexts(tester, ['8 tablespoons']);
+        await back(app);
+        app.store.writes = 0;
+        await app.tapText('Don’t save');
+        expect(find.byType(RecipePage), findsNothing);
+        expect(find.text('596 kcal per portion'), findsOneWidget);
+        expect(app.store.writes, 0);
+        expect(await app.storedAmounts(), bowl);
+      });
+    }
+
+    testWidgets('can save it, for the number it is for', (tester) async {
+      final app = await changed(tester);
+      await app.setPortions(3);
+      await app.systemBack();
+      await app.tapText('Save');
+      expect(find.text('Save for 21 portions'), findsOneWidget);
+      await app.tapText('Instead of the old one');
+      expect(
+        await app.storedAmounts(),
+        contains('Oil: 8.0 tablespoon = 108.0 g'),
+      );
+      // Nothing is left to ask about.
+      await app.systemBack();
+      expect(find.byType(LeaveScaledPage), findsNothing);
+      expect(find.byType(RecipePage), findsNothing);
+    });
+
+    testWidgets('that was taken back asks nothing, nor does a number that was '
+        'only looked at', (tester) async {
+      final app = await changed(tester);
+      await app.tapText('Oil');
+      await app.tapText('Back to 21 tablespoons');
+      await app.systemBack();
+      expect(find.byType(LeaveScaledPage), findsNothing);
+      expect(find.byType(RecipePage), findsNothing);
+    });
+
+    testWidgets('by a quick second tap answers nothing', (tester) async {
+      final app = await changed(tester);
+      await app.tapTwice(
+        find.bySemanticsLabel('Back'),
+        find.text('Don’t save'),
+      );
+      expect(find.byType(LeaveScaledPage), findsOneWidget);
+    });
   });
 }

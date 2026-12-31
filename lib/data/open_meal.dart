@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import '../domain/grams.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
@@ -80,12 +82,19 @@ final class OpenIngredient {
   );
 
   /// As much for [to] portions as this is for [from].
-  OpenIngredient scaled({required int from, required int to}) => from == to
-      ? this
-      : withAmount(
-          scaledGrams(grams, from: from, to: to),
-          entered?.scaled(from: from, to: to),
-        );
+  OpenIngredient scaled({required int from, required int to}) {
+    if (from == to) return this;
+    final many = entered?.scaled(from: from, to: to);
+    return withAmount(switch ((entered, many)) {
+      // Of a third of a piece the weight of one is the better number.
+      (final one?, final many?) when one.count.thousandths % 10 != 0 =>
+        math.max(
+          leastGrams,
+          gramsOfCount(many.count, gramsOfOne(one.count, grams)),
+        ),
+      _ => scaledGrams(grams, from: from, to: to),
+    }, many);
+  }
 }
 
 /// A meal as its pages show it: the unfinished one, a saved recipe, or the copy

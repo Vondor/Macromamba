@@ -218,10 +218,54 @@ void main() {
     );
   });
 
+  test('three thirds are a whole again, and only for another number of '
+      'portions', () {
+    for (final (of, from, to, now) in [
+      (0.333, 1, 3, 1.0),
+      (0.333, 1, 21, 7.0),
+      (0.667, 1, 3, 2.0),
+      (1.333, 1, 3, 4.0),
+      (0.333, 1, 999, 333.0),
+      (0.143, 1, 7, 1.0),
+      (0.125, 1, 4, 0.5),
+      // Typed like that, and no fraction.
+      (0.33, 1, 3, 0.99),
+      (0.333, 1, 1, 0.333),
+      (0.999, 3, 3, 0.999),
+    ]) {
+      expect(
+        count(of).scaled(from: from, to: to),
+        count(now),
+        reason: '$of',
+      );
+    }
+  });
+
+  test('what was meant as grams is told from what is a lot already', () {
+    bool isMeant(num now, num before, int portions) => isNewlyMeantAsGrams(
+      KitchenUnit.tablespoon,
+      count(now),
+      now * 13.5,
+      before: count(before),
+      gramsBefore: before * 13.5,
+      portions: portions,
+    );
+    expect(isMeant(22, 21, 21), isFalse);
+    expect(isMeant(42, 21, 21), isFalse);
+    expect(isMeant(43, 21, 21), isTrue);
+    expect(isMeant(100, 2, 2), isTrue);
+    expect(isMeant(22, 21, 1), isTrue);
+    expect(isMeant(19, 2, 2), isFalse);
+  });
+
   test('one of a third of a pot weighs what one weighed, not the noise of the '
       'rounding', () {
     // Stored are 0.333 pieces with a third of 80 g.
     expect(gramsOfOne(count(0.333), 26.667), 80);
+    expect(gramsOfOne(count(0.333), 17.316), 52);
+    expect(gramsOfOne(count(0.333), 26.673), 80.1);
+    expect(gramsOfOne(count(0.167), 8.667), 52);
+    expect(gramsOfOne(count(0.143), 11.429), 80);
     expect(gramsOfOne(count(0.667), 9.005), 13.5);
   });
 }

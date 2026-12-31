@@ -746,5 +746,7 @@
   "portionThenHasAmount": "Jedna porcja ma wtedy {amount}.",
   "ifOnlyDivided": "Jeśli tylko podzielisz to, co jest w garnku:",
   "goOn": "Dalej",
-  "howMuchTaken": "Ile dajesz?"
+  "howMuchTaken": "Ile dajesz?",
+  "about": "ok. {amount}",
+  "amountsNotSaved": "{count, plural, one{Masz zmienione ilości na {count} porcję. Jeśli teraz wyjdziesz, znikną.} few{Masz zmienione ilości na {count} porcje. Jeśli teraz wyjdziesz, znikną.} many{Masz zmienione ilości na {count} porcji. Jeśli teraz wyjdziesz, znikną.} other{Masz zmienione ilości na {count} porcji. Jeśli teraz wyjdziesz, znikną.}}"
 }

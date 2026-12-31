@@ -225,6 +225,7 @@ class AmountAndCalories extends StatelessWidget {
           grams,
           AppTextStyle.label,
           color: isScaled ? context.colors.accent : context.colors.muted,
+          align: context.hasLargeText ? TextAlign.start : TextAlign.end,
         ),
         AppText(calories, AppTextStyle.label),
       ],
@@ -351,7 +352,9 @@ class MealIngredients extends StatelessWidget {
             isLast: index == meal.ingredients.length - 1,
             hasArrow: onTap != null,
             trailing: AmountAndCalories(
-              grams: texts.enteredAmount(it.grams, it.entered),
+              grams: onTap == null
+                  ? texts.listedAmount(it.grams, it.entered)
+                  : texts.simpleAmount(it.grams, it.entered),
               calories: texts.shownServing(
                 it.ingredient.nutrients,
                 Nutrient.calories,

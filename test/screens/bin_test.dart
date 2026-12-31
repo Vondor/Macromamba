@@ -63,7 +63,7 @@ void main() {
 
     await app.restart();
     await openBin(app);
-    expect(rows(tester), ['Chili | Gone in 28 days']);
+    expect(rows(tester), ['Chili | 4 portions\nGone in 28 days']);
     await app.tapText('Bring back');
     expect(rows(tester), ['Chili: back in your recipes']);
     expect(find.text('Empty the bin now'), findsNothing);
@@ -83,8 +83,8 @@ void main() {
     await app.fillBin();
     await openBin(app);
     expect(rows(tester), [
-      'Tuna salad | Gone in 27 days',
-      'Cheesecake | Gone in 12 days',
+      'Tuna salad | 2 portions\nGone in 27 days',
+      'Cheesecake | 2 portions\nGone in 12 days',
       'Food “Old muesli” | Gone in 3 days',
       'Unfinished meal: Minced beef and 1 more | Gone soon',
     ]);
@@ -97,8 +97,8 @@ void main() {
         'Back',
         'Bin',
         'Everything here disappears for good after 4 weeks.',
-        'Tuna salad\nGone in 27 days\nBring back',
-        'Cheesecake\nGone in 12 days\nBring back',
+        'Tuna salad\n2 portions\nGone in 27 days\nBring back',
+        'Cheesecake\n2 portions\nGone in 12 days\nBring back',
         'Food “Old muesli”\nGone in 3 days\nBring back',
         'Unfinished meal: Minced beef and 1 more\nGone soon\nBring back',
         'Empty the bin now',

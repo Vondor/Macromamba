@@ -50,6 +50,11 @@ class Recipes extends ChangeNotifier {
       ].firstOrNull ??
       '';
 
+  /// Whether another one has the same name, so that a row must say more: a
+  /// recipe that was replaced and brought back stands beside the new one.
+  bool isNamedTwice(ListedRecipe recipe) =>
+      _all.where((it) => it.$2.name == recipe.name).length > 1;
+
   /// Those whose name has all [typed] words in it, sorted by name.
   List<ListedRecipe> find(String typed) {
     final words = plainName(typed);

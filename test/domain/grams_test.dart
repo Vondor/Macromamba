@@ -44,6 +44,13 @@ void main() {
       expect(scaledGrams(100, from: 3, to: 1), 33.333);
       expect(scaledGrams(100, from: 3, to: 6), 200);
       expect(scaledGrams(leastGrams, from: 999, to: 1), leastGrams);
+      // Rounded thirds and sevenths add up again.
+      expect(scaledGrams(33.333, from: 1, to: 3), 100);
+      expect(scaledGrams(133.333, from: 1, to: 21), 2800);
+      expect(scaledGrams(71.429, from: 1, to: 7), 500);
+      // But not what somebody weighed.
+      expect(scaledGrams(33.33, from: 1, to: 3), 99.99);
+      expect(scaledGrams(99.999, from: 3, to: 3), 99.999);
       // What is stored stays, however exact it is.
       expect(scaledGrams(1 / 3, from: 7, to: 7), 1 / 3);
     },

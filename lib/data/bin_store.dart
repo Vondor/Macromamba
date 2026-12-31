@@ -3,6 +3,7 @@
 
 import 'app_database.dart';
 import 'clock.dart';
+import 'open_meal.dart';
 import 'tables.dart';
 
 enum BinKind {
@@ -20,13 +21,15 @@ enum BinKind {
 
 /// Something in the bin that can be brought back. An unfinished meal has no
 /// [name]: it gets that of its first food, whose source and key are [firstFood],
-/// and [others] is how many other foods are in it.
+/// and [others] is how many other foods are in it. Only a recipe has [portions]:
+/// one that was replaced has the name of the one that took its place.
 typedef BinThing = ({
   BinKind kind,
   String id,
   String name,
   (String source, String key)? firstFood,
   int others,
+  int? portions,
   int daysLeft,
 });
 
@@ -43,18 +46,18 @@ final class BinStore {
   /// which a recipe was changed.
   Future<List<BinThing>> readAll() async {
     final rows = await _store.select('''
-SELECT 'recipe' AS kind, id, name, deleted_at, change_no FROM recipe
+SELECT 'recipe' AS kind, id, name, portions, deleted_at, change_no FROM recipe
   WHERE kind = 'saved' AND deleted_at IS NOT NULL
 UNION ALL
-SELECT 'meal', id, NULL, deleted_at, change_no FROM recipe r
+SELECT 'meal', id, NULL, NULL, deleted_at, change_no FROM recipe r
   WHERE kind = 'draft' AND origin_id IS NULL AND deleted_at IS NOT NULL
     AND EXISTS (SELECT 1 FROM recipe_ingredient i
       WHERE i.recipe_id = r.id AND i.deleted_at IS NULL)
 UNION ALL
-SELECT 'food', id, name, deleted_at, change_no FROM food
+SELECT 'food', id, name, NULL, deleted_at, change_no FROM food
   WHERE deleted_at IS NOT NULL
 UNION ALL
-SELECT 'pot', id, name, deleted_at, change_no FROM pot
+SELECT 'pot', id, name, NULL, deleted_at, change_no FROM pot
   WHERE deleted_at IS NOT NULL
 ORDER BY deleted_at DESC, change_no DESC, id''');
     final foods = <Object?, List<(String, String, String)>>{};
@@ -84,6 +87,10 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name
             others: its == null
                 ? 0
                 : {for (final it in its) (it.$1, it.$2)}.length - 1,
+            portions: switch (row['portions']) {
+              final num portions => shownPortions(portions),
+              _ => null,
+            },
             daysLeft: daysLeft(row['deleted_at']! as int, at, breaks),
           ),
     ];

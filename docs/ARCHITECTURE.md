@@ -125,12 +125,12 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 
 D-041. The page of a recipe has the line "Portions". `scaled_pages.dart` holds the pages behind it.
 
-- **Every number comes from the stored recipe.** `OpenMeal.scaledTo` works out all amounts from it for each number of portions, never from the ones shown before. Weights go to a thousandth of a gram, pieces and spoons to a thousandth of one, in the unit they were entered in; more than 99,999 of a unit are said in grams. The recipe's own number of portions gives the recipe itself.
-- **Looking stores nothing.** The number and the amounts the user changed are state of `recipe_page.dart`. A changed amount belongs to one number of portions; another number starts from the recipe again. When the recipe itself changes, both are gone.
+- **Every number comes from the stored recipe.** `OpenMeal.scaledTo` works out all amounts from it for each number of portions, never from the ones shown before. Weights go to a thousandth of a gram, pieces and spoons to a thousandth of one, in the unit they were entered in; more than 99,999 of a unit are said in grams. `fractionOf` turns a number with three decimals back into the fraction it was rounded from, so thirds add up. `simpleAmount` and `listedAmount` in `numbers.dart` only change what is shown. The recipe's own number of portions gives the recipe itself.
+- **Looking stores nothing.** The number and the amounts the user changed are state of `recipe_page.dart`. A changed amount belongs to one number of portions; another number starts from the recipe again. When the recipe itself changes, both are gone; whoever leaves with a changed amount is asked first (`LeaveScaledPage`).
 - **What becomes of it:** "I cooked it" gives the scaled meal to the page for a pot. "Save" makes a new recipe (`RecipeStore.saveScaled`) or replaces the old one (`RecipeStore.replace`), which then lies in the bin as a copy, written in the same transaction. Both refuse if the stored recipe is no longer the one that was looked at.
 - **The finished weight** was that of another amount and is left out.
 - **For several days:** if the number differs from the meal's, `MoreOrDividePage` asks whether to cook more (`Cooking.cookFor`) or only to divide (`Cooking.setDivision`). `Cooking` remembers the meal before the first `cookFor`, so going from one number to the next does not add up rounded amounts there either.
-- **21 spoons are no typing mistake** in a meal for 21: `AmountEntry` does not ask whether grams were meant for up to twice a stored amount that is small for each portion.
+- **21 spoons are no typing mistake** in a meal for 21: `isNewlyMeantAsGrams` keeps quiet for up to twice an amount that is small for each portion, on both pages for an ingredient.
 
 ## Cooked pots
 

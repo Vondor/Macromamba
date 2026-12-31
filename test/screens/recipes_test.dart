@@ -250,7 +250,8 @@ void main() {
       await app.systemBack();
       expect(names(tester), ['Soup', 'Soup']);
       for (final (kcal, food) in [('48', 'Onion'), ('350', 'Rice, dry')]) {
-        await app.tapText('$kcal kcal per portion');
+        // Two with the same name say for how many they are.
+        await app.tapText('1 portion\n$kcal kcal per portion');
         expect(find.text(food), findsOneWidget);
         await app.systemBack();
       }

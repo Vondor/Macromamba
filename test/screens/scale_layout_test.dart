@@ -77,6 +77,16 @@ void main() {
           await check('12-too-many');
           await app.type('1');
           await check('13-less-than-the-recipe');
+          await app.systemBack();
+          await check('13-leave');
+          await app.tapText(texts.goOnCooking);
+          await app.setPortions(3);
+          await app.tapText(oil);
+          await app.type('100');
+          expect(find.text(texts.takeGrams('100 g')), findsOneWidget);
+          await check('13-meant-grams');
+          await app.type('1.5');
+          await app.systemBack();
 
           await app.setPortions(42);
           await app.tapText(texts.save);

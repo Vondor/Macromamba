@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/cooking.dart';
@@ -71,6 +72,12 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
   final _haste = Haste();
   TypedNumber? _typed;
 
+  /// Whether the field is for grams. It begins with the unit of the amount.
+  late var _isInGrams = widget.ingredient.entered == null;
+
+  /// What the field for the grams begins with.
+  late var _firstGrams = widget.ingredient.grams;
+
   late final _inRecipe = widget.recipe.ingredients.firstWhere(
     (it) => it.id == widget.ingredient.id,
   );
@@ -87,7 +94,7 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     final typed = _typed;
     if (typed == null) return widget.ingredient;
     final entered = _fromRecipe.entered;
-    if (entered == null) {
+    if (_isInGrams || entered == null) {
       return switch (gramsOf(typed)) {
         final grams? => _fromRecipe.withAmount(grams, null),
         null => null,
@@ -105,6 +112,32 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     return grams > 0
         ? _fromRecipe.withAmount(grams, Entered(entered.unit, count))
         : null;
+  }
+
+  /// The number that was most likely meant as grams, or null.
+  double? get _meantGrams => switch ((_amount, _fromRecipe.entered)) {
+    (OpenIngredient(entered: final now?, :final grams), final before?)
+        when _typed != null &&
+            isNewlyMeantAsGrams(
+              now.unit,
+              now.count,
+              grams,
+              before: before.count,
+              gramsBefore: _fromRecipe.grams,
+              portions: widget.meal.portions,
+            ) =>
+      now.count.number.toDouble(),
+    _ => null,
+  };
+
+  void _takeAsGrams(double grams) {
+    if (_haste.isActive) return;
+    _focus.unfocus();
+    setState(() {
+      _isInGrams = true;
+      _firstGrams = grams;
+      _typed = TypedNumber.read(typedForm(grams, decimalMark: '.'));
+    });
   }
 
   bool get _isFromRecipe => switch (_amount) {
@@ -147,12 +180,12 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
   String _button(AppTexts texts) {
     final amount = _amount;
     if (amount != null) {
-      return texts.takeAmount(
-        texts.enteredAmount(amount.grams, amount.entered),
+      return toBeginningOfSentenceCase(
+        texts.takeAmount(texts.listedAmount(amount.grams, amount.entered)),
       );
     }
     final typed = _typed!;
-    if (_fromRecipe.entered == null) return gramsButton(texts, typed, '');
+    if (_isInGrams) return gramsButton(texts, typed, '');
     return switch (typed) {
       NothingTyped() => texts.howManyMissing,
       NumberTyped() => texts.tooLittle,
@@ -163,7 +196,7 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final wanted = texts.enteredAmount(_fromRecipe.grams, _fromRecipe.entered);
+    final wanted = texts.listedAmount(_fromRecipe.grams, _fromRecipe.entered);
     final start = widget.ingredient.entered;
     final hasOwn =
         widget.ingredient.grams != _fromRecipe.grams ||
@@ -178,15 +211,21 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
         title: widget.name,
         onBack: _back,
         foot: [
+          // As long as nothing is another amount, both would do the same.
+          if (hasOwn || !_isFromRecipe)
+            AppButton(
+              _button(texts),
+              onTap: () {
+                if (!_haste.isActive) _take();
+              },
+            ),
           AppButton(
-            _button(texts),
-            onTap: () {
-              if (!_haste.isActive) _take();
-            },
-          ),
-          AppButton(
-            hasOwn ? texts.backToAmount(wanted) : texts.keepAmount(wanted),
-            kind: ButtonKind.secondary,
+            toBeginningOfSentenceCase(
+              hasOwn ? texts.backToAmount(wanted) : texts.keepAmount(wanted),
+            ),
+            kind: hasOwn || !_isFromRecipe
+                ? ButtonKind.secondary
+                : ButtonKind.primary,
             onTap: _keep,
           ),
         ],
@@ -200,10 +239,11 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
             color: context.colors.muted,
           ),
           const SizedBox(height: AppSizes.gap),
-          if (start == null)
+          if (_isInGrams || start == null)
             GramsInput(
               texts.howMuchTaken,
-              initialGrams: widget.ingredient.grams,
+              key: ValueKey(_firstGrams),
+              initialGrams: _firstGrams,
               focus: _focus,
               isIgnoring: () => _haste.isActive,
               onChanged: typed,
@@ -219,13 +259,30 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
               onDone: _focus.unfocus,
             ),
           if (_amount case final amount?) ...[
-            if (start != null)
+            if (!_isInGrams && start != null)
               AppText(
                 texts.amountInGrams(amount.grams, amount.entered),
                 AppTextStyle.unit,
                 color: context.colors.muted,
                 align: TextAlign.center,
               ),
+            if (_meantGrams case final grams?) ...[
+              Semantics(
+                liveRegion: true,
+                child: AppNote(
+                  texts.meantGrams(
+                    texts.enteredAmount(amount.grams, amount.entered),
+                    texts.enteredGrams(amount.grams),
+                    texts.enteredGrams(grams),
+                  ),
+                ),
+              ),
+              AppButton(
+                texts.takeGrams(texts.enteredGrams(grams)),
+                kind: ButtonKind.link,
+                onTap: () => _takeAsGrams(grams),
+              ),
+            ],
             _then(texts, amount),
           ],
         ],
@@ -244,6 +301,12 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
       ]),
     );
     final before = calories(widget.recipe);
+    // The same words say nothing about another amount if the calories are not
+    // all known.
+    final isSame =
+        _isFromRecipe ||
+        (now == before &&
+            widget.recipe.portion[Nutrient.calories] is KnownAmount);
     return MergeSemantics(
       child: Semantics(
         liveRegion: true,
@@ -265,11 +328,12 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
                 ],
               ),
             ),
-            AppText(
-              now == before ? texts.asInRecipe : texts.insteadOf(before),
-              AppTextStyle.rowText,
-              color: context.colors.muted,
-            ),
+            if (isSame || now != before)
+              AppText(
+                isSame ? texts.asInRecipe : texts.insteadOf(before),
+                AppTextStyle.rowText,
+                color: context.colors.muted,
+              ),
           ],
         ),
       ),
@@ -381,6 +445,69 @@ class _SaveScaledPageState extends State<SaveScaledPage> with Saving {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Asks somebody who leaves a scaled recipe what becomes of the amounts that
+/// they have changed: nothing of them is stored.
+class LeaveScaledPage extends StatefulWidget {
+  const LeaveScaledPage({
+    super.key,
+    required this.title,
+    required this.portions,
+    required this.onSave,
+    required this.onDrop,
+  });
+
+  final String title;
+
+  /// What the amounts are for.
+  final int portions;
+
+  /// One of the two is called when this page is closed.
+  final VoidCallback onSave;
+  final VoidCallback onDrop;
+
+  @override
+  State<LeaveScaledPage> createState() => _LeaveScaledPageState();
+}
+
+class _LeaveScaledPageState extends State<LeaveScaledPage> with Saving {
+  void _answer(VoidCallback then) {
+    if (isHasty || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    closePage(context);
+    then();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return AppPage(
+      title: widget.title,
+      onBack: goBack,
+      isCentered: true,
+      foot: [
+        AppButton(texts.save, onTap: () => _answer(widget.onSave)),
+        AppButton(
+          texts.dontSave,
+          kind: ButtonKind.secondary,
+          onTap: () => _answer(widget.onDrop),
+        ),
+        AppButton(texts.goOnCooking, kind: ButtonKind.quiet, onTap: goBack),
+      ],
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppIcon(
+            AppIcons.edit,
+            size: AppSizes.bigIcon,
+            color: context.colors.accent,
+          ),
+        ),
+        AppHeading(texts.notSavedYet),
+        AppText(texts.amountsNotSaved(widget.portions), AppTextStyle.lead),
+      ],
     );
   }
 }

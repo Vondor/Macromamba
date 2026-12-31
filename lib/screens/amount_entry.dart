@@ -212,27 +212,24 @@ final class AmountEntry {
   /// means grams.
   double? get _meantGrams => switch ((unit, _count, wholeGrams)) {
     (final unit?, final count?, final all?)
-        when _draft.count != null &&
-            isMeantAsGrams(unit, count, all) &&
-            !_isLikeStored(count) =>
+        when _draft.count != null && _isMeantAsGrams(unit, count, all) =>
       count.number.toDouble(),
     _ => null,
   };
 
-  /// Whether so many are nothing new: a recipe for 21 has 21 spoons of oil, and
-  /// nobody who makes 22 of them means grams. Not if the stored amount is a lot
-  /// for a single portion too, nor for more than twice as many.
-  bool _isLikeStored(KitchenCount count) => switch ((entered, grams)) {
-    (Entered(:final unit, count: final before), final all?)
-        when _isAsStored && isMeantAsGrams(unit, before, all) =>
-      count.thousandths <= before.thousandths * 2 &&
-          !isMeantAsGrams(
+  bool _isMeantAsGrams(KitchenUnit unit, KitchenCount count, double all) =>
+      switch ((entered, grams)) {
+        (Entered(count: final before), final gramsBefore?) when _isAsStored =>
+          isNewlyMeantAsGrams(
             unit,
-            before.scaled(from: portions, to: 1)!,
-            all / portions,
+            count,
+            all,
+            before: before,
+            gramsBefore: gramsBefore,
+            portions: portions,
           ),
-    _ => false,
-  };
+        _ => isMeantAsGrams(unit, count, all),
+      };
 
   void _takeAsGrams(String text) {
     _unit = null;
