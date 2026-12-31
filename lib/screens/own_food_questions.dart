@@ -230,12 +230,16 @@ class DeleteFoodPage extends StatefulWidget {
     super.key,
     required this.name,
     required this.users,
+    this.hasProductBehind = false,
     required this.onDelete,
     required this.onDone,
   });
 
   final String name;
   final FoodUsers users;
+
+  /// Whether the scanned product that it is a correction of counts again then.
+  final bool hasProductBehind;
   final Future<void> Function() onDelete;
 
   /// Called when this page is closed and the food is gone.
@@ -281,7 +285,9 @@ class _DeleteFoodPageState extends State<DeleteFoodPage> with Saving {
           if (whereItIs != null)
             AppText('$whereItIs. ${texts.staysThere}', AppTextStyle.lead),
           AppText(
-            texts.notFoundAnyMore,
+            widget.hasProductBehind
+                ? texts.productCountsAgain
+                : texts.notFoundAnyMore,
             AppTextStyle.body,
             color: context.colors.muted,
           ),

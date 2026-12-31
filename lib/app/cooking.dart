@@ -220,21 +220,38 @@ class Cooking extends ChangeNotifier {
       );
 
   /// The store has given the ingredients made of [food] its new name and
-  /// values.
-  Future<void> foodChanged(OwnFood food) => _inTurn(() async {
+  /// values. [before] is the food that it took the place of, if it is another
+  /// one.
+  Future<void> foodChanged(OwnFood food, {Food? before}) => _inTurn(() async {
+    final Food(:source, :key) = before ?? food;
     for (final (i, it) in _takenOut.indexed) {
-      if (it.foodSource != food.source || it.foodKey != food.key) continue;
+      if (it.foodSource != source || it.foodKey != key) continue;
       _takenOut[i] = OpenIngredient(
         id: it.id,
         position: it.position,
-        foodSource: it.foodSource,
-        foodKey: it.foodKey,
+        foodSource: food.source,
+        foodKey: food.key,
         foodName: food.name,
         ingredient: Ingredient(per100Grams: food.per100Grams, grams: it.grams),
         entered: it.entered,
       );
     }
-    if (_meals case final LooseMealStore loose) loose.foodChanged(food);
+    if (_outdated case final weighing? when before != null) {
+      // The same is in the pot, only by another name.
+      final old = '$source $key ';
+      _outdated = (
+        grams: weighing.grams,
+        pot: ([
+          for (final it in weighing.pot.split('\n'))
+            it.startsWith(old)
+                ? '${food.source} ${food.key} ${it.substring(old.length)}'
+                : it,
+        ]..sort()).join('\n'),
+      );
+    }
+    if (_meals case final LooseMealStore loose) {
+      loose.foodChanged(food, before: before);
+    }
     if (_meal case final before?) _meal = await _meals.readAgain(before.id);
     notifyListeners();
   });

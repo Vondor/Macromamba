@@ -279,6 +279,13 @@ class _LookupPageState extends State<LookupPage> with Saving {
         ),
         if (product.hasDoubts)
           AppNote(texts.valuesLookOdd, icon: AppIcons.warning, isWarning: true),
+        AppText(
+          product.isPer100Millilitres
+              ? texts.per100MillilitresFromList
+              : texts.per100GramsFromList,
+          AppTextStyle.note,
+          color: context.colors.muted,
+        ),
         Column(
           children: [
             for (final it in _order)
@@ -294,13 +301,6 @@ class _LookupPageState extends State<LookupPage> with Saving {
                 },
               ),
           ],
-        ),
-        AppText(
-          product.isPer100Millilitres
-              ? texts.per100MillilitresFromList
-              : texts.per100GramsFromList,
-          AppTextStyle.note,
-          color: context.colors.muted,
         ),
         const OpenFoodFactsCredit(),
       ],

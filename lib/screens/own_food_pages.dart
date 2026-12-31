@@ -278,6 +278,7 @@ final class OwnFoodPages {
                           ? null
                           : FoodWeights(foods, basic, now, now.name),
                       origin: now == null ? null : _originOf(basic, now),
+                      isFromPackage: now?.isFromPackage ?? true,
                       isFromBasicFood: now != null && _comesFromBasic(now),
                       onChange: now == null
                           ? null

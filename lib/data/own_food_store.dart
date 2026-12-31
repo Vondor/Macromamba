@@ -6,6 +6,7 @@ import '../domain/nutrition/nutrients.dart';
 import 'app_database.dart';
 import 'food.dart';
 import 'nutrients.dart';
+import 'product_store.dart';
 import 'store_exception.dart';
 import 'stored_values.dart';
 import 'tables.dart';
@@ -35,6 +36,11 @@ final class OwnFood implements Food {
 
   static const sourceName = 'own';
 
+  /// Whether its values are those of a package, which has them for 100 g or,
+  /// on a drink, for 100 ml. Which of them is not stored.
+  bool get isFromPackage =>
+      barcode != null || copiedFromSource == Product.sourceName;
+
   @override
   String get source => sourceName;
 
@@ -49,7 +55,7 @@ final class OwnFood implements Food {
   late final Nutrients per100Grams = decodeAmounts(_nutrients);
 }
 
-/// What an own food is in: the names of the [recipes], and whether it is in the
+/// What a food is in: the names of the [recipes], and whether it is in the
 /// open meal of the tab Cook. A recipe that somebody has begun to change counts
 /// once, also if the food is only in the changes.
 typedef FoodUsers = ({List<String> recipes, bool isInOpenMeal});
@@ -78,11 +84,14 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients FROM fo
       ),
   ];
 
+  /// If it [takesPlace], every ingredient made of [copyOf] is one of the new
+  /// food from then on, as after a [change] of that.
   Future<OwnFood> add(
     String name,
     Nutrients per100Grams, {
     Food? copyOf,
     String? barcode,
+    bool takesPlace = false,
   }) => _store.write((change) async {
     final nutrients = encodeAmounts(per100Grams);
     final from = await _originOf(change, copyOf);
@@ -100,6 +109,20 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients FROM fo
         'food_key': id,
         'grams': grams,
       });
+    }
+    if (takesPlace && copyOf != null) {
+      for (final row in await change.select(
+        'SELECT id FROM recipe_ingredient '
+        'WHERE food_source = ? AND food_key = ?',
+        [copyOf.source, copyOf.key],
+      )) {
+        await change.copyFoodInto(
+          row['id']! as String,
+          food: (source: _source, key: id),
+          foodName: name,
+          nutrients: nutrients,
+        );
+      }
     }
     return OwnFood._(
       id,
@@ -197,8 +220,8 @@ SELECT id FROM recipe_ingredient WHERE food_source = ? AND food_key = ?
   Future<void> bringBack(String id) =>
       _store.write((change) => change.restore(SyncedTable.food, id));
 
-  /// Nothing that lies in the bin counts.
-  Future<FoodUsers> usersOf(OwnFood food) async {
+  /// Nothing that lies in the bin counts. Also for a product.
+  Future<FoodUsers> usersOf(Food food) async {
     final rows = await _store.select(
       '''
 SELECT DISTINCT IFNULL(o.id, r.id) AS id, IFNULL(o.name, r.name) AS name,
@@ -207,7 +230,7 @@ SELECT DISTINCT IFNULL(o.id, r.id) AS id, IFNULL(o.name, r.name) AS name,
   LEFT JOIN recipe o ON r.kind = 'draft' AND o.id = r.origin_id
   WHERE i.food_source = ? AND i.food_key = ? AND i.deleted_at IS NULL
     AND r.deleted_at IS NULL AND r.kind <> 'older' AND o.deleted_at IS NULL''',
-      [_source, food.id],
+      [food.source, food.key],
     );
     return (
       recipes: [

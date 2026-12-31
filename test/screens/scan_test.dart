@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/open_food_facts.dart';
@@ -364,6 +365,172 @@ void main() {
     expect(find.byType(MyFoodsPage), findsOneWidget);
     expect(find.text('Better biscuits'), findsOneWidget);
     expect(find.text('Oat biscuits'), findsNothing);
+  });
+
+  /// A recipe with 50 g of biscuits in it, and biscuits in the open meal.
+  Future<ScanTester> withBiscuitsInARecipe(WidgetTester tester) async {
+    final app = ScanTester(tester)..knows(found());
+    await app.start();
+    for (final isSaved in [true, false]) {
+      await app.tapText('Scan a package');
+      await app.scan(oatBarcode);
+      if (isSaved) await app.tapText('Yes, that’s right');
+      await app.type('50');
+      await app.tapText('Put it in the pot');
+      if (!isSaved) break;
+      await app.tapText('Save');
+      await app.type('Trifle');
+      await app.tapText('Save');
+      await app.systemBack();
+      await app.tapText('Cook');
+    }
+    return app;
+  }
+
+  Future<List<String>> parts(ScanTester app) async => [
+    for (final it in await app.rows('recipe_ingredient'))
+      '${it['food_source']}: ${it['food_name']}',
+  ];
+
+  testWidgets('correcting a product asks about recipes and changes them, as '
+      'with an own food', (tester) async {
+    final app = await withBiscuitsInARecipe(tester);
+    await app.systemBack();
+    await app.tapText('More');
+    await app.tapText('My foods');
+    await app.tapText('Oat biscuits');
+    await app.tapText('Correct it');
+    await app.type('440', into: field('Calories in kcal'));
+    await app.tapText('Save');
+    expect(shows('is in your open meal and 1 recipe'), isTrue);
+    expect(find.text('Trifle'), findsOneWidget);
+    await app.tapText('Cancel');
+    expect(await parts(app), everyElement('product: Oat biscuits'));
+    expect(await app.rows('food'), isEmpty);
+
+    await app.tapText('Save');
+    await app.tapText('Change it everywhere');
+    expect(find.byType(MyFoodsPage), findsOneWidget);
+    expect(find.text('Oat biscuits'), findsOneWidget);
+    expect(await parts(app), ['own: Oat biscuits', 'own: Oat biscuits']);
+    await app.systemBack();
+    await app.tapText('Recipes');
+    await app.tapText('Trifle');
+    // Half of 440.
+    expect(shows('220'), isTrue);
+    await app.systemBack();
+    await app.tapText('Cook');
+    await app.tapText('Go on with your meal');
+    expect(shows('220'), isTrue);
+  });
+
+  testWidgets('a correction as a new food leaves the product and its recipes '
+      'alone', (tester) async {
+    final app = await withBiscuitsInARecipe(tester);
+    await app.systemBack();
+    await app.tapText('More');
+    await app.tapText('My foods');
+    await app.tapText('Oat biscuits');
+    await app.tapText('Correct it');
+    await app.type('440', into: field('Calories in kcal'));
+    await app.tapText('Save');
+    await app.tapText('Save as a new food');
+    expect(find.text('Oat biscuits'), findsOneWidget);
+    expect(find.text('Oat biscuits (copy)'), findsOneWidget);
+    expect(await parts(app), everyElement('product: Oat biscuits'));
+    expect((await app.rows('food')).single['barcode'], isNull);
+  });
+
+  testWidgets('corrected from the pot, it is in the pot once and no edit of '
+      'its own', (tester) async {
+    final app = await withBiscuitsInARecipe(tester);
+    await app.tapText('Oat biscuits');
+    await app.tapLabel('Where the values come from');
+    await app.tapText('Correct it');
+    await app.type('440', into: field('Calories in kcal'));
+    await app.tapText('Save');
+    final writes = app.store.writes;
+    await app.tapText('Change it everywhere');
+    expect(app.store.writes, writes + 1);
+    expect(shows('220'), isTrue);
+    expect(await parts(app), ['own: Oat biscuits', 'own: Oat biscuits']);
+    await app.tapLabel('Where the values come from');
+    expect(shows('corrected by you'), isTrue);
+  });
+
+  testWidgets('whoever deletes a correction is told that the package counts '
+      'again', (tester) async {
+    final app = await withBiscuitsInARecipe(tester);
+    await app.systemBack();
+    await app.tapText('More');
+    await app.tapText('My foods');
+    await app.tapText('Oat biscuits');
+    await app.tapText('Correct it');
+    await app.type('Better biscuits', into: field('Name'));
+    await app.tapText('Save');
+    await app.tapText('Change it everywhere');
+    await app.tapText('Better biscuits');
+    await app.tapText('Delete');
+    expect(shows('You won’t find it in the search'), isFalse);
+    expect(shows('The package you scanned stays in your foods'), isTrue);
+    await app.tapText('Delete');
+    expect(find.text('Oat biscuits'), findsOneWidget);
+  });
+
+  testWidgets('for what the values are stands above them, and later pages say '
+      'nothing false about a drink', (tester) async {
+    final app = ScanTester(tester)
+      ..knows(
+        found(
+          name: 'Oat drink',
+          sets: [inputSet(nutrients(oatValues), per: '100ml')],
+        ),
+      );
+    await app.start();
+    await app.tapText('Scan a package');
+    await app.scan(oatBarcode);
+    final per = tester.getRect(find.textContaining('per 100 ml'));
+    expect(per.bottom, lessThan(tester.getRect(find.text('Calories')).top));
+    expect(
+      per.bottom,
+      lessThan(tester.getRect(find.text('Yes, that’s right')).top),
+    );
+    await app.tapText('Correct it');
+    expect(find.text('From the package, per 100 ml'), findsOneWidget);
+    await app.systemBack();
+    await app.tapText('Yes, that’s right');
+    await app.tapLabel('Where the values come from');
+    expect(find.text('100 g have'), findsNothing);
+    expect(find.text('100 g or 100 ml have'), findsOneWidget);
+    expect(shows('counts 100 ml as 100 g'), isTrue);
+    await app.tapText('Correct it');
+    expect(find.text('From the package, per 100 g or 100 ml'), findsOneWidget);
+    await app.tapText('Save');
+    await app.tapLabel('Where the values come from');
+    expect(find.text('100 g or 100 ml have'), findsOneWidget);
+    await app.tapText('Change');
+    expect(find.text('From the package, per 100 g or 100 ml'), findsOneWidget);
+  });
+
+  testWidgets('a name without spaces stays readable', (tester) async {
+    final app = ScanTester(tester)..knows(found(name: 'x' * 100));
+    await app.start(size: smallScreen);
+    await app.tapText('Scan a package');
+    await app.scan(oatBarcode);
+    final name = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.textContaining('xxxx'),
+        matching: find.byType(RichText),
+      ),
+    );
+    final style = name.text.style!;
+    expect(
+      name.textScaler.scale(style.fontSize!),
+      greaterThanOrEqualTo(style.fontSize! / 2),
+    );
+    expect(name.textScaler.scale(style.fontSize!), greaterThanOrEqualTo(12));
+    expect(name.size.width, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a product without a name, with strange values', (tester) async {

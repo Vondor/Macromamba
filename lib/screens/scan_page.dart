@@ -102,6 +102,13 @@ class _ScanPageState extends State<ScanPage> {
         ),
       ],
       children: [
+        // Above the picture: with large text it would be out of sight below it,
+        // and the camera may read a package at once.
+        AppText(
+          texts.whatScanSends,
+          AppTextStyle.note,
+          color: context.colors.muted,
+        ),
         ExcludeSemantics(
           child: CustomPaint(
             foregroundPainter: _Frame(context.colors.accent),
@@ -134,12 +141,6 @@ class _ScanPageState extends State<ScanPage> {
         AppText(
           texts.holdBarcode,
           AppTextStyle.sectionTitle,
-          align: TextAlign.center,
-        ),
-        AppText(
-          texts.whatScanSends,
-          AppTextStyle.note,
-          color: context.colors.muted,
           align: TextAlign.center,
         ),
       ],
@@ -279,6 +280,13 @@ class _TypeBarcodePageState extends State<TypeBarcodePage> {
       onBack: () => closePage(context),
       foot: [AppButton(texts.lookItUp, onTap: _lookUp)],
       children: [
+        // Somebody without a camera has not seen it on the page before, and
+        // the keyboard would cover it below the field.
+        AppText(
+          texts.whatScanSends,
+          AppTextStyle.note,
+          color: context.colors.muted,
+        ),
         AppField(
           texts.numberUnderLines,
           controller: _controller,
@@ -302,12 +310,6 @@ class _TypeBarcodePageState extends State<TypeBarcodePage> {
         AppText(
           texts.usualDigits,
           AppTextStyle.body,
-          color: context.colors.muted,
-        ),
-        // Somebody without a camera has not seen it on the page before.
-        AppText(
-          texts.whatScanSends,
-          AppTextStyle.note,
           color: context.colors.muted,
         ),
       ],

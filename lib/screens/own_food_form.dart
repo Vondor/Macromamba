@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import '../app/own_foods.dart';
 import '../app/theme.dart';
 import '../data/food.dart';
+import '../data/open_food_facts.dart';
 import '../data/own_food_store.dart';
 import '../data/product_store.dart';
 import '../domain/label_check.dart';
@@ -340,34 +341,51 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
       otherName ?? name,
       values,
       copyOf: widget.food ?? widget.copyOf,
-      barcode: widget.food == null ? widget.barcode : null,
+      // Beside the product, which keeps its package.
+      barcode: otherName == null ? widget.barcode : null,
     );
     final food = widget.food;
-    if (food == null) return _finish(add);
-    if (name == food.name && values.isSameAs(food.per100Grams)) {
-      return widget.onSaved(context, food);
-    }
-    Future<OwnFood> change() => widget.foods.change(food, name, values);
-    final users = await _readUsers(food);
+    // A product is corrected like an own food, but its values can't be changed:
+    // the new food takes its place.
+    final corrected = widget.copyOf?.source == Product.sourceName
+        ? widget.copyOf
+        : null;
+    final before = food ?? corrected;
+    if (before == null) return _finish(add);
+    final isSame =
+        name == widget.initialName && values.isSameAs(before.per100Grams);
+    if (food != null && isSame) return widget.onSaved(context, food);
+    Future<OwnFood> change() => food != null
+        ? widget.foods.change(food, name, values)
+        : widget.foods.add(
+            name,
+            values,
+            copyOf: corrected,
+            barcode: widget.barcode,
+            takesPlace: true,
+          );
+    // Nobody sees a difference.
+    if (isSame) return _finish(change);
+    final users = await _readUsers(before);
     if (users == null || !mounted) return;
     if (users.recipes.isEmpty && !users.isInOpenMeal) return _finish(change);
     openPage(
       context,
       FoodUsedPage(
-        name: food.name,
+        name: widget.initialName,
         users: users,
         onChange: change,
-        onNew: () => add(_nameBeside(food)),
+        onNew: () => add(_nameBeside(widget.initialName)),
         onDone: (saved) => widget.onSaved(context, saved),
       ),
     );
   }
 
-  /// The name of a new food beside [food], which stays. Two with the same name
-  /// could not be told apart; whoever typed another one gets that.
-  String _nameBeside(OwnFood food) {
+  /// The name of a new food beside the one called [old], which stays. Two with
+  /// the same name could not be told apart; whoever typed another one gets that.
+  String _nameBeside(String old) {
     var name = _typedName;
-    if (plainName(name) != plainName(food.name)) return name;
+    if (plainName(name) != plainName(old)) return name;
     final texts = AppTexts.of(context);
     do {
       name = texts.nameOfCopy(name);
@@ -382,7 +400,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
   }
 
   /// Null if they could not be read, which the page says then.
-  Future<FoodUsers?> _readUsers(OwnFood food) async {
+  Future<FoodUsers?> _readUsers(Food food) async {
     FoodUsers? users;
     final isRead = await save(
       () async => users = await widget.foods.usersOf(food),
@@ -398,6 +416,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
       DeleteFoodPage(
         name: food.name,
         users: users,
+        hasProductBehind: widget.foods.productBehind(food) != null,
         onDelete: () => widget.foods.delete(food),
         onDone: () => widget.onDeleted!(context),
       ),
@@ -467,13 +486,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
         if (hasVisible(_typedName) &&
             widget.foods.hasName(_typedName, except: food))
           Semantics(liveRegion: true, child: AppNote(texts.nameTaken)),
-        AppHeading(
-          // An onion has no package.
-          widget.copyOf == null || widget.copyOf?.source == Product.sourceName
-              ? texts.perHundredFromPackage
-              : texts.hundredGramsHave,
-          style: AppTextStyle.sectionTitle,
-        ),
+        AppHeading(_perHundred(texts), style: AppTextStyle.sectionTitle),
         _row(texts, rows.first),
         if (kilojoules != null) ...[
           Semantics(
@@ -530,6 +543,21 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
       ],
     );
   }
+
+  String _perHundred(AppTexts texts) => switch (widget.copyOf) {
+    // Only the list says for what its values are. It is not stored, so later
+    // the page can only name both.
+    ListedProduct(:final isPer100Millilitres) =>
+      isPer100Millilitres
+          ? texts.perHundredMillilitresFromPackage
+          : texts.perHundredFromPackage,
+    Food(source: Product.sourceName) => texts.perHundredOfEither,
+    // An onion has no package.
+    _? => texts.hundredGramsHave,
+    null when widget.barcode != null || (widget.food?.isFromPackage ?? false) =>
+      texts.perHundredOfEither,
+    null => texts.perHundredFromPackage,
+  };
 
   List<_Value> get _shown => [
     for (final it in _all)

@@ -27,6 +27,15 @@ final class Product implements Food {
   /// The other way round.
   static String barcodeOf(String key) => key.split(':').last;
 
+  /// The key that an ingredient made of it has in a file, whose form has no
+  /// products yet (docs/DATA_FORMAT.md).
+  static String keyInFile(String key) => barcodeOf(key).padLeft(32, '0');
+
+  /// Whether [key] is such a one. No barcode has more than 14 digits, and no
+  /// random id begins with so many zeros.
+  static bool isKeyInFile(String key) => _keyInFile.hasMatch(key);
+  static final _keyInFile = RegExp(r'^0{18}\d{14}$');
+
   @override
   String get source => sourceName;
 

@@ -66,10 +66,12 @@ final class LooseMealStore implements OpenMealStore {
     OpenIngredient Function(OpenIngredient it) change,
   ) => [for (final it in _meal.ingredients) it.id == id ? change(it) : it];
 
-  /// Its new name and values count in this meal too.
-  void foodChanged(OwnFood food) {
+  /// Its new name and values count in this meal too. [before] is the food that
+  /// it took the place of, if it is another one.
+  void foodChanged(OwnFood food, {Food? before}) {
+    final Food(:source, :key) = before ?? food;
     OpenIngredient changed(OpenIngredient it) =>
-        it.foodSource == food.source && it.foodKey == food.key
+        it.foodSource == source && it.foodKey == key
         ? _with(it, food: food, name: food.name)
         : it;
     _become(ingredients: [..._meal.ingredients.map(changed)]).ignore();

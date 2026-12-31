@@ -42,6 +42,10 @@ void main() {
           await app.systemBack();
 
           await app.tapText(texts.scanPackage);
+          // All of it before anything can be sent, however large the text is.
+          for (final it in [texts.scanPackage, texts.whatScanSends]) {
+            expect(tester.getRect(find.text(it)).bottom, lessThan(640));
+          }
           await check('04-scan');
           await app.tapText(texts.typeNumberInstead);
           await check('05-type');
@@ -126,6 +130,27 @@ void main() {
           await app.tapTab(texts.tabMore);
           await app.tapText(texts.myFoods);
           await check('15-my-foods');
+          await app.systemBack();
+
+          await app.tapText(texts.saveOrGetData);
+          expect(find.text(texts.onlyScanned), findsOneWidget);
+          await check('16-only-scanned');
+          await app.systemBack();
+
+          await app.tapText(texts.myFoods);
+          await app.tapText(
+            'Oat biscuits with pumpkin seeds and dark chocolate',
+          );
+          await check('17-product');
+          await app.tapText(texts.correctIt);
+          await check('18-correct-later');
+          await app.tapText(texts.save);
+          await app.tapText(
+            'Oat biscuits with pumpkin seeds and dark chocolate',
+          );
+          await app.tapText(texts.delete);
+          expect(find.text(texts.productCountsAgain), findsOneWidget);
+          await check('19-delete-corrected');
         });
       }
     }

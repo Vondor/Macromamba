@@ -6,9 +6,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/basic_foods.dart';
+import 'package:macromamba/data/food.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
+import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
@@ -48,10 +50,13 @@ void main() {
     folder.deleteSync(recursive: true);
   });
 
-  NewIngredient of(OwnFood food, double grams) => (
+  NewIngredient of(Food food, double grams) => (
     foodSource: food.source,
     foodKey: food.key,
-    foodName: food.name,
+    foodName: switch (food) {
+      OwnFood(:final name) || Product(:final name) => name,
+      _ => throw UnsupportedError(food.code),
+    },
     per100Grams: food.per100Grams,
     grams: grams,
   );
@@ -184,6 +189,40 @@ void main() {
         shown((await recipes.read(away)).meal).first,
         'Pasta, new 200 g ${Amount.known(350)}',
       );
+    });
+
+    test('takes the place of a product everywhere, or nowhere', () async {
+      final product = await ProductStore(db)
+          .keep('2900000000018', 'Biscuits', _values(452));
+      await meals.start(of(product, 50));
+      final users = await foods.usersOf(product);
+      expect(users.recipes, isEmpty);
+      expect(users.isInOpenMeal, isTrue);
+      final edited = await editedNumbers();
+      Future<OwnFood> correct(OwnFoodStore store) => store.add(
+        'Better biscuits',
+        _values(460),
+        copyOf: product,
+        barcode: product.barcode,
+        takesPlace: true,
+      );
+      await expectLater(
+        correct(OwnFoodStore(_FailsAtTheEnd(db))),
+        throwsA(isA<StoreException>()),
+      );
+      expect((await foods.usersOf(product)).isInOpenMeal, isTrue);
+
+      final own = await correct(foods);
+      expect((await foods.usersOf(product)).isInOpenMeal, isFalse);
+      expect((await foods.usersOf(own)).isInOpenMeal, isTrue);
+      expect(shown((await meals.read())!), [
+        'Better biscuits 50 g ${Amount.known(460)}',
+      ]);
+      // Nobody has edited the meal.
+      expect(await editedNumbers(), edited);
+      // Beside it, nothing changes.
+      await foods.add('Third', _values(1), copyOf: own);
+      expect((await foods.usersOf(own)).isInOpenMeal, isTrue);
     });
 
     test('is changed everywhere or nowhere', () async {

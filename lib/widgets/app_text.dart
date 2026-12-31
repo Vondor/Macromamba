@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
@@ -8,7 +10,8 @@ import '../app/theme.dart';
 /// Every text of the app. If a single word is wider than the place it has,
 /// which happens with large text and long German or Polish words, this one
 /// text gets smaller until the word fits, instead of being cut off or broken
-/// in the middle.
+/// in the middle. Only what is longer than any real word is broken, as nobody
+/// could read it then: a name can be a hundred letters without a space.
 ///
 /// It measures its place, so it cannot stand in an `IntrinsicHeight` or
 /// `IntrinsicWidth`, and in a `Row` it needs an `Expanded` or `Flexible`.
@@ -34,11 +37,18 @@ class AppText extends StatelessWidget {
           text,
           textAlign: align,
           style: shown,
-          textScaler: fitting(context, text, shown, place.maxWidth),
+          textScaler: switch (fitting(context, text, shown, place.maxWidth)) {
+            final _Smaller it when _endless.hasMatch(text) => it.butReadable(
+              shown.fontSize!,
+            ),
+            final it => it,
+          },
         );
       },
     );
   }
+
+  static final _endless = RegExp(r'\S{41}', unicode: true);
 
   /// The user's text size, or a smaller one if the longest word of [text] is
   /// wider than [width].
@@ -79,6 +89,17 @@ class _Smaller extends TextScaler {
 
   final TextScaler whole;
   final double factor;
+
+  /// Not below half of what the user has chosen, nor below [_least].
+  _Smaller butReadable(double fontSize) => _Smaller(
+    whole,
+    math.max(
+      factor,
+      math.max(0.5, math.min(1, _least / whole.scale(fontSize))),
+    ),
+  );
+
+  static const _least = 12.0;
 
   @override
   double scale(double fontSize) => whole.scale(fontSize) * factor;

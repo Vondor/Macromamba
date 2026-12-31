@@ -1730,6 +1730,14 @@
   "@hundredGramsHave": {
     "description": "Above the calories of a food"
   },
+  "hundredOfEitherHave": "100 g or 100 ml have",
+  "@hundredOfEitherHave": {
+    "description": "Like hundredGramsHave, for a food from a package, which can be a drink"
+  },
+  "gramsOrMillilitres": "100 g, or 100 ml if that’s what the package says. The app counts 100 ml as 100 g.",
+  "@gramsOrMillilitres": {
+    "description": "Goes on from valuesAreFor, for a food from a package"
+  },
   "valuesFrom": "Values from",
   "@valuesFrom": {
     "description": "Above valuesFromText"
@@ -1832,9 +1840,13 @@
   "@copiedFromGone": {
     "description": "Where the values of a food come from"
   },
-  "foodIsDeleted": "You deleted this food. Here it keeps its name and values.",
-  "@foodIsDeleted": {
-    "description": "On the page about an ingredient whose food was deleted"
+  "notInMyFoods": "Not among your foods",
+  "@notInMyFoods": {
+    "description": "On the page about an ingredient whose food is not there, with foodIsGone below it"
+  },
+  "foodIsGone": "It was deleted, or a file brought only the recipe. Here it keeps its name and values.",
+  "@foodIsGone": {
+    "description": "Below notInMyFoods. Both can be the case: the user deleted it, or a recipe came out of a file without it"
   },
   "listTypedIn": "{calories}, typed in",
   "@listTypedIn": {
@@ -1865,6 +1877,14 @@
   "perHundredFromPackage": "From the package, per 100 g",
   "@perHundredFromPackage": {
     "description": "Heading above the fields for calories, carbs, fat and protein"
+  },
+  "perHundredMillilitresFromPackage": "From the package, per 100 ml",
+  "@perHundredMillilitresFromPackage": {
+    "description": "Like perHundredFromPackage, for a drink"
+  },
+  "perHundredOfEither": "From the package, per 100 g or 100 ml",
+  "@perHundredOfEither": {
+    "description": "Like perHundredFromPackage, if it can be a drink"
   },
   "caloriesField": "Calories in kcal",
   "@caloriesField": {
@@ -2082,6 +2102,10 @@
   "notFoundAnyMore": "You won’t find it in the search any more. You can bring it back for 4 weeks: you’ll find it in the bin, under More.",
   "@notFoundAnyMore": {
     "description": "Before a food is deleted"
+  },
+  "productCountsAgain": "The package you scanned stays in your foods, with the values from Open Food Facts and without your changes. You can bring this food back for 4 weeks: you’ll find it in the bin, under More.",
+  "@productCountsAgain": {
+    "description": "Instead of notFoundAnyMore, for a food that is a correction of a scanned package"
   },
   "keepIt": "Keep it",
   "@keepIt": {
@@ -2594,6 +2618,10 @@
   "@saveFileText": {
     "description": "Below saveFileHead"
   },
+  "scannedNotInFile": "Packages you scanned aren’t in the file, only ones you corrected. Weights you set for a scanned package stay here too. Recipes keep the names and values. On the other phone, you can scan the packages again.",
+  "@scannedNotInFile": {
+    "description": "Below saveFileText and inTheFile, only if there are scanned packages"
+  },
   "anyoneCanRead": "Anyone who gets the file can read it.",
   "@anyoneCanRead": {
     "description": "The file has no password"
@@ -2617,6 +2645,14 @@
   "nothingToSave": "There’s nothing to save yet",
   "@nothingToSave": {
     "description": "Heading instead of saveFileHead, if there are neither recipes nor own foods"
+  },
+  "onlyScanned": "Scanned packages can’t go into a file",
+  "@onlyScanned": {
+    "description": "Heading instead of nothingToSave, if there are only scanned packages"
+  },
+  "onlyScannedText": "You can save recipes, your own foods and your own weights for other foods, but you don’t have any yet. On another phone, scan the packages again.",
+  "@onlyScannedText": {
+    "description": "Below onlyScanned, before nothingToSaveText"
   },
   "nothingToSaveText": "Did you save a file on another phone or in another Macromamba? Then get your recipes and foods from it here.",
   "@nothingToSaveText": {
@@ -2699,6 +2735,10 @@
   "addText": "Everything you have here stays as it is. What’s already here isn’t added again.",
   "@addText": {
     "description": "Below addQuestion"
+  },
+  "scannedNotInThisFile": "Some recipes have scanned packages in them. Their names and values come along, but the packages won’t be among your foods. Scan them again if you need them.",
+  "@scannedNotInThisFile": {
+    "description": "Below addText, only if a recipe in the file has a scanned package"
   },
   "addIt": "Add it",
   "@addIt": {

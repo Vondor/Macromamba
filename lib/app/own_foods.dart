@@ -16,7 +16,8 @@ import '../domain/recipe_names.dart';
 import 'unit_weights.dart';
 
 /// Something that has a copy of a food's name and values and shows them.
-typedef FoodFollower = Future<void> Function(OwnFood food);
+/// [before] is the product that the food took the place of, if it did.
+typedef FoodFollower = Future<void> Function(OwnFood food, {Food? before});
 
 /// Foods of all kinds that fit what was typed, the best first. As in
 /// [FoundFoods].
@@ -84,6 +85,17 @@ class OwnFoods extends ChangeNotifier {
   /// which it is stored.
   Food? withBarcode(String barcode) =>
       _ownWithBarcode(barcode) ?? _products[barcode];
+
+  /// The product that is shown again when [food] is deleted, as nothing else
+  /// has its place.
+  Product? productBehind(OwnFood food) {
+    final barcode = food.barcode;
+    if (barcode == null) return null;
+    final isAlone = _all.every(
+      (it) => it.$2.barcode != barcode || it.$2.id == food.id,
+    );
+    return isAlone ? _products[barcode] : null;
+  }
 
   /// Keeps a product of Open Food Facts that the user has compared with the
   /// package.
@@ -184,6 +196,10 @@ class OwnFoods extends ChangeNotifier {
     return search;
   }
 
+  /// Whether there is anything about scanned packages that is no own food: the
+  /// [products], or the user's own weights for one.
+  bool get hasScanned => products.isNotEmpty || weights.hasOfProducts;
+
   Future<void> load() => Future.wait([_load(), weights.load()]);
 
   Future<void> _load() async {
@@ -218,18 +234,23 @@ class OwnFoods extends ChangeNotifier {
     return a.$2.id.compareTo(b.$2.id);
   }
 
+  /// If it [takesPlace], what was made of [copyOf] is made of the new food from
+  /// then on, and all followers show it when this ends.
   Future<OwnFood> add(
     String name,
     Nutrients per100Grams, {
     Food? copyOf,
     String? barcode,
+    bool takesPlace = false,
   }) async {
     final food = await _store.add(
       name,
       per100Grams,
       copyOf: copyOf,
       barcode: barcode,
+      takesPlace: takesPlace,
     );
+    if (takesPlace) await _tellFollowers(food, before: copyOf);
     // It may have been given those of its food.
     if (copyOf?.source == OwnFood.sourceName) await weights.load();
     _put(food);
@@ -243,16 +264,20 @@ class OwnFoods extends ChangeNotifier {
     Nutrients per100Grams,
   ) async {
     final changed = await _store.change(food, name, per100Grams);
+    await _tellFollowers(changed);
+    _put(changed);
+    return changed;
+  }
+
+  Future<void> _tellFollowers(OwnFood food, {Food? before}) async {
     for (final follower in [..._followers]) {
       try {
-        await follower(changed);
+        await follower(food, before: before);
       } catch (_) {
         // It is stored. Who could not read it again has the old copy until the
         // next time.
       }
     }
-    _put(changed);
-    return changed;
   }
 
   Future<void> delete(OwnFood food) async {
@@ -272,7 +297,7 @@ class OwnFoods extends ChangeNotifier {
     await load();
   }
 
-  Future<FoodUsers> usersOf(OwnFood food) => _store.usersOf(food);
+  Future<FoodUsers> usersOf(Food food) => _store.usersOf(food);
 
   void addFollower(FoodFollower follower) => _followers.add(follower);
   void removeFollower(FoodFollower follower) => _followers.remove(follower);

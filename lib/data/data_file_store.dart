@@ -330,7 +330,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     Object? source,
     String key,
   ) => source == Product.sourceName
-      ? (source: _own, key: Product.barcodeOf(key).padLeft(32, '0'))
+      ? (source: _own, key: Product.keyInFile(key))
       : (source: source! as String, key: key);
 
   static Future<List<FileFood>> _readFoods(Select select) async => [

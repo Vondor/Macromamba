@@ -104,8 +104,10 @@ class MealPages extends ChangeNotifier {
   }
 
   /// All meals have taken over its new name and values in the store.
-  Future<void> _onFoodChanged(OwnFood food) =>
-      Future.wait([cooking.foodChanged(food), recipes.reloadAll()]);
+  Future<void> _onFoodChanged(OwnFood food, {Food? before}) => Future.wait([
+    cooking.foodChanged(food, before: before),
+    recipes.reloadAll(),
+  ]);
 
   /// Shows what was added to the store beside the pages. The open meal is as it
   /// was.

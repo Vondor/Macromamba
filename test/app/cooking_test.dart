@@ -10,6 +10,7 @@ import 'package:macromamba/app/cooking.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
+import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/domain/kitchen_unit.dart';
 
@@ -409,6 +410,46 @@ void main() {
     await cooking.foodChanged(await foods.change(broth, 'Soup', example.onion));
     final out = cooking.takenOut.single;
     expect((out.foodName, out.grams, out.entered), ('Soup', 30, entered));
+  });
+
+  test('an own food that takes the place of a product is the same in the pot, '
+      'also for a weighing that a change has made useless', () async {
+    final product = await ProductStore(db)
+        .keep('2900000000018', 'Biscuits', example.rice);
+    final cooking = await begin(db);
+    await cooking.start(_new('rice'));
+    final loose = Cooking.loose(cooking.meal!);
+    for (final it in [cooking, loose]) {
+      await it.add((
+        foodSource: product.source,
+        foodKey: product.key,
+        foodName: product.name,
+        per100Grams: product.per100Grams,
+        grams: 30,
+      ));
+      await it.setFinishedGrams(700);
+      await it.takeOut(it.meal!.ingredients.last);
+      expect(it.outdatedGrams, 700);
+    }
+    final own = await OwnFoodStore(db).add(
+      'My biscuits',
+      example.onion,
+      copyOf: product,
+      barcode: product.barcode,
+      takesPlace: true,
+    );
+    for (final it in [cooking, loose]) {
+      await it.foodChanged(own, before: product);
+      final out = it.takenOut.single;
+      expect(
+        (out.foodSource, out.foodKey, out.foodName),
+        ('own', own.id, 'My biscuits'),
+      );
+    }
+    await cooking.putBack(cooking.takenOut.single);
+    expect(cooking.meal!.ingredients.last.foodKey, own.id);
+    expect(cooking.meal!.finishedGrams, 700);
+    await expectAsStored(cooking, 'back in the pot');
   });
 
   test('a new meal is there even if the way back cannot be read', () async {

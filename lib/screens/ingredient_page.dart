@@ -156,6 +156,12 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
   Future<void> _putWaiting() async {
     final waiting = _waiting;
     if (waiting == null) return;
+    // A corrected product: its ingredients were given the new food already.
+    if (_ingredient.foodSource == waiting.source &&
+        _ingredient.foodKey == waiting.key) {
+      _waiting = null;
+      return;
+    }
     // It may have been changed since.
     final food = widget.ownFoods?.foods.withCode(waiting.code) ?? waiting;
     await widget.cooking.setFood(_ingredient, food, food.name);

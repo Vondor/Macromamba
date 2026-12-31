@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/cooking.dart';
 import '../app/theme.dart';
+import '../data/food.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../data/own_food_store.dart';
@@ -62,8 +63,8 @@ class _ChangeRecipePageState extends State<ChangeRecipePage> {
 
   /// The recipe has taken over the new values of the food as its changes have,
   /// so that is no difference between them.
-  Future<void> _foodChanged(OwnFood food) async {
-    await widget.cooking.foodChanged(food);
+  Future<void> _foodChanged(OwnFood food, {Food? before}) async {
+    await widget.cooking.foodChanged(food, before: before);
     final recipe = await widget.pages.recipes.read(_id);
     if (mounted) setState(() => _recipe = recipe);
   }

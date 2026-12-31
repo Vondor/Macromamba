@@ -406,13 +406,15 @@ class Change {
 
   /// Copies the new name and values of a changed food into an ingredient. That
   /// changes the recipe, but is no edit of it (docs/DATA_FORMAT.md, "Changed
-  /// and edited").
+  /// and edited"). With [food] the ingredient is one of that food from now on.
   Future<void> copyFoodInto(
     String ingredientId, {
     required String foodName,
     required String nutrients,
+    ({String source, String key})? food,
   }) => _asOne(() async {
     await _update(SyncedTable.recipeIngredient, ingredientId, {
+      if (food != null) ...{'food_source': food.source, 'food_key': food.key},
       'food_name': foodName,
       'nutrients': nutrients,
     });

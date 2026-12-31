@@ -1017,7 +1017,10 @@ void main() {
       await app.tapText('Example pasta');
       await app.tapLabel('Where the values come from');
       expect(
-        find.text('You deleted this food. Here it keeps its name and values.'),
+        find.text(
+          'It was deleted, or a file brought only the recipe. Here it keeps its '
+          'name and values.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Change'), findsNothing);
