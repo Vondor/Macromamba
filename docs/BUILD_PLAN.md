@@ -11,13 +11,13 @@ The technology (D-014): Flutter 3.50.4 (Dart 3.14.4), SQLite through sqflite, fl
 | Milestone | Goal | Steps |
 |---|---|---|
 | M2 | Calculate a meal; then the Google Drive trial | 11 |
-| M3 | Kitchen amounts, many recipes, portions, simple and gym view | 8 |
+| M3 | Kitchen amounts, many recipes, portions, simple and gym view | 11 |
 | M4 | Barcode, own foods, a single recipe, saving to a file | 8 |
-| M5 | Cooking ahead, the day, targets | 8 |
+| M5 | Cooking ahead, the day, targets | 10 |
 | M6 | The same data on own devices through Drive and Nextcloud | 6 |
 | M7 | One collection shared with others | 5 |
 | M8 | Tests and store release | 7 |
-| | **Total** | **53** |
+| | **Total** | **58** |
 
 M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md). All milestones are Alpha work until the maintainer moves the stage. The Drive trial (M2.11) needs no app code and may start as soon as the Google project exists.
 
@@ -64,6 +64,9 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M3.6** | Simple view and gym view, tester round 2 | GymMeal, Grams, Settings | M3.2, M3.5 | standard | - |
 | **M3.7** | Food names in Polish, everyday names in all languages | Search, FoodInfo, Language (names in them) | M2.6 | strong | - |
 | **M3.8** | US units (extra wish) | Settings, Amount, and every page that shows an amount | M3.6 | strong | M |
+| **M3.9** | Cook more or less of a recipe (extra wish) | Recipe, Plan (cook more or divide) | M3.5, M3.2 | strong | - |
+| **M3.10** | Folders in the store and in the file (extra wish) | - | M3.4, M4.6 | strong | M |
+| **M3.11** | Folders for recipes (extra wish) | Recipes, RecipeMenu, folder pages | M3.10 | standard | - |
 | **M4.1** | Scan a barcode | Scan | M2.8 | standard | D |
 | **M4.2** | Look the product up and check it | ScanCheck, ScanMissing, ScanOffline | M4.1, M2.9 | strong | S |
 | **M4.3** | Own foods | OwnFood, MyFoods, NotFound, FoodInfo (copy and change) | M3.3 | standard | - |
@@ -74,12 +77,14 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M4.8** | Password for files | SyncPass, SaveFile (password) | M4.6, M4.7 | strong | D, S |
 | **M5.1** | The cooked pot | Cook, Pots, PotEdit, SaveRecipe (cooked now) | M3.4, M3.5 | strong | - |
 | **M5.2** | The day | Day, DayEmpty | M5.1 | strong | M |
-| **M5.3** | "What did you eat?" | AddEat, HowMuch, JustNumber, Entry | M5.2, M4.2, M4.3 | standard | - |
+| **M5.3** | "What did you eat?" | AddEat, HowMuch, JustNumber, Entry | M5.2, M4.3; scanning joins with M4.2 | standard | - |
 | **M5.4** | Earlier days, tester round 4 | Days, Day (another day) | M5.3 | standard | - |
 | **M5.5** | Target rules, without screens | - | M2.7 | strong | - |
 | **M5.6** | Set a target: reach a weight | Goal, AboutYou, Wish, Result, NoTarget, Sources | M5.5, M2.4, M3.8 | standard | - |
 | **M5.7** | Set a target: muscle, or less fat | Train, ResultTrain, Lean, ResultLean | M5.6 | standard | - |
 | **M5.8** | Own numbers, and the day with a target | OwnTarget, DayTarget, GymMeal (target per meal), More (target) | M5.7, M5.4, M3.6 | standard | - |
+| **M5.9** | The tab the app opens with (extra wish) | Settings (start) | M5.2 | light | - |
+| **M5.10** | The last weeks (extra wish) | Days (weeks) | M5.4 | standard | - |
 | **M6.1** | Merging the data of several devices, without a network | - | M5.4, M4.6 | strong | M |
 | **M6.2** | What goes into the cloud files | - | M6.1, M4.8 | strong | S |
 | **M6.3** | Nextcloud | Sync, SyncOn (Nextcloud) | M6.2 | strong | D, S |
@@ -121,6 +126,8 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | 16 | M6.5, then M6.6 beside M7.3, then M7.4, M7.5 | consent first, then own devices beside the collection |
 | 17 | M8.1, then M8.2 and M8.5 side by side, M8.3 when the proofreader is done | texts, pictures, store |
 | 18 | M8.4, M8.6, M8.7 | one after the other |
+
+**Changed order, 2026-12-31.** After M5.2 come M5.9 and M5.3, then M4.1 and M4.2 as soon as their gates are open, then M3.9, M5.4 with M5.10, M3.10 and M3.11, and M4.4 with M4.5. M3.6 and M3.8 follow. Reason: somebody who only logs what they eat, and never cooks a recipe, should be served early.
 
 The waves follow the dependencies. The maintainer still gets the milestones in order: the step of a later milestone may run early, but its page stays hidden until its milestone. Two to three coding agents at once are enough; more would wait for the same files.
 
@@ -386,6 +393,12 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 | 7,000 foods, barcode with check, add by hand | M2.2, M2.5, M2.6, M4.1, M4.2, M4.3 |
 | Amounts without scales | M3.1, M3.2 |
 | US units (added later) | M3.8, M5.6 |
+| Cook more or less of a recipe (added later) | M3.9 |
+| Folders for recipes (added later) | M3.10, M3.11 |
+| Sending several recipes or a folder (added later) | M4.4, M4.5 |
+| The tab the app opens with (added later) | M5.9 |
+| The last weeks (added later) | M5.10 |
+| Logging with few taps, without recipes (added later) | M5.3, M4.2 |
 | Basic four, others with a tap | M2.2, M2.5, M2.9 |
 | Compare portion counts | M3.5 |
 | Weight of the finished dish | M2.9 |
@@ -761,6 +774,55 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 
 **The maintainer:** Approves the pictures, and the way US cups are stored.
 
+#### M3.9 Cook more or less of a recipe
+
+**Goal:** A recipe for 1 portion becomes one for 21, and a portion stays the same.
+
+An extra wish of the maintainer, who approved the pictures on 2026-12-31.
+
+**Screens:** Recipe, Plan · **Needs:** M3.5, M3.2 · **Tier:** strong, wrong amounts are wrong numbers · **Gate:** -
+
+**Build:** A line "Portions" with − and + on the page of a recipe; the number can be typed. It scales every ingredient. "For several days" asks whether to cook more or only to divide the pot, if its number differs from the recipe's.
+
+**Accepted when:**
+
+- [ ] A recipe for 1 with 120 g chicken, half an egg and 1 tablespoon of oil shows 2,520 g, 10½ pieces and 21 tablespoons for 21. Calories and all nutrients of one portion are the same as before, unknown ones stay unknown.
+- [ ] Going to 21 and back to 1, in any steps, gives the first amounts exactly: every number is computed from the recipe, not from the one shown before.
+- [ ] Looking changes nothing. "I cooked it" makes a pot of the scaled amounts and leaves the recipe as it is. Saving asks: a new recipe, or instead of the old one.
+- [ ] One ingredient can be changed after scaling, and the page shows what a portion then has. A line says that oil, salt and spices rarely need as much; the app never lowers them itself.
+- [ ] The finished weight of the old amount no longer counts (D-020).
+- [ ] "Only divide it" gives the same numbers as before this step.
+
+#### M3.10 Folders in the store and in the file
+
+**Goal:** A recipe is in one folder or in none, on this phone and in the file to take along.
+
+An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
+
+**Screens:** - · **Needs:** M3.4, M4.6 · **Tier:** strong, a new version of the stored data · **Gate:** M, agreed
+
+**Build:** The proposal for the tables comes with the step, with a copy of the file before the change and a test from the version before.
+
+**Accepted when:**
+
+- [ ] A store from every earlier version opens with all recipes, foods, pots and days the same, none of them in a folder.
+- [ ] Deleting a folder never deletes a recipe. It can be brought back for 4 weeks.
+- [ ] The file to take along brings folders with it. A file from a version before this step still opens.
+
+#### M3.11 Folders for recipes
+
+**Goal:** Many recipes stay easy to find.
+
+**Screens:** Recipes, RecipeMenu, folder pages · **Needs:** M3.10 · **Tier:** standard · **Gate:** -
+
+**Accepted when:**
+
+- [ ] Without folders the page of the recipes looks as before.
+- [ ] The search finds recipes in every folder.
+- [ ] Several recipes can be moved at once.
+
+**The maintainer:** Approves the pictures before this step begins.
+
 ### M4 Barcode, own foods, a single recipe, saving to a file
 
 #### M4.1 Scan a barcode
@@ -834,6 +896,7 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 - [ ] Values from Open Food Facts stand in their own marked part with the source and its licence.
 - [ ] Basic foods are named by their key and carry their values, so the receiver sees the same numbers even with another version of the food file.
 - [ ] The page says what is in the file before it is sent.
+- [ ] Several picked recipes or a whole folder go out as one file. Own foods, and foods the sender changed, go along with their values and own weights.
 
 **The maintainer:** Agrees to the package for the share panel.
 
@@ -852,6 +915,7 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 - [ ] Fifty damaged files (cut off, wrong types, huge numbers, a million rows, a newer version, odd characters) never crash, change nothing and get a plain message.
 - [ ] Text in a file is shown as text only: no link, no formatting, length limited.
 - [ ] Receiving the same recipe twice offers to keep both or skip.
+- [ ] Nothing the receiver has is ever changed or replaced, also when a recipe or food has the same name.
 
 #### M4.6 Save everything as a file
 
@@ -950,7 +1014,7 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 
 **Goal:** Log a recipe, a product, a food or just a number.
 
-**Screens:** AddEat, HowMuch, JustNumber, Entry · **Needs:** M5.2, M4.2, M4.3 · **Tier:** standard · **Gate:** -
+**Screens:** AddEat, HowMuch, JustNumber, Entry · **Needs:** M5.2, M4.3; scanning joins with M4.2 · **Tier:** standard · **Gate:** -
 
 **Build:** The four pages. Search, Amount and Scan get a second purpose: "add to my day" instead of "put it in the pot".
 
@@ -962,6 +1026,9 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 - [ ] "I weighed it instead": 400 g of the chili with a finished weight of 1,900 g are 529 kcal. Without a finished weight the app asks for it.
 - [ ] An entry can be changed in amount and time and removed with undo; removing a portion from a pot asks whether it goes back into the pot.
 - [ ] From an open day the button never leads into a pot, and the other way round.
+- [ ] Few taps, counted from the day page: something eaten before, in the same amount, at most 3; one portion of a saved recipe at most 4; a new food at most 5 besides typing its name; later a scanned product at most 4. What was eaten recently and often comes first.
+- [ ] Somebody without any recipe or pot can do all of this, and nothing on the way asks for one.
+- [ ] Calories, carbohydrates, fat and protein of the day are visible at once.
 
 #### M5.4 Earlier days, tester round 4
 
@@ -1050,6 +1117,36 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 - [ ] A changed target counts from that day on; earlier days keep theirs. Removing it gives the plain day back.
 
 **The maintainer:** Sets a target and uses it for a few days.
+
+#### M5.9 The tab the app opens with
+
+**Goal:** Everyone starts where they need to be.
+
+An extra wish of the maintainer.
+
+**Screens:** Settings · **Needs:** M5.2 · **Tier:** light · **Gate:** -
+
+**Accepted when:**
+
+- [ ] "Cook", "Recipes" and "My day" can be chosen; without a choice it is "Cook", as before.
+- [ ] The choice counts from the next start. The way back leads to the tab the app began with, and from there out of the app.
+- [ ] No question at the first start: it would stand between a new user and the first result.
+
+#### M5.10 The last weeks
+
+**Goal:** See how the last weeks went, not only one day.
+
+An extra wish of the maintainer.
+
+**Screens:** Days · **Needs:** M5.4 · **Tier:** standard · **Gate:** -
+
+**Accepted when:**
+
+- [ ] Each week has its average per day, counted over the days with entries, and the page says how many days that were.
+- [ ] A chart has every day at its place in time; a day without entries is a gap, never 0.
+- [ ] No praise and no blame.
+
+**The maintainer:** Approves the pictures before this step begins.
 
 ### M6 The same data on own devices through Drive and Nextcloud
 
