@@ -72,6 +72,36 @@ Future<PickedFile?> takePicked() async =>
       _ => null,
     };
 
+/// A file that another app has handed over. Without a [place] it is something
+/// that this app can't read. The [id] is for [forgetOpened].
+typedef OpenedFile = ({int id, FilePlace? place});
+
+/// The next file that was opened with this app or shared with it, once. Null if
+/// there is none. The other side is OpenedFiles.kt.
+Future<OpenedFile?> takeOpened() async =>
+    switch (await _call<Map<Object?, Object?>>('takeOpened')) {
+      {'id': final int id, 'place': final String? place} => (
+        id: id,
+        place: place,
+      ),
+      _ => null,
+    };
+
+/// The user is done with it. Otherwise [takeOpened] has it again if Android ends
+/// the app and brings it back.
+Future<void> forgetOpened(int id) => _call<Object?>('forgetOpened', {'id': id});
+
+/// Calls [told] whenever there is a new one for [takeOpened] while the app is
+/// open. Null ends it.
+void whenFileOpened(void Function()? told) => _channel.setMethodCallHandler(
+  told == null
+      ? null
+      : (call) async {
+          if (call.method != 'fileOpened') throw MissingPluginException();
+          told();
+        },
+);
+
 /// Shows the apps that can take a file with this [name] and these [bytes], in
 /// Android's own window. Is over when the user is back, whether they picked one
 /// or not: Android does not say. The other side of this one is SentFiles.kt.

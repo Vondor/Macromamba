@@ -37,6 +37,60 @@ final class DataFile {
   /// The packages the user has scanned.
   final List<FileProduct> products;
   final List<FileFolder> folders;
+
+  /// The same with every name as [change] makes it.
+  DataFile withNames(String Function(String name) change) => DataFile(
+    savedOn: savedOn,
+    weights: weights,
+    foods: [
+      for (final it in foods)
+        FileFood(
+          id: it.id,
+          name: change(it.name),
+          nutrients: it.nutrients,
+          barcode: it.barcode,
+          copiedFromSource: it.copiedFromSource,
+          copiedFromKey: it.copiedFromKey,
+        ),
+    ],
+    products: [
+      for (final it in products)
+        FileProduct(
+          barcode: it.barcode,
+          name: change(it.name),
+          source: it.source,
+          fetchedAt: it.fetchedAt,
+          nutrients: it.nutrients,
+        ),
+    ],
+    folders: [
+      for (final it in folders) FileFolder(id: it.id, name: change(it.name)),
+    ],
+    recipes: [
+      for (final it in recipes)
+        FileRecipe(
+          id: it.id,
+          name: change(it.name),
+          portions: it.portions,
+          mealsPerDay: it.mealsPerDay,
+          finishedGrams: it.finishedGrams,
+          originId: it.originId,
+          folderId: it.folderId,
+          ingredients: [
+            for (final part in it.ingredients)
+              FileIngredient(
+                source: part.source,
+                key: part.key,
+                name: change(part.name),
+                nutrients: part.nutrients,
+                grams: part.grams,
+                amount: part.amount,
+                unit: part.unit,
+              ),
+          ],
+        ),
+    ],
+  );
 }
 
 /// A scanned package, with the values of Open Food Facts. The user's own
@@ -110,6 +164,9 @@ final class FileWeight {
   /// Of an own food or a product that is in the file too.
   final String key;
   final double grams;
+
+  /// No two weights in a file have the same.
+  String get code => '${unit.name}:$source:$key';
 }
 
 final class FileRecipe {
@@ -313,6 +370,7 @@ DataFile decodeDataFile(Uint8List bytes) {
     throw const DataFileException(FileProblem.damaged);
   }
   try {
+    _checkShape(bytes);
     final file = jsonDecode(utf8.decode(bytes));
     if (file is! Map<String, Object?> || file['format'] != _format) _refuse();
     // Before anything else is looked at: a later version may have changed it.
@@ -361,13 +419,47 @@ DataFile decodeDataFile(Uint8List bytes) {
           : _list(
               file['unit_weights'],
               (json) => _weight(json, known, ownFoods: ids),
-              (it) => '${it.unit.name}:${it.source}:${it.key}',
+              (it) => it.code,
               // A few for each food.
               most: mostRows * KitchenUnit.values.length,
             ),
     );
   } on FormatException {
     throw const DataFileException(FileProblem.damaged);
+  }
+}
+
+/// What this app writes is seven deep. Reading one that is a million deep takes
+/// more memory than a phone has.
+const _mostDepth = 32;
+
+/// The largest file this app writes has fewer values. As many empty lists as fit
+/// into [mostBytes] take a hundred times the memory.
+const _mostValues = 4000000;
+
+/// Looks at the brackets and commas only, which costs no memory.
+void _checkShape(Uint8List bytes) {
+  var depth = 0;
+  var values = 0;
+  var isText = false;
+  for (var i = 0; i < bytes.length; i++) {
+    final it = bytes[i];
+    if (isText) {
+      if (it == 0x5c) i++;
+      if (it == 0x22) isText = false;
+      continue;
+    }
+    switch (it) {
+      case 0x22:
+        isText = true;
+      case 0x5b || 0x7b:
+        values++;
+        if (++depth > _mostDepth) _refuse();
+      case 0x5d || 0x7d:
+        depth--;
+      case 0x2c:
+        if (++values > _mostValues) _refuse();
+    }
   }
 }
 
@@ -574,7 +666,7 @@ final _impossible = RegExp(
 /// characters. The same name, unless it is one that hardly anybody types: a
 /// letter can have any number of accents.
 String nameForFile(String name, {int most = longestName}) {
-  final possible = name.replaceAll(_impossible, '');
+  final possible = honestName(name.replaceAll(_impossible, ''));
   for (final it in [possible, visiblePart(possible)]) {
     final short = _cut(it, most);
     if (hasVisible(short)) return short;
@@ -611,7 +703,7 @@ String _name(Object? json) {
       _impossible.hasMatch(json)) {
     _refuse();
   }
-  return json;
+  return honestName(json);
 }
 
 double _number(Object? json) => json is num && json >= 0 && json <= _mostAmount

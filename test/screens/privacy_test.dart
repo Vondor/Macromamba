@@ -125,6 +125,9 @@ void main() {
             'scanned packages in them, and nothing else. That app and whoever '
             'gets the file can read it. After a day, our copy on this phone '
             'goes the next time you open the app.',
+        'Recipes someone sends you\nIf you open such a file with the app, it’s '
+            'read on this phone and shown to you. Only what you keep is saved. '
+            'Nobody hears of it, not even the sender.',
         'What you delete\nStays in the bin for 4 weeks, in case you want it '
             'back, or longer if you rarely open the app. Then the app erases '
             'it when you open it. You can also empty the bin yourself. '

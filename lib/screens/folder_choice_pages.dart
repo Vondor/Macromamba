@@ -231,7 +231,9 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
           if (hidden.isNotEmpty)
             AppText(
               texts.alsoPicked(
-                isTight ? texts.number(hidden.length) : _someOf(texts, hidden),
+                isTight
+                    ? texts.number(hidden.length)
+                    : shortened(_someOf(texts, hidden), most: 400),
               ),
               AppTextStyle.note,
               color: context.colors.muted,
@@ -481,14 +483,29 @@ class FolderNamePage extends StatefulWidget {
     required this.recipes,
     required this.moving,
     required void Function(BuildContext from) this.onDone,
-  }) : folder = null;
+  }) : folder = null,
+       count = null,
+       onChosen = null;
+
+  /// Makes no folder. [onChosen] gets the name of a new one, and also closes
+  /// this page, for [count] recipes that are not here yet.
+  const FolderNamePage.choose({
+    super.key,
+    required this.recipes,
+    required int this.count,
+    required void Function(BuildContext from, String name) this.onChosen,
+  }) : folder = null,
+       moving = const {},
+       onDone = null;
 
   const FolderNamePage.rename({
     super.key,
     required this.recipes,
     required RecipeFolder this.folder,
   }) : moving = const {},
-       onDone = null;
+       onDone = null,
+       count = null,
+       onChosen = null;
 
   final Recipes recipes;
   final Set<String> moving;
@@ -498,6 +515,9 @@ class FolderNamePage extends StatefulWidget {
 
   /// Closes this page, whose context it gets, and those before it.
   final void Function(BuildContext from)? onDone;
+
+  final int? count;
+  final void Function(BuildContext from, String name)? onChosen;
 
   @override
   State<FolderNamePage> createState() => _FolderNamePageState();
@@ -542,6 +562,9 @@ class _FolderNamePageState extends State<FolderNamePage> with Saving {
       if (isSaved && mounted) closeUntil(context, FolderPage.name);
       return;
     }
+    if (widget.onChosen case final onChosen?) {
+      return onChosen(context, namesake?.name ?? name);
+    }
     final messenger = ScaffoldMessenger.of(context);
     final isSaved = await save(
       () => namesake == null
@@ -563,7 +586,10 @@ class _FolderNamePageState extends State<FolderNamePage> with Saving {
         onBack: goBack,
         foot: [
           if (saveProblem case final problem?) NotSavedNote(problem),
-          AppButton(texts.save, onTap: () => unawaited(_save())),
+          AppButton(
+            widget.onChosen == null ? texts.save : texts.chooseIt,
+            onTap: () => unawaited(_save()),
+          ),
           AppButton(
             texts.cancel,
             kind: ButtonKind.secondary,
@@ -589,7 +615,7 @@ class _FolderNamePageState extends State<FolderNamePage> with Saving {
               child: AppText(
                 [
                   if (namesake != null) texts.folderIsThere(namesake.name),
-                  texts.goInThere(widget.moving.length),
+                  texts.goInThere(widget.count ?? widget.moving.length),
                 ].join(' '),
                 AppTextStyle.body,
                 color: context.colors.muted,

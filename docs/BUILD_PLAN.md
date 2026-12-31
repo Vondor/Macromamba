@@ -908,7 +908,7 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [x] Several picked recipes or a whole folder go out as one file. Own foods, and foods the sender changed, go along with their values and own weights.
 - [x] No new permission; closing the share panel changes nothing.
 
-**Note, 2026-12-31:** built (D-044). Not tried on a real phone or with a real messenger. M4.5 opens the file from the messenger; until then "Get data from a file" reads it.
+**Note, 2026-12-31:** built (D-044). Not tried on a real phone or with a real messenger. M4.5 opens the file from the messenger.
 
 #### M4.5 Receive recipes
 
@@ -920,13 +920,15 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Accepted when:**
 
-- [ ] Chili sent from one emulator to another shows 628 kcal there too, with an unknown food foreign to the receiver included.
+- [x] Chili sent from one phone to another shows 628 kcal there too, with an unknown food foreign to the receiver included. Two stores in one test, with the real file between them, stand for the two phones.
 - [ ] Tried with at least three real messengers; what each does with the file is written down. Where a tap does not work, sharing the file to the app does.
-- [ ] Fifty damaged files (cut off, wrong types, huge numbers, a million rows, a newer version, odd characters) never crash, change nothing and get a plain message.
-- [ ] Text in a file is shown as text only: no link, no formatting, length limited.
-- [ ] Receiving the same recipe twice offers to keep both or skip.
-- [ ] A file with several recipes or a folder shows all of them before anything is saved, and says which ones the receiver has already.
-- [ ] Nothing the receiver has is ever changed or replaced, also when a recipe or food has the same name.
+- [x] Fifty damaged files (cut off, wrong types, huge numbers, a million rows, a newer version, odd characters) never crash, change nothing and get a plain message.
+- [x] Text in a file is shown as text only: no link, no formatting, length limited.
+- [x] Receiving the same recipe twice keeps one; a different one with the same name is kept beside it as "(2)" (D-046, instead of a question).
+- [x] A file with several recipes or a folder shows all of them before anything is saved, and says which ones the receiver has already.
+- [x] Nothing the receiver has is ever changed or replaced, also when a recipe or food has the same name.
+
+**Note, 2026-12-31:** built (D-046). Open: the three real messengers, and a real phone. For each messenger, write down whether a tap on the file offers Macromamba, whether sharing it does, and which type and address the app gets.
 
 #### M4.6 Save everything as a file
 

@@ -7,6 +7,23 @@ import 'package:flutter/widgets.dart';
 
 import '../app/theme.dart';
 
+/// [name] with at most [most] letters and few accents on each. The app takes 100
+/// from somebody who types, and puts a number such as " (2)" behind them. Only a
+/// file can have a longer one, which would push all else off the screen.
+String shortened(String name, {int most = 132}) {
+  final letters = name.characters;
+  final isLong = letters.length > most;
+  if (!isLong && letters.every((it) => it.length <= _mostOfLetter)) return name;
+  return [
+    for (final it in letters.take(isLong ? most - 1 : most))
+      it.length > _mostOfLetter ? String.fromCharCodes(it.runes.take(4)) : it,
+    if (isLong) '…',
+  ].join();
+}
+
+/// More than any emoji has.
+const _mostOfLetter = 24;
+
 /// Every text of the app. If a single word is wider than the place it has,
 /// which happens with large text and long German or Polish words, this one
 /// text gets smaller until the word fits, instead of being cut off or broken

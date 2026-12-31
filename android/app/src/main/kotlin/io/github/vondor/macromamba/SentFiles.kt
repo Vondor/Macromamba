@@ -83,7 +83,11 @@ internal class SentFiles(private val activity: Activity) {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             // The permission holds for what is in here, on every Android.
             sending.clipData = ClipData.newRawUri("", place)
-            activity.startActivity(Intent.createChooser(sending, null))
+            activity.startActivity(
+                Intent.createChooser(sending, null)
+                    // This app takes such files too, but not from itself.
+                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(activity.componentName)),
+            )
             isOpen = true
         } catch (_: ActivityNotFoundException) {
             answer("noWindow")

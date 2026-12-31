@@ -81,6 +81,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.4 Send one recipe, several or a folder ([`ARCHITECTURE.md`](ARCHITECTURE.md#sending-recipes), D-044). Status: built, not tried on a real phone nor with a real messenger; `tools/send-test.sh` tries it on the emulators of CI as far as Android's window with the apps.
 
+- M4.5 Get recipes from a friend ([`ARCHITECTURE.md`](ARCHITECTURE.md#receiving-recipes), D-046). Status: built, not tried on a real phone nor with a real messenger, which the step asks for; `tools/receive-test.sh` tries it on the emulators of CI.
+
 - M4.6, early part: "Save the file" for recipes and own foods ([`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-take-along), D-029). Status: done; the diary, targets and settings in the file and everything else of the step are open.
 
 - M4.7, early part: "Get data from a file", which only adds ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-file-to-take-along), D-029). Status: done; replacing what is on the phone, going back afterwards and everything else of the step are open. Not tried on a real phone yet.

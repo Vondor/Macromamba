@@ -9,6 +9,7 @@
 #     Play services
 #   - Android's cloud backup is off
 #   - other apps can read nothing of it but one file that the user sends
+#   - it offers itself for files that can be recipes, and for no others
 #   - it is the app itself, not the one of tools/build-store-check.sh
 #   - the app can show its version: the number Android has is in its code too
 #   - Flutter's icon font is not in it (docs/THIRD_PARTY.md)
@@ -146,3 +147,37 @@ if [ "$(cat "$tmp/paths")" != 'paths cache-path name=sent path=sent/ ' ]; then
     exit 1
 fi
 echo "only a file that is sent can be read by another app"
+
+# What the app offers itself for (D-046). One line for each filter of the page,
+# with everything in it; a type or an address more would put the app into the
+# lists of other files too.
+awk '/E: activity / { is_main = 0; is_page = 1; next }
+    /E: (activity-alias|service|receiver|provider)/ { is_page = 0 }
+    is_page && /:name\(0x[0-9a-f]+\)=".*\.MainActivity"/ { is_main = 1 }
+    /E: intent-filter/ { if (line) print line; line = is_page && is_main ? "filter" : ""; next }
+    /E: / && !/E: (action|category|data) / { if (line) print line; line = "" }
+    line && /A: / {
+        sub(/ \(Raw: .*/, "")
+        sub(/^ *A: (http:[^ (]*:)?/, "")
+        sub(/\(0x[0-9a-f]+\)/, "")
+        line = line " " $0
+    }
+    END { if (line) print line }' "$tmp/manifest" >"$tmp/filters"
+cat >"$tmp/expected-filters" <<'END'
+filter name="android.intent.action.MAIN" name="android.intent.category.LAUNCHER"
+filter name="android.intent.action.VIEW" name="android.intent.category.DEFAULT" scheme="content" mimeType="application/json" mimeType="text/json" mimeType="application/octet-stream"
+filter name="android.intent.action.VIEW" name="android.intent.category.DEFAULT" scheme="content" host="*" mimeType="*/*" pathSuffix=".json" pathPattern=".*\.json" pathPattern=".*\..*\.json" pathPattern=".*\..*\..*\.json" pathPattern=".*\..*\..*\..*\.json" pathPattern=".*\..*\..*\..*\..*\.json"
+filter name="android.intent.action.SEND" name="android.intent.category.DEFAULT" mimeType="application/json" mimeType="text/json" mimeType="application/octet-stream"
+END
+if ! diff -u "$tmp/expected-filters" "$tmp/filters" >&2; then
+    echo "the app offers itself for other files than it should" >&2
+    exit 1
+fi
+# 2 is singleTask: a second one of the page would not know what the first one
+# changes.
+awk '/E: / { is_page = /E: activity / } is_page' "$tmp/manifest" >"$tmp/pages"
+grep -Eq ':launchMode\(0x[0-9a-f]+\)=2$' "$tmp/pages" ||
+    { echo "a file from another app would open the app a second time" >&2; exit 1; }
+grep -A 1 'flutter_deeplinking_enabled' "$tmp/manifest" | grep -Eq ':value\(0x[0-9a-f]+\)=false' ||
+    { echo "Flutter would take the address of a file for a page" >&2; exit 1; }
+echo "offered for files with recipes only"
