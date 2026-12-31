@@ -276,10 +276,16 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
   final _slim = FocusNode();
   late var _isChangingSlim = draft.slimKg != null;
 
+  /// Goes up when the field of the wanted weight has to show another one.
+  var _anew = 0;
+
   @override
   MealPages get pages => widget.pages;
   @override
   TargetDraft get draft => widget.draft;
+
+  @override
+  void returned() => setState(() => _anew++);
 
   @override
   void dispose() {
@@ -321,6 +327,7 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
             today,
             NumberField(
               texts.weightWanted,
+              key: ValueKey(_anew),
               focus: _wanted,
               initialValue: draft.wantedKg,
               unit: 'kg',

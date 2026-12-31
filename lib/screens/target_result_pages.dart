@@ -265,14 +265,17 @@ class NoTargetPage extends StatelessWidget {
     final (heading, text, more, foot) = switch (refusal) {
       final WeightTooLow it when it.field == BodyField.weightWanted => (
         texts.noSuggestionWeight,
-        texts.weightTooLow(
-          texts.kg(draft.wantedKg!),
-          texts.fieldNumber(draft.heightCm!),
-          texts.kg(it.lowestTaken),
-        ),
+        [
+          texts.weightTooLow(
+            texts.kg(draft.wantedKg!),
+            texts.fieldNumber(draft.heightCm!),
+          ),
+          // Another answer may be in the way, so that it would be refused too.
+          if (_with(it.lowestTaken) != null)
+            texts.weightTooLowFrom(texts.kg(it.lowestTaken)),
+        ].join(' '),
         texts.weightTooLowMore,
         [
-          // With a slim or today's weight in the way it would be refused again.
           if (_with(it.lowestTaken) case final target?)
             AppButton(
               texts.calculateFor(texts.kg(it.lowestTaken)),

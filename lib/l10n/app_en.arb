@@ -3131,7 +3131,7 @@
   "@saveFileHead": {
     "description": "Heading of the page saveOrGetData, for saving"
   },
-  "saveFileText": "The file has all your recipes and folders, your foods and your own weights in it, and what you cooked ahead and ate. You choose where it goes.",
+  "saveFileText": "The file has all your recipes and folders, your foods and your own weights in it, and what you cooked ahead and ate. Your target and what you said about yourself aren’t in it. You choose where it goes.",
   "@saveFileText": {
     "description": "Below saveFileHead"
   },
@@ -5198,7 +5198,7 @@
   "@noSuggestionWeight": {
     "description": "Statement on a page: the wanted weight is too low"
   },
-  "weightTooLow": "{weight} is below the normal range for your height of {height} cm. We can calculate from {from} up.",
+  "weightTooLow": "{weight} is below the normal range for your height of {height} cm.",
   "@weightTooLow": {
     "description": "Below noSuggestionWeight. weight, from: from kilograms",
     "placeholders": {
@@ -5207,7 +5207,13 @@
       },
       "height": {
         "type": "String"
-      },
+      }
+    }
+  },
+  "weightTooLowFrom": "We can calculate from {from} up.",
+  "@weightTooLowFrom": {
+    "description": "Behind weightTooLow, only if that weight leads to a target",
+    "placeholders": {
       "from": {
         "type": "String"
       }
@@ -5545,7 +5551,7 @@
   "@sourceLeast": {
     "description": "Title of a source"
   },
-  "sourceLeastText": "1,200 kcal for women and 1,500 for men who lose weight, 800 for all others: American guideline for overweight, 2013. To stop there is our choice.",
+  "sourceLeastText": "1,200 kcal for women and 1,500 for men who lose weight or build muscle, 800 for all others: American guideline for overweight, 2013. To stop there is our choice.",
   "@sourceLeastText": {
     "description": "Below sourceLeast"
   },

@@ -33,7 +33,7 @@ extension TargetTexts on AppTexts {
 
   String kg(num value) => _together(kilograms(fieldNumber(value.toDouble())));
 
-  /// Such as "183 g protein, 2,870 kcal".
+  /// Such as "183 g protein and 2,870 kcal".
   String amounts(
     TargetAmount? calories,
     TargetAmount? protein, {
@@ -44,10 +44,11 @@ extension TargetTexts on AppTexts {
       if (protein != null) proteinOf(gramsOf(protein, isSpoken: isSpoken)),
       if (calories != null) kcal(calories, isSpoken: isSpoken),
     ];
-    return (isProteinFirst ? all : all.reversed).join(', ');
+    return (isProteinFirst ? all : all.reversed).reduce(bothOf);
   }
 
-  /// All of [target], such as "1,900 kcal a day, 50 g protein per meal".
+  /// All of [target], such as "1,900 kcal a day" and below it "50 g protein and
+  /// 400 kcal per meal".
   String targetInShort(DailyTarget target, {bool isSpoken = false}) => [
     if (target.hasDay)
       targetPerDay(
@@ -66,7 +67,7 @@ extension TargetTexts on AppTexts {
           isSpoken: isSpoken,
         ),
       ),
-  ].join(', ');
+  ].join('\n');
 
   String goalName(TargetGoal goal) => switch (goal) {
     TargetGoal.weight => goalWeight,

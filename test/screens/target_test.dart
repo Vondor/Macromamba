@@ -205,6 +205,45 @@ void main() {
     expect(fieldText(tester, 0), '53');
   });
 
+  testWidgets('losing fat: the field shows the weight that was taken', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    await app.man('Lose fat, keep muscle', ['80', '50']);
+    await app.show();
+    expect(find.textContaining('We can calculate from 62'), findsOneWidget);
+    await app.tapText('Calculate for 62\u00a0kg');
+    await app.systemBack();
+    expect(fieldText(tester, 1), '62');
+  });
+
+  testWidgets('no weight is offered that would be refused too', (tester) async {
+    final app = await start(tester);
+    // Today's weight is only just in the range, so that 62 is above it.
+    await app.man('Lose fat, keep muscle', ['61.5', '50']);
+    await app.show();
+    expect(find.textContaining('below the normal range'), findsOneWidget);
+    expect(find.textContaining('We can calculate from'), findsNothing);
+    expect(find.textContaining('Calculate for'), findsNothing);
+  });
+
+  testWidgets('per day and per meal stand apart', (tester) async {
+    final app = await start(tester);
+    await app.openTarget();
+    await app.tapText('I know my numbers');
+    for (final (i, it) in ['1900', '', '400', '50'].indexed) {
+      await app.type(it, into: app.field(i));
+    }
+    await app.tapText('Save');
+    expect(
+      find.text(
+        '1,900\u00a0kcal a day\n'
+        '50\u00a0g protein and 400\u00a0kcal per meal',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('building muscle, with the numbers of the plan', (tester) async {
     final app = await start(tester);
     await app.man('Build muscle', ['80']);
