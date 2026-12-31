@@ -8,6 +8,7 @@ import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
 import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
+import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/data/unit_weight_store.dart';
 import 'package:macromamba/domain/kitchen_unit.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
@@ -74,6 +75,18 @@ extension FillSending on CookingTester {
     );
     await _cook('Trifle', [(bar, 40), (corrected, 200)], 10);
   });
+
+  /// One recipe of 100 g onion and 100 g of [food].
+  Future<void> fillWith(String name, Food food, {double? finished}) async {
+    final id = await _cook(name, [(food, 100)], 10);
+    if (finished == null) return;
+    await store.real.write(
+      (change) => change.update(SyncedTable.recipe, id, {
+        'finished_weight_g': finished,
+        'meals_per_day': 2,
+      }),
+    );
+  }
 
   /// One recipe for each of [names], each with an own food of its own.
   Future<void> fillMany(List<String> names, String folder) =>

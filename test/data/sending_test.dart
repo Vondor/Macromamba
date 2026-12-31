@@ -311,6 +311,121 @@ void main() {
     });
   });
 
+  group(
+    'a corrected package whose correction was deleted keeps its credit',
+    () {
+      /// The recipe is made of the correction, which is in the bin then.
+      Future<({Phone phone, String pie, OwnFood mine, Uint8List before})>
+      corrected() async {
+        final phone = await Phone.open();
+        final drink = await products(phone)
+            .keep(_other, 'Oat drink', example.onion);
+        final mine = await phone.foods.add(
+          'Oat drink, mine',
+          example.skyr,
+          copyOf: drink,
+          barcode: _other,
+        );
+        final pie = await phone.cook('Pie', [of(mine, mine.name, 200)]);
+        final before = await phone.save();
+        await phone.foods.delete(mine);
+        return (phone: phone, pie: pie, mine: mine, before: before);
+      }
+
+      void expectCredit(Uint8List bytes) {
+        final file = json(bytes);
+        expect(file['foods'], isEmpty, reason: 'it is deleted');
+        final original =
+            (file['products']! as List).single as Map<String, Object?>;
+        expect(original['barcode'], _other);
+        expect(original['source'], 'open_food_facts');
+        expect(original['licence'], 'ODbL-1.0');
+        final sent = decodeDataFile(bytes).recipes.single.ingredients.single;
+        expect(
+          (sent.source, sent.key, sent.name),
+          ('product', Product.keyOf(_other), 'Oat drink, mine'),
+        );
+        expect(
+          jsonDecode(sent.nutrients),
+          jsonDecode(encodeAmounts(example.skyr)),
+        );
+        expect(jsonDecode(sent.nutrients), isNot(original['nutrients']));
+      }
+
+      test('in both files, in the bin and after it was emptied', () async {
+        final (:phone, :pie, mine: _, before: _) = await corrected();
+        expectCredit(await send(phone, PickedRecipes({pie})));
+        expectCredit(await phone.save());
+        final file = await phone.save();
+        await phone.store.write((change) => change.emptyBin());
+        expect(await phone.store.select('SELECT 1 FROM food'), isEmpty);
+        expect(await phone.save(), file);
+        expectCredit(await send(phone, PickedRecipes({pie})));
+        // The recipe has the corrected values as before.
+        final it = (await phone.recipes.read(pie)).meal.ingredients.single;
+        expect((it.foodName, it.grams), ('Oat drink, mine', 200));
+        expect(it.ingredient.per100Grams.isSameAs(example.skyr), isTrue);
+      });
+
+      test('also after 28 days, and in a recipe in the bin', () async {
+        final (:phone, :pie, mine: _, before: _) = await corrected();
+        await phone.recipes.delete(pie);
+        await behind(phone, (db) => db.update('food', {'deleted_at': 1}));
+        await phone.store.close();
+        final again = await openStore(phone.folder);
+        addTearDown(again.close);
+        expect(await again.select('SELECT 1 FROM food'), isEmpty);
+        expect(
+          await again.select(
+            'SELECT food_source, food_key FROM recipe_ingredient',
+          ),
+          [
+            {'food_source': 'product', 'food_key': Product.keyOf(_other)},
+          ],
+        );
+      });
+
+      test('and back from the bin it is what it was', () async {
+        final (:phone, pie: _, :mine, before: _) = await corrected();
+        await phone.foods.restore(mine);
+        expect((await phone.foods.usersOf(mine)).recipes, ['Pie']);
+        final file = json(await phone.save());
+        expect((file['foods']! as List).single, containsPair('id', mine.id));
+      });
+
+      test(
+        'it is the same recipe everywhere, whichever has it still',
+        () async {
+          final (:phone, pie: _, mine: _, :before) = await corrected();
+          final after = await phone.save();
+          expect((await phone.read(after)).added, counts(0, 0));
+          final friend = await Phone.open();
+          expect((await friend.read(after)).added, counts(1, 0, 0, 1));
+          expect((await friend.read(after)).added, counts(0, 0));
+          // Only the food is new, as of every older file.
+          expect((await friend.read(before)).added, counts(0, 1));
+          expect((await friend.read(after)).added, counts(0, 0));
+          final other = await Phone.open();
+          expect((await other.read(before)).added, counts(1, 1, 0, 1));
+          expect((await other.read(after)).added, counts(0, 0));
+        },
+      );
+
+      test('a package with the same name and values is another one', () async {
+        final phone = await Phone.open();
+        final friend = await Phone.open();
+        for (final (phone, code) in [(phone, _barcode), (friend, _other)]) {
+          final bar = await products(phone).keep(code, 'Bar', example.rice);
+          await phone.cook('Pie', [of(bar, 'Bar', 10)]);
+        }
+        expect(
+          (await friend.read(await phone.save())).added,
+          counts(1, 0, 0, 1),
+        );
+      });
+    },
+  );
+
   group('what goes along', () {
     test('the lowest version that can hold it', () async {
       final phone = await Phone.open();
@@ -514,6 +629,12 @@ void main() {
         ('   ', 'Macromamba.json'),
         ('-- Pie --', 'Macromamba-Pie.json'),
         ('カレー', 'Macromamba-カレー.json'),
+        // Signs that nobody sees, some of them among the letters and accents.
+        ('Herzkuchen ❤\uFE0F', 'Macromamba-Herzkuchen.json'),
+        ('☕\uFE0F Soup ☕\uFE0F hot', 'Macromamba-Soup-hot.json'),
+        ('1\uFE0F\u20E3 Pot', 'Macromamba-1-Pot.json'),
+        ('a\u200Db\u034Fc\u3164d\u00ADe', 'Macromamba-a-b-c-d-e.json'),
+        ('❤\uFE0F', 'Macromamba.json'),
       ]) {
         expect(sentFileName(name), file);
       }

@@ -10,6 +10,7 @@ import '../app/sending.dart';
 import '../app/theme.dart';
 import '../data/data_file.dart';
 import '../data/data_file_store.dart';
+import '../data/food_catalogue.dart';
 import '../data/nutrients.dart';
 import '../data/own_food_store.dart';
 import '../data/product_store.dart';
@@ -53,7 +54,12 @@ class SendPage extends StatefulWidget {
 class _SendPageState extends State<SendPage> {
   final _haste = Haste();
   FileToSend? _file;
+
+  /// To say whether a copy of one of these has other values. Only opened if
+  /// there is such a copy, and null if they can't be.
+  FoodCatalogue? _basics;
   String Function(AppTexts texts)? _problem;
+  var _isAsked = false;
   var _isBusy = false;
   var _hasAllNames = false;
   var _hasAllFoods = false;
@@ -63,15 +69,12 @@ class _SendPageState extends State<SendPage> {
   static const _few = 10;
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(_read());
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _haste.follow(context);
+    if (_isAsked) return;
+    _isAsked = true;
+    unawaited(_read());
   }
 
   @override
@@ -85,11 +88,22 @@ class _SendPageState extends State<SendPage> {
     unawaited(_read());
   }
 
+  Future<void> _openBasics(DataFile file, String language) async {
+    if (!file.foods.any((it) => it.copiedFromSource == 'basic')) return;
+    try {
+      _basics = await widget.pages.openFoods(language);
+    } catch (_) {
+      // The page is as true without them.
+    }
+  }
+
   Future<void> _read() async {
+    final language = Localizations.localeOf(context).languageCode;
     FileToSend? file;
     String Function(AppTexts)? problem;
     try {
       file = await widget.pages.sending.prepare(widget.picked);
+      await _openBasics(file.content, language);
     } on DataFileException {
       problem = (texts) => texts.tooMuchToSend;
     } catch (_) {
@@ -105,6 +119,7 @@ class _SendPageState extends State<SendPage> {
   /// Sends the bytes that the page shows, or none.
   Future<void> _send(FileToSend shown) async {
     if (_isBusy || _haste.isActive) return;
+    final language = Localizations.localeOf(context).languageCode;
     final name = sentFileName(_nameOf(AppTexts.of(context), shown.content));
     setState(() {
       _isBusy = true;
@@ -121,6 +136,7 @@ class _SendPageState extends State<SendPage> {
         await widget.pages.sending.send(shown, name);
         widget.onShown?.call();
       } else {
+        await _openBasics(now.content, language);
         _file = now;
         problem = (texts) => texts.lookOnceMore;
       }
@@ -249,7 +265,7 @@ class _SendPageState extends State<SendPage> {
             ),
             if (isFolder || isOne)
               AppText(
-                isFolder ? texts.recipesInFile(count) : texts.sendOneText,
+                isFolder ? texts.recipesInFile(count) : _parts(texts, file),
                 AppTextStyle.lead,
               ),
           ],
@@ -259,6 +275,12 @@ class _SendPageState extends State<SendPage> {
             hidden == 0
                 ? names.join(', ')
                 : texts.namesAndMore(names.take(_few).join(', '), hidden),
+            AppTextStyle.body,
+            color: context.colors.muted,
+          ),
+        if (isFolder || !isOne)
+          AppText(
+            _parts(texts, file),
             AppTextStyle.body,
             color: context.colors.muted,
           ),
@@ -280,6 +302,18 @@ class _SendPageState extends State<SendPage> {
     );
   }
 
+  /// What of the recipes is in the file.
+  static String _parts(AppTexts texts, DataFile file) {
+    final hasDays = file.recipes.any((it) => it.mealsPerDay != null);
+    final hasWeight = file.recipes.any((it) => it.finishedGrams != null);
+    return texts.partsInFile(switch ((hasDays, hasWeight)) {
+      (true, true) => 'both',
+      (true, false) => 'days',
+      (false, true) => 'weight',
+      (false, false) => 'none',
+    });
+  }
+
   Widget _showAll(String text, VoidCallback show) => AppButton(
     text,
     kind: ButtonKind.link,
@@ -290,17 +324,35 @@ class _SendPageState extends State<SendPage> {
     },
   );
 
-  /// The own foods and the scanned packages that go along.
+  /// The own foods and the scanned packages that go along, also those own foods
+  /// that are deleted: a recipe has their names and values.
   List<Widget> _foods(AppTexts texts, DataFile file) {
-    final own = [
-      for (final it in _sorted(file.foods, (it) => it.name))
-        (it.name, _aboutFood(texts, file, it)),
-    ];
-    final used = {
-      for (final it in file.recipes)
-        for (final it in it.ingredients)
-          if (it.source == Product.sourceName) it.key,
-    };
+    final kept = {for (final it in file.foods) it.id};
+    final packages = {for (final it in file.products) it.key: it};
+    final used = <String>{};
+    final deleted = <(String, String)>{};
+    for (final recipe in file.recipes) {
+      for (final it in recipe.ingredients) {
+        if (it.source == OwnFood.sourceName && !kept.contains(it.key)) {
+          deleted.add((it.name, _calories(texts, it.nutrients)));
+        }
+        if (it.source != Product.sourceName) continue;
+        final package = packages[it.key]!;
+        if (it.name == package.name &&
+            _haveSameValues(it.nutrients, package.nutrients)) {
+          used.add(it.key);
+        } else {
+          deleted.add((
+            it.name,
+            '${_calories(texts, it.nutrients)}, ${texts.correctedInFile}',
+          ));
+        }
+      }
+    }
+    final own = _sorted([
+      for (final it in file.foods) (it.name, _aboutFood(texts, file, it)),
+      ...deleted,
+    ], (it) => it.$1);
     final scanned = [
       for (final it in _sorted(file.products, (it) => it.name))
         (
@@ -346,11 +398,22 @@ class _SendPageState extends State<SendPage> {
     switch (food.copiedFromSource) {
       null => null,
       Product.sourceName => texts.correctedInFile,
+      _ when _isUnchanged(food) => texts.copiedAsIsInFile,
       _ => texts.copiedInFile,
     },
     if (food.barcode != null) texts.packageNumberInFile,
     ..._weights(texts, file, OwnFood.sourceName, food.id),
   ].nonNulls.join(', ');
+
+  /// Whether it still has the values of the basic food it is a copy of.
+  bool _isUnchanged(FileFood food) =>
+      _basics?.foods[food.copiedFromKey!]?.per100Grams.isSameAs(
+        decodeAmounts(food.nutrients),
+      ) ??
+      false;
+
+  static bool _haveSameValues(String a, String b) =>
+      decodeAmounts(a).isSameAs(decodeAmounts(b));
 
   Iterable<String> _weights(
     AppTexts texts,

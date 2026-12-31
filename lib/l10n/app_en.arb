@@ -2736,9 +2736,14 @@
       }
     }
   },
-  "sendOneText": "With all ingredients and amounts, in one file",
-  "@sendOneText": {
-    "description": "Below the name of the one recipe that is sent"
+  "partsInFile": "{more, select, none{With all ingredients, amounts and portions} days{With all ingredients, amounts, portions and meals a day} weight{With all ingredients, amounts, portions and the finished weight} other{With all ingredients, amounts, portions, meals a day and the finished weight}}",
+  "@partsInFile": {
+    "description": "Below the names of the recipes that are sent. {more} is days if the file says how many portions somebody eats a day (mealsPerDayName), weight if it has a finishedWeight, both or none",
+    "placeholders": {
+      "more": {
+        "type": "String"
+      }
+    }
   },
   "ownFoodsGoAlong": "{count, plural, one{Your own foods in it go along} other{Your own foods in them go along}}",
   "@ownFoodsGoAlong": {
@@ -2770,6 +2775,10 @@
   "copiedInFile": "copied and changed by you",
   "@copiedInFile": {
     "description": "In a line about a food that is sent, after its calories"
+  },
+  "copiedAsIsInFile": "copied from our food list",
+  "@copiedAsIsInFile": {
+    "description": "The same for a copy with the same values"
   },
   "correctedInFile": "from Open Food Facts, corrected by you",
   "@correctedInFile": {
@@ -2859,7 +2868,7 @@
   "@privacySend": {
     "description": "On the page Privacy, above privacySendText"
   },
-  "privacySendText": "Go to the app you pick, with the own foods and scanned packages in them and nothing else. That app and whoever gets the file can read it. Our copy of it on this phone goes when you open the app afresh.",
+  "privacySendText": "Go to the app you pick, with their amounts, portions, meals a day and finished weight, the own foods and scanned packages in them, and nothing else. That app and whoever gets the file can read it. After a day, our copy on this phone goes the next time you open the app.",
   "@privacySendText": {
     "description": "Below privacySend"
   },

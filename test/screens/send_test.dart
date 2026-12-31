@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/data_file.dart';
 import 'package:macromamba/data/food_catalogue.dart';
 import 'package:macromamba/data/open_meal.dart';
+import 'package:macromamba/data/own_food_store.dart';
+import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/screens/folder_page.dart';
@@ -97,6 +99,7 @@ void main() {
       'Meal prep',
       '3 recipes in one file',
       'Chicken with rice, Chili con carne, Overnight oats',
+      'With all ingredients, amounts and portions',
       'Your own foods in them go along',
       'Protein powder',
       '380 kcal per 100 g, with your weight of 1 tablespoon',
@@ -142,7 +145,7 @@ void main() {
     expect(texts(tester), [
       'Send this recipe',
       'Chili con carne',
-      'With all ingredients and amounts, in one file',
+      'With all ingredients, amounts and portions',
       'Not in the file',
       'Your other recipes, your diary, your body weight and your target.',
       'Anyone who gets the file can read it.',
@@ -186,6 +189,90 @@ void main() {
     final file = decodeDataFile(files.sent.single.bytes);
     expect(file.products, hasLength(2));
     expect(file.foods.single.copiedFromSource, 'product');
+  });
+
+  testWidgets('own foods that are deleted go along and are named, with the '
+      'package that one corrected', (tester) async {
+    final (app, files) = await open(
+      tester,
+      fill: (app) => tester.runAsync(() async {
+        final foods = OwnFoodStore(app.store.real);
+        final drink = await ProductStore(app.store.real)
+            .keep('2900000000025', 'Oat drink', ofCalories(45));
+        final mine = await foods.add(
+          'Oat drink, mine',
+          ofCalories(48),
+          copyOf: drink,
+          barcode: drink.barcode,
+        );
+        final plain = await foods.add('Bread', ofCalories(250));
+        await app.fillWith('Pie', mine);
+        await app.fillWith('Toast', plain);
+        await foods.delete(mine);
+        await foods.delete(plain);
+      }),
+    );
+    await toRecipe(app, 'Pie');
+    expect(
+      texts(tester),
+      containsAllInOrder([
+        'Your own foods in it go along',
+        'Oat drink, mine',
+        '48 kcal per 100 g, from Open Food Facts, corrected by you',
+        'Scanned packages in it go along',
+        'Oat drink',
+        '45 kcal per 100 g, from Open Food Facts, before your correction',
+      ]),
+    );
+    await send(app, files);
+    final file = decodeDataFile(files.sent.single.bytes);
+    expect(file.products.single.name, 'Oat drink');
+
+    await app.restart();
+    await app.tapText('Recipes');
+    await toRecipe(app, 'Toast');
+    expect(app.rows, ['Bread']);
+    expect(app.textOf('Bread'), '250 kcal per 100 g');
+  });
+
+  testWidgets('a copy of a basic food is only called changed if it is', (
+    tester,
+  ) async {
+    final (app, _) = await open(
+      tester,
+      fill: (app) => tester.runAsync(() async {
+        final beef = (await exampleFoods('en')).foods['X000000']!;
+        final copy = await OwnFoodStore(app.store.real)
+            .add('My beef', beef.per100Grams, copyOf: beef);
+        await app.fillWith('Pie', copy);
+      }),
+    );
+    await toRecipe(app, 'Pie');
+    expect(app.textOf('My beef'), endsWith(', copied from our food list'));
+  });
+
+  testWidgets('a finished weight and days go along, and the page says so', (
+    tester,
+  ) async {
+    final (app, files) = await open(
+      tester,
+      fill: (app) => tester.runAsync(() async {
+        final food = await OwnFoodStore(app.store.real)
+            .add('Bread', ofCalories(250));
+        await app.fillWith('Pie', food, finished: 900);
+      }),
+    );
+    await toRecipe(app, 'Pie');
+    expect(
+      find.text(
+        'With all ingredients, amounts, portions, meals a day and the finished '
+        'weight',
+      ),
+      findsOneWidget,
+    );
+    await send(app, files);
+    final recipe = decodeDataFile(files.sent.single.bytes).recipes.single;
+    expect((recipe.finishedGrams, recipe.mealsPerDay), (900, 2));
   });
 
   group('several', () {
@@ -507,6 +594,7 @@ void main() {
       'Meal prep',
       '3 recipes in one file',
       'Chicken with rice, Chili con carne, Overnight oats',
+      'With all ingredients, amounts and portions',
       'Your own foods in them go along',
       'Protein powder\n380 kcal per 100 g, with your weight of 1 tablespoon',
       'Vanilla skyr\n72 kcal per 100 g, copied and changed by you',

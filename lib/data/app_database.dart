@@ -207,7 +207,11 @@ const _erasable = [
 /// Nothing else needs what is erased here. A recipe whose folder is gone is in
 /// none, so it is not written for that. An ingredient has its own copy of the
 /// name and values of its food, also in a recipe that lies in the bin, a pot has
-/// one of its recipe, and what was eaten one of its pot.
+/// one of its recipe, and what was eaten one of its pot. Only that the values
+/// of a corrected package come from Open Food Facts stands nowhere but in the
+/// correction. So its ingredients become ones of the package, with their own
+/// name and values as they are. That is no change of the recipe: every device
+/// that erases the food does the same.
 Future<void> _erase(
   DatabaseExecutor db, {
   int? before,
@@ -255,6 +259,15 @@ Future<void> _erase(
     "WHERE deleted_at IS NULL AND food_source = 'own' "
     "AND food_key IN (SELECT id FROM erased WHERE table_name = 'food') "
     'AND food_key NOT IN (SELECT id FROM food)',
+  );
+  await db.rawUpdate(
+    'UPDATE recipe_ingredient SET food_key = '
+    '(SELECT copied_from_key FROM food WHERE id = food_key), '
+    "food_source = 'product' "
+    "WHERE food_source = 'own' AND food_key IN (SELECT id FROM food "
+    "WHERE $isOut AND copied_from_source = 'product' AND copied_from_key IN "
+    '(SELECT id FROM product WHERE product.deleted_at IS NULL))',
+    arguments,
   );
   final columns = syncColumns.join(', ');
   for (final table in _erasable) {

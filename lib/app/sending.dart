@@ -63,4 +63,9 @@ String sentFileName(String what) {
   return 'Macromamba${short.isEmpty ? '' : '-'}$short.json';
 }
 
-final _noLetters = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);
+/// Among the letters and accents some have nothing to see either: those that
+/// choose between two looks of a sign, joiners, and Korean fillers.
+final _noLetters = RegExp(
+  r'([^\p{L}\p{M}\p{N}]|\p{Default_Ignorable_Code_Point}|\p{Me})+',
+  unicode: true,
+);
