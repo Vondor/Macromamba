@@ -270,6 +270,9 @@ void main() {
       rows['food']!.last['values_per'] = 'g';
       rows['product']!.first['values_per'] = 'ml';
     },
+    4: (rows) {
+      rows['recipe']!.first['note'] = 'Fry the onion.\n\nSimmer for 20 min 🌶';
+    },
   };
 
   /// All rows of [tables], each value with its type. Of [columns] only, which
@@ -383,6 +386,10 @@ void main() {
         }
         final products = await now.query('product');
         expect({for (final row in products) row['values_per']}, {null});
+      }
+      if (version < 4) {
+        final recipes = await now.query('recipe', columns: ['note']);
+        expect({for (final row in recipes) row['note']}, {null});
       }
     });
   }

@@ -197,7 +197,8 @@ void main() {
       const columns =
           'i.recipe_id, i.position, i.food_source, i.food_key, i.food_name, '
           'i.nutrients, i.amount, i.unit, i.grams, r.kind, r.name, r.portions, '
-          'r.meals_per_day, r.finished_weight_g, r.is_shared, r.origin_id';
+          'r.meals_per_day, r.finished_weight_g, r.is_shared, r.origin_id, '
+          'r.note';
       Future<Object?> rows(Phone phone) => phone.store.select('''
 SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
   ORDER BY r.id, i.position''');
@@ -813,7 +814,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
           decodeDataFile(utf8.encode(jsonEncode(json)));
       const format = 'macromamba-data';
       for (final newer in [
-        {'format': format, 'version': 5},
+        {'format': format, 'version': 6},
         {'format': format, 'version': 99, 'foods': 'other', 'secret': true},
       ]) {
         expect(() => read(newer), throwsFile(FileProblem.newerApp));
@@ -834,6 +835,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
         {'format': format, 'version': 1},
         {'format': format, 'version': 3},
         {'format': format, 'version': 4},
+        {'format': format, 'version': 5},
       ]) {
         expect(
           () => read(other),
@@ -951,6 +953,8 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
                   [1],
                 ],
               ),
+              // Below version 5 no note at all, however good it is.
+              (recipe, 'note', [...texts, null, '', 'Stir well']),
               (recipe, 'kind', ['draft']),
               (recipe, 'changed_by', ['a' * 32]),
               (part, 'food_source', [...texts, null, 'product', 'Own']),

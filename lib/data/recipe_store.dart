@@ -43,7 +43,8 @@ final class RecipeChanges {
           : (now: to.mealsPerDay, days: to.days),
       finishedGrams = from.finishedGrams == to.finishedGrams
           ? null
-          : (now: to.finishedGrams) {
+          : (now: to.finishedGrams),
+      note = from.note == to.note ? null : (before: from.note, now: to.note) {
     final before = _byFood(from);
     final now = _byFood(to);
     for (final MapEntry(key: food, value: its) in now.entries) {
@@ -73,7 +74,8 @@ final class RecipeChanges {
       otherValues.isEmpty &&
       portions == null &&
       mealsPerDay == null &&
-      finishedGrams == null;
+      finishedGrams == null &&
+      note == null;
 
   final added = <OpenIngredient>[];
   final takenOut = <OpenIngredient>[];
@@ -90,6 +92,9 @@ final class RecipeChanges {
 
   /// Null if it is the same. In it null, if there is no weight any more.
   final ({double? now})? finishedGrams;
+
+  /// Null if it is the same. One of the two in it can be null.
+  final ({String? before, String? now})? note;
 
   static Map<(String, String), List<OpenIngredient>> _byFood(OpenMeal meal) {
     final foods = <(String, String), List<OpenIngredient>>{};
@@ -255,6 +260,7 @@ SELECT r.id, r.portions, i.nutrients, i.grams
           'origin_id': recipe.id,
           'name': name,
           ..._scaledColumns(scaled),
+          'note': row['note'],
           for (final column in _place) column: row[column],
         });
         final amounts = _amountsOf(scaled);
@@ -374,6 +380,7 @@ SELECT r.id, r.portions, i.nutrients, i.grams
       'meals_per_day': draft['meals_per_day'],
       if (portions != null) ..._only(portions),
       'finished_weight_g': draft['finished_weight_g'],
+      'note': draft['note'],
     });
     await change.delete(SyncedTable.recipe, draftId);
   });
@@ -416,7 +423,9 @@ SELECT d.id FROM recipe d JOIN recipe r ON r.id = d.origin_id
   static Map<String, Object?> _only(int portions) =>
       divisionColumns((portions: portions, mealsPerDay: null));
 
-  static const _copied = ['portions', 'meals_per_day', 'finished_weight_g'];
+  static const _copied = [
+    'portions', 'meals_per_day', 'finished_weight_g', 'note', //
+  ];
 
   /// Where a recipe is. Not for the copy in which it is changed: that one is in
   /// no folder, and keeping the changes leaves the recipe where it is.

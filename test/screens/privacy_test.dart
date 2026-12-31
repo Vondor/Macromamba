@@ -121,7 +121,7 @@ void main() {
             'are not encrypted: anyone who gets one can read it. If you '
             'put one into a cloud, its provider has it too.',
         'Recipes you send\nGo to the app you pick, with their amounts, '
-            'portions, meals a day and finished weight, the own foods and '
+            'portions, meals a day, finished weight and note, the own foods and '
             'scanned packages in them, and nothing else. That app and whoever '
             'gets the file can read it. After a day, our copy on this phone '
             'goes the next time you open the app.',

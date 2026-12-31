@@ -77,7 +77,7 @@ class Cooking extends ChangeNotifier {
   };
 
   /// The unfinished meal to go back to, also after a restart. It always has
-  /// foods in it.
+  /// foods or a note in it.
   OpenMeal? get earlier => _earlier;
 
   /// What was taken out and can be put back.
@@ -197,7 +197,7 @@ class Cooking extends ChangeNotifier {
     try {
       return await _meals.readEarlier();
     } catch (_) {
-      if (before != null && before.ingredients.isNotEmpty) return before;
+      if (before != null && before.hasContent) return before;
       return _earlier?.id == _meal?.id ? null : _earlier;
     }
   }
@@ -302,6 +302,12 @@ class Cooking extends ChangeNotifier {
   Future<void> setFinishedGrams(double? grams) => _change(
     (id, portions, _) => _meals.setFinishedGrams(id, grams, portions: portions),
     () => _outdated = null,
+  );
+
+  /// What the user has written about the meal, as `tidyNote` makes it; null takes
+  /// the note away.
+  Future<void> setNote(String? note) => _change(
+    (id, portions, _) => _meals.setNote(id, note, portions: portions),
   );
 
   /// Takes away what [putBack] could bring back, because its page was left.

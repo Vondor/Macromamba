@@ -94,7 +94,7 @@ There is one open meal at most: the recipe of the kind `draft` that is not in th
 Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 
 - **A new meal has 1 portion (D-018).** A guess such as 4 would give a wrong number that nobody notices; with 1 the page says "the whole pot".
-- **Beginning something new puts the open meal into the bin (D-019).** The first page and the page of the new meal offer the way back. It leads to the unfinished meal that went to the bin last and still has foods in it, read from the store, so it is there after a restart too, and an emptied meal neither hides nor replaces it. Older ones wait in [the bin](#the-bin). The page that searches the first food of the new meal says this before.
+- **Beginning something new puts the open meal into the bin (D-019).** The first page and the page of the new meal offer the way back. It leads to the unfinished meal that went to the bin last and still has foods or a note in it, read from the store, so it is there after a restart too, and an empty meal neither hides nor replaces it. Older ones wait in [the bin](#the-bin). The page that searches the first food of the new meal says this before.
 - **A changed amount is kept when the page is left with back,** if it is a possible one. Only if it could not be stored, which the page then says, does the next back leave without it.
 - **The big number is one portion, the list is the whole pot.** The heading of the list says so and has the calories of the pot.
 - **What was taken out stays in its place in the list, with "Put it back",** until the page is left. A message that disappears after some seconds is too fast for some and would cover the button.
@@ -112,6 +112,19 @@ Chosen by Claude (claude-opus-5-6) in step M2.8, open to change:
 - **Names need not differ.** Without a name, a recipe is called after its first food and the number of others; the page says so before.
 - **The list reads names first and calories in blocks** of 60, shortly before their rows come into sight. A row without them yet says nothing, never 0. The number of portions is read with them, never taken from the list, which may be older. If they cannot be read, the page says so with "Try again" and asks for none until then. A recipe with unknown values says "unknown" or "at least".
 - **An emptied recipe cannot be kept,** because it would have no numbers. Forget the changes or go on.
+
+### The note of a recipe
+
+`note_page.dart`, stored as [`DATA_FORMAT.md`](DATA_FORMAT.md#the-note-of-a-recipe) says. Chosen by Claude (claude-opus-5-6) in step M3.12 (D-053), open to change:
+
+- **On the page of a recipe** the note stands below the ingredients: up to 15 lines as a whole, of a longer one the first 12 and "Read the whole note", which opens a page with nothing else on it. Until the app is closed, that page opens where it was left. Lines are counted as they stand on this phone in its text size.
+- **"Change the note"** opens the field alone, with "Save", because nothing else is to be done. It is the changed copy of the recipe all the same: going back asks "Keep your changes?". If other changes were begun before, the page with them lies below, so that nothing is saved without a word.
+- **`WriteNotePage` stores while somebody types,** every half second, when the app goes out of sight and when the page closes. While the page itself stores on its way out, the field takes no letters. If that fails, it says so, and "Don't save" leaves.
+- **More than fits is refused as a whole.** Half of a pasted recipe would look like a whole one.
+- **A screen reader reads it paragraph by paragraph** (`NoteText`).
+- **A meal with a note counts, also without foods:** the first page leads to it and the bin shows it, with the beginning of the note.
+- **Its numbers are text.** For another number of portions the page says that they stay as written.
+- **The search does not look into notes.** The list has only the names in memory. Reading up to 10,000 characters of each recipe for it, and showing where a word was found, is a step of its own.
 
 ## Pieces, spoons and cups
 

@@ -711,9 +711,12 @@ void main() {
     final chili = await cook('Chili', [_own(pasta, 200)]);
     final (recipe: _, :draft) = await recipes().change(chili);
     await recipes().forget(draft.id);
-    // One without foods, one with two different ones, and the open one.
+    // One with nothing in it, one with only a note, one with two different ones, and the open one.
     final empty = await meals().start(_basic('beef', 500));
     await meals().takeOut(empty.id, empty.ingredients.single.id);
+    final noted = await meals().start(_basic('beef', 500));
+    await meals().setNote(noted.id, 'Stir\nwell');
+    await meals().takeOut(noted.id, noted.ingredients.single.id);
     final unfinished = await meals().start(_basic('beef', 500));
     await meals().add(unfinished.id, _basic('onion', 1));
     await meals().add(unfinished.id, _basic('beef', 2));
@@ -726,6 +729,7 @@ void main() {
       'food Pasta 28',
       'recipe Chili 26',
       'meal beef +1 23',
+      'meal Stir well 23',
     ]);
     await bin().empty();
     expect(await inBin(), isEmpty);

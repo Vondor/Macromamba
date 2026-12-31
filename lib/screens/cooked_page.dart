@@ -106,6 +106,7 @@ class _CookedPageState extends State<CookedPage> with Saving {
         title: widget.recipe.name,
         note: AppTexts.of(context).onlyThisPot,
         done: AppTexts.of(context).done,
+        hasNote: false,
         cooking: _cooking,
         openFoods: widget.pages.openFoods,
         ownFoods: widget.pages.ownFoods,

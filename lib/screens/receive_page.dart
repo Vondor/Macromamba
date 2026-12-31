@@ -40,6 +40,7 @@ import 'folder_choice_pages.dart';
 import 'ingredient_page.dart';
 import 'meal_pages.dart';
 import 'meal_parts.dart';
+import 'note_page.dart';
 import 'nutrients_page.dart';
 import 'saving.dart';
 
@@ -251,6 +252,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
       portions: portions,
       mealsPerDay: shownMealsPerDay(recipe.mealsPerDay, portions: portions),
       finishedGrams: recipe.finishedGrams,
+      note: recipe.note,
       ingredients: [
         for (final (i, it) in recipe.ingredients.indexed)
           OpenIngredient(
@@ -295,7 +297,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
       if (only == null)
         ..._recipeRows(texts, file)
       else
-        ..._contents(context, _mealOf(only), _basics),
+        ..._contents(context, only.name, _mealOf(only), _basics),
       ..._foodRows(texts, file),
       if (file.isBackup) ..._backupRows(texts, file),
       if (!file.isBackup && hasNew) ?_folderRow(texts, file),
@@ -438,11 +440,14 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           final place = file.placeOf(it.id);
           final folder = file.isBackup ? folders[it.folderId] : null;
           final isGym = GymView.of(context);
-          final values = texts.valuesPerPortion(
-            _mealOf(it).portion,
-            isGym: isGym,
-            isInside: isGym && folder != null,
-          );
+          final values = [
+            texts.valuesPerPortion(
+              _mealOf(it).portion,
+              isGym: isGym,
+              isInside: isGym && folder != null,
+            ),
+            if (it.note != null) texts.withNote,
+          ].join(', ');
           return AppRow(
             key: ValueKey(it.id),
             it.name,
@@ -815,6 +820,7 @@ class _DoneSign extends StatelessWidget {
 /// The ingredients of a recipe that is not saved, and all else that it says.
 List<WidgetBuilder> _contents(
   BuildContext context,
+  String name,
   OpenMeal meal,
   FoodCatalogue? foods,
 ) {
@@ -829,6 +835,7 @@ List<WidgetBuilder> _contents(
         value: texts.shownAmountOf(it.grams, it.entered, isGym: isGym),
         isLast: i == last,
       ),
+    if (meal.note case final note?) (context) => NoteSection(note, title: name),
     if (meal.mealsPerDay != null) (_) => DaysRow(meal),
     if (meal.finishedGrams case final grams?)
       (_) => Column(
@@ -920,7 +927,7 @@ class _InsidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = _contents(context, meal, foods);
+    final rows = _contents(context, name, meal, foods);
     return AppPage(
       title: name,
       onBack: () => closePage(context),

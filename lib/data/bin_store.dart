@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import '../domain/recipe_note.dart';
 import 'app_database.dart';
 import 'clock.dart';
 import 'open_meal.dart';
@@ -24,7 +25,8 @@ enum BinKind {
 
 /// Something in the bin that can be brought back. An unfinished meal has no
 /// [name]: it gets that of its first food, whose source and key are [firstFood],
-/// and [others] is how many other foods are in it. Only a recipe has [portions]:
+/// and [others] is how many other foods are in it. Without foods it gets its note
+/// in one line. Only a recipe has [portions]:
 /// one that was replaced has the name of the one that took its place.
 typedef BinThing = ({
   BinKind kind,
@@ -45,25 +47,26 @@ final class BinStore {
   final DateTime Function() now;
 
   /// What went there last comes first. Left out is what nobody could miss and
-  /// what goes with the rest: an unfinished meal without foods, and the copy in
-  /// which a recipe was changed.
+  /// what goes with the rest: an unfinished meal without foods and note, and the
+  /// copy in which a recipe was changed.
   Future<List<BinThing>> readAll() async {
     final rows = await _store.select('''
-SELECT 'recipe' AS kind, id, name, portions, deleted_at, change_no FROM recipe
+SELECT 'recipe' AS kind, id, name, portions, deleted_at, change_no,
+    NULL AS note FROM recipe
   WHERE kind = 'saved' AND deleted_at IS NOT NULL
 UNION ALL
-SELECT 'meal', id, NULL, NULL, deleted_at, change_no FROM recipe r
+SELECT 'meal', id, NULL, NULL, deleted_at, change_no, note FROM recipe r
   WHERE kind = 'draft' AND origin_id IS NULL AND deleted_at IS NOT NULL
-    AND EXISTS (SELECT 1 FROM recipe_ingredient i
-      WHERE i.recipe_id = r.id AND i.deleted_at IS NULL)
+    AND (note IS NOT NULL OR EXISTS (SELECT 1 FROM recipe_ingredient i
+      WHERE i.recipe_id = r.id AND i.deleted_at IS NULL))
 UNION ALL
-SELECT 'food', id, name, NULL, deleted_at, change_no FROM food
+SELECT 'food', id, name, NULL, deleted_at, change_no, NULL FROM food
   WHERE deleted_at IS NOT NULL
 UNION ALL
-SELECT 'pot', id, name, NULL, deleted_at, change_no FROM pot
+SELECT 'pot', id, name, NULL, deleted_at, change_no, NULL FROM pot
   WHERE deleted_at IS NOT NULL
 UNION ALL
-SELECT 'folder', id, name, NULL, deleted_at, change_no FROM folder
+SELECT 'folder', id, name, NULL, deleted_at, change_no, NULL FROM folder
   WHERE deleted_at IS NOT NULL
 ORDER BY deleted_at DESC, change_no DESC, id''');
     final foods = <Object?, List<(String, String, String)>>{};
@@ -87,7 +90,10 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name
           (
             kind: BinKind.values.byName(row['kind']! as String),
             id: row['id']! as String,
-            name: row['name'] as String? ?? its?.first.$3 ?? '',
+            name:
+                row['name'] as String? ??
+                its?.first.$3 ??
+                startOfNote(row['note'] as String? ?? ''),
             firstFood: its == null ? null : (its.first.$1, its.first.$2),
             // The same food twice is one.
             others: its == null

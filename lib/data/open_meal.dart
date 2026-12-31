@@ -114,6 +114,7 @@ final class OpenMeal {
     required this.ingredients,
     this.finishedGrams,
     this.folderId,
+    this.note,
   });
 
   final String id;
@@ -131,8 +132,15 @@ final class OpenMeal {
   /// it is in none.
   final String? folderId;
 
+  /// What the user has written about it, or null. The numbers in it are only
+  /// text, so they stay the same for other portions.
+  final String? note;
+
   /// In the order in which they were put in.
   final List<OpenIngredient> ingredients;
+
+  /// Whether there is something in it that somebody could miss.
+  bool get hasContent => ingredients.isNotEmpty || note != null;
 
   late final _pot = Meal(ingredients.map((i) => i.ingredient));
 
@@ -188,6 +196,7 @@ final class OpenMeal {
     ingredients: ingredients,
     finishedGrams: finishedGrams,
     folderId: folderId,
+    note: note,
   );
 
   /// The same meal for another number of portions, with as much more of
@@ -206,6 +215,7 @@ final class OpenMeal {
               it.scaled(from: portions, to: division.portions, units: units),
           ],
           folderId: folderId,
+          note: note,
         );
 
   /// With the amounts of [ingredients], which are for the same places.
@@ -216,6 +226,7 @@ final class OpenMeal {
     ingredients: ingredients,
     finishedGrams: finishedGrams,
     folderId: folderId,
+    note: note,
   );
 }
 
@@ -244,13 +255,13 @@ SELECT id FROM recipe WHERE $_open AND deleted_at IS NULL
     return id == null ? null : readMeal(_store.select, id);
   }
 
-  /// The unfinished meal to go back to: the one that was put away last, if it
-  /// has any foods. Neither a restart nor an emptied meal hides it.
+  /// The unfinished meal to go back to: the one that was put away last and
+  /// has any foods or a note. Neither a restart nor an empty meal hides it.
   Future<OpenMeal?> readEarlier() async {
     final rows = await _store.select('''
 SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
-  AND EXISTS (SELECT 1 FROM recipe_ingredient i
-    WHERE i.recipe_id = r.id AND i.deleted_at IS NULL)
+  AND (note IS NOT NULL OR EXISTS (SELECT 1 FROM recipe_ingredient i
+    WHERE i.recipe_id = r.id AND i.deleted_at IS NULL))
   ORDER BY deleted_at DESC, change_no DESC LIMIT 1''');
     final id = rows.firstOrNull?['id'] as String?;
     return id == null ? null : readMeal(_store.select, id);
@@ -419,6 +430,13 @@ SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
         change.update(SyncedTable.recipe, id, {'finished_weight_g': grams}),
   );
 
+  /// What the user has written about the meal; null takes the note away.
+  Future<OpenMeal> setNote(String id, String? note, {int? portions}) => _change(
+    id,
+    portions,
+    (change) => change.update(SyncedTable.recipe, id, {'note': note}),
+  );
+
   /// Brings the meal [id] back from the bin; the open one goes there, with
   /// [openPortions] if they are given.
   Future<OpenMeal> bringBack(String id, {int? openPortions}) =>
@@ -540,7 +558,8 @@ Future<List<OpenMeal>> readMeals(Select select, List<String> ids) async {
   if (ids.isEmpty) return const [];
   final marks = List.filled(ids.length, '?').join(', ');
   final recipes = await select('''
-SELECT id, portions, meals_per_day, finished_weight_g, folder_id FROM recipe
+SELECT id, portions, meals_per_day, finished_weight_g, folder_id, note
+  FROM recipe
   WHERE id IN ($marks)''', ids);
   final ingredients = <Object?, List<OpenIngredient>>{};
   for (final row in await select('''
@@ -578,6 +597,7 @@ SELECT id, recipe_id, position, food_source, food_key, food_name, nutrients,
           ),
           finishedGrams: (row['finished_weight_g'] as num?)?.toDouble(),
           folderId: row['folder_id'] as String?,
+          note: row['note'] as String?,
           ingredients: ingredients[row['id']] ?? const [],
         ),
   ];
