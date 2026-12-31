@@ -83,7 +83,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.2 The day ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-day), D-037). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. Earlier days come with M5.4.
 
-- M5.3 What did you eat? ([`ARCHITECTURE.md`](ARCHITECTURE.md#logging-what-was-eaten), D-038). Status: done; the separate test is pending, and it was not tried on a real phone yet. "Something from a package" comes with the scanning of M4.
+- M5.3 What did you eat? ([`ARCHITECTURE.md`](ARCHITECTURE.md#logging-what-was-eaten), D-038). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. "Something from a package" comes with the scanning of M4.
 
 - M5.9 The tab the app opens with, an extra wish. Status: done; not tried on a real phone yet.
 

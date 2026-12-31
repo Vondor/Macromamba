@@ -11,9 +11,11 @@ import '../app/theme.dart';
 import '../app/unit_weights.dart';
 import '../data/day_store.dart';
 import '../data/food.dart';
+import '../data/pot_store.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
+import '../domain/pot.dart';
 import '../domain/recipe_names.dart';
 import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
@@ -33,6 +35,7 @@ import 'finished_page.dart';
 import 'foods_gate.dart';
 import 'meal_pages.dart';
 import 'own_food_questions.dart';
+import 'pot_page.dart';
 import 'saving.dart';
 
 /// Asks how much of something was eaten, and when: before it comes to the day,
@@ -107,6 +110,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
   late final _food = AmountEntry(
     grams: _first?.grams,
     entered: _first?.entered,
+    origin: WeightOrigin.asLogged,
   );
   late final _name = TextEditingController(text: _first?.name ?? widget._name);
 
@@ -151,7 +155,20 @@ class _EatenPageState extends State<EatenPage> with Saving {
     _ => null,
   };
 
-  /// What would be stored, or null as long as something is missing.
+  /// Whether the finished dish can't weigh what stands there.
+  bool get _isPotWrong => switch (_potGrams) {
+    final pot? when _isWeighed => !_wholeCanWeigh(_first!, pot),
+    _ => false,
+  };
+
+  /// Whether more is on the plate than there was.
+  bool get _isPlateWrong => switch ((_plateGrams, _potGrams)) {
+    (final plate?, final pot?) when _isWeighed => plate > pot,
+    _ => false,
+  };
+
+  /// What would be stored, or null as long as something is missing or can't be
+  /// right.
   Eaten? _eaten(AppTexts texts) {
     if (_isNumber) {
       final name = trimmedName(_name.text);
@@ -170,6 +187,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
       };
     }
     if (_isWeighed) {
+      if (_isPotWrong || _isPlateWrong) return null;
       return switch ((_plateGrams, _potGrams)) {
         (final plate?, final pot?) => _first!.weighed(plate, wholeGrams: pot),
         _ => null,
@@ -191,6 +209,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
         _ => texts.checkNumbers,
       };
     }
+    if (_isPotWrong || _isPlateWrong) return texts.checkNumbers;
     if (_isWeighed) {
       return _potGrams == null
           ? gramsButton(texts, _pot ?? const NothingTyped(), ready)
@@ -207,7 +226,13 @@ class _EatenPageState extends State<EatenPage> with Saving {
     final texts = AppTexts.of(context);
     final eaten = _eaten(texts);
     if (eaten == null) {
-      return focusField(_isWeighed && _potGrams == null ? _otherFocus : _focus);
+      if (_isWeighed && (_potGrams == null || _isPotWrong)) {
+        return _askForPot();
+      }
+      return focusField(_focus);
+    }
+    if (_morePortionsThanLeft(eaten) case final pot?) {
+      return _askAboutPot(pot, eaten);
     }
     final isStored = await save(() async {
       if (widget.entry case final entry?) {
@@ -221,6 +246,50 @@ class _EatenPageState extends State<EatenPage> with Saving {
     if (isStored && mounted) closeToFirst(context);
   }
 
+  /// Shows the field for the weight of the finished pot and goes there.
+  void _askForPot() {
+    if (_asksForPot) return focusField(_otherFocus);
+    _set(() => _asksForPot = true);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => focusField(_otherFocus),
+    );
+  }
+
+  /// How many portions its pot counts for the entry, or null if none does.
+  Portions? _countedIn(Pot pot) => pot.changes
+      .where((it) => it.id == widget.entry?.potChangeId)
+      .firstOrNull
+      ?.portions;
+
+  /// The pot of the entry if it does not have so many more portions, as for "I
+  /// ate one".
+  Pot? _morePortionsThanLeft(Eaten eaten) {
+    if (_first?.kind != DayEntryKind.pot || !eaten.isInPortions) return null;
+    final pot = widget.pages.pots.withId(_first!.sourceKey ?? '');
+    final counted = pot == null ? null : _countedIn(pot);
+    if (counted == null) return null;
+    final now = Portions.of(eaten.amount!);
+    return now > counted && now > pot!.left + counted ? pot : null;
+  }
+
+  void _askAboutPot(Pot pot, Eaten eaten) => unawaited(
+    openPage(
+      context,
+      MoreThanLeftPage(
+        pot: pot,
+        pots: widget.pages.pots,
+        kind: PotChangeKind.eaten,
+        portions: Portions.of(eaten.amount!),
+        counted: _countedIn(pot)!,
+        onTake: (portions) => _eating.change(
+          widget.entry!,
+          eaten.inPortions(portions.number),
+          _at.value!,
+        ),
+      ),
+    ),
+  );
+
   bool _isChanged(AppTexts texts) {
     final eaten = _eaten(texts);
     return eaten == null ||
@@ -228,10 +297,24 @@ class _EatenPageState extends State<EatenPage> with Saving {
         _at.value != widget.entry!.at;
   }
 
-  /// A correction is not thrown away without a word.
+  /// Whether something would be lost by going back: a correction, or a number
+  /// that somebody has thought about. Anything else new is quickly there again.
+  bool _hasWork(AppTexts texts) {
+    if (!_isNew) return _isChanged(texts);
+    if (!_isNumber) return false;
+    final hasNumber = switch (_calories) {
+      null || NothingTyped() => false,
+      _ => _guess == null || _guess != _first?.amount,
+    };
+    final name = trimmedName(_name.text);
+    return hasNumber ||
+        (hasVisible(name) && name != trimmedName(_first?.name ?? widget._name));
+  }
+
+  /// It is not thrown away without a word.
   void _back() {
     if (isSaving) return;
-    if (_isNew || !_isChanged(AppTexts.of(context))) return goBack();
+    if (!_hasWork(AppTexts.of(context))) return goBack();
     openPage(context, LeaveFormPage(onLeave: () => closePage(context)));
   }
 
@@ -264,7 +347,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
     listenable: _at,
     builder: (context, _) {
       final texts = AppTexts.of(context);
-      final canPop = !isSaving && (_isNew || !_isChanged(texts));
+      final canPop = !isSaving && !_hasWork(texts);
       return PopScope(
         canPop: canPop,
         onPopInvokedWithResult: (isClosed, _) {
@@ -467,9 +550,6 @@ class _EatenPageState extends State<EatenPage> with Saving {
   Widget _caloriesOf(AppTexts texts) {
     final eaten = _eaten(texts);
     final pot = _potGrams;
-    final isImpossible =
-        _isWeighed && pot != null && !_wholeCanWeigh(_first!, pot);
-    if (isImpossible) return const ImpossibleWeight();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.gap,
@@ -493,7 +573,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
                   color: context.colors.muted,
                   align: TextAlign.center,
                 ),
-              if (_isWeighed && pot != null)
+              if (_isWeighed && pot != null && !_isPotWrong)
                 AppText(
                   texts.caloriesPer100Grams(_first!.whole.scaled(100, pot)),
                   AppTextStyle.note,
@@ -510,8 +590,9 @@ class _EatenPageState extends State<EatenPage> with Saving {
             changeLabel: texts.change,
             onTap: () => _set(() => _asksForPot = true),
           ),
-        if (eaten?.grams case final plate?
-            when _isWeighed && pot != null && plate > pot)
+        if (_isPotWrong)
+          const ImpossibleWeight()
+        else if (_isPlateWrong)
           Semantics(
             liveRegion: true,
             child: AppNote(

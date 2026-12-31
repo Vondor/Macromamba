@@ -154,13 +154,13 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 `Eating` writes entries, corrects them and knows what was eaten before; `EatingPages` opens the pages; `Eaten` is an entry before it has a day, with the copy of the whole. Chosen by Claude (claude-opus-5-6) in step M5.3 (D-038), open to change:
 
 - **Few taps are the yardstick,** counted from My day and back to it in `test/screens/eating_test.dart`: 2 for something eaten before, 3 if it is behind "Show more", 2 from a pot, 4 for a portion of a recipe, 4 or 5 for a new food, 4 for a guessed number.
-- **What was eaten before comes from the entries** (`DayStore.readAgain`, `likeliestAgain`), at most 200 things. It needs no recipe or food that is still there, because each entry holds a copy. The lists stay as they were when their page opened, so nothing moves under the finger.
+- **What was eaten before comes from the entries** (`DayStore.readAgain`, `likeliestAgain`), at most 200 things. It needs no recipe or food that is still there, because each entry holds a copy; an own food or a saved recipe that is there gives its values of now. So `Eating` reads it again whenever one of them was changed, deleted or brought back (`sourcesChanged`), and offers nothing until that is done. Otherwise the lists stay as they were when their page opened, so nothing moves under the finger.
 - **A row logs only with its button.** The name leads to the same page as for something new, with the last amount, to change it.
 - **Every amount is worked out from the stored whole** (`Eaten.inPortions`, `weighed`, `inGrams`), never from what a page shows. The copy is stored as it was read, also the parts that this version does not know.
 - **`SearchPage` and `AmountPage` serve both** the pot and the day. For the day the search also leads to "just a number", with the name that was typed, and the amount has a time (`EatenAt`).
 - **A number has calories only** (`Day.numbers`). `Day.total` adds it to the calories, and leaves it out of everything else instead of calling all of that "at least"; the page says so.
 - **A portion from a pot has two rows.** Correcting it marks its `pot_change` as deleted and writes a new one, in the same transaction, as no change of a pot is written over. If the pot is gone, only the entry changes.
-- **"Undo" is the notice at the bottom edge of My day** (`Eating.news`), for adding and removing. It moves nothing, and goes when another page or tab is opened or a new day begins.
+- **"Undo" is the notice at the bottom edge of My day** (`Eating.news`), for adding and removing. It moves nothing, and goes when another page or tab is opened or a new day begins. If it could not be stored, the reason stands above it and the button stays.
 - **"Something from a package"** has its place in `AddEatenPage`, marked there; nothing of it can be seen before scanning works.
 
 ## Own foods

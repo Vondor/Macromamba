@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
@@ -71,7 +72,7 @@ class _WhenPageState extends State<WhenPage> {
   static const _hours = [1, 2, 3];
 
   /// A guess of the time is not more exact than this.
-  static const _minuteStep = 5;
+  static const _step = 5;
 
   final _haste = Haste();
 
@@ -81,8 +82,9 @@ class _WhenPageState extends State<WhenPage> {
   late final _now = widget.at.now().toLocal();
   late final _day = (widget.at.value ?? dayTimeOf(_now)).day;
   late final _time = (widget.at.value ?? dayTimeOf(_now)).time;
-  late var _hour = int.parse(_time.split(':').first);
-  late var _minute = int.parse(_time.split(':').last);
+
+  /// Since midnight.
+  late var _minutes = _minutesOf(_time);
 
   @override
   void didChangeDependencies() {
@@ -102,24 +104,34 @@ class _WhenPageState extends State<WhenPage> {
     closePage(context);
   }
 
+  static int _minutesOf(String time) => switch (time.split(':')) {
+    [final hour, final minute] => int.parse(hour) * 60 + int.parse(minute),
+    _ => 0,
+  };
+
+  /// The last minute of the day that is over or running: nobody has eaten
+  /// something later.
+  int get _latest => switch (dayTimeOf(widget.at.now())) {
+    (:final day, :final time) when day == _day => _minutesOf(time),
+    _ => 24 * 60 - 1,
+  };
+
   static String _two(int number) => '$number'.padLeft(2, '0');
 
-  void _step({int hours = 0, int minutes = 0}) {
+  /// The day has only the hours that it has: both ends stop, and a minute more
+  /// than 12:58 is in the next hour.
+  void _goTo(int minutes) {
     if (_haste.isActive) return;
-    setState(() {
-      _hour = (_hour + hours) % 24;
-      if (minutes > 0) {
-        _minute = (_minute ~/ _minuteStep + 1) * _minuteStep % 60;
-      } else if (minutes < 0) {
-        _minute = ((_minute / _minuteStep).ceil() - 1) * _minuteStep % 60;
-      }
-    });
+    // One that is later already, after the clock was put back, can stay.
+    final most = math.max(_latest, _minutes);
+    setState(() => _minutes = minutes.clamp(0, most));
   }
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final time = '${_two(_hour)}:${_two(_minute)}';
+    final hour = _two(_minutes ~/ 60), minute = _two(_minutes % 60);
+    final time = '$hour:$minute';
     return AppPage(
       title: texts.whenEaten,
       onBack: () => closePage(context),
@@ -155,15 +167,15 @@ class _WhenPageState extends State<WhenPage> {
         ),
         AppStepper.small(
           texts.hour,
-          value: _two(_hour),
-          onLess: () => _step(hours: -1),
-          onMore: () => _step(hours: 1),
+          value: hour,
+          onLess: () => _goTo(_minutes - 60),
+          onMore: () => _goTo(_minutes + 60),
         ),
         AppStepper.small(
           texts.minute,
-          value: _two(_minute),
-          onLess: () => _step(minutes: -1),
-          onMore: () => _step(minutes: 1),
+          value: minute,
+          onLess: () => _goTo(((_minutes / _step).ceil() - 1) * _step),
+          onMore: () => _goTo((_minutes ~/ _step + 1) * _step),
         ),
       ],
     );

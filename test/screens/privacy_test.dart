@@ -119,7 +119,8 @@ void main() {
             'it when you open it. You can also empty the bin yourself. '
             'Recipes with an own food keep its name and values. What you ate '
             'from a cooked pot stays saved, even if you delete the pot. '
-            'What you undo or remove from your day is erased after the same time.',
+            'What you undo or remove from your day isn’t shown in the bin. The '
+            'app erases it after the same time, or when you empty the bin.',
         'Deleting everything\nRemove the app, or clear its storage in the '
             'phone’s settings. This can’t be undone: we have no copy. Files '
             'you saved stay: delete those yourself.',

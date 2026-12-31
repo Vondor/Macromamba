@@ -50,6 +50,11 @@ List<NewIngredient> _chili({double beef = 500}) => [
   _basic('Rice', example.rice, 250),
 ];
 
+Future<Eaten> _one(RecipeStore recipes, String id) async {
+  final (:name, :meal, isChanged: _) = await recipes.read(id);
+  return Eaten.recipe(name, meal);
+}
+
 /// A day with the real store in a real file. What is eaten is written as the
 /// app does it.
 void main() {
@@ -438,6 +443,80 @@ void main() {
         expect(shown(await today()).last, '19:30 Chili 628');
       },
     );
+
+    test('two recipes with the same name are two dishes', () async {
+      final first = await recipe('Chili', _chili(), 4);
+      final second = await recipe('Chili', _chili(beef: 1000), 4);
+      for (final (i, id) in [first, second, first].indexed) {
+        await days().add(
+          Eaten.recipe('Chili', (await recipes().read(id)).meal),
+          (day: '2027-03-03', time: '1$i:00'),
+        );
+      }
+      final both = await days().readAgain('2027-03-03');
+      expect([for (final it in both) it.sourceKey], [first, second]);
+      expect({for (final it in both) it.name}, {'Chili'});
+      // Also where one of them came from a pot.
+      await eat(await cook(second));
+      expect(await days().readAgain('2027-03-03'), hasLength(2));
+    });
+
+    group('a recipe that is there comes as it is now,', () {
+      Future<void> log(String id, Eaten Function(Eaten one) amount) async =>
+          days().add(amount(await _one(recipes(), id)), evening);
+
+      Future<void> change(
+        String id,
+        Future<void> Function(OpenMealStore meals, OpenMeal draft) action,
+      ) async {
+        final draft = (await recipes().change(id)).draft;
+        await action(OpenMealStore(db), draft);
+        await recipes().keep(draft.id);
+      }
+
+      Future<void> moreOil(String id) => change(
+        id,
+        (meals, draft) =>
+            meals.add(draft.id, _basic('Oil 2', example.oil, 100)),
+      );
+
+      test('with its name, values and portions', () async {
+        final chili = await recipe('Chili', _chili(), 4);
+        await log(chili, (one) => one.inPortions(2));
+        expect(await again(), ['Chili 2.0 portion 1256']);
+        await recipes().rename(chili, 'Better chili');
+        await change(
+          chili,
+          (meals, draft) =>
+              meals.setDivision(draft.id, (portions: 2, mealsPerDay: null)),
+        );
+        expect(await again(), ['Better chili 2.0 portion 2512']);
+        expect(shown(await today()), ['19:30 Chili 1256']);
+        await recipes().delete(chili);
+        expect(await again(), ['Chili 2.0 portion 1256']);
+        await recipes().bringBack(chili);
+        expect(await again(), ['Better chili 2.0 portion 2512']);
+      });
+
+      test('weighed, with the weight of its pot or the one that was typed as '
+          'long as that fits', () async {
+        final chili = await recipe('Chili', _chili(), 4);
+        await log(chili, (one) => one.weighed(400, wholeGrams: 2000));
+        expect(await again(), ['Chili 400.0 g 502']);
+        await moreOil(chili);
+        final it = (await days().readAgain('2027-03-03')).single;
+        expect(it.grams, 400);
+        expect(it.asksForWeight, isTrue);
+        expect(it.nutrients[Nutrient.calories], const Amount.unknown());
+        await change(
+          chili,
+          (meals, draft) => meals.setFinishedGrams(draft.id, 1000),
+        );
+        final weighed = (await days().readAgain('2027-03-03')).single;
+        expect(weighed.wholeGrams, 1000);
+        expect(weighed.asksForWeight, isFalse);
+      });
+    });
 
     test(
       'an own food comes as it is now, and stays when it is deleted',

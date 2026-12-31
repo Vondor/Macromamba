@@ -411,6 +411,7 @@ class MoreThanLeftPage extends StatefulWidget {
     required this.pots,
     required this.kind,
     required this.portions,
+    this.counted = Portions.none,
     this.onTake,
   });
 
@@ -418,6 +419,9 @@ class MoreThanLeftPage extends StatefulWidget {
   final Pots pots;
   final PotChangeKind kind;
   final Portions portions;
+
+  /// How many of them were taken out before, if that is corrected.
+  final Portions counted;
 
   /// Takes them out instead of [pots], for a page that does more with it.
   final Future<void> Function(Portions portions)? onTake;
@@ -442,7 +446,7 @@ class _MoreThanLeftPageState extends State<MoreThanLeftPage> with Saving {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final left = widget.pot.left;
+    final left = widget.pot.left + widget.counted;
     return stayWhileSaving(
       AppPage(
         title: widget.pot.name,
@@ -471,7 +475,12 @@ class _MoreThanLeftPageState extends State<MoreThanLeftPage> with Saving {
             ),
           ),
           AppHeading(texts.moreThanLeft),
-          AppText(texts.portionsLeft(left.number), AppTextStyle.lead),
+          AppText(
+            widget.counted == Portions.none
+                ? texts.portionsLeft(left.number)
+                : texts.leftWithEntry(texts.portions(left.number)),
+            AppTextStyle.lead,
+          ),
         ],
       ),
     );

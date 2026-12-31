@@ -193,11 +193,20 @@ class _DayPageState extends State<DayPage> with Saving {
   }
 
   /// What was just done, with the way back. It moves nothing on the page.
-  Widget? _notice() => switch ((saveProblem, _eating.news)) {
-    (final problem?, _) => NotSavedNote(problem),
-    (_, final news?) => _News(news, onUndo: (it) => unawaited(_undo(it))),
-    _ => null,
-  };
+  /// If "Undo" could not be stored, it stays for another try.
+  Widget? _notice() {
+    final problem = saveProblem;
+    final news = switch (_eating.news) {
+      final news? => _News(news, onUndo: (it) => unawaited(_undo(it))),
+      null => null,
+    };
+    if (problem == null) return news;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.smallGap,
+      children: [NotSavedNote(problem), ?news],
+    );
+  }
 
   List<Widget> _unread(String text, Future<void> Function() load) => [
     Semantics(

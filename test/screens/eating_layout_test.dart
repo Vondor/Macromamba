@@ -53,6 +53,9 @@ void main() {
           await app.type('500', into: fields.first);
           await check('impossible weight');
           await app.type('8000', into: fields.first);
+          await app.type('9000', into: fields.last);
+          await check('more than the whole');
+          await app.type('500', into: fields.last);
           await check('weighed plate');
           app.store.problem = StoreProblem.diskFull;
           await app.tapText(texts.addToMyDay);
@@ -95,12 +98,22 @@ void main() {
           await app.tapText(texts.ateOne);
           await app.tap(find.textContaining(texts.portions(1)).first);
           await check('an entry in portions');
+          await app.type('99');
+          await app.tapText(texts.save);
+          await check('more than is left');
+          await app.systemBack();
+          await app.type('1');
           await app.tapText(texts.removeFromDay);
           await check('back in the pot');
           await app.tapText(texts.notBackInPot);
           await app.tap(find.text(onion).last);
           await check('an entry of a food');
           await app.tapText(texts.removeFromDay);
+          app.store.problem = StoreProblem.diskFull;
+          await app.tapText(texts.takeBack);
+          expect(find.text(texts.takeBack), findsOneWidget);
+          await check('not taken back');
+          app.store.problem = null;
 
           // With enough for "Show more".
           for (final calories in ['800', '900']) {

@@ -18,6 +18,7 @@ import 'tables.dart';
 final class Pot {
   Pot._({
     required this.id,
+    required this.recipeId,
     required this.name,
     required this.cookedOn,
     required this.portions,
@@ -28,6 +29,9 @@ final class Pot {
   });
 
   final String id;
+
+  /// The recipe it was cooked from, which may be gone.
+  final String? recipeId;
   final String name;
 
   /// The user's calendar day.
@@ -120,7 +124,8 @@ final class PotStore {
   static const portionUnit = 'portion';
 
   static const _head =
-      'SELECT id, name, cooked_on, portions, meals_per_day, finished_weight_g';
+      'SELECT id, recipe_id, name, cooked_on, portions, meals_per_day, '
+      'finished_weight_g';
 
   /// All that are not in the bin, the one cooked first in front. What was in
   /// them is read only where something is left: those that are empty stay for
@@ -409,6 +414,7 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     final portions = Portions.of(row['portions']! as num);
     return Pot._(
       id: row['id']! as String,
+      recipeId: row['recipe_id'] as String?,
       name: row['name']! as String,
       cookedOn: DateTime.parse(row['cooked_on']! as String),
       portions: portions,

@@ -675,6 +675,10 @@
   "@weightAsPutIn": {
     "description": "Where a weight comes from: what counted when the ingredient was put in"
   },
+  "weightAsLogged": "As when you logged it",
+  "@weightAsLogged": {
+    "description": "As weightAsPutIn, for something eaten"
+  },
   "levelSpoon": "Level, {ml} ml",
   "@levelSpoon": {
     "description": "How a spoon is meant. ml is a number",
@@ -2786,7 +2790,7 @@
   "@privacyBin": {
     "description": "Row on the page privacyTitle"
   },
-  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot. What you undo or remove from your day is erased after the same time.",
+  "privacyBinText": "Stays in the bin for 4 weeks, in case you want it back, or longer if you rarely open the app. Then the app erases it when you open it. You can also empty the bin yourself. Recipes with an own food keep its name and values. What you ate from a cooked pot stays saved, even if you delete the pot. What you undo or remove from your day isn’t shown in the bin. The app erases it after the same time, or when you empty the bin.",
   "@privacyBinText": {
     "description": "Goes on from privacyBin"
   },
@@ -3088,6 +3092,15 @@
       }
     }
   },
+  "leftWithEntry": "With this entry included, there were {portions}",
+  "@leftWithEntry": {
+    "description": "Below moreThanLeft when an entry of the day is corrected to more portions. {portions} is like \"2 portions\"",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
   "whatsInPot": "What’s in it",
   "@whatsInPot": {
     "description": "Row and title: the ingredients and values of a cooked pot"
@@ -3143,6 +3156,10 @@
   "potsNotInFile": "What you cooked ahead and ate isn’t in the file.",
   "@potsNotInFile": {
     "description": "Before saving the file, if there are any pots"
+  },
+  "eatenNotInFile": "What you ate isn’t in the file. It’s only on this phone.",
+  "@eatenNotInFile": {
+    "description": "As potsNotInFile, if there are no pots but something was logged as eaten. Also there if there is nothing to save"
   },
   "ateSomething": "I ate something",
   "@ateSomething": {

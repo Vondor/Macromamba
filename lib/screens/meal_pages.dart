@@ -47,7 +47,7 @@ class MealPages extends ChangeNotifier {
     cooking.addListener(_onMeal);
     recipes.addListener(_onRecipes);
     ownFoods.foods
-      ..addListener(notifyListeners)
+      ..addListener(_onFoods)
       ..addFollower(_onFoodChanged);
     unawaited(ownFoods.foods.load());
     unawaited(cooking.load());
@@ -88,6 +88,7 @@ class MealPages extends ChangeNotifier {
   var _uses = const <FoodUse>[];
   var _usesAsked = 0;
   var _recipesVersion = 0;
+  var _hasFoods = false;
   var _isDisposed = false;
 
   void _onMeal() {
@@ -97,8 +98,18 @@ class MealPages extends ChangeNotifier {
 
   void _onRecipes() {
     if (recipes.version == _recipesVersion) return;
+    final isFirst = _recipesVersion == 0;
     _recipesVersion = recipes.version;
     unawaited(_readUses());
+    if (!isFirst) unawaited(eating.sourcesChanged());
+  }
+
+  /// Also when one was deleted or came back.
+  void _onFoods() {
+    notifyListeners();
+    // The first time they were only read, together with what was eaten.
+    if (_hasFoods) unawaited(eating.sourcesChanged());
+    _hasFoods = true;
   }
 
   /// All meals have taken over its new name and values in the store.

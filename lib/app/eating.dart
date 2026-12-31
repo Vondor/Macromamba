@@ -35,10 +35,15 @@ class Eating extends ChangeNotifier {
   var _isLoaded = false;
   var _asked = 0;
   var _isDisposed = false;
+  var _version = 0;
   DayNews? _news;
 
   /// Whether it is known what was eaten before, or that it can't be read.
   bool get isLoaded => _isLoaded;
+
+  /// Goes up when a food or recipe is another one than before. What a page has
+  /// taken from [again] is old then.
+  int get version => _version;
 
   /// Why it could not be read what was eaten before. [load] tries again.
   StoreProblem? get problem => _problem;
@@ -49,13 +54,18 @@ class Eating extends ChangeNotifier {
   /// pot offers it. Empty if it can't be read.
   List<Eaten> get again {
     if (_problem != null) return const [];
-    final inPots = {
-      for (final it in pots.all)
-        if (!it.isEmpty) it.name,
-    };
+    final full = pots.all.where((it) => !it.isEmpty);
+    final recipes = {for (final it in full) it.recipeId};
+    final names = {for (final it in full) it.name};
     return [
       for (final it in _again)
-        if (it.kind != DayEntryKind.recipe || !inPots.contains(it.name)) it,
+        if (it.kind != DayEntryKind.recipe ||
+            !switch (it.sourceKey) {
+              final id? => recipes.contains(id),
+              // Its recipe is not known any more.
+              null => names.contains(it.name),
+            })
+          it,
     ];
   }
 
@@ -77,6 +87,14 @@ class Eating extends ChangeNotifier {
   /// Somebody looks at the day anew. It is not told, or what is on the page
   /// would move.
   void forgetNews() => _news = null;
+
+  /// A food or recipe was changed, deleted or brought back. Until it is read
+  /// anew, nobody can log the values from before.
+  Future<void> sourcesChanged() {
+    _version++;
+    _isLoaded = false;
+    return load();
+  }
 
   Future<void> load() async {
     final asked = ++_asked;

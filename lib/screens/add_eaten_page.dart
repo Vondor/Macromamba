@@ -71,6 +71,22 @@ mixin _EatingAgain<T extends StatefulWidget> on Saving<T> {
     if (!isSaving && !isHasty) page(context);
   }
 
+  /// What was eaten before, as it was when the page came to it: what is stored
+  /// meanwhile must not move a button under the finger. If a food or recipe has
+  /// changed since, on another page, it is asked for anew.
+  List<Eaten> get offered {
+    if (_offered case (final version, final its)
+        when version == eating.version) {
+      return its;
+    }
+    if (!eating.isLoaded || eating.problem != null) return const [];
+    final its = eating.again;
+    _offered = (eating.version, its);
+    return its;
+  }
+
+  (int, List<Eaten>)? _offered;
+
   Widget againRow(AppTexts texts, Eaten it) => _EatRow(
     it.name,
     text: _amountAndCalories(texts, it),
@@ -80,9 +96,23 @@ mixin _EatingAgain<T extends StatefulWidget> on Saving<T> {
       label: texts.againOf(it.name),
       kind: ButtonKind.secondary,
       isAccent: true,
-      onTap: () => unawaited(_do(() => eating.add(it))),
+      onTap: () => it.asksForWeight
+          ? _open((from) => pages.openEaten(from, it))
+          : unawaited(_do(() => eating.add(it))),
     ),
   );
+
+  List<Widget> unread(String text, Future<void> Function() load) => [
+    Semantics(
+      liveRegion: true,
+      child: AppNote(text, icon: AppIcons.warning, isWarning: true),
+    ),
+    AppButton(
+      AppTexts.of(context).tryAgain,
+      kind: ButtonKind.secondary,
+      onTap: () => unawaited(load()),
+    ),
+  ];
 
   Widget? get problemNote => switch (saveProblem) {
     final problem? => NotSavedNote(problem),
@@ -111,9 +141,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
   MealPages get pages => widget.pages;
   Pots get _pots => pages.pots;
 
-  /// What stands there when the page opens stays: what is stored meanwhile must
-  /// not move a button under the finger.
-  List<Eaten>? _again;
+  /// Those that are there when the page opens, as in [offered].
   List<Pot>? _inReach;
 
   void _eatOne(Pot pot) {
@@ -152,11 +180,10 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
 
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
-    if (eating.problem == null) _again ??= eating.again;
     if (_pots.problem == null) {
       _inReach ??= [..._pots.likeliest.where((it) => !it.isEmpty)];
     }
-    final again = _again ?? const <Eaten>[];
+    final again = offered;
     final inReach = _inReach ?? const <Pot>[];
     // The page Cooked ahead can be left without coming here from the day.
     final shownPots = [
@@ -173,7 +200,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
       notice: problemNote,
       children: [
         if (eating.problem != null)
-          ..._unread(texts.againUnread, eating.load)
+          ...unread(texts.againUnread, eating.load)
         else if (again.isNotEmpty)
           _section(texts.eatenLately, [
             for (final it in again.take(_mostAgain)) againRow(texts, it),
@@ -184,7 +211,7 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
               ),
           ]),
         if (_pots.problem != null)
-          ..._unread(texts.potsUnread, _pots.load)
+          ...unread(texts.potsUnread, _pots.load)
         else if (shownPots.isNotEmpty)
           _section(texts.cookedAhead, [
             for (final pot in shownPots)
@@ -239,18 +266,6 @@ class _AddEatenPageState extends State<AddEatenPage> with Saving, _EatingAgain {
       ...rows,
     ],
   );
-
-  List<Widget> _unread(String text, Future<void> Function() load) => [
-    Semantics(
-      liveRegion: true,
-      child: AppNote(text, icon: AppIcons.warning, isWarning: true),
-    ),
-    AppButton(
-      AppTexts.of(context).tryAgain,
-      kind: ButtonKind.secondary,
-      onTap: () => unawaited(load()),
-    ),
-  ];
 }
 
 /// How much is left in [pot], and what a portion has.
@@ -286,9 +301,6 @@ class _EatenBeforePageState extends State<EatenBeforePage>
   @override
   MealPages get pages => widget.pages;
 
-  /// As on the page before, it stays as it is while the page is open.
-  late final _all = [for (final it in eating.again) (plainName(it.name), it)];
-
   @override
   void dispose() {
     _controller.dispose();
@@ -296,12 +308,19 @@ class _EatenBeforePageState extends State<EatenBeforePage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: eating,
+    builder: (context, _) => eating.isLoaded
+        ? _page(context)
+        : WaitingPage(title: AppTexts.of(context).eatenLately, onBack: goBack),
+  );
+
+  Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
     final typed = _controller.text.trim();
     final found = [
-      for (final (name, it) in _all)
-        if (nameFits(name, plainName(typed))) it,
+      for (final it in offered)
+        if (nameFits(plainName(it.name), plainName(typed))) it,
     ];
     return stayWhileSaving(
       AppPage(
@@ -327,7 +346,9 @@ class _EatenBeforePageState extends State<EatenBeforePage>
             inputFormatters: [LengthLimitingTextInputFormatter(100)],
             onChanged: (_) => setState(() {}),
           ),
-          if (found.isEmpty)
+          if (eating.problem != null && found.isEmpty)
+            ...unread(texts.againUnread, eating.load)
+          else if (found.isEmpty)
             Semantics(
               liveRegion: true,
               child: AppHeading(

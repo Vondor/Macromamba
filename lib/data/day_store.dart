@@ -87,6 +87,25 @@ final class Eaten {
     wholeGrams: meal.finishedGrams,
   );
 
+  /// The same amount of the recipe as it is now, with its [name] and [meal].
+  ///
+  /// Something weighed also needs the weight of the finished meal. If the recipe
+  /// has none, the one that was typed for this plate counts as long as the same
+  /// is in the meal; after that nobody knows it, and [asksForWeight].
+  Eaten _ofRecipeNow(String name, OpenMeal meal) {
+    final now = Eaten.recipe(name, meal);
+    final grams = this.grams;
+    if (grams == null) return now.inPortions(amount ?? 1);
+    return now._with(
+      amount: grams,
+      unit: gramUnit,
+      grams: grams,
+      wholeGrams:
+          meal.finishedGrams ??
+          (whole.isSameAs(meal.total) ? wholeGrams : null),
+    );
+  }
+
   /// Something of which only the calories are known, and those by a guess.
   factory Eaten.number(String name, double calories) => Eaten._(
     kind: DayEntryKind.number,
@@ -152,6 +171,11 @@ final class Eaten {
 
   /// How a food was entered, or null if that was in grams.
   Entered? get entered => Entered.ofStored(amount, unit);
+
+  /// Whether it is a weighed plate of a meal that nobody has weighed. What it has
+  /// is unknown until somebody says what the whole weighs.
+  bool get asksForWeight =>
+      kind == DayEntryKind.recipe && !isInPortions && wholeGrams == null;
 
   /// Whether it is a number of portions.
   bool get isInPortions => unit == PotStore.portionUnit;
@@ -318,29 +342,47 @@ SELECT EXISTS (
 
   /// What was eaten on any day, each thing once and with its last amount, in the
   /// order in which somebody most likely eats it again on [today]. It is read
-  /// from the entries, so it needs no food or recipe that is still there. Only an
-  /// own food that is there comes with the values it has now: the user may have
-  /// corrected them.
+  /// from the entries, so it needs no food or recipe that is still there. An own
+  /// food or a recipe that is there comes with the name and values it has now:
+  /// the user may have corrected them.
   ///
   /// A dish counts as one, whether it came from its recipe or from a pot, and is
-  /// offered as a portion of the recipe: a pot has its own count. A number is
-  /// another thing with other calories.
+  /// offered as a portion of the recipe: a pot has its own count. Two recipes are
+  /// two dishes, also with the same name. A number is another thing with other
+  /// calories.
   Future<List<Eaten>> readAgain(String today) async {
     final rows = await _store.select('''
-SELECT id, day, kind, source_key, name,
-    CASE WHEN kind = 'number' THEN nutrients END AS number
-  FROM day_entry WHERE deleted_at IS NULL
-  ORDER BY day, time, changed_at, change_no, id''');
+SELECT e.id, e.day, e.kind, e.source_key, e.name, p.recipe_id,
+    CASE WHEN e.kind = 'number' THEN e.nutrients END AS number
+  FROM day_entry e LEFT JOIN pot p ON e.kind = 'pot' AND p.id = e.source_key
+  WHERE e.deleted_at IS NULL
+  ORDER BY e.day, e.time, e.changed_at, e.change_no, e.id''');
     final now = _dayNumber(today);
+    String? recipeOf(Map<String, Object?> row) => switch (row['kind']) {
+      'recipe' => row['source_key'] as String?,
+      'pot' => row['recipe_id'] as String?,
+      _ => null,
+    };
+    // What came from a pot that was erased since is told by its name.
+    final byName = <String, String>{
+      for (final row in rows) row['name']! as String: ?recipeOf(row),
+    };
+    String? dishOf(Map<String, Object?> row) =>
+        recipeOf(row) ?? byName[row['name']];
+    final recipeIds = <String, String?>{};
     final uses = <Object, EatenUse<String>>{};
     for (final (i, row) in rows.indexed) {
       final kind = DayEntryKind.values.byName(row['kind']! as String);
       final name = row['name']! as String;
       final thing = switch (kind) {
-        DayEntryKind.recipe || DayEntryKind.pot => ('dish', name),
+        DayEntryKind.recipe ||
+        DayEntryKind.pot => ('dish', dishOf(row) ?? name),
         DayEntryKind.number => (row['number'], name),
         _ => (kind, row['source_key'] ?? name),
       };
+      if (thing case ('dish', _)) {
+        recipeIds[row['id']! as String] = dishOf(row);
+      }
       uses[thing] = (
         what: row['id']! as String,
         daysAgo: [
@@ -352,25 +394,52 @@ SELECT id, day, kind, source_key, name,
     }
     final ids = likeliestAgain(uses.values).take(_mostAgain).toList();
     if (ids.isEmpty) return const [];
+    final recipes = await _recipesNow({for (final id in ids) ?recipeIds[id]});
     final found = {
       for (final row in await _store.select('''
-SELECT e.*, p.recipe_id AS recipe_id,
-    f.name AS food_name, f.nutrients AS food_nutrients
-  FROM day_entry e LEFT JOIN pot p ON e.kind = 'pot' AND p.id = e.source_key
-  LEFT JOIN food f
+SELECT e.*, f.name AS food_name, f.nutrients AS food_nutrients
+  FROM day_entry e LEFT JOIN food f
     ON e.kind = 'own' AND f.id = e.source_key AND f.deleted_at IS NULL
   WHERE e.id IN (${List.filled(ids.length, '?').join(', ')})''', ids))
         row['id']: Eaten._of({
           ...row,
           if (row['kind'] == DayEntryKind.pot.name) ...{
             'kind': DayEntryKind.recipe.name,
-            'source_key': row['recipe_id'],
+            'source_key': recipeIds[row['id']],
           },
           'name': row['food_name'] ?? row['name'],
           'nutrients': row['food_nutrients'] ?? row['nutrients'],
         }),
     };
-    return [for (final id in ids) ?found[id]];
+    return [
+      for (final id in ids)
+        if (found[id] case final it?)
+          switch (recipes[recipeIds[id]]) {
+            (:final name, :final meal) => it._ofRecipeNow(name, meal),
+            null => it,
+          },
+    ];
+  }
+
+  /// Those of the recipes with these [ids] that are saved and not in the bin.
+  Future<Map<String, ({String name, OpenMeal meal})>> _recipesNow(
+    Set<String> ids,
+  ) async {
+    if (ids.isEmpty) return const {};
+    final names = {
+      for (final row in await _store.select(
+        '''
+SELECT id, name FROM recipe
+  WHERE kind = 'saved' AND deleted_at IS NULL
+    AND id IN (${List.filled(ids.length, '?').join(', ')})''',
+        [...ids],
+      ))
+        row['id']! as String: row['name'] as String? ?? '',
+    };
+    final meals = await readMeals(_store.select, [...names.keys]);
+    return {
+      for (final meal in meals) meal.id: (name: names[meal.id]!, meal: meal),
+    };
   }
 
   static int _dayNumber(String day) {

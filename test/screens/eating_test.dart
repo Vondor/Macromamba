@@ -269,7 +269,7 @@ SELECT name, amount, unit, time FROM day_entry WHERE deleted_at IS NULL
       await app.tapText('Onion');
       await app.type('80');
       await app.tapText('When');
-      await app.tapLabel('Hour: more');
+      await app.tapLabel('Minute: less');
       final button = tester.widget<Text>(find.textContaining('Take '));
       await app.tapText(button.data!);
       await app.tapText('Save');
