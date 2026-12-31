@@ -138,9 +138,10 @@ echo "offered for these files and no others"
 # file lies where the app keeps those that it sends, and is a good one.
 own=/data/data/$app/cache/sent/test
 adb push "$file" /data/local/tmp/$name >/dev/null
-owner=$(adb shell "su 0 stat -c %U /data/data/$app" | tr -d '\r')
+# By number: the chown of Android 7 does not know the name of an app.
+owner=$(adb shell "su 0 stat -c %u:%g /data/data/$app" | tr -d '\r')
 [ -n "$owner" ] || fail "nobody owns the app's data"
-adb shell "su 0 sh -c 'mkdir -p $own && cp /data/local/tmp/$name $own/$name && chown -R $owner:$owner /data/data/$app/cache/sent && restorecon -R /data/data/$app/cache/sent'"
+adb shell "su 0 sh -c 'mkdir -p $own && cp /data/local/tmp/$name $own/$name && chown -R $owner /data/data/$app/cache/sent && restorecon -R /data/data/$app/cache/sent'"
 adb shell "su 0 cat $own/$name" | grep -qF 'Borrowed soup' || fail "the file is not in the app's folder"
 for wrong in "content://$app.files/sent/test/$name" "content://0@$app.files/sent/test/$name" "file://$own/$name"; do
     begin -a android.intent.action.VIEW -t application/json -d "$wrong" -n "$main" || fail "no start: $answer"
