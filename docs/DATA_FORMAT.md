@@ -72,7 +72,7 @@ Empty is allowed only where it says "or empty".
 |---|---|---|
 | `device` | a device of the user | `name` or empty. `id` is the device's own id |
 | `food` | an own food | `name`; `barcode` or empty; `copied_from_source` and `copied_from_key`, or empty if typed in; `nutrients` per 100 g |
-| `product` | a packaged product from an outside list, kept apart because of its licence | `barcode`; `name`; `source`: `open_food_facts`; `fetched_at`: when the user said yes to it; `nutrients` per 100 g, of a drink those for 100 ml. Written by `ProductStore`; no page deletes one yet |
+| `product` | a packaged product from an outside list, kept apart because of its licence | `barcode`; `name`; `source`: `open_food_facts`; `fetched_at`: when the user said yes to it; `nutrients` per 100 g, of a drink those for 100 ml; which of them is not stored. Written by `ProductStore`; no page deletes one yet |
 | `unit_weight` | the user's own weight of a piece, spoon or cup, for any food | `food_source`, `food_key`; `unit`; `grams` |
 | `recipe` | a recipe | `kind`: `saved`, `draft` (an unfinished meal) or `older` (a version replaced by a newer one); `origin_id`: the recipe it was copied from, is a draft of or an older version of, or empty; `name` or empty; `portions`; `meals_per_day`: set only when cooking for several days, the days are `portions` divided by it, and a value above `portions` counts as empty; `finished_weight_g` or empty, in a draft emptied by every change of its ingredients that does not lead back to those of the weighing (D-020); `is_shared`: 1 if the user wants it in the shared collection; `edited_by`, `edited_no`, `edited_at`: see [Changed and edited](#changed-and-edited) |
 | `recipe_ingredient` | an ingredient of a recipe | `recipe_id`; `position`; `food_source`, `food_key`; copies: `food_name`, `nutrients` per 100 g; as entered: `amount`, `unit`; `grams` |
@@ -118,7 +118,7 @@ What one weighs comes, in this order, from `unit_weight` (the user's own), from 
 
 ### Changed and edited
 
-When an own food is changed, the recipes that use it take over its new name and values. That **changes** the recipe, so that other devices fetch it, but nobody has **edited** it. The five columns tell of the last change; `edited_by`, `edited_no` and `edited_at` tell of the last edit by a person: the device, its change number and the moment. The store writes both itself. Only `Change.copyFoodInto` changes without editing.
+When an own food is changed, the recipes that use it take over its new name and values. That **changes** the recipe, so that other devices fetch it, but nobody has **edited** it. The five columns tell of the last change; `edited_by`, `edited_no` and `edited_at` tell of the last edit by a person: the device, its change number and the moment. The store writes both itself. The same holds when a product is corrected: its ingredients become ones of the new own food, so their `food_source` and `food_key` change too. Only `Change.copyFoodInto` changes without editing.
 
 The rule for M6.1:
 

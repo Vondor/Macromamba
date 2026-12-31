@@ -166,7 +166,7 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **A copy that is stored but could not take its place in the pot** waits on the ingredient page, which says so; the next "Save" there tries again with the same copy.
 - **Odd numbers are asked about once** (`checkLabel`) and then taken as typed. Changing only the name asks nothing. Where "Save" was on the form, the question has no button that saves, so a second quick tap does no harm.
 - **A change writes the food and every ingredient made of it in one transaction** (`copyFoodInto`, which is no edit of the recipe). Pages that hold a copy, the open meal and the recipe being changed, follow through `OwnFoods.addFollower` before the page of the food closes. The question before that names the recipes; a recipe with changes begun counts once.
-- **A deleted food** is in no list and no search. Meals and recipes have their own copy of name and values, and the page about it there says that it was deleted. "Undo" stands in its place in My foods until that page is left; after that it can be brought back from [the bin](#the-bin). It can be deleted only from My foods in More, not while picking a food.
+- **A deleted food** is in no list and no search. Meals and recipes have their own copy of name and values, and the page about it there says that it is not among the user's foods: it was deleted, or a file brought only the recipe. The app can't tell which. "Undo" stands in its place in My foods until that page is left; after that it can be brought back from [the bin](#the-bin). It can be deleted only from My foods in More, not while picking a food.
 - **"Changed by you"** is not stored: the page compares the copy with the food it came from. A copy of a basic food shows the credit of the food file.
 - **Own foods that can't be read** don't stop the search; it says that they are missing.
 
@@ -177,8 +177,11 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **A food that is there already needs no internet and no second yes:** `OwnFoods.withBarcode` looks among the user's own foods first, then among the products.
 - **The camera is a widget behind the type `BarcodeCamera`.** It is built only while its page is in front, and the package turns it off when the app goes to the background. Tests have one without a camera. After a "no", Android is asked again only when the user comes back from the phone's settings.
 - **The lookup page takes the place of the page with the camera,** which would otherwise read the same package again on the way back. The page with the typed number stays below, to correct it.
-- **Only what is printed on the package counts:** the values per 100 g or 100 ml "as sold" that the list has from the maker or the package. The list's own mixture (`aggregated_set`) also has estimates and values worked out from a portion, so it is not used. 100 ml are taken as 100 g; the page says that the values are for 100 ml.
-- **`ListedProduct` is an answer, `Product` a row.** One becomes the other only with "Yes, that's right". "Correct it" makes an own food with the same barcode, which takes the product's place everywhere.
+- **Only what is printed on the package counts:** the values per 100 g or 100 ml "as sold" that the list has from the maker or the package. The list's own mixture (`aggregated_set`) also has estimates and values worked out from a portion, so it is not used. The list also adds `value_computed` to a value, such as calories worked out from fat, carbohydrates and protein; the app takes it only for salt, worked out from the sodium on the package. If kcal and kJ, or salt and sodium, contradict each other (by more than 10 %, and 5 kcal or 0.1 g of salt), the page warns as for other odd numbers.
+- **`ListedProduct` is an answer, `Product` a row.** One becomes the other only with "Yes, that's right". "Correct it" makes an own food with the same barcode, which takes the product's place in the search, in My foods, for the next scan and, in the same transaction, in every meal and recipe that has the product (`OwnFoodStore.add` with `takesPlace`). As with a changed own food, the page asks before that; "Save as a new food" makes one beside the product, without the barcode. Cooked pots and days keep what they had.
+- **After a correction was deleted, the product counts again** for the package, without the changes, and the question before says so; what was made of the correction keeps its copy. If a product is put into a recipe then and the correction comes back from the bin, that recipe keeps the product.
+- **100 ml are taken as 100 g.** For which of them the values are is known only until "Yes": the page that asks and the form behind it say it, above the values. The tables have no place for it, so all later pages about the food of a package say "100 g or 100 ml". Keeping it needs a column in `product` and in `food` ([Q-011](DECISIONS.md)).
+- **What is sent stands above the picture of the camera** and above the field for the number, so that it is in sight before anything is sent, also with large text. Tries without a connection don't count towards the 15 a minute.
 - **The credit** stands on the page that asks and on the page about the food, also after a correction.
 
 ## The bin
@@ -203,6 +206,7 @@ What is in it and how it is read: [`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-
 - **Android may close the app behind the window.** The answer is then kept in `UserFiles`, and the home page fetches it at the start and goes on where the user was.
 - **Any type of file can be picked,** because many places don't know the type of a JSON file and would show it in grey.
 - **Reading, writing and checking** happen away from the main thread, so the pages stay alive.
+- **Scanned products are not in the file** ([`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-take-along), Q-010). The page for saving says so if there are any, or own weights for one, and the page about a file says so if a recipe in it has one.
 
 ## The finished weight
 

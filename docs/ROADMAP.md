@@ -73,7 +73,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.1 Scan a barcode ([`ARCHITECTURE.md`](ARCHITECTURE.md#scanning-a-package), D-039). Status: built, not tried on a real phone: how fast and from which packages the camera reads is open. A test reads drawn EAN-13, EAN-8 and UPC-A codes.
 
-- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. Open for the maintainer: Open Food Facts' usage form, and the answers about data in Play Console ([`google-play.md`](google-play.md#what-google-asks-about-the-app)).
+- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. Not built yet: a scanned product into the day in at most 4 taps from its page; the day has no way to add a food before M5.3. Open for the maintainer: Open Food Facts' usage form, Q-010 and Q-011.
 
 - M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done; correcting scanned products came with M4.2. PR: #20
 

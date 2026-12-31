@@ -106,7 +106,7 @@ Under App content in Play Console; needed at the latest for a closed test. Right
 | Question | Answer |
 |---|---|
 | Privacy policy | `https://github.com/Vondor/Macromamba/blob/main/docs/privacy.md`. The app links to it under More → Privacy, and both name `dev@serpentsoftware.de` as the private contact |
-| Data safety | **The maintainer decides this before the next upload.** Nothing goes to us. A lookup sends the barcode of a package to Open Food Facts, only when the user starts it and after the page has said so, encrypted and without an id; Open Food Facts sees the internet address. Read in Google's form whether that counts as shared data or as an action the user starts |
+| Data safety | Saved by the maintainer on 2026-12-31. Data is collected: yes. Encrypted on the way: yes. Accounts: none. Deletion on request: no. The only type is App activity → In-app search history: collected, not shared, not ephemeral, optional, for app functionality. That is the barcode of a package, which a lookup sends to Open Food Facts, only when the user starts it and after the page has said so, without an id; Open Food Facts sees the internet address. Nothing goes to us |
 | Camera | Reads barcodes on the phone; no picture is stored or sent |
 | Ads | None |
 | Access to the app | Everything works without an account |
