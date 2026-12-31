@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../app/data_moving.dart' show countsOf;
 import '../app/gym_view.dart';
 import '../app/theme.dart';
 import '../data/data_file.dart';
@@ -33,6 +34,7 @@ import '../widgets/app_text.dart';
 import '../widgets/calories_number.dart';
 import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
+import 'data_file_pages.dart' show AnyData, DataCountsInWords;
 import 'folder_choice_pages.dart';
 import 'ingredient_page.dart';
 import 'meal_pages.dart';
@@ -351,9 +353,14 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           _PortionLine(_mealOf(only)),
         ] else if (recipes.isEmpty && !hasNew && file.whole.folders.isEmpty)
           AppText(texts.nothingNewText, AppTextStyle.lead)
-        else if (file.isBackup)
-          AppText(texts.addText, AppTextStyle.body, color: context.colors.muted)
-        else
+        else if (file.isBackup) ...[
+          AppText(texts.addText, AppTextStyle.body),
+          if (hasNew && file.whole.eaten.isNotEmpty)
+            AppNote(texts.eatenGoesToDays),
+          if (hasNew &&
+              (file.whole.pots.isNotEmpty || file.whole.removedPots.isNotEmpty))
+            AppNote(texts.potsAreJoined),
+        ] else
           AppText(
             texts.tapToLook,
             AppTextStyle.body,
@@ -373,6 +380,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
   Widget _head(AppTexts texts, ReceivedFile file, FileRecipe? only) {
     final DataFile(:folders, :recipes, :savedOn) = file.whole;
     final count = texts.recipeCount(recipes.length);
+    final counts = countsOf(file.whole);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -386,12 +394,17 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
         AppHeading(
           only != null
               ? only.name
-              : file.isBackup || folders.isEmpty
+              : file.isBackup
+              ? texts.wholeSavedFile
+              : folders.isEmpty
               ? count
               : '${folders.single.name}, $count',
           style: AppTextStyle.title,
           isLive: true,
         ),
+        // At the top, because what was eaten stands at the end of a long list.
+        if (file.isBackup && counts.isAny)
+          AppText(texts.dataCounts(counts), AppTextStyle.lead),
       ],
     );
   }

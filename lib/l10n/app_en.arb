@@ -4908,6 +4908,10 @@
   "@receivedRecipes": {
     "description": "The same for a file with several recipes"
   },
+  "wholeSavedFile": "Everything saved on a phone",
+  "@wholeSavedFile": {
+    "description": "Heading, when somebody has opened a file that was made with \"Save everything\", not a single recipe. Below stands what is in it, such as \"22 recipes, 1 cooked pot and 80 entries\""
+  },
   "someoneSent": "Someone sent you",
   "@someoneSent": {
     "description": "Small line above the name of the recipe or folder that came. Nobody knows who sent it"

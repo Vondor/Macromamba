@@ -26,6 +26,10 @@ extension Numbers on AppTexts {
   String fieldNumber(double value) =>
       typedForm(value, decimalMark: _decimalMark);
 
+  /// [value] as somebody has to type it.
+  String numberToType(double value) =>
+      typedForm(value, decimalMark: _decimalMark, toType: true);
+
   String get _decimalMark =>
       NumberFormat.decimalPattern(localeName).symbols.DECIMAL_SEP;
 
@@ -36,8 +40,8 @@ extension Numbers on AppTexts {
     NotANumber() => numberInvalid,
     NumberTooLong() => numberTooLong,
     AmbiguousNumber(:final ifThousands, :final ifDecimal) => numberAmbiguous(
-      fieldNumber(ifThousands),
-      fieldNumber(ifDecimal),
+      numberToType(ifThousands),
+      numberToType(ifDecimal),
     ),
   };
 
@@ -46,11 +50,8 @@ extension Numbers on AppTexts {
 
   String _allDecimals(double value) {
     final digits = typedForm(value, decimalMark: '.').split('.');
-    final decimals = digits.length == 1
-        ? ''
-        : digits[1].replaceFirst(RegExp(r'0+$'), '');
     final whole = number(value.truncateToDouble());
-    return decimals.isEmpty ? whole : '$whole$_decimalMark$decimals';
+    return digits.length == 1 ? whole : '$whole$_decimalMark${digits[1]}';
   }
 
   /// An amount as it was entered: "2 tablespoons" or "250 g".

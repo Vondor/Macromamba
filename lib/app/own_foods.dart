@@ -260,6 +260,7 @@ class OwnFoods extends ChangeNotifier {
     Food? copyOf,
     String? barcode,
     bool takesPlace = false,
+    bool isFromPackage = false,
     bool? isPer100Millilitres,
   }) async {
     final food = await _store.add(
@@ -268,6 +269,7 @@ class OwnFoods extends ChangeNotifier {
       copyOf: copyOf,
       barcode: barcode,
       takesPlace: takesPlace,
+      isFromPackage: isFromPackage,
       isPer100Millilitres: isPer100Millilitres,
     );
     if (takesPlace) await _tellFollowers(food, before: copyOf);

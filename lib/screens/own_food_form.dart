@@ -162,7 +162,7 @@ class _Value {
       : switch (typed) {
           UsualNumber(:final typed) => texts.numberProblem(typed),
           LessThanNumber(:final limit) => texts.lessThanTyped(
-            texts.fieldNumber(limit),
+            texts.numberToType(limit),
           ),
           KilojoulesTyped() => null,
         };
@@ -361,6 +361,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
       copyOf: widget.food ?? widget.copyOf,
       // Beside the product, which keeps its package.
       barcode: otherName == null ? widget.barcode : null,
+      isFromPackage: widget.barcode != null,
       isPer100Millilitres: _isPerMillilitres,
     );
     final food = widget.food;

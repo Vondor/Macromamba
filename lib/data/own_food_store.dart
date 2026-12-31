@@ -6,7 +6,6 @@ import '../domain/nutrition/nutrients.dart';
 import 'app_database.dart';
 import 'food.dart';
 import 'nutrients.dart';
-import 'product_store.dart';
 import 'store_exception.dart';
 import 'stored_values.dart';
 import 'tables.dart';
@@ -40,14 +39,8 @@ final class OwnFood implements Food {
   /// As in the column.
   final String? _valuesPer;
 
-  /// Whether its values are those of a package, which has them for 100 g or,
-  /// on a drink, for 100 ml.
-  bool get isFromPackage =>
-      barcode != null || copiedFromSource == Product.sourceName;
-
   @override
-  bool? get isPer100Millilitres =>
-      readsPerMillilitres(_valuesPer, isFromPackage: isFromPackage);
+  bool? get isPer100Millilitres => readsPerMillilitres(_valuesPer);
 
   @override
   String get source => sourceName;
@@ -96,20 +89,24 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients,
 
   /// If it [takesPlace], every ingredient made of [copyOf] is one of the new
   /// food from then on, as after a [change] of that. If nobody says for what the
-  /// values are, that stays as it is known of [copyOf].
+  /// values are, that stays as it is known of [copyOf]. What was typed in is for
+  /// 100 g, as the form says, unless it [isFromPackage].
   Future<OwnFood> add(
     String name,
     Nutrients per100Grams, {
     Food? copyOf,
     String? barcode,
     bool takesPlace = false,
+    bool isFromPackage = false,
     bool? isPer100Millilitres,
   }) => _store.write((change) async {
     final nutrients = encodeAmounts(per100Grams);
     final from = await _originOf(change, copyOf);
     final valuesPer = storedPer(
-      isPer100Millilitres ?? copyOf?.isPer100Millilitres,
-      isFromPackage: barcode != null || from.source == Product.sourceName,
+      isPer100Millilitres ??
+          (copyOf == null && barcode == null && !isFromPackage
+              ? false
+              : copyOf?.isPer100Millilitres),
     );
     final id = await change.insert(SyncedTable.food, {
       'name': name,
@@ -209,7 +206,6 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients,
     });
     final valuesPer = storedPer(
       isPer100Millilitres ?? food.isPer100Millilitres,
-      isFromPackage: food.isFromPackage,
     );
     await change.update(SyncedTable.food, food.id, {
       'name': name,

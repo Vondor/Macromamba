@@ -166,15 +166,22 @@ class NumberField extends StatefulWidget {
 class _NumberFieldState extends State<NumberField> {
   TextEditingController? _controller;
 
-  TypedNumber get _typed =>
-      TypedNumber.read(_controller!.text, unit: widget.unit).upTo(widget.most);
+  var _written = '';
+
+  TypedNumber get _typed => TypedNumber.read(
+    _controller!.text,
+    unit: widget.unit,
+    written: _written,
+  ).upTo(widget.most);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final value = widget.initialValue;
     _controller ??= TextEditingController(
-      text: value == null ? '' : AppTexts.of(context).fieldNumber(value),
+      text: _written = value == null
+          ? ''
+          : AppTexts.of(context).fieldNumber(value),
     );
   }
 

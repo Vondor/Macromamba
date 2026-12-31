@@ -881,9 +881,9 @@ void main() {
   testWidgets('odd amounts are said simply in the list, and exactly on their '
       'own page, whose field takes back what stands in it', (tester) async {
     for (final (language, grams, spoons, exact, pot) in [
-      ('en', 'about 133 g', 'about 1 1/3 tablespoons', '133.3330', 'Oil'),
-      ('de', 'etwa 133 g', 'etwa 1 1/3 Esslöffel', '133,3330', 'Öl'),
-      ('pl', 'ok. 133 g', 'ok. 1 1/3 łyżki', '133,3330', 'Olej'),
+      ('en', 'about 133 g', 'about 1 1/3 tablespoons', '133.333', 'Oil'),
+      ('de', 'etwa 133 g', 'etwa 1 1/3 Esslöffel', '133,333', 'Öl'),
+      ('pl', 'ok. 133 g', 'ok. 1 1/3 łyżki', '133,333', 'Olej'),
     ]) {
       final app = await openBowl(
         tester,

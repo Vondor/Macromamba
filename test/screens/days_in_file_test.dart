@@ -203,6 +203,11 @@ void main() {
           final app = CookingTester(tester);
           await app.start(size: smallScreen, text: text, language: language);
           await app.openFile(files, base, texts.addText);
+          // Before "Add it" and without scrolling to the end of the list.
+          expect(find.text(texts.wholeSavedFile), findsOneWidget);
+          expect(find.textContaining(texts.entryCount(1)), findsWidgets);
+          expect(find.text(texts.eatenGoesToDays), findsOneWidget);
+          expect(find.text(texts.potsAreJoined), findsOneWidget);
           await check('01-opened');
           await app.systemBack();
           await app.tapText(texts.tabMore);

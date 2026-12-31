@@ -911,6 +911,7 @@
   "gramsMore": "{amount} więcej",
   "receivedRecipe": "Nowy przepis",
   "receivedRecipes": "Nowe przepisy",
+  "wholeSavedFile": "Wszystko, co było zapisane na telefonie",
   "someoneSent": "Ktoś ci to wysłał",
   "ingredientCount": "{count, plural, one{{count} składnik} few{{count} składniki} many{{count} składników} other{{count} składnika}}",
   "tapToLook": "Dotknij przepisu, aby zobaczyć, co w nim jest.",

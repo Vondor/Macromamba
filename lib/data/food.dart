@@ -27,22 +27,19 @@ abstract interface class Food {
 const perGrams = 'g';
 const perMillilitres = 'ml';
 
-/// What the column says. An empty one says nothing about a package. A food
-/// without one was typed in under the words "per 100 g".
-bool? readsPerMillilitres(Object? stored, {required bool isFromPackage}) =>
-    switch (stored) {
-      perMillilitres => true,
-      perGrams => false,
-      _ => isFromPackage ? null : false,
-    };
+/// What the column says. An empty one always means that nobody has said it.
+bool? readsPerMillilitres(Object? stored) => switch (stored) {
+  perMillilitres => true,
+  perGrams => false,
+  _ => null,
+};
 
 /// The other way round.
-String? storedPer(bool? isMillilitres, {required bool isFromPackage}) =>
-    switch (isMillilitres) {
-      true => perMillilitres,
-      false when isFromPackage => perGrams,
-      _ => null,
-    };
+String? storedPer(bool? isMillilitres) => switch (isMillilitres) {
+  true => perMillilitres,
+  false => perGrams,
+  null => null,
+};
 
 /// A basic food goes by its plain code, any other has its source before it.
 String foodCode(String source, String key) =>

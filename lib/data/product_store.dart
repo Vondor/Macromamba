@@ -82,8 +82,7 @@ final class ProductStore {
       ),
   ];
 
-  static bool? _perOf(Object? stored) =>
-      readsPerMillilitres(stored, isFromPackage: true);
+  static bool? _perOf(Object? stored) => readsPerMillilitres(stored);
 
   /// Keeps what the user has said yes to. One that is there already gets the
   /// new values; meals keep the copy they have.
@@ -99,7 +98,7 @@ final class ProductStore {
       'source': openFoodFacts,
       'fetched_at': _now().millisecondsSinceEpoch,
       'nutrients': encodeAmounts(per100Grams),
-      'values_per': storedPer(isPer100Millilitres, isFromPackage: true),
+      'values_per': storedPer(isPer100Millilitres),
     };
     final isThere = (await change.select(
       'SELECT 1 FROM product WHERE id = ? AND deleted_at IS NULL',
@@ -125,7 +124,7 @@ final class ProductStore {
   Future<Product> label(Product product, {required bool isPer100Millilitres}) =>
       _store.write((change) async {
         await change.update(SyncedTable.product, product.key, {
-          'values_per': storedPer(isPer100Millilitres, isFromPackage: true),
+          'values_per': storedPer(isPer100Millilitres),
         });
         return Product._(
           product.barcode,

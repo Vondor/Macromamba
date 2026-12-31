@@ -417,8 +417,12 @@ class Change {
   /// Which of two rows was written first matters in some tables: a count of a
   /// pot takes in what the same phone wrote before it (docs/DATA_FORMAT.md, "What
   /// is left in a pot"). So each writer becomes a device of its own that never
-  /// writes again, and its rows get numbers in their order.
-  Future<void> insertCopies(List<CopiedRow> rows) => _asOne(() async {
+  /// writes again, and its rows get numbers in their order. With one of the
+  /// [devices], made that way before, a writer goes on where it was.
+  Future<void> insertCopies(
+    List<CopiedRow> rows, {
+    Map<int, String> devices = const {},
+  }) => _asOne(() async {
     if (rows.any(
       (it) =>
           it.table.keyColumns.isNotEmpty ||
@@ -427,21 +431,40 @@ class Change {
     )) {
       throw ArgumentError('not for this table or id');
     }
-    final devices = {for (final it in rows) it.writer: newId()};
+    final last = {
+      for (final row in await _txn.query('own_device', where: 'is_retired = 1'))
+        row['device_id']! as String: row['last_change_no']! as int,
+    };
+    final by = <int, String>{};
     var batch = _txn.batch();
-    for (final it in devices.values) {
-      batch.insert('own_device', {
-        'device_id': it,
-        'last_change_no': rows.length,
-        'is_retired': 1,
-      });
+    for (final it in {for (final it in rows) it.writer}) {
+      final known = devices[it];
+      if (known != null && !last.containsKey(known)) {
+        throw ArgumentError('writes here itself', known);
+      }
+      by[it] = known ?? newId();
+    }
+    for (final it in {...by.values}) {
+      final first = last[it] ?? 0;
+      final all = {'last_change_no': first + rows.length};
+      if (last.containsKey(it)) {
+        batch.update(
+          'own_device',
+          all,
+          where: 'device_id = ?',
+          whereArgs: [it],
+        );
+      } else {
+        batch.insert('own_device', {'device_id': it, ...all, 'is_retired': 1});
+      }
+      last[it] = first;
     }
     for (final (i, it) in rows.indexed) {
       batch.insert(it.table.sqlName, {
         ...storedValues(it.values),
         'id': it.id,
-        'changed_by': devices[it.writer],
-        'change_no': i + 1,
+        'changed_by': by[it.writer],
+        'change_no': last[by[it.writer]]! + i + 1,
         'changed_at': _at,
       });
       // The pages stay alive between two of them.

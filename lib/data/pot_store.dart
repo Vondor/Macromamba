@@ -13,6 +13,11 @@ import 'open_meal.dart';
 import 'store_exception.dart';
 import 'tables.dart';
 
+/// So many bytes can the ingredients of a pot have in its row, so that every
+/// phone can read it back: Android gives an app 2 MB at a time. That is about
+/// 1500 basic foods.
+const mostPotBytes = 1000000;
+
 /// A cooked pot, a row of `pot` with its changes (docs/DATA_FORMAT.md). It is a
 /// copy: whatever happens to the recipe or its foods, it stays as it is.
 final class Pot {
@@ -303,10 +308,14 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
   }) {
     // Nothing could be said about a portion of it.
     if (ingredients.isEmpty) throw const StoreException(StoreProblem.other);
+    final text = jsonEncode(ingredients);
+    if (utf8.encode(text).length > mostPotBytes) {
+      throw const StoreException(StoreProblem.other);
+    }
     return change.insert(SyncedTable.pot, {
       'recipe_id': recipeId,
       'name': name,
-      'ingredients': jsonEncode(ingredients),
+      'ingredients': text,
       'finished_weight_g': finishedGrams,
       'cooked_on': storedDay(cookedOn),
       ...divisionColumns(division),

@@ -17,8 +17,9 @@ sealed class TypedNumber {
   const TypedNumber();
 
   /// [unit], such as "g", may stand behind the number, as in a pasted "250 g",
-  /// also as a capital.
-  factory TypedNumber.read(String text, {String? unit}) {
+  /// also as a capital. If the text is still what the app has [written] there
+  /// with [typedForm], its mark is the decimal mark.
+  factory TypedNumber.read(String text, {String? unit, String? written}) {
     var typed = text.trim();
     if (unit != null &&
         typed.length > unit.length &&
@@ -35,7 +36,7 @@ sealed class TypedNumber {
     final value = double.parse('0$whole.${decimals}0');
     // Beyond this a double no longer holds every whole number.
     if (value >= 1e15) return const NumberTooLong();
-    if (_couldBeThousands.hasMatch(typed)) {
+    if (typed != written && _couldBeThousands.hasMatch(typed)) {
       return AmbiguousNumber._(double.parse('$whole$decimals'), value);
     }
     return NumberTyped._(value);
@@ -85,9 +86,14 @@ final class NotANumber extends TypedNumber {
   const NotANumber();
 }
 
-/// [value] as it can stand in a number field: without a mark for thousands and
-/// in a form that [TypedNumber.read] understands as the same number.
-String typedForm(double value, {required String decimalMark}) {
+/// [value] as it can stand in a number field: without a mark for thousands or
+/// zeros at the end. The field has to remember that the app has written it. In a
+/// form [toType], [TypedNumber.read] understands it also from somebody else.
+String typedForm(
+  double value, {
+  required String decimalMark,
+  bool toType = false,
+}) {
   if (!value.isFinite || value < 0) {
     throw ArgumentError('not a number for a field');
   }
@@ -98,6 +104,6 @@ String typedForm(double value, {required String decimalMark}) {
     text = text.replaceFirst(RegExp(r'\.?0+$'), '');
   }
   // 1.234 could be read as 1234, 1.2340 could not.
-  if (TypedNumber._couldBeThousands.hasMatch(text)) text = '${text}0';
+  if (toType && TypedNumber._couldBeThousands.hasMatch(text)) text = '${text}0';
   return text.replaceFirst('.', decimalMark);
 }

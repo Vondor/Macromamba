@@ -255,8 +255,10 @@ $_sync,
   }
 }
 
-/// Whether the values of a package are for 100 g or for 100 ml. Empty: nobody
-/// has said it, as for all that were stored before.
+/// Whether the values of a food are for 100 g or for 100 ml. Empty: nobody has
+/// said it, as for all packages that were stored before. An own food without a
+/// package was typed in under the words "per 100 g". One that was copied from
+/// a package, or from a food that is gone, can have the values of a drink.
 Future<void> _version3(Transaction db) async {
   for (final table in ['food', 'product']) {
     await db.execute(
@@ -264,4 +266,16 @@ Future<void> _version3(Transaction db) async {
       "CHECK (values_per IS NULL OR values_per IN ('g', 'ml'))",
     );
   }
+  await db.execute('''
+UPDATE food SET values_per = 'g' WHERE id NOT IN (
+  WITH RECURSIVE package (id) AS (
+    SELECT id FROM food
+      WHERE barcode IS NOT NULL OR copied_from_source = 'product'
+        OR copied_from_source = 'own'
+          AND copied_from_key NOT IN (SELECT id FROM food)
+    UNION
+    SELECT f.id FROM food f JOIN package p
+      ON f.copied_from_source = 'own' AND f.copied_from_key = p.id
+  ) SELECT id FROM package
+)''');
 }

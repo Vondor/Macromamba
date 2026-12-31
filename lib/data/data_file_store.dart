@@ -216,6 +216,7 @@ bool isMadeToTakeAlong(DataFile file) {
   final needed = _withOnly(file.recipes, file);
   return file.recipes.isEmpty ||
       file.pots.isNotEmpty ||
+      file.removedPots.isNotEmpty ||
       file.eaten.isNotEmpty ||
       file.folders.length > 1 ||
       file.recipes.any((it) => it.originId != null || it.folderId != folder) ||
@@ -335,6 +336,7 @@ SELECT (SELECT COUNT(*) FROM recipe
   Future<DataFile> readAll({required DateTime today}) =>
       _store.write((change) async {
         final select = change.select;
+        final (:pots, :removed) = await _readPots(select);
         return DataFile(
           savedOn: DateTime.utc(today.year, today.month, today.day),
           foods: await _readFoods(select),
@@ -342,7 +344,8 @@ SELECT (SELECT COUNT(*) FROM recipe
           weights: await _readWeights(select),
           products: await _readProducts(select),
           folders: await _readFolders(select),
-          pots: await _readPots(select),
+          pots: pots,
+          removedPots: removed,
           eaten: await _readEaten(select),
         );
       });
@@ -909,7 +912,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     final pots = <String, Fate>{};
     final eaten = <String, Fate>{};
     final filled = <String>{};
-    if (file.pots.isEmpty && file.eaten.isEmpty) {
+    if (file.pots.isEmpty && file.removedPots.isEmpty && file.eaten.isEmpty) {
       return (pots: pots, eaten: eaten, filled: filled);
     }
     final erased = {
@@ -921,9 +924,19 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     };
     final changesHere = {
       for (final row in await change.select(
-        'SELECT id, deleted_at FROM pot_change',
+        'SELECT id, deleted_at, changed_by FROM pot_change',
       ))
-        row['id']: row['deleted_at'] == null,
+        row['id']: (
+          isUsed: row['deleted_at'] == null,
+          by: row['changed_by']! as String,
+        ),
+    };
+    // Those that never write again.
+    final copied = {
+      for (final row in await change.select(
+        'SELECT device_id FROM own_device WHERE is_retired = 1',
+      ))
+        row['device_id'],
     };
     // Also of what was eaten and removed.
     final changeOf = {
@@ -935,31 +948,88 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
           row['id']: row['pot_change_id'],
     };
     final linked = {...changeOf.values};
+    final here = {for (final it in await _readEaten(change.select)) it.id: it};
     final rows = <CopiedRow>[];
     // By the id of the entry.
     final links = <String, String>{};
-    for (final pot in file.pots) {
-      final isUsed = potsHere[pot.id];
-      final isErased = isUsed == null && erased.contains(pot.id);
-      pots[pot.id] = switch (isUsed) {
-        true => Fate.known,
-        false => Fate.removed,
-        null => isErased ? Fate.removed : Fate.added,
-      };
-      if (isErased) continue;
-      if (isUsed == null) {
-        rows.add((
-          table: SyncedTable.pot,
-          id: pot.id,
-          writer: _noPotWriter,
-          values: _columnsOf(pot, foods, recipes),
-        ));
+
+    // What was eaten from a pot, for which the file has no portion that could be
+    // taken over.
+    void takeFor(FileEntry entry) {
+      final id = newId();
+      links[entry.id] = id;
+      if (potsHere[entry.sourceKey] ?? false) filled.add(entry.sourceKey!);
+      rows.add((
+        table: SyncedTable.potChange,
+        id: id,
+        writer: _noPotWriter,
+        values: {
+          'pot_id': entry.sourceKey,
+          'kind': PotChangeKind.eaten.name,
+          'portions': entry.amount,
+          'day': entry.day,
+          'time': entry.time,
+          'counted': null,
+          'counted_at': null,
+        },
+      ));
+    }
+
+    final devices = <int, String>{};
+    // Beyond the writers of the file, which are fewer than its changes.
+    var nextWriter = 1 << 32;
+    for (final (:pot, :id, :changes) in [
+      for (final it in file.pots) (pot: it, id: it.id, changes: it.changes),
+      for (final it in file.removedPots)
+        (pot: null, id: it.id, changes: it.changes),
+    ]) {
+      final isUsed = potsHere[id];
+      final isErased = isUsed == null && erased.contains(id);
+      if (pot != null) {
+        pots[id] = switch (isUsed) {
+          true => Fate.known,
+          false => Fate.removed,
+          null => isErased ? Fate.removed : Fate.added,
+        };
+        if (isErased) continue;
+        if (isUsed == null) {
+          rows.add((
+            table: SyncedTable.pot,
+            id: id,
+            writer: _noPotWriter,
+            values: _columnsOf(pot, foods, recipes),
+          ));
+        }
+      } else if (isUsed == null) {
+        // It was never here, or is gone from here too.
+        continue;
       }
-      for (final it in pot.changes) {
+      // Whoever wrote something that is here goes on as the same device, so that
+      // this phone too knows what was gone when that person counted. Only with
+      // what comes after it: numbers are given in one direction.
+      final last = <int, int>{};
+      for (final (i, it) in changes.indexed) {
+        if (copied.contains(changesHere[it.id]?.by)) last[it.writer] = i;
+      }
+      final writers = <int, int>{};
+      for (final MapEntry(key: writer, value: i) in last.entries) {
+        writers[writer] = nextWriter;
+        devices[nextWriter++] = changesHere[changes[i].id]!.by;
+      }
+      for (final (i, it) in changes.indexed) {
         final entry = it.entryId;
         final mine = changesHere[it.id];
+        final entryHere = switch (here[entry]) {
+          final mine?
+              when mine.kind == DayEntryKind.pot && mine.sourceKey == id =>
+            mine,
+          _ => null,
+        };
         if (mine != null || erased.contains(it.id)) {
-          if (entry != null && (mine ?? false) && !linked.contains(it.id)) {
+          if (entry != null &&
+              (mine?.isUsed ?? false) &&
+              !changeOf.containsKey(entry) &&
+              linked.add(it.id)) {
             links[entry] = it.id;
           }
           continue;
@@ -971,14 +1041,22 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
                 isUsed != null && erased.contains(entry))) {
           continue;
         }
+        // It came without its portion, and was corrected here since.
+        if (entryHere != null &&
+            (entryHere.amount != it.portions ||
+                entryHere.day != it.day ||
+                entryHere.time != it.time)) {
+          if (_canBeTaken(entryHere)) takeFor(entryHere);
+          continue;
+        }
         if (entry != null) links[entry] = it.id;
-        if (isUsed ?? false) filled.add(pot.id);
+        if (isUsed ?? false) filled.add(id);
         rows.add((
           table: SyncedTable.potChange,
           id: it.id,
-          writer: it.writer,
+          writer: i > (last[it.writer] ?? i) ? writers[it.writer]! : it.writer,
           values: {
-            'pot_id': pot.id,
+            'pot_id': id,
             'kind': it.kind.name,
             'portions': it.portions,
             'day': it.day,
@@ -989,7 +1067,10 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         ));
       }
     }
-    final here = {for (final it in await _readEaten(change.select)) it.id: it};
+    final inFile = {
+      for (final it in file.pots) it.id,
+      for (final it in file.removedPots) it.id,
+    };
     final taken = await _takenIds(change, SyncedTable.dayEntry);
     for (final it in file.eaten) {
       if (here[it.id] case final mine?) {
@@ -1003,6 +1084,14 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         continue;
       }
       eaten[it.id] = Fate.added;
+      // The pot was erased on the other phone, with all that was taken out. What
+      // was eaten is still known.
+      if (!links.containsKey(it.id) &&
+          !inFile.contains(it.sourceKey) &&
+          potsHere.containsKey(it.sourceKey) &&
+          _canBeTaken(it)) {
+        takeFor(it);
+      }
       rows.add((
         table: SyncedTable.dayEntry,
         id: it.id,
@@ -1027,9 +1116,19 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         },
       ));
     }
-    await change.insertCopies(rows);
+    await change.insertCopies(rows, devices: devices);
+    // Entries that came earlier, when nothing was known of their portion.
+    for (final MapEntry(key: entry, value: id) in links.entries) {
+      if (here[entry]?.kind != DayEntryKind.pot) continue;
+      await change.update(SyncedTable.dayEntry, entry, {'pot_change_id': id});
+    }
     return (pots: pots, eaten: eaten, filled: filled);
   }
+
+  static bool _canBeTaken(FileEntry it) =>
+      it.kind == DayEntryKind.pot &&
+      it.unit == PotStore.portionUnit &&
+      (it.amount ?? 0) > 0;
 
   /// Of the rows whose order says nothing about a pot. [FileChange.writer] is
   /// never below 0.
@@ -1061,11 +1160,12 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
   };
 
   /// Where its food, recipe or pot is now does not matter: that can have got
-  /// another id on this phone.
+  /// another id on this phone. Nor whether a package is an own food here, which
+  /// it is while the user has corrected it.
   static bool _isSameEntry(FileEntry a, FileEntry b, _Values values) =>
       a.day == b.day &&
       a.time == b.time &&
-      a.kind == b.kind &&
+      (a.kind == b.kind || _isOwnFood(a.kind) && _isOwnFood(b.kind)) &&
       a.name == b.name &&
       a.amount == b.amount &&
       a.unit == b.unit &&
@@ -1073,6 +1173,9 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       a.wholePortions == b.wholePortions &&
       a.wholeGrams == b.wholeGrams &&
       (a.nutrients == b.nutrients || values.areSame(a.nutrients, b.nutrients));
+
+  static bool _isOwnFood(DayEntryKind kind) =>
+      kind == DayEntryKind.own || kind == DayEntryKind.product;
 
   /// What was eaten on all days, in the order in which the days show it. In
   /// parts, so that the pages stay alive while they come over from Android.
@@ -1140,7 +1243,9 @@ SELECT rowid AS row_no, id, day, time, kind, source_key, name, amount, unit,
     }
   }
 
-  static Future<List<FilePot>> _readPots(Select select) async {
+  static Future<({List<FilePot> pots, List<FileRemovedPot> removed})> _readPots(
+    Select select,
+  ) async {
     final products = await _productIds(select);
     final corrections = await _deletedCorrections(select);
     // What was eaten with a change, also if it was removed since. One in use
@@ -1175,7 +1280,14 @@ SELECT e.id, e.pot_change_id FROM day_entry e
         ),
       );
     }
-    return [
+    final removed = [
+      for (final row in await select(
+        'SELECT id FROM pot WHERE deleted_at IS NOT NULL ORDER BY id',
+      ))
+        if (changes[row['id']] case final its?)
+          FileRemovedPot(id: row['id']! as String, changes: its),
+    ];
+    final pots = [
       for (final row in await select(
         'SELECT * FROM pot WHERE deleted_at IS NULL '
         'ORDER BY cooked_on, changed_at, change_no, id',
@@ -1196,6 +1308,7 @@ SELECT e.id, e.pot_change_id FROM day_entry e
           ],
         ),
     ];
+    return (pots: pots, removed: removed);
   }
 
   /// A row of `recipe_ingredient`, or one of the same in a pot.
@@ -1399,8 +1512,20 @@ final class _Rows {
     if (!_isReadOnly) await _change.insert(table, values);
   }
 
-  Future<void> insertCopies(List<CopiedRow> rows) async {
-    if (!_isReadOnly && rows.isNotEmpty) await _change.insertCopies(rows);
+  Future<void> insertCopies(
+    List<CopiedRow> rows, {
+    required Map<int, String> devices,
+  }) async {
+    if (_isReadOnly || rows.isEmpty) return;
+    await _change.insertCopies(rows, devices: devices);
+  }
+
+  Future<void> update(
+    SyncedTable table,
+    String id,
+    Map<String, Object?> values,
+  ) async {
+    if (!_isReadOnly) await _change.update(table, id, values);
   }
 
   Future<void> insertWhole(

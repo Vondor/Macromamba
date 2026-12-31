@@ -911,6 +911,7 @@
   "gramsMore": "{amount} mehr",
   "receivedRecipe": "Neues Rezept",
   "receivedRecipes": "Neue Rezepte",
+  "wholeSavedFile": "Alles, was auf einem Handy gespeichert war",
   "someoneSent": "Jemand hat dir geschickt",
   "ingredientCount": "{count, plural, one{{count} Zutat} other{{count} Zutaten}}",
   "tapToLook": "Tipp ein Rezept an, dann siehst du, was drin ist.",

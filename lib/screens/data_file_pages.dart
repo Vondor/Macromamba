@@ -401,7 +401,8 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
           if (file.folders.isNotEmpty && file.recipes.isNotEmpty)
             AppNote(texts.staysInFolder),
           if (file.eaten.isNotEmpty) AppNote(texts.eatenGoesToDays),
-          if (file.pots.isNotEmpty) AppNote(texts.potsAreJoined),
+          if (file.pots.isNotEmpty || file.removedPots.isNotEmpty)
+            AppNote(texts.potsAreJoined),
         ],
       ],
     );
@@ -513,7 +514,7 @@ class _Statement extends StatelessWidget {
   );
 }
 
-extension on DataCounts {
+extension AnyData on DataCounts {
   bool get isAny =>
       recipes > 0 ||
       folders > 0 ||
@@ -524,9 +525,9 @@ extension on DataCounts {
       eaten > 0;
 }
 
-extension on AppTexts {
+extension DataCountsInWords on AppTexts {
   /// Such as "22 recipes and 4 own foods", or "22 recipes, 4 own foods and
-  /// 1 own weight". What there is none of is left out.
+  /// 1 own weight". What there is none of is left out; there has to be something.
   String dataCounts(DataCounts counts) {
     final all = [
       if (counts.recipes > 0) recipeCount(counts.recipes),

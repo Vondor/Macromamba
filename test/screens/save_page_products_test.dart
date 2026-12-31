@@ -117,6 +117,7 @@ void main() {
       ..remove('folders')
       ..remove('unit_weights')
       ..remove('pots')
+      ..remove('removed_pots')
       ..remove('eaten')
       ..remove('nutrient_sets');
     files.files[files.files.keys.single] = utf8.encode(jsonEncode(file));
