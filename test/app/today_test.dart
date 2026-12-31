@@ -32,6 +32,7 @@ class _SlowStore implements AppDatabase {
 
 Map<String, Object?> _entry(String name) => {
   'id': name,
+  'day': '2027-03-03',
   'time': '12:00',
   'kind': 'number',
   'unit': 'kcal',

@@ -1,32 +1,249 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import '../domain/eaten_before.dart';
+import '../domain/kitchen_unit.dart';
+import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/eaten.dart';
+import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
+import '../domain/pot.dart';
 import 'app_database.dart';
 import 'nutrients.dart';
+import 'open_meal.dart';
+import 'pot_store.dart';
+import 'tables.dart';
 
 /// Where something eaten came from. The names are the words in `day_entry.kind`.
-enum DayEntryKind { basic, own, product, recipe, pot, number }
+enum DayEntryKind {
+  basic,
+  own,
+  product,
+  recipe,
+  pot,
+  number;
+
+  /// Whether it is a single food.
+  bool get isFood => switch (this) {
+    basic || own || product => true,
+    recipe || pot || number => false,
+  };
+}
+
+/// A calendar day and a time of day, as `day_entry` has them.
+typedef DayTime = ({String day, String time});
+
+/// The user's own day and time at the moment [at].
+DayTime dayTimeOf(DateTime at) {
+  final local = at.toLocal();
+  return (day: storedDay(local), time: storedTime(local));
+}
+
+/// What somebody ate and how much of it, with a copy of the whole that it is a
+/// part of (docs/DATA_FORMAT.md, "A day entry"). Another amount is worked out
+/// from that whole, never from what a page shows.
+final class Eaten {
+  const Eaten._({
+    required this.kind,
+    this.sourceKey,
+    required this.name,
+    this.amount,
+    required this.unit,
+    this.grams,
+    required this._whole,
+    this.wholePortions,
+    this.wholeGrams,
+  });
+
+  /// [grams] of a single food, or as they were [entered]. [source] and [key]
+  /// say which one it is.
+  factory Eaten.food({
+    required String source,
+    required String key,
+    required String name,
+    required Nutrients per100Grams,
+    required double grams,
+    Entered? entered,
+  }) => Eaten._(
+    kind: DayEntryKind.values.byName(source),
+    sourceKey: key,
+    name: name,
+    amount: entered == null ? grams : entered.count.number,
+    unit: entered?.unit.name ?? gramUnit,
+    grams: grams,
+    whole: encodeAmounts(per100Grams),
+    wholeGrams: 100,
+  );
+
+  /// One portion of a recipe.
+  factory Eaten.recipe(String name, OpenMeal meal) => Eaten._(
+    kind: DayEntryKind.recipe,
+    sourceKey: meal.id,
+    name: name,
+    amount: 1,
+    unit: PotStore.portionUnit,
+    whole: encodeAmounts(meal.total),
+    wholePortions: meal.portions,
+    wholeGrams: meal.finishedGrams,
+  );
+
+  /// Something of which only the calories are known, and those by a guess.
+  factory Eaten.number(String name, double calories) => Eaten._(
+    kind: DayEntryKind.number,
+    name: name,
+    amount: calories,
+    unit: calorieUnit,
+    whole: encodeAmounts(
+      Nutrients({Nutrient.calories: Amount.known(calories)}),
+    ),
+  );
+
+  Eaten._of(Map<String, Object?> row)
+    : this._(
+        kind: DayEntryKind.values.byName(row['kind']! as String),
+        sourceKey: row['source_key'] as String?,
+        name: row['name']! as String,
+        amount: row['amount'] as num?,
+        unit: row['unit']! as String,
+        grams: (row['grams'] as num?)?.toDouble(),
+        whole: row['nutrients']! as String,
+        wholePortions: row['whole_portions'] as num?,
+        wholeGrams: (row['whole_grams'] as num?)?.toDouble(),
+      );
+
+  /// The word for grams in `day_entry.unit`.
+  static const gramUnit = 'g';
+
+  /// The word there for something that has only calories.
+  static const calorieUnit = 'kcal';
+
+  final DayEntryKind kind;
+
+  /// The key of the food, or the id of the recipe or pot. Whatever it was may
+  /// be gone.
+  final String? sourceKey;
+  final String name;
+
+  /// As entered, in [unit]; for portions that is `PotStore.portionUnit`.
+  final num? amount;
+  final String unit;
+  final double? grams;
+  final num? wholePortions;
+
+  /// What the whole weighs: 100 for a single food, and for a meal null if nobody
+  /// weighed the pot.
+  final double? wholeGrams;
+
+  /// As it is stored, so that a copy also has what this version can't read.
+  final String _whole;
+
+  Nutrients get whole => decodeAmounts(_whole);
+
+  /// What was eaten, not the whole that it is a part of.
+  Nutrients get nutrients => kind == DayEntryKind.number
+      ? whole
+      : eatenOf(
+          whole,
+          grams: grams,
+          wholeGrams: wholeGrams,
+          portions: amount,
+          wholePortions: wholePortions,
+        );
+
+  /// How a food was entered, or null if that was in grams.
+  Entered? get entered => Entered.ofStored(amount, unit);
+
+  /// Whether it is a number of portions.
+  bool get isInPortions => unit == PotStore.portionUnit;
+
+  /// The same dish or food, but so many portions of it.
+  Eaten inPortions(num portions) => _with(
+    amount: portions,
+    unit: PotStore.portionUnit,
+    grams: null,
+    wholeGrams: wholeGrams,
+  );
+
+  /// The same, but weighed on the plate. [wholeGrams] says what the finished pot
+  /// weighed.
+  Eaten weighed(double grams, {required double wholeGrams}) => _with(
+    amount: grams,
+    unit: gramUnit,
+    grams: grams,
+    wholeGrams: wholeGrams,
+  );
+
+  /// The same food, but [grams] of it.
+  Eaten inGrams(double grams, {Entered? entered}) => _with(
+    amount: entered == null ? grams : entered.count.number,
+    unit: entered?.unit.name ?? gramUnit,
+    grams: grams,
+    wholeGrams: wholeGrams,
+  );
+
+  Eaten _with({
+    required num? amount,
+    required String unit,
+    required double? grams,
+    required double? wholeGrams,
+  }) => Eaten._(
+    kind: kind,
+    sourceKey: sourceKey,
+    name: name,
+    amount: amount,
+    unit: unit,
+    grams: grams,
+    whole: _whole,
+    wholePortions: wholePortions,
+    wholeGrams: wholeGrams,
+  );
+
+  /// Whether both would be stored in the same way.
+  bool isSameAs(Eaten other) {
+    final mine = _columns, others = other._columns;
+    return mine.keys.every((it) => mine[it] == others[it]);
+  }
+
+  Map<String, Object?> get _columns => {
+    'kind': kind.name,
+    'source_key': sourceKey,
+    'name': name,
+    'amount': amount,
+    'unit': unit,
+    'grams': grams,
+    'nutrients': _whole,
+    'whole_portions': wholePortions,
+    'whole_grams': wholeGrams,
+  };
+}
 
 /// Something eaten, a row of `day_entry` (docs/DATA_FORMAT.md). It is a copy:
 /// whatever happens to the recipe, food or pot, it stays as it is.
-typedef DayEntry = ({
-  String id,
+final class DayEntry {
+  DayEntry._(Map<String, Object?> row)
+    : id = row['id']! as String,
+      at = (day: row['day']! as String, time: row['time']! as String),
+      potChangeId = row['pot_change_id'] as String?,
+      eaten = Eaten._of(row);
 
-  /// The user's own time of day when it was logged, such as 18:30.
-  String time,
-  DayEntryKind kind,
-  String name,
+  final String id;
 
-  /// As entered, in [unit]; for something from a pot that is
-  /// `PotStore.portionUnit`.
-  num? amount,
-  String unit,
+  /// The user's own, when it was logged or as they set it.
+  final DayTime at;
 
-  /// What was eaten, not the whole that it is a part of.
-  Nutrients nutrients,
-});
+  /// The portion that was taken out of a pot for it.
+  final String? potChangeId;
+  final Eaten eaten;
+
+  String get time => at.time;
+  DayEntryKind get kind => eaten.kind;
+  String get name => eaten.name;
+  num? get amount => eaten.amount;
+  String get unit => eaten.unit;
+
+  /// Read at once, so that a row that can't be read is no entry.
+  late final Nutrients nutrients = eaten.nutrients;
+}
 
 /// What was eaten on one calendar day.
 final class Day {
@@ -38,16 +255,41 @@ final class Day {
   /// Whether something was eaten on any other day.
   final bool hasOthers;
 
-  /// Unknown for a day without entries, and at least what is known if a value
-  /// is missing in one of them. Never a silent 0.
-  late final Nutrients total = Nutrients.sum(entries.map((it) => it.nutrients));
+  /// Those with calories only. They are missing in every other sum.
+  late final List<DayEntry> numbers = [
+    for (final it in entries)
+      if (it.kind == DayEntryKind.number) it,
+  ];
+
+  /// The sum without [numbers]: all of it belongs together, so that it can say
+  /// where its calories come from.
+  late final Nutrients withoutNumbers = Nutrients.sum([
+    for (final it in entries)
+      if (it.kind != DayEntryKind.number) it.nutrients,
+  ]);
+
+  /// The calories of everything, and the rest of everything but the [numbers],
+  /// which the page has to say. Unknown for a day without entries, and at least
+  /// what is known if a value is missing in one of the others. Never a silent 0.
+  late final Nutrients total = Nutrients({
+    for (final it in withoutNumbers.nutrients) it: withoutNumbers[it],
+    Nutrient.calories: Nutrients.sum(
+      entries.map((it) => it.nutrients),
+    )[Nutrient.calories],
+  });
 }
 
-/// Reads what was eaten. `PotStore` writes what comes out of a pot.
+/// Reads what was eaten and writes it, apart from new portions of a pot, which
+/// come from `PotStore`.
 final class DayStore {
   const DayStore(this._store);
 
   final AppDatabase _store;
+
+  static const _entry = '''
+SELECT id, day, time, kind, source_key, pot_change_id, name, amount, unit,
+    grams, nutrients, whole_portions, whole_grams
+  FROM day_entry''';
 
   /// The [day] as `storedDay` writes it. It is compared as it was written, so an
   /// entry stays on its day wherever the phone is now. Throws if anything of it
@@ -55,9 +297,7 @@ final class DayStore {
   Future<Day> read(String day) async {
     final rows = await _store.select(
       '''
-SELECT id, time, kind, name, amount, unit, grams, nutrients,
-    whole_portions, whole_grams
-  FROM day_entry WHERE day = ? AND deleted_at IS NULL
+$_entry WHERE day = ? AND deleted_at IS NULL
   ORDER BY time, changed_at, change_no, id''',
       [day],
     );
@@ -69,30 +309,151 @@ SELECT EXISTS (
       [day],
     );
     return Day([
-      for (final row in rows) _entryOf(row),
+      for (final row in rows) DayEntry._(row)..nutrients,
     ], hasOthers: others.single['has_others'] == 1);
   }
 
-  static DayEntry _entryOf(Map<String, Object?> row) {
-    final kind = DayEntryKind.values.byName(row['kind']! as String);
-    final amount = row['amount'] as num?;
-    final whole = decodeAmounts(row['nutrients']! as String);
-    return (
-      id: row['id']! as String,
-      time: row['time']! as String,
-      kind: kind,
-      name: row['name']! as String,
-      amount: amount,
-      unit: row['unit']! as String,
-      nutrients: kind == DayEntryKind.number
-          ? whole
-          : eatenOf(
-              whole,
-              grams: row['grams'] as num?,
-              wholeGrams: row['whole_grams'] as num?,
-              portions: amount,
-              wholePortions: row['whole_portions'] as num?,
-            ),
+  /// So many things are offered again. Nobody looks through more.
+  static const _mostAgain = 200;
+
+  /// What was eaten on any day, each thing once and with its last amount, in the
+  /// order in which somebody most likely eats it again on [today]. It is read
+  /// from the entries, so it needs no food or recipe that is still there. Only an
+  /// own food that is there comes with the values it has now: the user may have
+  /// corrected them.
+  ///
+  /// A dish counts as one, whether it came from its recipe or from a pot, and is
+  /// offered as a portion of the recipe: a pot has its own count. A number is
+  /// another thing with other calories.
+  Future<List<Eaten>> readAgain(String today) async {
+    final rows = await _store.select('''
+SELECT id, day, kind, source_key, name,
+    CASE WHEN kind = 'number' THEN nutrients END AS number
+  FROM day_entry WHERE deleted_at IS NULL
+  ORDER BY day, time, changed_at, change_no, id''');
+    final now = _dayNumber(today);
+    final uses = <Object, EatenUse<String>>{};
+    for (final (i, row) in rows.indexed) {
+      final kind = DayEntryKind.values.byName(row['kind']! as String);
+      final name = row['name']! as String;
+      final thing = switch (kind) {
+        DayEntryKind.recipe || DayEntryKind.pot => ('dish', name),
+        DayEntryKind.number => (row['number'], name),
+        _ => (kind, row['source_key'] ?? name),
+      };
+      uses[thing] = (
+        what: row['id']! as String,
+        daysAgo: [
+          ...?uses[thing]?.daysAgo,
+          now - _dayNumber(row['day']! as String),
+        ],
+        last: i,
+      );
+    }
+    final ids = likeliestAgain(uses.values).take(_mostAgain).toList();
+    if (ids.isEmpty) return const [];
+    final found = {
+      for (final row in await _store.select('''
+SELECT e.*, p.recipe_id AS recipe_id,
+    f.name AS food_name, f.nutrients AS food_nutrients
+  FROM day_entry e LEFT JOIN pot p ON e.kind = 'pot' AND p.id = e.source_key
+  LEFT JOIN food f
+    ON e.kind = 'own' AND f.id = e.source_key AND f.deleted_at IS NULL
+  WHERE e.id IN (${List.filled(ids.length, '?').join(', ')})''', ids))
+        row['id']: Eaten._of({
+          ...row,
+          if (row['kind'] == DayEntryKind.pot.name) ...{
+            'kind': DayEntryKind.recipe.name,
+            'source_key': row['recipe_id'],
+          },
+          'name': row['food_name'] ?? row['name'],
+          'nutrients': row['food_nutrients'] ?? row['nutrients'],
+        }),
+    };
+    return [for (final id in ids) ?found[id]];
+  }
+
+  static int _dayNumber(String day) {
+    final it = DateTime.parse(day);
+    return DateTime.utc(it.year, it.month, it.day).millisecondsSinceEpoch ~/
+        Duration.millisecondsPerDay;
+  }
+
+  /// Returns the id of the entry.
+  Future<String> add(Eaten eaten, DayTime at) {
+    if (eaten.kind == DayEntryKind.pot) {
+      throw ArgumentError('only PotStore takes something out of a pot');
+    }
+    return _store.write(
+      (change) => change.insert(SyncedTable.dayEntry, {
+        'day': at.day,
+        'time': at.time,
+        ...eaten._columns,
+      }),
     );
+  }
+
+  /// Whether the portion of [entry] is one that a pot of the user still counts.
+  Future<bool> isFromPot(DayEntry entry) async =>
+      await _potOf(_store.select, entry) != null;
+
+  /// Corrects how much it was and when. A portion from a pot is counted anew
+  /// there too: the old one is taken back and another one taken, as no change of
+  /// a pot is ever written over.
+  Future<void> change(DayEntry entry, Eaten eaten, DayTime at) =>
+      _store.write((change) async {
+        final pot = await _potOf(change.select, entry);
+        String? taken;
+        if (pot != null && eaten.isInPortions) {
+          await change.delete(SyncedTable.potChange, entry.potChangeId!);
+          taken = await change.insert(SyncedTable.potChange, {
+            'pot_id': pot,
+            'kind': PotChangeKind.eaten.name,
+            'portions': eaten.amount,
+            'day': at.day,
+            'time': at.time,
+          });
+        }
+        await change.update(SyncedTable.dayEntry, entry.id, {
+          'day': at.day,
+          'time': at.time,
+          ...eaten._columns,
+          'pot_change_id': ?taken,
+        });
+      });
+
+  /// Takes [entry] off its day. With [backInPot] its portion is in the pot
+  /// again, as if nobody had taken it.
+  Future<void> remove(DayEntry entry, {bool backInPot = false}) =>
+      _store.write((change) async {
+        if (backInPot) {
+          await change.delete(SyncedTable.potChange, entry.potChangeId!);
+        }
+        await change.delete(SyncedTable.dayEntry, entry.id);
+      });
+
+  /// The way back from [remove], with the same [backInPot].
+  Future<void> putBack(DayEntry entry, {bool backInPot = false}) =>
+      _store.write((change) async {
+        if (backInPot) {
+          await change.restore(SyncedTable.potChange, entry.potChangeId!);
+        }
+        await change.restore(SyncedTable.dayEntry, entry.id);
+      });
+
+  /// The way back from [add].
+  Future<void> takeBack(String id) =>
+      _store.write((change) => change.delete(SyncedTable.dayEntry, id));
+
+  static Future<String?> _potOf(Select select, DayEntry entry) async {
+    final id = entry.potChangeId;
+    if (id == null) return null;
+    final rows = await select(
+      '''
+SELECT c.pot_id FROM pot_change c JOIN pot p ON p.id = c.pot_id
+  WHERE c.id = ? AND c.deleted_at IS NULL AND p.deleted_at IS NULL''',
+      [id],
+    );
+    return rows.firstOrNull?['pot_id'] as String?;
   }
 }

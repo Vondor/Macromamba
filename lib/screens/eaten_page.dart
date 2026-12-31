@@ -1,0 +1,591 @@
+// SPDX-FileCopyrightText: 2026 Macromamba contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../app/eating.dart';
+import '../app/theme.dart';
+import '../app/unit_weights.dart';
+import '../data/day_store.dart';
+import '../data/food.dart';
+import '../domain/kitchen_unit.dart';
+import '../domain/nutrition/meal.dart';
+import '../domain/nutrition/nutrient.dart';
+import '../domain/recipe_names.dart';
+import '../domain/typed_number.dart';
+import '../l10n/generated/app_texts.dart';
+import '../l10n/numbers.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_field.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/app_page.dart';
+import '../widgets/app_rows.dart';
+import '../widgets/app_stepper.dart';
+import '../widgets/app_text.dart';
+import '../widgets/grams_input.dart';
+import '../widgets/navigation.dart';
+import 'amount_entry.dart';
+import 'eaten_at.dart';
+import 'finished_page.dart';
+import 'foods_gate.dart';
+import 'meal_pages.dart';
+import 'own_food_questions.dart';
+import 'saving.dart';
+
+/// Asks how much of something was eaten, and when: before it comes to the day,
+/// or to correct an entry. What it asks for depends on what it was: portions or
+/// a weighed plate of a dish, an amount of a food, or just a number.
+class EatenPage extends StatefulWidget {
+  /// For something new, beginning with the amount of [eaten].
+  const EatenPage.add({
+    super.key,
+    required this.pages,
+    required Eaten this.eaten,
+  }) : entry = null,
+       _name = '';
+
+  const EatenPage.change({
+    super.key,
+    required this.pages,
+    required DayEntry this.entry,
+  }) : eaten = null,
+       _name = '';
+
+  /// A number of calories that somebody guesses. [name] is what they have typed
+  /// already.
+  const EatenPage.number({super.key, required this.pages, this._name = ''})
+    : entry = null,
+      eaten = null;
+
+  final MealPages pages;
+
+  /// Null for a new number.
+  final Eaten? eaten;
+  final DayEntry? entry;
+  final String _name;
+
+  @override
+  State<EatenPage> createState() => _EatenPageState();
+}
+
+class _EatenPageState extends State<EatenPage> with Saving {
+  /// What most plates and pots are eaten in.
+  static final _portionChips = [
+    KitchenCount.half,
+    KitchenCount.one,
+    KitchenCount.of(1.5)!,
+    const KitchenCount.whole(2),
+  ];
+
+  /// A snack, a meal, a large one and a feast: our own choice.
+  static const _calorieChips = [400.0, 700.0, 1000.0, 1500.0];
+
+  /// What the page begins with; null for a new number.
+  late final Eaten? _first = widget.entry?.eaten ?? widget.eaten;
+  late final _at = EatenAt(_eating.today.now, widget.entry?.at);
+
+  final _focus = FocusNode();
+  final _otherFocus = FocusNode();
+
+  /// Goes up when something else than typing changes a field.
+  var _version = 0;
+
+  /// What was typed, each null as long as nobody has.
+  TypedNumber? _portions, _plate, _pot, _calories;
+  final _portionsText = TypedText();
+  final _plateText = TypedText();
+  final _caloriesText = TypedText();
+
+  late var _isWeighed = _isDish && !_first!.isInPortions;
+
+  /// Whether the field for the weight of the finished pot is there.
+  late var _asksForPot = _first?.wholeGrams == null;
+
+  late final _food = AmountEntry(
+    grams: _first?.grams,
+    entered: _first?.entered,
+  );
+  late final _name = TextEditingController(text: _first?.name ?? widget._name);
+
+  Eating get _eating => widget.pages.eating;
+  bool get _isNew => widget.entry == null;
+  bool get _isFood => _first?.kind.isFood ?? false;
+  bool get _isNumber => _first == null || _first.kind == DayEntryKind.number;
+  bool get _isDish => !_isFood && !_isNumber;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _otherFocus.dispose();
+    _name.dispose();
+    _at.dispose();
+    super.dispose();
+  }
+
+  KitchenCount get _firstCount => _first!.isInPortions
+      ? KitchenCount.of(_first.amount ?? 1) ?? KitchenCount.one
+      : KitchenCount.one;
+
+  KitchenCount? get _count => switch (_portions) {
+    null => _firstCount,
+    NumberTyped(:final value) => KitchenCount.of(value),
+    _ => null,
+  };
+
+  double? get _plateGrams => switch (_plate) {
+    null => _first!.isInPortions ? null : _first.grams,
+    final typed => gramsOf(typed),
+  };
+
+  double? get _potGrams => switch (_pot) {
+    null => _first!.wholeGrams,
+    final typed => gramsOf(typed),
+  };
+
+  double? get _guess => switch (_calories) {
+    null => _first?.amount?.toDouble(),
+    NumberTyped(:final value) => value,
+    _ => null,
+  };
+
+  /// What would be stored, or null as long as something is missing.
+  Eaten? _eaten(AppTexts texts) {
+    if (_isNumber) {
+      final name = trimmedName(_name.text);
+      return switch (_guess) {
+        final calories? => Eaten.number(
+          hasVisible(name) ? name : texts.unnamedMeal,
+          calories,
+        ),
+        null => null,
+      };
+    }
+    if (_isFood) {
+      return switch (_food.wholeGrams) {
+        final grams? => _first!.inGrams(grams, entered: _food.enteredNow),
+        null => null,
+      };
+    }
+    if (_isWeighed) {
+      return switch ((_plateGrams, _potGrams)) {
+        (final plate?, final pot?) => _first!.weighed(plate, wholeGrams: pot),
+        _ => null,
+      };
+    }
+    return switch (_count) {
+      final count? => _first!.inPortions(count.number),
+      null => null,
+    };
+  }
+
+  /// What the button says: [ready], or what is missing.
+  String _button(AppTexts texts, String ready) {
+    if (_isFood) return _food.button(texts, ready);
+    if (_eaten(texts) != null) return ready;
+    if (_isNumber) {
+      return switch (_calories) {
+        null || NothingTyped() => texts.caloriesMissing,
+        _ => texts.checkNumbers,
+      };
+    }
+    if (_isWeighed) {
+      return _potGrams == null
+          ? gramsButton(texts, _pot ?? const NothingTyped(), ready)
+          : gramsButton(texts, _plate ?? const NothingTyped(), ready);
+    }
+    return switch (_portions) {
+      NothingTyped() => texts.howManyMissing,
+      NumberTyped() => texts.tooLittle,
+      _ => texts.checkNumbers,
+    };
+  }
+
+  Future<void> _store() async {
+    final texts = AppTexts.of(context);
+    final eaten = _eaten(texts);
+    if (eaten == null) {
+      return focusField(_isWeighed && _potGrams == null ? _otherFocus : _focus);
+    }
+    final isStored = await save(() async {
+      if (widget.entry case final entry?) {
+        if (_isChanged(texts)) {
+          await _eating.change(entry, eaten, _at.value!);
+        }
+      } else {
+        await _eating.add(eaten, at: _at.value);
+      }
+    });
+    if (isStored && mounted) closeToFirst(context);
+  }
+
+  bool _isChanged(AppTexts texts) {
+    final eaten = _eaten(texts);
+    return eaten == null ||
+        !eaten.isSameAs(_first!) ||
+        _at.value != widget.entry!.at;
+  }
+
+  /// A correction is not thrown away without a word.
+  void _back() {
+    if (isSaving) return;
+    if (_isNew || !_isChanged(AppTexts.of(context))) return goBack();
+    openPage(context, LeaveFormPage(onLeave: () => closePage(context)));
+  }
+
+  Future<void> _remove() async {
+    if (isHasty) return;
+    final entry = widget.entry!;
+    var isFromPot = false;
+    final isDone = await save(() async {
+      isFromPot = await _eating.isFromPot(entry);
+      if (!isFromPot) await _eating.remove(entry);
+    });
+    if (!isDone || !mounted) return;
+    if (!isFromPot) return closeToFirst(context);
+    unawaited(
+      openPage(context, RemovePortionPage(entry: entry, eating: _eating)),
+    );
+  }
+
+  void _set(VoidCallback change) {
+    if (isSaving || isHasty) return;
+    _focus.unfocus();
+    setState(() {
+      change();
+      _version++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _at,
+    builder: (context, _) {
+      final texts = AppTexts.of(context);
+      final canPop = !isSaving && (_isNew || !_isChanged(texts));
+      return PopScope(
+        canPop: canPop,
+        onPopInvokedWithResult: (isClosed, _) {
+          if (!isClosed) _back();
+        },
+        child: _isFood ? _foodPage(texts) : _page(texts),
+      );
+    },
+  );
+
+  /// The units of a food come from the list of foods. One that is gone keeps the
+  /// unit it was logged with.
+  Widget _foodPage(AppTexts texts) {
+    final weights = widget.pages.ownFoods.foods.weights;
+    final code = switch (_first!.sourceKey) {
+      final key? => foodCode(_first.kind.name, key),
+      null => null,
+    };
+    return FoodsGate(
+      openFoods: widget.pages.openFoods,
+      title: _first.name,
+      onBack: _back,
+      builder: (context, foods) => ListenableBuilder(
+        listenable: weights,
+        builder: (context, _) {
+          final units = code == null
+              ? const <KitchenUnit, UnitWeight>{}
+              : weights.of(foods, code);
+          _food.use(units, ours: units);
+          return _page(texts);
+        },
+      ),
+    );
+  }
+
+  Widget _page(AppTexts texts) => AppPage(
+    title: _first?.name ?? texts.justNumber,
+    subtitle: switch (widget.entry) {
+      final entry? => dayTimeText(
+        texts,
+        entry.at,
+        today: _eating.today.now().toLocal(),
+      ),
+      null => null,
+    },
+    onBack: _back,
+    foot: [
+      if (saveProblem case final problem?) NotSavedNote(problem),
+      AppButton(
+        _button(texts, _isNew ? texts.addToMyDay : texts.save),
+        onTap: () {
+          if (!isHasty) unawaited(_store());
+        },
+      ),
+    ],
+    children: [
+      const SizedBox(height: AppSizes.gap),
+      if (_isNumber)
+        ..._numberFields(texts)
+      else if (_isFood)
+        AmountInput(
+          _food,
+          foodName: _first!.name,
+          gramsLabel: texts.inGrams,
+          focus: _focus,
+          weightFocus: _otherFocus,
+          isHasty: () => isHasty || isSaving,
+          // Here it is about what was eaten, not about the food.
+          canChangeWeight: false,
+          onChanged: () => setState(() {}),
+          onDone: () => unawaited(_store()),
+        )
+      else if (_isWeighed)
+        ..._plateFields(texts)
+      else
+        ..._portionFields(texts),
+      if (!_isNumber) _caloriesOf(texts),
+      if (_isDish) ...[
+        if (!_isWeighed)
+          _chips([
+            for (final it in _portionChips)
+              AppChip(
+                texts.kitchenCount(it),
+                isSelected: _count == it,
+                onTap: () => _set(() {
+                  _portionsText.text = texts.fieldCount(it);
+                  _portions = KitchenCount.read(_portionsText.text!);
+                }),
+              ),
+          ]),
+        // A portion from a pot is counted there, so it stays one.
+        if (_first!.kind == DayEntryKind.recipe)
+          AppButton(
+            _isWeighed ? texts.countPortions : texts.weighedInstead,
+            kind: ButtonKind.link,
+            onTap: () => _set(() => _isWeighed = !_isWeighed),
+          ),
+      ],
+      WhenRow(_at, isSaving: () => isSaving || isHasty),
+      if (!_isNew) ...[
+        if (_isDish) AppNote(texts.entryStays),
+        AppButton(
+          texts.removeFromDay,
+          kind: ButtonKind.secondary,
+          icon: AppIcons.bin,
+          isWarning: true,
+          onTap: () => unawaited(_remove()),
+        ),
+      ],
+    ],
+  );
+
+  Widget _chips(List<Widget> chips) => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: AppSizes.smallGap,
+    runSpacing: AppSizes.smallGap,
+    children: chips,
+  );
+
+  List<Widget> _portionFields(AppTexts texts) => [
+    CountInput(
+      texts.portionsName,
+      key: ValueKey(('portions', _version)),
+      initialCount: _firstCount,
+      typed: _portionsText,
+      focus: _focus,
+      isIgnoring: () => isHasty || isSaving,
+      onChanged: (typed) => setState(() => _portions = typed),
+      onDone: () => unawaited(_store()),
+    ),
+  ];
+
+  List<Widget> _plateFields(AppTexts texts) {
+    final pot = _first!.wholeGrams;
+    return [
+      if (_asksForPot) ...[
+        NumberField(
+          texts.potWeighs,
+          initialValue: pot,
+          unit: 'g',
+          focus: _otherFocus,
+          hasFocusAtFirst: pot == null,
+          onChanged: (typed) => setState(() => _pot = typed),
+          onDone: () => focusField(_focus),
+        ),
+        if (_potGrams == null) AppNote(texts.potWeightNeeded),
+      ],
+      GramsInput(
+        texts.onYourPlate,
+        key: ValueKey(('plate', _version)),
+        initialGrams: _first.isInPortions ? null : _first.grams,
+        typed: _plateText,
+        focus: _focus,
+        hasFocusAtFirst: !_asksForPot && _first.isInPortions,
+        isIgnoring: () => isHasty || isSaving,
+        onChanged: (typed) => setState(() => _plate = typed),
+        onDone: () => unawaited(_store()),
+      ),
+    ];
+  }
+
+  List<Widget> _numberFields(AppTexts texts) => [
+    AppField(
+      texts.whatWasIt,
+      controller: _name,
+      hint: texts.unnamedMeal,
+      action: TextInputAction.next,
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(100),
+        FilteringTextInputFormatter.singleLineFormatter,
+      ],
+      onChanged: (_) => setState(() {}),
+      onDone: () => focusField(_focus),
+    ),
+    CaloriesInput(
+      texts.howManyCalories,
+      key: ValueKey(('calories', _version)),
+      initialCalories: _first?.amount?.toDouble(),
+      typed: _caloriesText,
+      focus: _focus,
+      isIgnoring: () => isHasty || isSaving,
+      onChanged: (typed) => setState(() => _calories = typed),
+      onDone: () => unawaited(_store()),
+    ),
+    _chips([
+      for (final it in _calorieChips)
+        AppChip(
+          texts.number(it),
+          isSelected: _guess == it,
+          onTap: () => _set(() {
+            _caloriesText.text = texts.fieldNumber(it);
+            _calories = TypedNumber.read(_caloriesText.text!);
+          }),
+        ),
+    ]),
+    AppNote(texts.guessIsFine),
+  ];
+
+  /// What the amount has, and for a weighed plate what 100 g have.
+  Widget _caloriesOf(AppTexts texts) {
+    final eaten = _eaten(texts);
+    final pot = _potGrams;
+    final isImpossible =
+        _isWeighed && pot != null && !_wholeCanWeigh(_first!, pot);
+    if (isImpossible) return const ImpossibleWeight();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.gap,
+      children: [
+        Semantics(
+          container: true,
+          liveRegion: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (eaten != null)
+                AppText(
+                  texts.shownServing(eaten.nutrients, Nutrient.calories),
+                  AppTextStyle.smallStepperNumber,
+                  align: TextAlign.center,
+                ),
+              if (_isFood && _food.enteredNow != null && eaten != null)
+                AppText(
+                  texts.amountInGrams(eaten.grams!, _food.enteredNow),
+                  AppTextStyle.unit,
+                  color: context.colors.muted,
+                  align: TextAlign.center,
+                ),
+              if (_isWeighed && pot != null)
+                AppText(
+                  texts.caloriesPer100Grams(_first!.whole.scaled(100, pot)),
+                  AppTextStyle.note,
+                  color: context.colors.muted,
+                  align: TextAlign.center,
+                ),
+            ],
+          ),
+        ),
+        if (_isWeighed && pot != null && !_asksForPot)
+          AppRow(
+            texts.finishedWeight,
+            text: texts.enteredGrams(pot),
+            changeLabel: texts.change,
+            onTap: () => _set(() => _asksForPot = true),
+          ),
+        if (eaten?.grams case final plate?
+            when _isWeighed && pot != null && plate > pot)
+          Semantics(
+            liveRegion: true,
+            child: AppNote(
+              texts.plateTooHeavy,
+              icon: AppIcons.warning,
+              isWarning: true,
+            ),
+          ),
+      ],
+    );
+  }
+
+  static bool _wholeCanWeigh(Eaten eaten, double grams) =>
+      Meal([Ingredient(per100Grams: eaten.whole, grams: 100)]).canWeigh(grams);
+}
+
+/// Asks what becomes of the portion of [entry]: it came from a pot, and only the
+/// user knows whether it is still in there.
+class RemovePortionPage extends StatefulWidget {
+  const RemovePortionPage({
+    super.key,
+    required this.entry,
+    required this.eating,
+  });
+
+  final DayEntry entry;
+  final Eating eating;
+
+  @override
+  State<RemovePortionPage> createState() => _RemovePortionPageState();
+}
+
+class _RemovePortionPageState extends State<RemovePortionPage> with Saving {
+  Future<void> _remove({required bool backInPot}) async {
+    if (isHasty) return;
+    final isDone = await save(
+      () => widget.eating.remove(widget.entry, backInPot: backInPot),
+    );
+    if (isDone && mounted) closeToFirst(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return stayWhileSaving(
+      AppPage(
+        title: widget.entry.name,
+        onBack: goBack,
+        isCentered: true,
+        foot: [
+          if (saveProblem case final problem?) NotSavedNote(problem),
+          AppButton(
+            texts.backInPot,
+            onTap: () => unawaited(_remove(backInPot: true)),
+          ),
+          AppButton(
+            texts.notBackInPot,
+            kind: ButtonKind.secondary,
+            onTap: () => unawaited(_remove(backInPot: false)),
+          ),
+        ],
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppIcon(
+              AppIcons.pot,
+              size: AppSizes.bigIcon,
+              color: context.colors.accent,
+            ),
+          ),
+          AppHeading(texts.backInPotQuestion),
+          AppText(texts.backInPotText, AppTextStyle.lead),
+        ],
+      ),
+    );
+  }
+}

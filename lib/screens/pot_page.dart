@@ -411,12 +411,16 @@ class MoreThanLeftPage extends StatefulWidget {
     required this.pots,
     required this.kind,
     required this.portions,
+    this.onTake,
   });
 
   final Pot pot;
   final Pots pots;
   final PotChangeKind kind;
   final Portions portions;
+
+  /// Takes them out instead of [pots], for a page that does more with it.
+  final Future<void> Function(Portions portions)? onTake;
 
   @override
   State<MoreThanLeftPage> createState() => _MoreThanLeftPageState();
@@ -426,7 +430,9 @@ class _MoreThanLeftPageState extends State<MoreThanLeftPage> with Saving {
   Future<void> _take(Portions portions) async {
     if (isSaving || isHasty) return;
     final isTaken = await save(
-      () => widget.pots.take(widget.pot, widget.kind, portions),
+      () =>
+          widget.onTake?.call(portions) ??
+          widget.pots.take(widget.pot, widget.kind, portions),
     );
     if (!isTaken || !mounted) return;
     beginHasty();

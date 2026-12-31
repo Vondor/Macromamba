@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/bin.dart';
 import '../app/cooking.dart';
+import '../app/eating.dart';
 import '../app/own_foods.dart';
 import '../app/pots.dart';
 import '../app/recipes.dart';
@@ -29,8 +30,8 @@ import 'save_recipe_page.dart';
 import 'search_page.dart';
 
 /// Opens the pages from the first food to the cooked pot one after the other,
-/// for the tabs, which share the open meal, the recipes and the pots. Tells its listeners
-/// when that meal has changed.
+/// for the tabs, which share the open meal, the recipes and the pots. Tells its
+/// listeners when that meal has changed. `EatingPages` opens those of the day.
 class MealPages extends ChangeNotifier {
   /// [now] is the phone's clock.
   MealPages({
@@ -52,10 +53,11 @@ class MealPages extends ChangeNotifier {
     unawaited(cooking.load());
     pots
       ..addListener(notifyListeners)
-      ..onEaten = today.load;
+      ..onEaten = () => Future.wait([today.load(), eating.load()]);
     unawaited(recipes.load());
     unawaited(pots.load());
     unawaited(today.load());
+    unawaited(eating.load());
   }
 
   final AppDatabase _store;
@@ -66,6 +68,7 @@ class MealPages extends ChangeNotifier {
   final Recipes recipes;
   final Pots pots;
   final Today today;
+  late final eating = Eating(_store, today: today, pots: pots);
   final OwnFoodPages ownFoods;
   late final bin = Bin(
     _store,
@@ -137,6 +140,17 @@ class MealPages extends ChangeNotifier {
           !codes.contains(code),
     );
   }
+
+  /// The same for the day: what was eaten before stands before what is cooked
+  /// with.
+  List<String> oftenEatenOf(FoodCatalogue? foods) => {
+    for (final it in eating.foodCodes)
+      if (foods == null ||
+          foods.foods[it] != null ||
+          ownFoods.foods.withCode(it) != null)
+        it,
+    ...oftenUsedOf(foods),
+  }.take(oftenUsedCount).toList();
 
   /// Whether there is an open meal with foods in it.
   bool get hasMeal => cooking.meal?.ingredients.isNotEmpty ?? false;
@@ -265,6 +279,7 @@ class MealPages extends ChangeNotifier {
     recipes.dispose();
     pots.dispose();
     today.dispose();
+    eating.dispose();
     ownFoods.foods.dispose();
     super.dispose();
   }

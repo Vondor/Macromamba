@@ -354,10 +354,7 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
 
   Map<String, Object?> _dayAndTime() {
     final at = now().toLocal();
-    return {
-      'day': storedDay(at),
-      'time': _twoDigits([at.hour, at.minute], ':'),
-    };
+    return {'day': storedDay(at), 'time': storedTime(at)};
   }
 
   /// The changes made on one device stand in the order in which they were made,
@@ -442,6 +439,9 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
 /// The calendar day of [at] as it is stored, such as 2026-03-01.
 String storedDay(DateTime at) =>
     '${'${at.year}'.padLeft(4, '0')}-${_twoDigits([at.month, at.day], '-')}';
+
+/// The time of day of [at] as it is stored, such as 08:05.
+String storedTime(DateTime at) => _twoDigits([at.hour, at.minute], ':');
 
 String _twoDigits(List<int> numbers, String between) =>
     [for (final it in numbers) '$it'.padLeft(2, '0')].join(between);

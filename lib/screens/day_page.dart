@@ -5,13 +5,12 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../app/eating.dart';
 import '../app/pots.dart';
 import '../app/theme.dart';
 import '../app/today.dart';
 import '../data/day_store.dart';
-import '../data/pot_store.dart';
 import '../domain/nutrition/nutrient.dart';
-import '../domain/nutrition/rounding.dart';
 import '../domain/pot.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
@@ -22,13 +21,14 @@ import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/steady_place.dart';
 import '../widgets/waiting_page.dart';
-import 'eating.dart';
+import 'add_eaten_page.dart';
+import 'eating_pages.dart';
 import 'meal_pages.dart';
 import 'meal_parts.dart';
 import 'saving.dart';
 
-/// The tab with what was eaten today, added up, and what is left of what was
-/// cooked ahead. Nothing in the app asks anybody to come here.
+/// The tab with what was eaten today, added up. From here something is logged
+/// and corrected. Nothing in the app asks anybody to come here.
 class DayPage extends StatefulWidget {
   const DayPage({super.key, required this.pages, this.isShown = true});
 
@@ -41,19 +41,16 @@ class DayPage extends StatefulWidget {
   State<DayPage> createState() => _DayPageState();
 }
 
-class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
+class _DayPageState extends State<DayPage> with Saving {
   late final AppLifecycleListener _lifecycle;
   Timer? _timer;
 
-  /// The ids of the pots in the order they have until the page is left, so that
-  /// eating from one does not make them change places.
-  List<String>? _order;
+  /// Goes up when the page may have another height.
   var _visit = 0;
 
   Today get _today => widget.pages.today;
-
-  @override
-  Pots get pots => widget.pages.pots;
+  Eating get _eating => widget.pages.eating;
+  Pots get _pots => widget.pages.pots;
 
   @override
   void initState() {
@@ -75,9 +72,9 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
   /// Somebody looks at the page anew, or no longer: what was just done or did
   /// not work is over.
   void _beginVisit() {
-    pots.forgetRecent();
+    _pots.forgetRecent();
+    _eating.forgetNews();
     saveProblem = null;
-    _order = null;
     _visit++;
   }
 
@@ -93,8 +90,8 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
   void _follow() {
     if (_today.isOver) {
       // "Undo" would take back something of a day that is no longer shown.
-      forgetProblem();
-      pots.beginDay();
+      setState(_beginVisit);
+      _pots.beginDay();
       beginHasty();
       unawaited(_today.load());
     }
@@ -111,29 +108,31 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
     _timer = Timer(left < longest ? left : longest, _follow);
   }
 
-  Future<void> _openPots() async {
+  /// Opens a page above this one. What was done before is over then: the page may
+  /// undo or change the same. And what stands here may have another height when
+  /// it comes back, as nothing is under the finger then.
+  void _open(void Function() page) {
     if (isSaving || isHasty) return;
-    forgetProblem();
+    setState(_beginVisit);
+    page();
+  }
+
+  Future<void> _openPots() async {
     await widget.pages.openPots(context);
+    // Its own changes have been told there.
     if (mounted) setState(_beginVisit);
   }
 
-  /// At most two, so that what was eaten stays in sight. One that has just
-  /// become empty keeps its place and its "Undo".
-  List<Pot> _inReach() {
-    final order = _order ??= [for (final it in pots.likeliest) it.id];
-    return [
-      ...[
-        for (final id in order) ?pots.withId(id),
-        ...pots.all.where((it) => !order.contains(it.id)),
-      ].where((it) => !it.isEmpty || pots.isRecent(it)).take(2),
-    ];
+  Future<void> _undo(Future<void> Function() undo) async {
+    if (isSaving || isHasty) return;
+    await save(undo);
+    if (mounted) beginHasty();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_today, pots]),
-    builder: (context, _) => _today.isLoaded && pots.isLoaded
+    listenable: Listenable.merge([_today, _pots, _eating]),
+    builder: (context, _) => _today.isLoaded && _pots.isLoaded
         ? _page(context)
         : WaitingPage(title: AppTexts.of(context).today),
   );
@@ -141,17 +140,16 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
   Widget _page(BuildContext context) {
     final texts = AppTexts.of(context);
     final day = _today.day;
-    // As on the page of all pots, old numbers are not shown if reading failed.
-    final arePotsRead = pots.problem == null;
-    final shown = arePotsRead ? _inReach() : const <Pot>[];
     return AppPage(
       title: texts.today,
-      notice: problemNote,
+      notice: _notice(),
+      foot: [
+        AppButton(
+          texts.ateSomething,
+          onTap: () => _open(() => widget.pages.openAddEaten(context)),
+        ),
+      ],
       children: [
-        if (!arePotsRead)
-          ..._unread(texts.potsUnread, pots.load)
-        else if (shown.isNotEmpty)
-          _cookedAhead(texts, shown),
         KeptHeight(
           key: ValueKey(_visit),
           child: Column(
@@ -161,24 +159,45 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
               if (day == null)
                 ..._unread(texts.dayUnread, _today.load)
               else if (day.entries.isEmpty)
-                ..._empty(
-                  texts,
-                  day,
-                  how: !arePotsRead
-                      ? null
-                      : shown.any((it) => !it.isEmpty)
-                      ? texts.dayFromPots
-                      : texts.dayWithoutPots,
-                )
-              else
-                ValuesBox(day.total, label: texts.eatenSoFar),
-              if (day != null && day.entries.isNotEmpty) _entries(texts, day),
+                ..._empty(texts, day)
+              else ...[
+                ValuesBox(
+                  day.total,
+                  chart: day.withoutNumbers,
+                  label: texts.eatenSoFar,
+                ),
+                if (day.numbers.isNotEmpty)
+                  AppNote(
+                    day.numbers.length == 1
+                        ? texts.withoutNumber(day.numbers.single.name)
+                        : texts.withoutNumbers(day.numbers.length),
+                  ),
+                _entries(texts, day),
+              ],
             ],
           ),
         ),
+        // Only for somebody who has cooked ahead.
+        if (_pots.problem != null || _pots.left > Portions.none)
+          AppRow(
+            texts.cookedAhead,
+            icon: AppIcons.pot,
+            text: _pots.problem == null
+                ? texts.portionsLeft(_pots.left.number)
+                : null,
+            isLast: true,
+            onTap: () => _open(() => unawaited(_openPots())),
+          ),
       ],
     );
   }
+
+  /// What was just done, with the way back. It moves nothing on the page.
+  Widget? _notice() => switch ((saveProblem, _eating.news)) {
+    (final problem?, _) => NotSavedNote(problem),
+    (_, final news?) => _News(news, onUndo: (it) => unawaited(_undo(it))),
+    _ => null,
+  };
 
   List<Widget> _unread(String text, Future<void> Function() load) => [
     Semantics(
@@ -192,8 +211,7 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
     ),
   ];
 
-  /// [how] something gets here, if that is known.
-  List<Widget> _empty(AppTexts texts, Day day, {required String? how}) => [
+  List<Widget> _empty(AppTexts texts, Day day) => [
     const SizedBox(height: AppSizes.gap),
     Align(
       alignment: AlignmentDirectional.centerStart,
@@ -205,8 +223,7 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
     ),
     AppHeading(texts.nothingEaten),
     AppText(texts.dayNotNeeded, AppTextStyle.lead, color: context.colors.muted),
-    if (how != null)
-      AppText(how, AppTextStyle.body, color: context.colors.muted),
+    AppText(texts.dayHow, AppTextStyle.body, color: context.colors.muted),
     if (day.hasOthers)
       AppText(
         texts.otherDaysStay,
@@ -214,32 +231,6 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
         color: context.colors.muted,
       ),
   ];
-
-  /// Above everything that a portion changes, also the sum, which is no box yet
-  /// on an empty day: no button may move away under the finger, or a tap would
-  /// take from another pot.
-  Widget _cookedAhead(AppTexts texts, List<Pot> shown) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      AppHeading(texts.cookedAhead, style: AppTextStyle.sectionTitle),
-      for (final pot in shown)
-        _PotRow(
-          pot,
-          key: ValueKey((_visit, pot.id)),
-          onEatOne: () => eatOne(pot),
-          recent: pots.recentOf(pot),
-          onUndo: (change) => undo(pot, change),
-        ),
-      AppRow(
-        texts.showAllPots,
-        icon: AppIcons.pot,
-        text: pots.left > Portions.none
-            ? texts.portionsLeft(pots.left.number)
-            : texts.nothingLeft,
-        onTap: () => unawaited(_openPots()),
-      ),
-    ],
-  );
 
   Widget _entries(AppTexts texts, Day day) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -262,103 +253,65 @@ class _DayPageState extends State<DayPage> with Saving, EatingFromPots {
             ),
           ),
           isLast: i == day.entries.length - 1,
+          onTap: () => _open(() => widget.pages.openEntry(context, it)),
         ),
     ],
   );
 }
 
-/// When it was eaten, and how much of what. Step M5.3 of docs/BUILD_PLAN.md adds
-/// the words for what it lets people log.
-String _origin(AppTexts texts, DayEntry entry) => switch (entry.kind) {
-  DayEntryKind.pot when entry.unit == PotStore.portionUnit =>
-    switch (entry.amount) {
-      final amount? =>
-        '${entry.time}, ${texts.fromAhead(texts.portions(amount))}',
-      null => entry.time,
-    },
-  _ => entry.time,
-};
+/// When it was eaten, and how much of it.
+String _origin(AppTexts texts, DayEntry entry) => [
+  entry.time,
+  if (entry.kind == DayEntryKind.number)
+    texts.caloriesOnly
+  else if (eatenAmount(texts, entry.eaten) case final amount?)
+    entry.kind == DayEntryKind.pot ? texts.fromAhead(amount) : amount,
+].join(', ');
 
-/// A cooked pot in one row. Only the button takes a portion: whoever taps the
-/// name may just want to look.
-class _PotRow extends StatelessWidget {
-  const _PotRow(
-    this.pot, {
-    super.key,
-    required this.onEatOne,
-    required this.recent,
-    required this.onUndo,
-  });
+/// Says what was just done with an entry. "Undo" stands beside it as long as it
+/// can be taken back.
+class _News extends StatelessWidget {
+  const _News(this.news, {required this.onUndo});
 
-  final Pot pot;
-  final VoidCallback onEatOne;
-  final PotChange? recent;
-  final void Function(PotChange change) onUndo;
+  final DayNews news;
+  final void Function(Future<void> Function() undo) onUndo;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final calories = switch (pot.meal) {
-      final meal? => roundForDisplay(
-        meal.portion[Nutrient.calories],
-        Nutrient.calories,
-        ShownFor.serving,
-      ),
-      // Not read for one that is empty.
-      null => null,
-    };
-    final head = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppText(pot.name, AppTextStyle.rowTitle),
-        PotText(
-          pot,
-          style: AppTextStyle.rowText,
-          head: pot.isEmpty
-              ? texts.nothingLeft
-              : texts.leftCount(pot.left.number),
-          rest: switch (calories) {
-            null => null,
-            ShownUnknown() => texts.caloriesUnknown,
-            final shown => texts.caloriesPerPortion(
-              texts.shownAmount(shown, Nutrient.calories.unit),
-            ),
-          },
-          recent: recent,
-          onUndo: onUndo,
-        ),
-      ],
+    final said = Semantics(
+      liveRegion: true,
+      child: AppText(switch (news.deed) {
+        DayDeed.added => texts.newsAdded(news.name),
+        DayDeed.removed => texts.newsRemoved(news.name),
+        DayDeed.takenBack => texts.newsTakenBack(news.name),
+        DayDeed.putBack => texts.newsPutBack(news.name),
+      }, AppTextStyle.note),
     );
-    final button = EatOneButton(
-      pot,
-      kind: ButtonKind.secondary,
-      isAccent: true,
-      onTap: onEatOne,
-    );
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: context.colors.line, width: AppSizes.line),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSizes.smallGap,
-        children: [
-          if (context.hasLargeText) ...[
-            head,
-            button,
-          ] else
-            Row(
+    final undo = news.undo;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.button),
+      child: context.hasLargeText
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSizes.smallGap,
+              children: [said, if (undo != null) _button(texts, undo)],
+            )
+          : Row(
               children: [
-                Expanded(flex: 3, child: head),
-                const SizedBox(width: AppSizes.gap),
-                Expanded(flex: 2, child: button),
+                Expanded(flex: 3, child: said),
+                if (undo != null) ...[
+                  const SizedBox(width: AppSizes.gap),
+                  Expanded(flex: 2, child: _button(texts, undo)),
+                ],
               ],
             ),
-        ],
-      ),
     );
   }
+
+  Widget _button(AppTexts texts, Future<void> Function() undo) => AppButton(
+    texts.takeBack,
+    kind: ButtonKind.link,
+    onTap: () => onUndo(undo),
+  );
 }

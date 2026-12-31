@@ -119,7 +119,7 @@ void main() {
             'it when you open it. You can also empty the bin yourself. '
             'Recipes with an own food keep its name and values. What you ate '
             'from a cooked pot stays saved, even if you delete the pot. '
-            'What you take back with “Undo” is erased after the same time.',
+            'What you undo or remove from your day is erased after the same time.',
         'Deleting everything\nRemove the app, or clear its storage in the '
             'phone’s settings. This can’t be undone: we have no copy. Files '
             'you saved stay: delete those yourself.',
@@ -199,6 +199,8 @@ void main() {
     final answer = Completer<Object?>();
     onOpen(tester, () => answer.future);
     final texts = await open(tester, size: pictureScreen);
+    await tester.ensureVisible(find.text(texts.fullPrivacyText));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(texts.fullPrivacyText));
     await tester.tap(find.text(texts.fullPrivacyText));
     await tester.pump();
@@ -216,6 +218,8 @@ void main() {
   ) async {
     onOpen(tester, () async => true);
     final texts = await open(tester, size: pictureScreen);
+    await tester.ensureVisible(find.text(texts.fullPrivacyText));
+    await tester.pumpAndSettle();
     Future<void> tapAfter(int milliseconds) async {
       await tester.pump(Duration(milliseconds: milliseconds));
       await tester.tap(find.text(texts.fullPrivacyText));
