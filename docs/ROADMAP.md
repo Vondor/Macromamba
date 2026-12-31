@@ -63,7 +63,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.9 Cook more or less of a recipe, an extra wish. Status: planned, pictures approved.
 
-- M3.10 and M3.11 Folders for recipes, an extra wish. Status: planned; storing them is agreed, the pictures are not approved yet.
+- M3.10 and M3.11 Folders for recipes, an extra wish. Status: planned; storing them is agreed, pictures approved.
 
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
 
