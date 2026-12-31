@@ -5,7 +5,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/app/own_foods.dart';
 import 'package:macromamba/data/data_file.dart';
+import 'package:macromamba/data/day_store.dart';
 import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/folder_store.dart';
 import 'package:macromamba/data/product_store.dart';
@@ -238,6 +240,108 @@ void main() {
     final before = await phone.everything();
     expect((await phone.read(file)).added, counts(0, 0));
     expect(await phone.everything(), before);
+  });
+
+  test('what a scan finds here, and what is offered to eat again, stays, with '
+      'or without a product of its own', () async {
+    final old = await Phone.open();
+    final theirs = await ProductStore(old.store)
+        .keep(_barcode, 'Bar', example.rice);
+    final right = await old.foods.add(
+      'Bar right',
+      example.onion,
+      copyOf: theirs,
+      barcode: _barcode,
+    );
+    final file = await old.save();
+    final phone = await Phone.open();
+    final mine = await ProductStore(phone.store)
+        .keep(_barcode, 'Riegel', example.beans);
+    final days = DayStore(phone.store);
+    await days.add(
+      Eaten.food(
+        source: mine.source,
+        key: mine.key,
+        name: mine.name,
+        per100Grams: mine.per100Grams,
+        grams: 100,
+      ),
+      (day: '2026-12-30', time: '18:30'),
+    );
+    Future<void> check() async {
+      final again = (await days.readAgain('2026-12-31')).single;
+      expect((again.name, again.sourceKey), ('Riegel', mine.key));
+      final foods = OwnFoods(phone.store);
+      await foods.load();
+      expect(foods.withBarcode(_barcode)!.key, mine.key);
+      expect((foods.products.single.name), 'Riegel');
+      foods.dispose();
+    }
+
+    final read = await phone.read(file);
+    expect((read.added.foods, read.keptProducts), (1, 1));
+    await check();
+    expect((await phone.read(file)).added, counts(0, 0));
+    // Deleted here, it comes again as a new thing, and still without it.
+    await phone.foods.delete((await phone.foods.readAll()).single);
+    expect((await phone.read(file)).added, counts(0, 1));
+    expect((await phone.read(file)).added, counts(0, 0));
+    await check();
+
+    // One that is here already with its barcode keeps it.
+    final fresh = await Phone.open();
+    await fresh.read(file);
+    await fresh.read(file);
+    final it = (await fresh.foods.readAll()).single;
+    expect((it.id, it.barcode), (right.id, _barcode));
+  });
+
+  test('of several own foods of a file for one package, the one that a scan '
+      'finds there stands for it', () async {
+    final old = await Phone.open();
+    for (final (name, values) in [
+      ('Zwei', example.beans),
+      ('One', example.onion),
+      ('Two', example.beef),
+    ]) {
+      await old.foods.add(name, values, barcode: _barcode);
+    }
+    final there = OwnFoods(old.store);
+    await there.load();
+    addTearDown(there.dispose);
+    final file = await old.save();
+    final phone = await Phone.open();
+    expect((await phone.read(file)).added, counts(0, 3));
+    expect(
+      {for (final it in await phone.foods.readAll()) it.name: it.barcode},
+      {'One': _barcode, 'Two': null, 'Zwei': null},
+    );
+    expect(
+      there.withBarcode(_barcode)!.key,
+      [
+        for (final it in await phone.foods.readAll())
+          if (it.barcode != null) it.id,
+      ].single,
+    );
+    expect((await phone.read(file)).added, counts(0, 0));
+  });
+
+  test('a renamed folder does not take in another one of the file', () async {
+    final old = await Phone.open();
+    final (:chili, :bowl, skyr: _) = await fill(old);
+    final dinner = await FolderStore(old.store)
+        .make('Dinner', recipes: [chili]);
+    final phone = await Phone.open();
+    await phone.read(await old.save());
+    await FolderStore(phone.store).rename(dinner, 'Evening');
+    await phone.recipes.delete(bowl);
+    await FolderStore(old.store).make('Evening', recipes: [bowl]);
+    final file = await old.save();
+    expect((await phone.read(file)).added, counts(1, 0, 0, 0, 1));
+    expect({
+      for (final it in await phone.recipes.readAll()) it.folderId,
+    }, hasLength(2));
+    expect((await phone.read(file)).added, counts(0, 0));
   });
 
   test('the recipe with a package from an older file is known', () async {

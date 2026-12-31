@@ -28,8 +28,7 @@ class _Store extends TestStore {
     String sql, [
     List<Object?>? arguments,
   ]) async {
-    if (sql.contains('SELECT r.id, r.name, r.portions'))
-      await listSlowly?.future;
+    if (sql.contains('r.name, r.portions, f.id')) await listSlowly?.future;
     if (sql.contains('nutrients') && sql.contains(' IN (')) {
       caloriesAsked++;
       if (!hasCalories) throw const StoreException(StoreProblem.other);
