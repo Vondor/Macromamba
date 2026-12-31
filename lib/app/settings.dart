@@ -103,7 +103,8 @@ class AppSettings extends ChangeNotifier {
     return _save(SettingKey.daily, isOn ? _on : _off);
   }
 
-  /// Like [setLanguage].
+  /// Throws a StoreException like [setLanguage], but then the choice is lost:
+  /// it would only have counted from the next start.
   Future<void> setStartTab(StartTab tab) {
     _startTab = tab;
     notifyListeners();
