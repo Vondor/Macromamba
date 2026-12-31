@@ -357,6 +357,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
             AppTextStyle.body,
             color: context.colors.muted,
           ),
+        if (file.hasCutNames) AppNote(texts.namesCut),
         if (_isOdd(file.whole)) _warning(texts.oddValues),
       ],
     );
@@ -382,10 +383,10 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
         ),
         AppHeading(
           only != null
-              ? _shown(only.name)
+              ? only.name
               : file.isBackup || folders.isEmpty
               ? count
-              : '${_shown(folders.single.name)}, $count',
+              : '${folders.single.name}, $count',
           style: AppTextStyle.title,
           isLive: true,
         ),
@@ -403,11 +404,9 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
   }) => switch (place) {
     (isNew: true, name: final here, id: _) when here == name => null,
     (isNew: true, name: final here, id: _) =>
-      isFood
-          ? texts.yoursStays(_shown(here))
-          : texts.differentStays(_shown(here)),
+      isFood ? texts.yoursStays(here) : texts.differentStays(here),
     (isNew: false, name: final here, id: _) when here == name => texts.sameHere,
-    (isNew: false, name: final here, id: _) => texts.sameHereAs(_shown(here)),
+    (isNew: false, name: final here, id: _) => texts.sameHereAs(here),
   };
 
   static Widget _tag(AppTexts texts, {required bool isNew}) =>
@@ -425,23 +424,17 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           final calories = _caloriesOf(texts, _mealOf(it));
           return AppRow(
             key: ValueKey(it.id),
-            _shown(it.name),
+            it.name,
             text:
                 _differs(texts, it.name, place, isFood: false) ??
-                (folder == null
-                    ? calories
-                    : texts.inFolder(_shown(folder), calories)),
+                (folder == null ? calories : texts.inFolder(folder, calories)),
             trailing: _tag(texts, isNew: place.isNew),
             isLast: i == most - 1,
             onTap: () {
               if (isHasty) return;
               openPage(
                 context,
-                _InsidePage(
-                  name: _shown(it.name),
-                  meal: _mealOf(it),
-                  foods: _basics,
-                ),
+                _InsidePage(name: it.name, meal: _mealOf(it), foods: _basics),
               );
             },
           );
@@ -487,6 +480,8 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           text: [
             _differs(texts, it.name, file.fate.foods[it.id]!, isFood: true) ??
                 texts.valuesFromSender(_calories(texts, it.nutrients)),
+            if (file.fate.barcodes[it.id] case final barcode?)
+              texts.scanFinds(barcode),
             ..._weights(texts, file, weights[('own', it.id)]),
           ].join('\n'),
           isNew: file.fate.foods[it.id]!.isNew,
@@ -512,7 +507,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
       for (final (i, it) in all.take(most).indexed)
         (context) => AppRow(
           key: ValueKey(it.key),
-          _shown(it.name),
+          it.name,
           text: it.text,
           trailing: _tag(texts, isNew: it.isNew),
           isLast: i == most - 1,
@@ -527,13 +522,16 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
     ReceivedFile file,
     List<FileWeight>? weights,
   ) {
-    String units(bool Function(Fate fate) isShown) => [
+    String units(bool Function(Fate fate) isShown, {bool hasGrams = false}) => [
       for (final unit in KitchenUnit.values)
         for (final it in weights ?? const <FileWeight>[])
           if (it.unit == unit && isShown(file.fate.weights[it.code]!))
-            texts.counted(KitchenCount.one, unit),
+            hasGrams
+                ? '${texts.counted(KitchenCount.one, unit)} '
+                      '(${texts.enteredGrams(it.grams)})'
+                : texts.counted(KitchenCount.one, unit),
     ].join(', ');
-    final coming = units((it) => it == Fate.added);
+    final coming = units((it) => it == Fate.added, hasGrams: true);
     final staying = units((it) => it == Fate.kept);
     return [
       if (coming.isNotEmpty) texts.withTheirWeight(coming),
@@ -552,7 +550,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
       if (folders.isNotEmpty) _section(texts.folders),
       for (final (i, it) in folders.indexed)
         (context) => AppRow(
-          _shown(it.name),
+          it.name,
           icon: AppIcons.folder,
           trailing: _tag(texts, isNew: file.fate.folders[it.id]!.isNew),
           isLast: i == folders.length - 1,
@@ -585,7 +583,7 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
     }
     final folder = file.fate.folders.values.firstOrNull;
     return (context) => AppRow(
-      folder == null ? texts.goesIntoNone : texts.goesInto(_shown(folder.name)),
+      folder == null ? texts.goesIntoNone : texts.goesInto(folder.name),
       text: folder == null
           ? texts.tapForFolder
           : folder.isNew
@@ -659,16 +657,16 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
           AppText(
             folder == null
                 ? texts.findInRecipes(tab)
-                : texts.findInFolder(tab, _shown(folder.name)),
+                : texts.findInFolder(tab, folder.name),
             AppTextStyle.lead,
           ),
         if (!widget.isAlone) AppText(texts.goOnBelow, AppTextStyle.lead),
         if (recipes.isNotEmpty)
           AppText(
             most == recipes.length
-                ? recipes.map((it) => _shown(it.name)).join(', ')
+                ? recipes.map((it) => it.name).join(', ')
                 : texts.namesAndMore(
-                    recipes.take(most).map((it) => _shown(it.name)).join(', '),
+                    recipes.take(most).map((it) => it.name).join(', '),
                     recipes.length - most,
                   ),
             AppTextStyle.body,
@@ -755,19 +753,6 @@ class _DoneSign extends StatelessWidget {
   );
 }
 
-/// [name] as somebody else has written it, with at most 100 letters, which is
-/// what the app takes itself, and few accents on each: a longer one would push
-/// everything else out of sight.
-String _shown(String name) {
-  const most = 100;
-  final letters = name.characters;
-  return [
-    for (final it in letters.take(most))
-      it.length > 24 ? String.fromCharCodes(it.runes.take(4)) : it,
-    if (letters.length > most) '…',
-  ].join();
-}
-
 String _caloriesOf(AppTexts texts, OpenMeal meal) => switch (roundForDisplay(
   meal.portion[Nutrient.calories],
   Nutrient.calories,
@@ -790,7 +775,7 @@ List<WidgetBuilder> _contents(
   return [
     for (final (i, it) in meal.ingredients.indexed)
       (context) => AppRow(
-        _shown(foods == null ? it.foodName : ingredientName(foods, it)),
+        foods == null ? it.foodName : ingredientName(foods, it),
         value: it.entered == null
             ? texts.enteredGrams(it.grams)
             : texts.counted(it.entered!.count, it.entered!.unit),
@@ -965,7 +950,7 @@ class _IntoPageState extends State<_IntoPage> {
     final rows = [
       if (ofFile != null)
         AppRow(
-          _shown(ofFile.name),
+          ofFile.name,
           text: texts.folderOfFileNew,
           icon: AppIcons.folder,
           trailing: mark(chosen != null && (made == null || made == ofFile)),

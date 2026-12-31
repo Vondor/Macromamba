@@ -37,6 +37,60 @@ final class DataFile {
   /// The packages the user has scanned.
   final List<FileProduct> products;
   final List<FileFolder> folders;
+
+  /// The same with every name as [change] makes it.
+  DataFile withNames(String Function(String name) change) => DataFile(
+    savedOn: savedOn,
+    weights: weights,
+    foods: [
+      for (final it in foods)
+        FileFood(
+          id: it.id,
+          name: change(it.name),
+          nutrients: it.nutrients,
+          barcode: it.barcode,
+          copiedFromSource: it.copiedFromSource,
+          copiedFromKey: it.copiedFromKey,
+        ),
+    ],
+    products: [
+      for (final it in products)
+        FileProduct(
+          barcode: it.barcode,
+          name: change(it.name),
+          source: it.source,
+          fetchedAt: it.fetchedAt,
+          nutrients: it.nutrients,
+        ),
+    ],
+    folders: [
+      for (final it in folders) FileFolder(id: it.id, name: change(it.name)),
+    ],
+    recipes: [
+      for (final it in recipes)
+        FileRecipe(
+          id: it.id,
+          name: change(it.name),
+          portions: it.portions,
+          mealsPerDay: it.mealsPerDay,
+          finishedGrams: it.finishedGrams,
+          originId: it.originId,
+          folderId: it.folderId,
+          ingredients: [
+            for (final part in it.ingredients)
+              FileIngredient(
+                source: part.source,
+                key: part.key,
+                name: change(part.name),
+                nutrients: part.nutrients,
+                grams: part.grams,
+                amount: part.amount,
+                unit: part.unit,
+              ),
+          ],
+        ),
+    ],
+  );
 }
 
 /// A scanned package, with the values of Open Food Facts. The user's own

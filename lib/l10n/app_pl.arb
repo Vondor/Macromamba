@@ -845,6 +845,8 @@
   "foodsComeAlong": "Produkty, które są w pliku",
   "valuesFromSender": "{calories}, wartości od nadawcy",
   "withTheirWeight": "Z wagą: {unit}",
+  "scanFinds": "Po zeskanowaniu {barcode} zobaczysz właśnie to.",
+  "namesCut": "Bardzo długie nazwy są tu skracane.",
   "yourWeightStays": "Zostaje twoja waga: {unit}",
   "goesInto": "Trafi do folderu: {folder}",
   "goesIntoNone": "Nie trafi do folderu",

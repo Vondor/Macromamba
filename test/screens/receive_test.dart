@@ -18,6 +18,7 @@ import 'package:macromamba/screens/folder_page.dart';
 import 'package:macromamba/screens/receive_page.dart';
 import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/widgets/app_buttons.dart';
+import 'package:macromamba/widgets/app_page.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 
 import '../widgets/harness.dart';
@@ -148,7 +149,7 @@ void main() {
       'Foods that come along',
       'Protein powder',
       'Yours stays. This one becomes “Protein powder (2)”.\n'
-          'With a weight for 1 tablespoon',
+          'With a weight for 1 tablespoon (10 g)',
       'new',
       'Vanilla skyr',
       '72 kcal per 100 g, values from the sender',
@@ -546,10 +547,104 @@ void main() {
     });
     await app.openFile(files, bytes, 'Keep 3 recipes');
     expect(find.text(link), findsOneWidget);
-    expect(find.text('${'W' * 100}…'), findsOneWidget);
+    expect(find.text('${'W' * 119}…'), findsOneWidget);
     expect(app.texts.join(), isNot(contains('\u202e')));
     expect(app.texts.every((it) => it.length < 400), isTrue);
     await app.tapAndWait('Keep 3 recipes', '3 recipes are now yours');
+  });
+
+  for (final (kind, long) in [
+    ('words', 'Sunday stew for all ' * 200),
+    ('letters', 'W' * 4000),
+    ('accents', 'e${'\u0301' * 3999}'),
+  ]) {
+    testWidgets('a name far too long is cut, said, and can be deleted: $kind', (
+      tester,
+    ) async {
+      final (app, files) = await open(tester);
+      final file = changed(
+        await app.chiliFile(),
+        (it) => ((it['recipes'] as List).single as Map)['name'] = long,
+      );
+      await app.openFile(files, file, 'Someone sent you');
+      expect(find.text('Very long names are cut short here.'), findsOneWidget);
+      final shown = tester
+          .widget<AppHeading>(find.byType(AppHeading).first)
+          .text;
+      await app.tapText('Keep it');
+      await app.waitFor(find.byType(RecipePage));
+      final [name] = await app.recipeNames();
+      expect(name, shown);
+      expect(name.characters.length, lessThanOrEqualTo(120));
+      expect(name.length, lessThan(300));
+      expect(find.bySemanticsLabel('Back').hitTestable(), findsOneWidget);
+      await app.systemBack();
+      await app.openFile(files, file, 'You have the same one already.');
+      await app.tapText('Show it');
+      await tester.tap(find.bySemanticsLabel('More for this recipe'));
+      await tester.pumpAndSettle();
+      await app.tapText('Delete');
+      await app.tapText('Delete');
+      await app.finish();
+      expect(await app.recipeNames(), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'a name of 4,000 letters from one’s own file can be deleted too',
+    (tester) async {
+      final (app, files) = await open(
+        tester,
+        fill: (it) => it.fillFolders({
+          null: {'Sunday stew for all ' * 199: 100},
+        }),
+      );
+      expect(files.held, isEmpty);
+      await app.tapText('Recipes');
+      await tester.tap(find.byType(AppRow).first);
+      await tester.pumpAndSettle();
+      await app.waitFor(find.byType(RecipePage));
+      expect(find.bySemanticsLabel('Back').hitTestable(), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('More for this recipe'));
+      await tester.pumpAndSettle();
+      await app.tapText('Delete');
+      await app.tapText('Delete');
+      await app.finish();
+      expect(await app.recipeNames(), isEmpty);
+      await app.finish();
+      expect(tester.takeException(), isNull);
+      expect(await app.recipeNames(), isEmpty);
+    },
+  );
+
+  testWidgets('what a weight is, and the package a food will stand for', (
+    tester,
+  ) async {
+    final (app, files) = await open(tester);
+    final file = await sentBy(
+      tester,
+      (it) => it.fillPictured(),
+      folder: 'Meal prep',
+    );
+    final strange = changed(file, (it) {
+      ((it['unit_weights'] as List).first as Map)['grams'] = 99999;
+      for (final food in it['foods'] as List) {
+        if ((food as Map)['name'] == 'Protein powder') {
+          food['barcode'] = '2900000000094';
+        }
+      }
+    });
+    await app.openFile(files, strange, 'Keep 3 recipes');
+    expect(
+      app.texts,
+      contains(
+        allOf(
+          contains('If you scan 2900000000094, you get this one.'),
+          contains('With a weight for 1 tablespoon (99,999 g)'),
+        ),
+      ),
+    );
   });
 
   testWidgets('values that can’t be are pointed out', (tester) async {

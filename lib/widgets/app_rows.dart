@@ -67,7 +67,7 @@ class AppRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppText(title, AppTextStyle.rowTitle),
+                AppText(shortened(title, most: 200), AppTextStyle.rowTitle),
                 if (text != null) ...[
                   const SizedBox(height: 2),
                   AppText(text!, AppTextStyle.rowText, color: colors.muted),
@@ -146,7 +146,12 @@ class ChoiceRow extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 28),
             child: Row(
               children: [
-                Expanded(child: AppText(title, AppTextStyle.choice)),
+                Expanded(
+                  child: AppText(
+                    shortened(title, most: 200),
+                    AppTextStyle.choice,
+                  ),
+                ),
                 if (isSelected)
                   AppIcon(
                     AppIcons.check,
@@ -224,7 +229,7 @@ class TickRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText(title, AppTextStyle.rowTitle),
+                  AppText(shortened(title, most: 200), AppTextStyle.rowTitle),
                   const SizedBox(height: 2),
                   AppText(text, AppTextStyle.rowText, color: colors.muted),
                 ],

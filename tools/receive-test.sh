@@ -9,6 +9,7 @@
 #   - whether the page comes, with the app closed, open, and ended by Android
 #     behind another one
 #   - that nothing is saved without a yes, and the recipe once with it
+#   - that words in the start for Flutter itself change nothing
 #   - that a path and an address at the app itself are refused, though there is a
 #     good recipe behind both
 # The app has to be installed (tools/smoke-test.sh) and Android set to English.
@@ -94,7 +95,8 @@ adb shell input keyevent 3
 gone=no
 for _ in $(seq 1 30); do
     sleep 1
-    adb shell am kill "$app"
+    # Without a user, Android 7 looks for the app at user "all" and finds none.
+    adb shell am kill --user 0 "$app"
     if [ -z "$(process_of "$app")" ]; then
         gone=yes
         break
@@ -151,6 +153,18 @@ for wrong in "content://$app.files/sent/test/$name" "content://0@$app.files/sent
     is_empty
 done
 echo "no path, and no address at the app itself"
+
+# Words that Flutter takes as orders, from an app that means no good.
+for order in "background_mode nonsense" "cached_engine_id nobody" \
+    "cached_engine_group_id nobody" "dart_entrypoint nothing"; do
+    adb shell am force-stop "$app"
+    # shellcheck disable=SC2086 # a name and its value
+    begin -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$main" --es $order ||
+        fail "no start: $answer"
+    wait_for 'What are you cooking?"'
+done
+is_empty
+echo "no orders from other apps"
 
 hand_over -a android.intent.action.VIEW -d "$address" -t application/json
 tap 'Keep it"'

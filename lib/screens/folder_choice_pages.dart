@@ -231,7 +231,9 @@ class _PickRecipesPageState extends State<PickRecipesPage> with Saving {
           if (hidden.isNotEmpty)
             AppText(
               texts.alsoPicked(
-                isTight ? texts.number(hidden.length) : _someOf(texts, hidden),
+                isTight
+                    ? texts.number(hidden.length)
+                    : shortened(_someOf(texts, hidden), most: 400),
               ),
               AppTextStyle.note,
               color: context.colors.muted,

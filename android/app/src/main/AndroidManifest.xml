@@ -60,7 +60,10 @@
         android:dataExtractionRules="@xml/data_extraction_rules">
         <!-- singleTask: a messenger that opens a file would otherwise start the
              app a second time inside its own window, with pages that know nothing
-             of what is changed in the first one. -->
+             of what is changed in the first one. The price: Android ends what
+             lies above this page in the same task when it is started again, so a
+             tap on the app's icon may close the window for picking a file. That
+             counts as "nothing picked". No other mode keeps to one page. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

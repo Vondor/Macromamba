@@ -845,6 +845,8 @@
   "foodsComeAlong": "Lebensmittel, die mitkommen",
   "valuesFromSender": "{calories}, Werte vom Absender",
   "withTheirWeight": "Mit einem Gewicht für {unit}",
+  "scanFinds": "Wenn du {barcode} scannst, bekommst du dieses.",
+  "namesCut": "Sehr lange Namen werden hier gekürzt.",
   "yourWeightStays": "Dein Gewicht für {unit} bleibt",
   "goesInto": "Kommt in: {folder}",
   "goesIntoNone": "Kommt in keinen Ordner",

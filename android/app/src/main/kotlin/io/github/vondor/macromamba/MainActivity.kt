@@ -4,6 +4,7 @@
 package io.github.vondor.macromamba
 
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -21,8 +22,21 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before the engine starts, which asks for them.
         openedFiles.begin(savedInstanceState, intent)
+        ignoreOrders()
         super.onCreate(savedInstanceState)
         sentFiles.deleteOld()
+    }
+
+    /**
+     * Flutter takes words in the extras of the first intent as orders: how to
+     * draw, which engine to take, which part of the code to run. Any app can put
+     * them there, and with a word that Flutter does not know the app ends at its
+     * start (`getBackgroundMode` and `setUpFlutterEngine`). While the app is
+     * being written, `flutter run` gives its orders in the same way.
+     */
+    private fun ignoreOrders() {
+        val isBeingWritten = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (!isBeingWritten) intent?.replaceExtras(null as Bundle?)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -286,7 +286,7 @@ class _AppPageState extends State<AppPage> {
                       // What the screen reader says when the page opens.
                       namesRoute: true,
                       child: AppText(
-                        title,
+                        shortened(title),
                         back == null
                             ? AppTextStyle.title
                             : AppTextStyle.pageTitle,
@@ -294,7 +294,7 @@ class _AppPageState extends State<AppPage> {
                     ),
                     if (widget.subtitle != null)
                       AppText(
-                        widget.subtitle!,
+                        shortened(widget.subtitle!),
                         AppTextStyle.rowText,
                         color: context.colors.muted,
                       ),
@@ -332,7 +332,7 @@ class AppHeading extends StatelessWidget {
     container: true,
     header: true,
     liveRegion: isLive,
-    child: AppText(text, style),
+    child: AppText(shortened(text, most: 300), style),
   );
 }
 
@@ -352,7 +352,7 @@ void showNotice(
       duration: const Duration(seconds: 8),
       content: Builder(
         builder: (context) => AppText(
-          text(AppTexts.of(context)),
+          shortened(text(AppTexts.of(context)), most: 300),
           AppTextStyle.note,
           color: context.colors.background,
         ),

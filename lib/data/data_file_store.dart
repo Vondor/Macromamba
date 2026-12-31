@@ -57,10 +57,14 @@ final class FileFate {
     required this.weights,
     required this.folders,
     required this.hasNumbered,
+    required this.barcodes,
   });
 
   final Map<String, Place> recipes;
   final Map<String, Place> foods;
+
+  /// Of the foods that a scan of this package finds here from now on.
+  final Map<String, String> barcodes;
 
   /// By [FileProduct.key].
   final Map<String, Fate> products;
@@ -101,6 +105,7 @@ final class FileFate {
       _haveSamePlaces(recipes, other.recipes) &&
       _haveSamePlaces(foods, other.foods) &&
       _haveSamePlaces(folders, other.folders) &&
+      mapEquals(barcodes, other.barcodes) &&
       mapEquals(products, other.products) &&
       mapEquals(weights, other.weights);
 }
@@ -117,6 +122,7 @@ final class ReceivedFile {
     required this.toAdd,
     required this.fate,
     required this.known,
+    required this.hasCutNames,
     this.isKept = false,
   });
 
@@ -133,6 +139,9 @@ final class ReceivedFile {
 
   /// The recipes that are here already, by their id in the file.
   final Map<String, Place> known;
+
+  /// Whether names in it were longer than those in [whole].
+  final bool hasCutNames;
 
   /// Whether it was added.
   final bool isKept;
@@ -350,23 +359,38 @@ SELECT (SELECT COUNT(*) FROM recipe
 
   /// What [keep] would do with a file from somebody now, worked out by the same
   /// code. It writes nothing. [into] is the folder that the user has chosen, or
-  /// null for that of the file.
-  Future<ReceivedFile> look(DataFile file, {IntoFolder? into}) =>
-      _store.write((change) => _look(_Rows.readOnly(change), file, into));
+  /// null for that of the file. [hasCutNames] is only passed on.
+  Future<ReceivedFile> look(
+    DataFile file, {
+    IntoFolder? into,
+    bool hasCutNames = false,
+  }) => _store.write(
+    (change) => _look(_Rows.readOnly(change), file, into, hasCutNames),
+  );
 
   /// Adds a file only if exactly that comes of it what somebody was [shown], as
   /// [add] does. Otherwise nothing is written, and the answer, which is not
   /// [ReceivedFile.isKept], is what would come of it now.
   Future<ReceivedFile> keep(ReceivedFile shown) => _store.write((change) async {
-    final now = await _look(_Rows.readOnly(change), shown.whole, shown.into);
+    final now = await _look(
+      _Rows.readOnly(change),
+      shown.whole,
+      shown.into,
+      shown.hasCutNames,
+    );
     if (!now._saysTheSameAs(shown)) return now;
     return ReceivedFile._(
       whole: now.whole,
       into: now.into,
       isBackup: now.isBackup,
       toAdd: now.toAdd,
-      fate: await _addAll(_Rows(change), now.toAdd),
+      fate: await _addAll(
+        _Rows(change),
+        now.toAdd,
+        isFromSomebody: !now.isBackup,
+      ),
       known: now.known,
+      hasCutNames: now.hasCutNames,
       isKept: true,
     );
   });
@@ -375,19 +399,20 @@ SELECT (SELECT COUNT(*) FROM recipe
     _Rows rows,
     DataFile whole,
     IntoFolder? into,
+    bool hasCutNames,
   ) async {
     final isBackup = isMadeToTakeAlong(whole);
     final known = <String, Place>{};
     var file = into == null || isBackup ? whole : _into(whole, into.folder);
     while (true) {
-      final fate = await _addAll(rows, file);
+      final fate = await _addAll(rows, file, isFromSomebody: !isBackup);
       final here = {
         for (final MapEntry(:key, :value) in fate.recipes.entries)
           if (!value.isNew) key: value,
       };
       // What somebody has already needs none of its foods again, nor a folder.
-      // Without it another one can turn out to be known, if the file has the
-      // same one twice.
+      // The second round finds no more of them: all that are the same as one
+      // here were found in the first, also if the file has it a thousand times.
       if (isBackup || here.isEmpty) {
         return ReceivedFile._(
           whole: whole,
@@ -396,6 +421,7 @@ SELECT (SELECT COUNT(*) FROM recipe
           toAdd: file,
           fate: fate,
           known: isBackup ? here : known,
+          hasCutNames: hasCutNames,
         );
       }
       known.addAll(here);
@@ -406,7 +432,13 @@ SELECT (SELECT COUNT(*) FROM recipe
     }
   }
 
-  static Future<FileFate> _addAll(_Rows rows, DataFile file) async {
+  /// [isFromSomebody]: several recipes of the file can be the same one here. In
+  /// a file to take along each stands for itself, as the user made it.
+  static Future<FileFate> _addAll(
+    _Rows rows,
+    DataFile file, {
+    bool isFromSomebody = false,
+  }) async {
     final scanned = {
       for (final it in await _readProducts(rows.select)) it.barcode,
     };
@@ -423,7 +455,7 @@ SELECT (SELECT COUNT(*) FROM recipe
     final foods = await _addFoods(rows, file, foodsHere, scanned);
     final recipes = await _addRecipes(rows, file.recipes, recipesHere, foods, {
       for (final MapEntry(:key, :value) in folders.entries) key: value.id,
-    });
+    }, isShared: isFromSomebody);
     final weights = await _addWeights(rows, file.weights, foods);
     return FileFate(
       recipes: recipes.fates,
@@ -432,6 +464,7 @@ SELECT (SELECT COUNT(*) FROM recipe
       weights: weights,
       folders: folders,
       hasNumbered: foods.names.hasNumbered || recipes.names.hasNumbered,
+      barcodes: foods.barcodes,
     );
   }
 
@@ -632,6 +665,28 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       ),
     );
     final barcodes = {...scanned, for (final it in here) ?it.barcode};
+    // One in the bin keeps its barcode for when it comes back, except from the
+    // very same food.
+    final inBin =
+        <String, List<({String id, String name, String nutrients})>>{};
+    for (final row in await change.select(
+      'SELECT id, name, barcode, nutrients FROM food '
+      'WHERE deleted_at IS NOT NULL AND barcode IS NOT NULL',
+    )) {
+      (inBin[row['barcode']! as String] ??= []).add((
+        id: row['id']! as String,
+        name: nameForFile(row['name']! as String),
+        nutrients: row['nutrients']! as String,
+      ));
+    }
+    bool isFreeFor(FileFood it, String barcode) =>
+        !barcodes.contains(barcode) &&
+        (inBin[barcode] ?? const []).every(
+          (mine) =>
+              mine.id == it.id &&
+              mine.name == it.name &&
+              values.areSame(mine.nutrients, it.nutrients),
+        );
     final inFile = <String>{};
     final shared = {
       for (final it in file.foods)
@@ -651,6 +706,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
           (inFile.barcode == null || here.barcode == null) &&
               (inFile.id == here.id ||
                   barcodes.contains(inFile.barcode) ||
+                  inBin.containsKey(inFile.barcode) ||
                   shared.contains(inFile.barcode)),
     );
     final missing = <FileFood>[];
@@ -682,16 +738,20 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     for (final (_, _, food) in [
       for (final it in missing) (plainName(it.name), it.name, it.id),
     ]..sort(compareNamed)) {
-      final barcode = missingById[food]!.barcode;
-      if (barcode != null && !barcodes.contains(barcode)) {
+      final it = missingById[food]!;
+      final barcode = it.barcode;
+      if (barcode != null && isFreeFor(it, barcode)) {
         standsFor[barcode] ??= food;
       }
     }
+    result.barcodes.addAll({
+      for (final MapEntry(:key, :value) in standsFor.entries) value: key,
+    });
     for (final it in missing) {
       final place = result.places[it.id]!;
       await change.insertWhole(SyncedTable.food, place.id, {
         'name': place.name,
-        'barcode': standsFor[it.barcode] == it.id ? it.barcode : null,
+        'barcode': result.barcodes[it.id],
         'copied_from_source': it.copiedFromSource,
         'copied_from_key': it.copiedFromSource == _own
             ? result.places[it.copiedFromKey]?.id ?? it.copiedFromKey
@@ -707,8 +767,9 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     List<FileRecipe> recipes,
     List<FileRecipe> here,
     _Foods foods,
-    Map<String, String> folders,
-  ) async {
+    Map<String, String> folders, {
+    required bool isShared,
+  }) async {
     final taken = await _takenIds(change, SyncedTable.recipe);
     final numbers = _Numbers(
       here: taken,
@@ -731,6 +792,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       nameOf: (it) => it.name,
       contentOf: foods.contentOf,
       fits: foods.haveSameNames,
+      isShared: isShared,
     );
     final ids = {
       for (final it in recipes)
@@ -1060,6 +1122,9 @@ final class _Foods {
       <String, ({String id, String nameInFile, String name, bool isNew})>{};
   final _gone = <String, String>{};
 
+  /// Of those that stand for a package here from now on.
+  final barcodes = <String, String>{};
+
   Map<String, Place> get fates => {
     for (final MapEntry(:key, :value) in places.entries)
       key: (id: value.id, name: value.name, isNew: value.isNew),
@@ -1261,16 +1326,39 @@ final _number = RegExp(r' \(([1-9][0-9]{0,8})\)$');
 /// can be told to come from the whole one.
 String _short(String name) => nameForFile(name, most: longestName - 12);
 
-/// The same for all names that [_Numbers.areRelated] may find related.
-String _rootOf(String name) => switch (_split(name)) {
-  (final bare, _)? => _rootOf(bare),
-  _ => name.length > 1000 ? name.substring(0, 1000) : name,
-};
+/// The same for all names that [_Numbers.areRelated] may find related: [name]
+/// without all numbers at its end. It goes over the name once, however many
+/// there are.
+String _rootOf(String name) {
+  final shown = firstVisible(name);
+  var end = name.length;
+  while (true) {
+    final start = _numberBefore(name, end);
+    if (start == null || start < shown) break;
+    end = start;
+  }
+  return name.substring(0, math.min(end, 1000));
+}
+
+/// Where a number as in [_number] begins that ends at [end].
+int? _numberBefore(String name, int end) {
+  if (end < 4 || name[end - 1] != ')') return null;
+  var i = end - 2;
+  while (i >= 0 && end - 2 - i < 9 && _isDigit(name.codeUnitAt(i))) {
+    i--;
+  }
+  final hasNumber = i < end - 2 && name[i + 1] != '0';
+  return hasNumber && i >= 1 && name[i] == '(' && name[i - 1] == ' '
+      ? i - 1
+      : null;
+}
+
+bool _isDigit(int letter) => letter >= 0x30 && letter <= 0x39;
 
 /// For each of [file] the one of [here] that is the same, by the id in the
-/// file. None of [here] stands for two of them. The same is what has the same
-/// [contentOf], [fits], and has the same name but for a number that the app may
-/// have given.
+/// file. None of [here] stands for two of them, unless that [isShared]. The same
+/// is what has the same [contentOf], [fits], and has the same name but for a
+/// number that the app may have given.
 Map<String, T> _pair<T>(
   List<T> file,
   List<T> here, {
@@ -1279,13 +1367,14 @@ Map<String, T> _pair<T>(
   required String Function(T it) nameOf,
   required String Function(T it) contentOf,
   required bool Function(T inFile, T here) fits,
+  bool isShared = false,
 }) {
   final byId = {for (final it in here) idOf(it): it};
   final pairs = <String, T>{};
   final used = <String>{};
   void pair(T it, T other) {
     pairs[idOf(it)] = other;
-    used.add(idOf(other));
+    if (!isShared) used.add(idOf(other));
   }
 
   for (final it in file) {
@@ -1320,7 +1409,7 @@ Map<String, T> _pair<T>(
     for (var i = all.length - 1; i >= 0; i--) {
       final isUsed = used.contains(idOf(all[i]));
       if (!isUsed && !fits(it, all[i])) continue;
-      final other = all.removeAt(i);
+      final other = isShared ? all[i] : all.removeAt(i);
       if (isUsed) continue;
       pair(it, other);
       return true;

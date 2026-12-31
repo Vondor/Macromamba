@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -358,4 +359,153 @@ void main() {
     expect([for (final it in read.foods) it.name], expected);
     expect([for (final it in file.foods) nameForFile(it.name)], expected);
   });
+
+  Map<String, Object?> part(String source, String key, String name) => {
+    'food_source': source,
+    'food_key': key,
+    'food_name': name,
+    'unit': 'g',
+    'grams': 100,
+    'nutrients': {'ENERCC': 1},
+  };
+  Map<String, Object?> recipe(int i, String name, List<Object> parts) => {
+    'id': _idOf(i),
+    'name': name,
+    'portions': 1,
+    'ingredients': parts,
+  };
+  DataFile file({
+    List<Object> foods = const [],
+    List<Object> recipes = const [],
+  }) => decodeDataFile(
+    utf8.encode(
+      jsonEncode({
+        'format': 'macromamba-data',
+        'version': 1,
+        'saved_on': '2026-12-31',
+        'foods': foods,
+        'recipes': recipes,
+      }),
+    ),
+  );
+
+  test('thousands of copies of a recipe that is here, in no time', () async {
+    final phone = await Phone.open();
+    final onion = part('basic', 'X1', 'Onion');
+    await phone.data.add(
+      file(
+        recipes: [
+          recipe(1, 'Soup', [onion]),
+        ],
+      ),
+    );
+    final copies = file(
+      recipes: [
+        for (var i = 0; i < 5000; i++) recipe(1000 + i, 'Soup', [onion]),
+        recipe(2, 'Stew', [onion]),
+      ],
+    );
+    final watch = Stopwatch()..start();
+    final shown = await phone.data.look(copies);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+    expect(shown.known, hasLength(5000));
+    expect(shown.toAdd.recipes.single.name, 'Stew');
+    expect((await phone.data.keep(shown)).isKept, isTrue);
+    expect((await phone.data.look(copies)).hasNew, isFalse);
+  });
+
+  test('names with a thousand numbers, in no time', () async {
+    final phone = await Phone.open();
+    final numbered = file(
+      recipes: [
+        recipe(1, 'Soup', [
+          for (var i = 0; i < 900; i++)
+            part('own', _idOf(9999), '$i${' (2)' * 990}${i.isEven ? '' : 'x'}'),
+        ]),
+      ],
+    );
+    final watch = Stopwatch()..start();
+    final shown = await phone.data.look(numbered);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+    await phone.data.keep(shown);
+    expect((await phone.data.look(numbered)).hasNew, isFalse);
+  });
+
+  test('a barcode stays with the own food in the bin', () async {
+    final phone = await Phone.open();
+    const barcode = '2900000000025';
+    Future<Object?> barcodeOf(String name) async => (await phone.store.select(
+      'SELECT barcode FROM food WHERE name = ? AND deleted_at IS NULL',
+      [name],
+    )).single['barcode'];
+    final mine = await phone.foods.add(
+      'My jam',
+      _calories(250),
+      barcode: barcode,
+    );
+    await phone.foods.delete(mine);
+    final jam = file(
+      foods: [
+        {
+          'id': _idOf(8),
+          'name': 'Jam',
+          'barcode': barcode,
+          'nutrients': {'ENERCC': 1},
+        },
+      ],
+      recipes: [
+        recipe(1, 'Toast', [part('own', _idOf(8), 'Jam')]),
+      ],
+    );
+    final shown = await phone.data.look(jam);
+    expect(shown.fate.barcodes, isEmpty);
+    await phone.data.keep(shown);
+    expect(await barcodeOf('Jam'), isNull);
+    expect((await phone.data.look(jam)).hasNew, isFalse);
+    await phone.foods.bringBack(mine.id);
+    expect(await barcodeOf('My jam'), barcode);
+
+    // One's own file brings back the very same food with it.
+    final other = await Phone.open();
+    final food = await other.foods.add('Jam', _calories(1), barcode: barcode);
+    final own = await other.data.readAll(today: DateTime(2026, 12, 31));
+    await other.foods.delete(food);
+    await other.data.add(own);
+    expect(
+      (await other.store.select(
+        'SELECT barcode FROM food WHERE deleted_at IS NULL',
+      )).single['barcode'],
+      barcode,
+    );
+  });
+
+  test('the page says for which package a food stands', () async {
+    final phone = await Phone.open();
+    const barcode = '2900000000025';
+    final jam = file(
+      foods: [
+        {
+          'id': _idOf(8),
+          'name': 'Jam',
+          'barcode': barcode,
+          'nutrients': {'ENERCC': 1},
+        },
+      ],
+      recipes: [
+        recipe(1, 'Toast', [part('own', _idOf(8), 'Jam')]),
+      ],
+    );
+    final shown = await phone.data.look(jam);
+    expect(shown.fate.barcodes, {_idOf(8): barcode});
+    // Meanwhile the user has something for it.
+    await phone.foods.add('My jam', _calories(250), barcode: barcode);
+    final now = await phone.data.keep(shown);
+    expect(now.isKept, isFalse);
+    expect(now.fate.barcodes, isEmpty);
+  });
 }
+
+String _idOf(int i) => i.toRadixString(16).padLeft(32, '0');
+
+Nutrients _calories(double value) =>
+    Nutrients({Nutrient.calories: Amount.known(value)});

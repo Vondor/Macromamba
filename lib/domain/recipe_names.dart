@@ -13,6 +13,9 @@ String plainName(String name) => name
 /// Whether there is something to see in [name], if only a sign or an emoji.
 bool hasVisible(String name) => _visible.hasMatch(name);
 
+/// Up to where [name] has to go so that there is something to see in it.
+int firstVisible(String name) => _visible.firstMatch(name)?.end ?? name.length;
+
 /// What there is to see in [name], without anything between.
 String visiblePart(String name) =>
     [for (final it in _visible.allMatches(name)) it[0]].join();

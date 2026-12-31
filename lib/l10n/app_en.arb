@@ -4526,6 +4526,19 @@
       }
     }
   },
+  "scanFinds": "If you scan {barcode}, you get this one.",
+  "@scanFinds": {
+    "description": "Below an own food of somebody else that has the number of a package on it, which a scan finds from now on. {barcode} are its digits",
+    "placeholders": {
+      "barcode": {
+        "type": "String"
+      }
+    }
+  },
+  "namesCut": "Very long names are cut short here.",
+  "@namesCut": {
+    "description": "Note on the page about a file from somebody else, if a name in it was longer than anybody types"
+  },
   "yourWeightStays": "Your weight for {unit} stays",
   "@yourWeightStays": {
     "description": "The same if this phone has another weight, which still counts",
