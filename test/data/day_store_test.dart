@@ -4,13 +4,16 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/app/own_foods.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/bin_store.dart';
 import 'package:macromamba/data/day_store.dart';
+import 'package:macromamba/data/food.dart';
 import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/own_food_store.dart';
 import 'package:macromamba/data/pot_store.dart';
+import 'package:macromamba/data/product_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/data/tables.dart';
@@ -541,6 +544,61 @@ void main() {
         expect(await again(), ['Muesli 100.0 g 350']);
       },
     );
+
+    test('a product that was corrected is the own food that came of it, one '
+        'thing with it, and itself again without it', () async {
+      const barcode = '2900000000018';
+      final foods = OwnFoodStore(db);
+      final product = await ProductStore(db)
+          .keep(barcode, 'Muesli', example.rice);
+      Future<void> eat(Food food, String name, String day) => days().add(
+        Eaten.food(
+          source: food.source,
+          key: food.key,
+          name: name,
+          per100Grams: food.per100Grams,
+          grams: 100,
+        ),
+        (day: day, time: '08:00'),
+      );
+      await eat(product, 'Muesli', '2027-03-01');
+      expect(await again(), ['Muesli 100.0 g 350']);
+      // Another food beside it, without the barcode.
+      await foods.add('Muesli (copy)', example.oil, copyOf: product);
+      expect(await again(), ['Muesli 100.0 g 350']);
+
+      final first = await foods.add(
+        'Better muesli',
+        example.banana,
+        copyOf: product,
+        barcode: barcode,
+        takesPlace: true,
+      );
+      expect(await again(), ['Better muesli 100.0 g 93']);
+      final offered = (await days().readAgain('2027-03-03')).single;
+      expect((offered.kind, offered.sourceKey), (DayEntryKind.own, first.id));
+      await eat(first, first.name, '2027-03-02');
+      expect(await again(), ['Better muesli 100.0 g 93']);
+
+      // Two for one package, as after one came back from the bin: the one that
+      // a scan finds too.
+      await foods.add('Älteres Müsli', example.skyr, barcode: barcode);
+      final own = OwnFoods(db);
+      await own.load();
+      final names = [
+        for (final it in await days().readAgain('2027-03-03'))
+          if (it.kind == DayEntryKind.own) it.sourceKey,
+      ];
+      expect(names, contains(own.withBarcode(barcode)!.key));
+      expect(own.withBarcode(barcode)!.key, isNot(first.id));
+      await foods.delete(own.withBarcode(barcode)! as OwnFood);
+
+      await foods.delete(first);
+      expect(
+        await again(),
+        unorderedEquals(['Muesli 100.0 g 350', 'Better muesli 100.0 g 93']),
+      );
+    });
   });
 
   group('rows of docs/DATA_FORMAT.md, "A day entry"', () {

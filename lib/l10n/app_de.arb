@@ -438,6 +438,7 @@
   "noInternet": "Gerade kein Internet",
   "noInternetText": "Um eine neue Packung nachzuschlagen, brauchst du es. Alles andere geht ohne.",
   "typeItInMyself": "Selbst eintragen",
+  "justGuessCalories": "Nur die Kalorien schätzen",
   "answerSlow": "Das dauert zu lange",
   "answerSlowText": "Open Food Facts hat seit 10 Sekunden nicht geantwortet. Versuch es nochmal oder mach ohne weiter.",
   "tooManyLookups": "Zu viele Packungen in einer Minute",

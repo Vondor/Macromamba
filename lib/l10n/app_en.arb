@@ -2298,6 +2298,10 @@
   "@typeItInMyself": {
     "description": "Button: leads to the form for an own food"
   },
+  "justGuessCalories": "Just guess the calories",
+  "@justGuessCalories": {
+    "description": "Button when a scanned package is not known and somebody wants to log what they ate. Leads to justNumber"
+  },
   "answerSlow": "That’s taking too long",
   "@answerSlow": {
     "description": "Heading"

@@ -222,7 +222,7 @@ class _SearchState extends State<_Search> {
             onPick: _pick,
           ),
           if (widget.onScan case final onScan?)
-            _ScanRow(onTap: () => onScan(context), isLast: pages == null),
+            ScanRow(onTap: () => onScan(context), isLast: pages == null),
           if (pages != null)
             AppRow(
               texts.myFoods,
@@ -313,8 +313,9 @@ class _SearchState extends State<_Search> {
   );
 }
 
-class _ScanRow extends StatelessWidget {
-  const _ScanRow({required this.onTap, this.isLast = false});
+/// Leads to scanning a package.
+class ScanRow extends StatelessWidget {
+  const ScanRow({super.key, required this.onTap, this.isLast = false});
 
   final VoidCallback onTap;
   final bool isLast;
@@ -377,7 +378,7 @@ class _NothingFound extends StatelessWidget {
           Column(
             children: [
               if (onScan case final onScan?)
-                _ScanRow(onTap: onScan, isLast: onAdd == null),
+                ScanRow(onTap: onScan, isLast: onAdd == null),
               if (onAdd case final onAdd?) AddItYourselfRow(onTap: onAdd),
             ],
           ),

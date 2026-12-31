@@ -73,7 +73,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M4.1 Scan a barcode ([`ARCHITECTURE.md`](ARCHITECTURE.md#scanning-a-package), D-039). Status: built, not tried on a real phone: how fast and from which packages the camera reads is open. A test reads drawn EAN-13, EAN-8 and UPC-A codes.
 
-- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. Not built yet: a scanned product into the day in at most 4 taps from its page; the day has no way to add a food before M5.3. Open for the maintainer: Open Food Facts' usage form, Q-010 and Q-011.
+- M4.2 Look the product up and check it (D-039). Status: built, not tried on a real phone nor against the real Open Food Facts; made from its published source code. A new package gets into the day in 4 taps from its page, a known one in 3. Open for the maintainer: Open Food Facts' usage form, Q-010 and Q-011.
 
 - M4.3 Own foods, moved before M3.4 ([`ARCHITECTURE.md`](ARCHITECTURE.md#own-foods)). Status: done; correcting scanned products came with M4.2. PR: #20
 
@@ -87,7 +87,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.2 The day ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-day), D-037). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. Earlier days come with M5.4.
 
-- M5.3 What did you eat? ([`ARCHITECTURE.md`](ARCHITECTURE.md#logging-what-was-eaten), D-038). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. "Something from a package" comes with the scanning of M4.
+- M5.3 What did you eat? ([`ARCHITECTURE.md`](ARCHITECTURE.md#logging-what-was-eaten), D-038). Status: done; a separate agent tested it, and its findings are fixed. It was not tried on a real phone. Scanning a package joined with M4.2.
 
 - M5.9 The tab the app opens with, an extra wish. Status: done; not tried on a real phone yet.
 

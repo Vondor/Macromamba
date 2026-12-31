@@ -17,7 +17,7 @@ import 'scan_page.dart';
 typedef OpenScan = ScanPages Function(OwnFoodPages ownFoods);
 
 /// Opens the pages that make a food out of a package, for whatever page needs
-/// one: a meal now, a day later.
+/// one: a meal or the day.
 final class ScanPages {
   ScanPages(
     this.ownFoods, {
@@ -36,24 +36,36 @@ final class ScanPages {
   /// Opens the page with the camera. When there is a food that the user has
   /// confirmed or typed in, all pages above [from] are closed and [onFood] gets
   /// it together with [from], to go on from there. [onSearch] leads from there
-  /// to a search; if [from] is one, it has nothing to do.
+  /// to a search; if [from] is one, it has nothing to do. [onJustNumber] leads
+  /// from there to a number of calories, for the day: without it nothing offers
+  /// one.
   void open(
     BuildContext from, {
     required void Function(BuildContext from, Food food) onFood,
     void Function(BuildContext from)? onSearch,
-  }) => openPage(from, ScanPage(Scanning._(this, from, onFood, onSearch)));
+    void Function(BuildContext from)? onJustNumber,
+  }) => openPage(
+    from,
+    ScanPage(Scanning._(this, from, onFood, onSearch, onJustNumber)),
+  );
 }
 
 /// One time that somebody looks for the food of a package.
 final class Scanning {
-  Scanning._(this.pages, this._from, this._onFood, this._onSearch)
-    : _start = ModalRoute.of(_from);
+  Scanning._(
+    this.pages,
+    this._from,
+    this._onFood,
+    this._onSearch,
+    this._onJustNumber,
+  ) : _start = ModalRoute.of(_from);
 
   final ScanPages pages;
   final BuildContext _from;
   final Route<void>? _start;
   final void Function(BuildContext from, Food food) _onFood;
   final void Function(BuildContext from)? _onSearch;
+  final void Function(BuildContext from)? _onJustNumber;
 
   void _close(BuildContext page) =>
       Navigator.of(page).popUntil((route) => route == _start || route.isFirst);
@@ -67,6 +79,14 @@ final class Scanning {
   void search(BuildContext page) {
     _close(page);
     if (_from.mounted) _onSearch?.call(_from);
+  }
+
+  /// Whether a number of calories is enough where the food is needed.
+  bool get takesJustNumber => _onJustNumber != null;
+
+  void justNumber(BuildContext page) {
+    _close(page);
+    if (_from.mounted) _onJustNumber?.call(_from);
   }
 
   /// What the user has already needs no internet and no second yes.

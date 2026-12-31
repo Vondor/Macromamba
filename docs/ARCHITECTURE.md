@@ -155,15 +155,15 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 
 `Eating` writes entries, corrects them and knows what was eaten before; `EatingPages` opens the pages; `Eaten` is an entry before it has a day, with the copy of the whole. Chosen by Claude (claude-opus-5-6) in step M5.3 (D-038), open to change:
 
-- **Few taps are the yardstick,** counted from My day and back to it in `test/screens/eating_test.dart`: 2 for something eaten before, 3 if it is behind "Show more", 2 from a pot, 4 for a portion of a recipe, 4 or 5 for a new food, 4 for a guessed number.
-- **What was eaten before comes from the entries** (`DayStore.readAgain`, `likeliestAgain`), at most 200 things. It needs no recipe or food that is still there, because each entry holds a copy; an own food or a saved recipe that is there gives its values of now. So `Eating` reads it again whenever one of them was changed, deleted or brought back (`sourcesChanged`), and offers nothing until that is done. Otherwise the lists stay as they were when their page opened, so nothing moves under the finger.
+- **Few taps are the yardstick,** counted from My day and back to it in `test/screens/eating_test.dart`: 2 for something eaten before, 3 if it is behind "Show more", 2 from a pot, 4 for a portion of a recipe, 4 or 5 for a new food, 4 for a guessed number. From a package (`day_scan_test.dart`, scanning itself is no tap): 4 for a new one, 3 for a known one, and 4 if a known one is counted in pieces for the first time.
+- **What was eaten before comes from the entries** (`DayStore.readAgain`, `likeliestAgain`), at most 200 things. It needs no recipe or food that is still there, because each entry holds a copy; an own food or a saved recipe that is there gives its values of now. A product that the user has corrected is offered as the own food that came of it, the same one that a scan finds, and both are one thing. So `Eating` reads it again whenever one of them was changed, deleted or brought back (`sourcesChanged`), and offers nothing until that is done. Otherwise the lists stay as they were when their page opened, so nothing moves under the finger.
 - **A row logs only with its button.** The name leads to the same page as for something new, with the last amount, to change it.
 - **Every amount is worked out from the stored whole** (`Eaten.inPortions`, `weighed`, `inGrams`), never from what a page shows. The copy is stored as it was read, also the parts that this version does not know.
 - **`SearchPage` and `AmountPage` serve both** the pot and the day. For the day the search also leads to "just a number", with the name that was typed, and the amount has a time (`EatenAt`).
 - **A number has calories only** (`Day.numbers`). `Day.total` adds it to the calories, and leaves it out of everything else instead of calling all of that "at least"; the page says so.
 - **A portion from a pot has two rows.** Correcting it marks its `pot_change` as deleted and writes a new one, in the same transaction, as no change of a pot is written over. If the pot is gone, only the entry changes.
 - **"Undo" is the notice at the bottom edge of My day** (`Eating.news`), for adding and removing. It moves nothing, and goes when another page or tab is opened or a new day begins. If it could not be stored, the reason stands above it and the button stays.
-- **"Something from a package"** has its place in `AddEatenPage`, marked there; nothing of it can be seen before scanning works.
+- **"Scan a package"** stands on the first page and in the search for a single food (`openEatPackage`, `openEatFood`). Both go through `ScanPages.open` and end at the amount for the day, never in the open meal.
 
 ## Own foods
 
@@ -183,7 +183,7 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 
 ## Scanning a package
 
-`ScanPages.open` takes the page it starts from and what to do with the food, so the day can use it as a meal does. Chosen by Claude (claude-opus-5-6) in steps M4.1 and M4.2 (D-039), open to change:
+`ScanPages.open` takes the page it starts from and what to do with the food, so the day uses it as a meal does. Chosen by Claude (claude-opus-5-6) in steps M4.1 and M4.2 (D-039), open to change:
 
 - **A food that is there already needs no internet and no second yes:** `OwnFoods.withBarcode` looks among the user's own foods first, then among the products.
 - **The camera is a widget behind the type `BarcodeCamera`.** It is built only while its page is in front, and the package turns it off when the app goes to the background. Tests have one without a camera. After a "no", Android is asked again only when the user comes back from the phone's settings.
@@ -192,6 +192,7 @@ A pot for a week is the same meal with `recipe.meals_per_day` beside the portion
 - **`ListedProduct` is an answer, `Product` a row.** One becomes the other only with "Yes, that's right". "Correct it" makes an own food with the same barcode, which takes the product's place in the search, in My foods, for the next scan and, in the same transaction, in every meal and recipe that has the product (`OwnFoodStore.add` with `takesPlace`). As with a changed own food, the page asks before that; "Save as a new food" makes one beside the product, without the barcode. Cooked pots and days keep what they had.
 - **After a correction was deleted, the product counts again** for the package, without the changes, and the question before says so; what was made of the correction keeps its copy. If a product is put into a recipe then and the correction comes back from the bin, that recipe keeps the product.
 - **100 ml are taken as 100 g.** For which of them the values are is known only until "Yes": the page that asks and the form behind it say it, above the values. The tables have no place for it, so all later pages about the food of a package say "100 g or 100 ml". Keeping it needs a column in `product` and in `food` ([Q-011](DECISIONS.md)).
+- **For the day there is one more way on:** with `onJustNumber`, each answer that is no help also offers "Just guess the calories". A meal needs a food, so nothing speaks of a guess there.
 - **What is sent stands above the picture of the camera** and above the field for the number, so that it is in sight before anything is sent, also with large text. Tries without a connection don't count towards the 15 a minute.
 - **The credit** stands on the page that asks and on the page about the food, also after a correction.
 

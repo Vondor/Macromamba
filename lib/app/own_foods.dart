@@ -223,16 +223,8 @@ class OwnFoods extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Those with the same name always stand in the same order.
-  static int _byName((String, OwnFood) a, (String, OwnFood) b) {
-    for (final order in [
-      a.$1.compareTo(b.$1),
-      a.$2.name.compareTo(b.$2.name),
-    ]) {
-      if (order != 0) return order;
-    }
-    return a.$2.id.compareTo(b.$2.id);
-  }
+  static int _byName((String, OwnFood) a, (String, OwnFood) b) =>
+      compareNamed((a.$1, a.$2.name, a.$2.id), (b.$1, b.$2.name, b.$2.id));
 
   /// If it [takesPlace], what was made of [copyOf] is made of the new food from
   /// then on, and all followers show it when this ends.

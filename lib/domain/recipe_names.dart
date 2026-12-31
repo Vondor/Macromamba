@@ -39,6 +39,18 @@ bool nameFits(String plainName, String typed) =>
 
 final _space = RegExp(r'\s+');
 
+/// Something with a name, the first time as [plainName] makes it.
+typedef Named = (String plainName, String name, String id);
+
+/// The order in which the user sees what they have named. Those with the same
+/// name always stand in the same order.
+int compareNamed(Named a, Named b) {
+  for (final order in [a.$1.compareTo(b.$1), a.$2.compareTo(b.$2)]) {
+    if (order != 0) return order;
+  }
+  return a.$3.compareTo(b.$3);
+}
+
 /// The letters below and marks that stand alone, as some keyboards write them.
 final _marked = RegExp('[${_plain.keys.join()}\u0300-\u036f]');
 

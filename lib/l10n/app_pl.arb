@@ -438,6 +438,7 @@
   "noInternet": "Teraz nie ma internetu",
   "noInternetText": "Jest potrzebny, żeby sprawdzić nowe opakowanie. Cała reszta działa bez niego.",
   "typeItInMyself": "Wpisz samodzielnie",
+  "justGuessCalories": "Oszacuj tylko kalorie",
   "answerSlow": "To trwa za długo",
   "answerSlowText": "Open Food Facts nie odpowiada od 10 sekund. Spróbuj ponownie albo przejdź dalej bez tego.",
   "tooManyLookups": "Za dużo opakowań w ciągu minuty",
