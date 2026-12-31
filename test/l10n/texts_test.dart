@@ -169,6 +169,7 @@ const _same = {
   'ok': {'en', 'de', 'pl'},
   // The name of the app and a date.
   'fileFrom': {'en', 'de', 'pl'},
+  'nameForPortions': {'en', 'de', 'pl'},
   // German has a space before the sign.
   'percent': {'en', 'pl'},
   'appVersion': {'en', 'de'},

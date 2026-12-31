@@ -44,8 +44,14 @@ class Cooking extends ChangeNotifier {
   /// The weighing that a change of the pot has made useless.
   Weighing? _outdated;
 
-  /// Whether the pot was empty since. What is put in then is another meal.
-  var _wasEmptied = false;
+  /// Whether the pot was empty since, or cooked for more or fewer people. What
+  /// is in it then is another meal.
+  var _isOtherPot = false;
+
+  /// The meal before [cookFor] gave it other amounts, and what it was after
+  /// that. As long as it still is that, the next number is worked out from what
+  /// was there before, not from rounded amounts.
+  ({OpenMeal before, String after})? _scaled;
 
   /// The portions the user has chosen, until they are stored.
   int? _portions;
@@ -80,7 +86,7 @@ class Cooking extends ChangeNotifier {
   /// longer counts, but the user may know that it still holds, for example
   /// after correcting a typing mistake. Null after a new weight, once the pot
   /// was empty, and if the same is in it again: then the weight counts again.
-  double? get outdatedGrams => _wasEmptied ? null : _outdated?.grams;
+  double? get outdatedGrams => _isOtherPot ? null : _outdated?.grams;
 
   /// Why the number of portions is not stored. It counts nevertheless, and is
   /// stored with the next change that works.
@@ -306,9 +312,9 @@ class Cooking extends ChangeNotifier {
     };
     final after = _meal = await action(before.id, portions, weighing);
     _outdated = after.finishedGrams == null ? weighing : null;
-    _wasEmptied =
+    _isOtherPot =
         after.ingredients.isEmpty ||
-        (_wasEmptied && before.finishedGrams == null);
+        (_isOtherPot && before.finishedGrams == null);
     andThen?.call();
     if (_portions == portions) _forgetPortions();
     notifyListeners();
@@ -328,6 +334,41 @@ class Cooking extends ChangeNotifier {
   /// A number from before that could not be stored no longer counts then.
   Future<void> setDivision(Division division) =>
       _change((id, _, _) => _meals.setDivision(id, division));
+
+  /// Cooks for another number of portions: as much more or less of everything,
+  /// and a portion stays as it is. The page that asks for it has a button.
+  Future<void> cookFor(Division division) {
+    late ({OpenMeal before, String after}) scaled;
+    return _change(
+      (id, _, weighing) {
+        final now = meal!;
+        final before = switch (_scaled) {
+          (:final before, :final after) when after == _amounts(now) => before,
+          _ => now,
+        };
+        final amounts = {
+          for (final it in before.scaledTo(division).ingredients) it.id: it,
+        };
+        final next = now.withDivision(division).withIngredients([
+          for (final it in now.ingredients)
+            it.withAmount(amounts[it.id]!.grams, amounts[it.id]!.entered),
+        ]);
+        scaled = (before: before, after: _amounts(next));
+        return _meals.setAmounts(id, next, weighing: weighing);
+      },
+      () {
+        _scaled = scaled;
+        _isOtherPot = _meal!.finishedGrams == null;
+        // They would come back with the amounts for the other number.
+        _takenOut.clear();
+      },
+    );
+  }
+
+  static String _amounts(OpenMeal meal) => [
+    meal.portions,
+    for (final it in meal.ingredients) '${it.id} ${it.grams} ${it.entered}',
+  ].join('\n');
 
   /// The last number of several quick ones; for the others there is nothing
   /// left to do then.

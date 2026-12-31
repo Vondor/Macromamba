@@ -48,6 +48,7 @@ void main() {
       await app.type('$days', into: find.byType(StepperField).at(0));
       await app.type('$meals', into: find.byType(StepperField).at(1));
       await app.tapText('Take ${days * meals} portions');
+      await app.tapText('Go on');
     } else {
       await app.setPortions(portions);
     }

@@ -61,7 +61,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.8 US units, an extra wish outside the ordered scope ([`BUILD_PLAN.md`](BUILD_PLAN.md)). Status: planned.
 
-- M3.9 Cook more or less of a recipe, an extra wish. Status: planned, pictures approved.
+- M3.9 Cook more or less of a recipe, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#more-or-less-of-a-recipe), D-041). Status: done; not tried on a real phone yet.
 
 - M3.10 and M3.11 Folders for recipes, an extra wish. Status: planned; storing them is agreed, pictures approved.
 

@@ -35,4 +35,17 @@ void main() {
     expect(gainedGrams(finished: 1300.1, ingredients: 1585), -284.9);
     expect(gainedGrams(finished: 0.3, ingredients: 0.1 + 0.2), 0);
   });
+
+  test(
+    'as much more of a weight, to the thousandth of a gram, and never 0',
+    () {
+      expect(scaledGrams(120, from: 1, to: 21), 2520);
+      expect(scaledGrams(0.1, from: 1, to: 3), 0.3);
+      expect(scaledGrams(100, from: 3, to: 1), 33.333);
+      expect(scaledGrams(100, from: 3, to: 6), 200);
+      expect(scaledGrams(leastGrams, from: 999, to: 1), leastGrams);
+      // What is stored stays, however exact it is.
+      expect(scaledGrams(1 / 3, from: 7, to: 7), 1 / 3);
+    },
+  );
 }

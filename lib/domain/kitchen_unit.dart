@@ -125,6 +125,13 @@ extension type const KitchenCount._(int thousandths) {
   /// For the store and for showing it, never to count with.
   num get number => isWhole ? thousandths ~/ 1000 : thousandths / 1000;
 
+  /// As many for [to] portions if these are for [from], or null if that is more
+  /// than can be entered.
+  KitchenCount? scaled({required int from, required int to}) {
+    final it = (thousandths * to * 2 + from) ~/ (from * 2);
+    return it > most * 1000 ? null : KitchenCount._(it > 0 ? it : 1);
+  }
+
   /// One step up, for a button: quarter, half, one, and on by whole ones.
   KitchenCount get more => thousandths < 250
       ? quarter
@@ -161,6 +168,13 @@ final class Entered {
     return unit == null || count == null ? null : Entered(unit, count);
   }
 
+  /// Null if there would be more than can be entered; the grams say it then.
+  Entered? scaled({required int from, required int to}) =>
+      switch (count.scaled(from: from, to: to)) {
+        final count? => Entered(unit, count),
+        null => null,
+      };
+
   @override
   bool operator ==(Object other) =>
       other is Entered && other.unit == unit && other.count == count;
@@ -190,7 +204,8 @@ double gramsOfCount(KitchenCount count, double gramsOfOne) =>
     (count.thousandths * _milligrams(gramsOfOne) + 500) ~/ 1000 / 1000;
 
 /// What one weighed when [count] of them were put in with [grams]: the
-/// shortest number that leads there again.
+/// shortest number that leads there again. A third of a piece is stored as 0.333
+/// of one: for such a number it is enough that the grams make as many again.
 double gramsOfOne(KitchenCount count, double grams) {
   final all = _milligrams(grams);
   double rounded(int step) {
@@ -198,11 +213,26 @@ double gramsOfOne(KitchenCount count, double grams) {
     return (all * 2000 + divisor) ~/ (divisor * 2) * step / 1000;
   }
 
-  for (final step in const [1000, 100, 10]) {
-    final one = rounded(step);
-    if (one > 0 && _milligrams(gramsOfCount(count, one)) == all) return one;
+  bool isExact(double one) =>
+      one > 0 && _milligrams(gramsOfCount(count, one)) == all;
+  bool makesAsMany(double one) {
+    final each = _milligrams(one);
+    return each > 0 && (all * 2000 + each) ~/ (each * 2) == count.thousandths;
   }
-  return rounded(1);
+
+  final isRounded = count.thousandths % 10 != 0;
+  final [whole, tenths, hundredths] = [
+    for (final step in const [1000, 100, 10]) rounded(step),
+  ];
+  return switch (null) {
+    _ when isExact(whole) => whole,
+    _ when isExact(tenths) => tenths,
+    _ when isRounded && makesAsMany(whole) => whole,
+    _ when isRounded && makesAsMany(tenths) => tenths,
+    _ when isExact(hundredths) => hundredths,
+    _ when isRounded && makesAsMany(hundredths) => hundredths,
+    _ => rounded(1),
+  };
 }
 
 int _milligrams(double grams) => (grams * 1000).round();

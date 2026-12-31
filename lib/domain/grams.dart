@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 /// The smallest amount an ingredient can have. Less, and 0 in particular, is
 /// not taken: the meal would look complete with something in it that isn't.
 const leastGrams = 0.001;
@@ -31,6 +33,11 @@ double _step(double grams, {bool isDown = false}) {
   }
   return 100;
 }
+
+/// [grams] for [to] portions if they were for [from]. In thousandths of a gram,
+/// and never less than the least that an ingredient can have.
+double scaledGrams(double grams, {required int from, required int to}) =>
+    from == to ? grams : math.max(leastGrams, _tidy(grams * to / from));
 
 /// [parts] together, without the noise that adding decimals leaves behind, such
 /// as 0.30000000000000004.

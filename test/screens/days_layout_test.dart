@@ -112,6 +112,9 @@ void main() {
           app.store.problem = StoreProblem.other;
           await app.type('1', into: field(0));
           await app.tapText(texts.takePortions(999));
+          await app.tapText(texts.goOn);
+          await check('09-more-or-divide-not-saved');
+          await app.systemBack();
           await app.type('5', into: field(0));
           await check('09-days-limit-wrong-not-saved');
           app.store.problem = null;
@@ -163,6 +166,8 @@ void main() {
           await app.tapText(texts.goOnCooking);
           await askDays(1, 1);
           await app.tapText(texts.takePortions(1));
+          await app.tapText(texts.onlyDivide);
+          await app.tapText(texts.goOn);
           await app.systemBack();
           await check('15-changes-one-day');
         });

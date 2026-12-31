@@ -194,4 +194,34 @@ void main() {
       expect(Entered.ofStored(0, 'piece'), isNull);
     },
   );
+
+  test('as many more pieces, to the thousandth of one', () {
+    KitchenCount? scaled(num of, int from, int to) =>
+        count(of).scaled(from: from, to: to);
+    expect(scaled(0.5, 1, 21), count(10.5));
+    expect(scaled(1, 1, 21), count(21));
+    expect(scaled(1, 3, 1), count(0.333));
+    expect(scaled(2, 3, 1), count(0.667));
+    expect(scaled(2, 7, 7), count(2));
+    // Never none of it.
+    expect(scaled(0.001, 999, 1), count(0.001));
+    // More than anybody can type is said in grams.
+    expect(scaled(99999, 1, 1), count(99999));
+    expect(scaled(200, 1, 999), isNull);
+    expect(
+      Entered(KitchenUnit.piece, count(200)).scaled(from: 1, to: 999),
+      isNull,
+    );
+    expect(
+      Entered(KitchenUnit.piece, count(2)).scaled(from: 1, to: 3),
+      Entered(KitchenUnit.piece, count(6)),
+    );
+  });
+
+  test('one of a third of a pot weighs what one weighed, not the noise of the '
+      'rounding', () {
+    // Stored are 0.333 pieces with a third of 80 g.
+    expect(gramsOfOne(count(0.333), 26.667), 80);
+    expect(gramsOfOne(count(0.667), 9.005), 13.5);
+  });
 }

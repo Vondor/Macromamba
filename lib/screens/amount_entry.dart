@@ -42,6 +42,7 @@ final class AmountEntry {
     KitchenUnit? unit,
     this.grams,
     this.entered,
+    this.portions = 1,
     this._origin = WeightOrigin.asPutIn,
   }) : _unit = entered?.unit ?? unit {
     use(const {}, ours: const {});
@@ -50,6 +51,9 @@ final class AmountEntry {
   /// Null for a new amount.
   final double? grams;
   final Entered? entered;
+
+  /// Of the meal that the amount is for.
+  final int portions;
 
   /// Where the weight of one comes from if it is only in what is stored.
   final WeightOrigin _origin;
@@ -208,9 +212,26 @@ final class AmountEntry {
   /// means grams.
   double? get _meantGrams => switch ((unit, _count, wholeGrams)) {
     (final unit?, final count?, final all?)
-        when _draft.count != null && isMeantAsGrams(unit, count, all) =>
+        when _draft.count != null &&
+            isMeantAsGrams(unit, count, all) &&
+            !_isLikeStored(count) =>
       count.number.toDouble(),
     _ => null,
+  };
+
+  /// Whether so many are nothing new: a recipe for 21 has 21 spoons of oil, and
+  /// nobody who makes 22 of them means grams. Not if the stored amount is a lot
+  /// for a single portion too, nor for more than twice as many.
+  bool _isLikeStored(KitchenCount count) => switch ((entered, grams)) {
+    (Entered(:final unit, count: final before), final all?)
+        when _isAsStored && isMeantAsGrams(unit, before, all) =>
+      count.thousandths <= before.thousandths * 2 &&
+          !isMeantAsGrams(
+            unit,
+            before.scaled(from: portions, to: 1)!,
+            all / portions,
+          ),
+    _ => false,
   };
 
   void _takeAsGrams(String text) {

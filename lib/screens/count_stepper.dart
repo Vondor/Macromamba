@@ -24,6 +24,8 @@ class CountStepper extends StatefulWidget {
     this.label, {
     super.key,
     this.name,
+    this.text,
+    this.showsText = true,
     required this.value,
     this.least = leastPortions,
     this.most = mostPortions,
@@ -34,6 +36,10 @@ class CountStepper extends StatefulWidget {
 
   /// The spoken name, if [label] is a whole question.
   final String? name;
+
+  /// As in [AppStepper.small].
+  final String? text;
+  final bool showsText;
   final int value;
   final int least;
 
@@ -177,6 +183,8 @@ class CountStepperState extends State<CountStepper> {
         AppStepper.small(
           widget.label,
           name: widget.name,
+          text: widget.text,
+          showsText: widget.showsText,
           value: '${widget.value}',
           field: StepperField(
             name: widget.name ?? widget.label,

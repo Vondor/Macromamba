@@ -24,7 +24,9 @@ class AppStepper extends StatelessWidget {
     this.field,
     required this.onLess,
     required this.onMore,
-  }) : isSmall = false;
+  }) : isSmall = false,
+       text = null,
+       showsText = false;
 
   /// One row: the label, then the buttons with the number between them.
   const AppStepper.small(
@@ -32,6 +34,8 @@ class AppStepper extends StatelessWidget {
     super.key,
     required this.value,
     this.name,
+    this.text,
+    this.showsText = true,
     this.field,
     required this.onLess,
     required this.onMore,
@@ -46,6 +50,11 @@ class AppStepper extends StatelessWidget {
 
   /// The spoken name, if [label] is a whole question.
   final String? name;
+
+  /// A second, smaller line below the [label] of a row. It has its room also
+  /// while it is not shown, so that the buttons stay under the finger.
+  final String? text;
+  final bool showsText;
 
   /// Stands in the place of [value] if the number can be typed as well.
   final StepperField? field;
@@ -81,7 +90,25 @@ class AppStepper extends StatelessWidget {
           );
 
     if (isSmall) {
-      final title = AppText(label, AppTextStyle.rowTitle);
+      final name = ExcludeSemantics(
+        child: AppText(label, AppTextStyle.rowTitle),
+      );
+      final title = text == null
+          ? name
+          : IndexedStack(
+              index: showsText ? 1 : 0,
+              alignment: AlignmentDirectional.centerStart,
+              children: [
+                name,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    name,
+                    AppText(text!, AppTextStyle.rowText, color: colors.muted),
+                  ],
+                ),
+              ],
+            );
       final number = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child:
@@ -96,7 +123,7 @@ class AppStepper extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ExcludeSemantics(child: title),
+            title,
             Row(
               children: [
                 less,
@@ -109,7 +136,7 @@ class AppStepper extends StatelessWidget {
       }
       return Row(
         children: [
-          Expanded(child: ExcludeSemantics(child: title)),
+          Expanded(child: title),
           const SizedBox(width: 8),
           less,
           SizedBox(width: 62, child: spoken(number)),

@@ -19,6 +19,7 @@ import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/screens/recipes_page.dart';
 import 'package:macromamba/screens/save_recipe_page.dart';
 import 'package:macromamba/widgets/app_rows.dart';
+import 'package:macromamba/widgets/app_stepper.dart';
 import 'package:macromamba/widgets/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +39,10 @@ void main() {
   List<String> names(WidgetTester tester) => [
     for (final row in tester.widgetList<AppRow>(find.byType(AppRow))) row.title,
   ];
+
+  /// The number in the line "Portions".
+  String portions(WidgetTester tester) =>
+      tester.widget<StepperField>(find.byType(StepperField)).controller.text;
   Future<void> openRecipes(CookingTester app) => app.tapText('Recipes');
 
   /// From the first page to that of the recipe.
@@ -81,8 +86,9 @@ void main() {
       await app.tapText('Finished weight');
       await app.type('160.5');
       await app.tapText('Done');
-      final numbers = shownTexts(tester).sublist(1, 9);
-      expect(numbers.first, 'One of 3 portions has');
+      final shown = shownTexts(tester);
+      expect(shown[1], 'One of 3 portions has');
+      final numbers = shown.sublist(2, 9);
 
       await app.tapText('Save');
       expect(
@@ -96,13 +102,15 @@ void main() {
       await app.enter();
       expect(find.byType(RecipePage), findsOneWidget);
       final saved = shownTexts(tester);
-      expect(saved.sublist(1, 9), numbers);
+      expect(saved[1], 'One portion has');
+      expect(saved.sublist(2, 9), numbers);
+      expect(portions(tester), '3');
       expect(saved, containsAllInOrder(['Fried onions', '163.7 g', '12.35 g']));
       expect(saved, contains(startsWith('160.5 g, ')));
 
       await app.restart(openFoods: (_) => foods);
       await openRecipes(app);
-      expect(find.text('${numbers[1]} kcal per portion'), findsOneWidget);
+      expect(find.text('${numbers[0]} kcal per portion'), findsOneWidget);
       await app.tapText('Fried onions');
       expect(shownTexts(tester), saved);
     });
@@ -115,7 +123,7 @@ void main() {
       await save(app, 'Chili con carne');
       expect(shownTexts(tester), [
         'Chili con carne',
-        'One of 4 portions has',
+        'One portion has',
         '628',
         'kcal',
         'The calories come from',
@@ -125,6 +133,7 @@ void main() {
         '24 g',
         'Protein',
         '36 g',
+        'Portions',
         'See all values',
         'In the pot',
         '2,512 kcal',
@@ -581,13 +590,15 @@ void main() {
     await app.tapText('Save');
     await app.type('Chili');
     await app.tapText('Save');
-    expect(find.text('One of 5 portions has'), findsOneWidget);
+    expect(find.byType(RecipePage), findsOneWidget);
+    expect(portions(tester), '5');
     // The same in a recipe that is being changed.
     await app.tapText('Change');
     await saveWrong();
     await app.setPortions(2);
     await app.tapText('Save');
-    expect(find.text('One of 2 portions has'), findsOneWidget);
+    expect(find.byType(RecipePage), findsOneWidget);
+    expect(portions(tester), '2');
   });
 
   testWidgets('changing a recipe does not touch the open meal', (tester) async {

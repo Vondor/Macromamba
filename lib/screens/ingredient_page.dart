@@ -63,6 +63,7 @@ class _IngredientPageState extends State<IngredientPage> with Saving {
   late final _entry = AmountEntry(
     grams: widget.ingredient.grams,
     entered: widget.ingredient.entered,
+    portions: widget.cooking.meal?.portions ?? 1,
   );
 
   /// The amount that could not be stored.

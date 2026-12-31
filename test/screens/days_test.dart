@@ -11,6 +11,7 @@ import 'package:macromamba/screens/days_page.dart';
 import 'package:macromamba/screens/meal_page.dart';
 import 'package:macromamba/screens/recipe_page.dart';
 import 'package:macromamba/screens/saving.dart';
+import 'package:macromamba/screens/scaled_pages.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:macromamba/widgets/app_stepper.dart';
 
@@ -46,6 +47,13 @@ void main() {
     await app.tapText('Cooking for several days?');
     await app.type('$days', into: field(0));
     await app.type('$meals', into: field(1));
+  }
+
+  /// Smaller portions of what is in the pot, which is what the page takes for a
+  /// meal that is not a recipe yet.
+  Future<void> divide(CookingTester app, int portions) async {
+    await app.tapText('Take $portions portions');
+    await app.tapText('Go on');
   }
 
   void expectStepper(int portions) {
@@ -87,7 +95,7 @@ void main() {
     expect(await app.storedPortions(), [4]);
 
     await askDays(app, 7, 3);
-    await app.tapText('Take 21 portions');
+    await divide(app, 21);
     void expectWeek() {
       expect(find.byType(MealPage), findsOneWidget);
       expect(find.text('One of 21 portions has'), findsOneWidget);
@@ -254,7 +262,7 @@ void main() {
     // Four people for three days.
     await app.type('3', into: field(0));
     await app.type('4', into: field(1));
-    await app.tapText('Take 12 portions');
+    await divide(app, 12);
     expect(find.text('3 days, 4 meals a day'), findsOneWidget);
   });
 
@@ -282,7 +290,11 @@ void main() {
     void expectNote(int index, String number, String? text) {
       expect(tester.widget<StepperField>(field(index)).controller.text, number);
       expect(
-        find.byType(AppNote),
+        find.byWidgetPredicate(
+          (it) =>
+              it is AppNote &&
+              it.text != 'If you only divide what’s in the pot:',
+        ),
         text == null ? findsNothing : findsOneWidget,
       );
       if (text == null) return;
@@ -321,7 +333,7 @@ void main() {
           'That would be more than 999 portions.',
     );
     // The page goes on with what it shows.
-    await app.tapText('Take 21 portions');
+    await divide(app, 21);
     expect(find.text('7 days, 3 meals a day'), findsOneWidget);
   });
 
@@ -375,7 +387,7 @@ void main() {
       'not divide evenly, and keeps them until the button', (tester) async {
     final app = await cooked(tester);
     await askDays(app, 7, 3);
-    await app.tapText('Take 21 portions');
+    await divide(app, 21);
     // From another device or a later version.
     await tester.runAsync(
       () => app.store.write((change) async {
@@ -406,7 +418,7 @@ void main() {
     expect(find.textContaining('Your pot has'), findsNothing);
     await app.type('7', into: field(0));
     await app.type('3', into: field(1));
-    await app.tapText('Take 21 portions');
+    await divide(app, 21);
     expect(await app.storedPortions(), [21]);
     await app.tapText('7 days, 3 meals a day');
     expect(find.textContaining('Your pot has'), findsNothing);
@@ -436,8 +448,10 @@ void main() {
     final app = await cooked(tester);
     await askDays(app, 7, 3);
     app.store.problem = StoreProblem.diskFull;
-    await app.tapText('Take 21 portions');
+    await divide(app, 21);
+    expect(find.byType(MoreOrDividePage), findsOneWidget);
     expect(find.byType(NotSavedNote), findsOneWidget);
+    await app.systemBack();
     await app.tapText('Compare 1, 2 or 3 meals a day');
     await app.tapText('Take 21 portions');
     expect(find.byType(ComparePage), findsOneWidget);
@@ -453,7 +467,7 @@ void main() {
   ) async {
     final app = await cooked(tester);
     await askDays(app, 7, 3);
-    await app.tapText('Take 21 portions');
+    await divide(app, 21);
     await app.tapText('Save');
     await app.type('Prep');
     await app.tapText('Save');
@@ -487,6 +501,8 @@ void main() {
     await app.tapText('Go on cooking');
     await askDays(app, 7, 2);
     await app.tapText('Take 14 portions');
+    await app.tapText('Only divide it');
+    await app.tapText('Go on');
     await app.tapText('Save');
     expectRecipe('7 days, 2 meals a day', 'Per day, 2 portions');
   });

@@ -3,6 +3,7 @@
 
 import 'package:flutter/foundation.dart' show setEquals;
 
+import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
@@ -225,6 +226,81 @@ SELECT r.id, r.portions, i.nutrients, i.grams
     await _copyIngredients(change, from: id, to: copy);
     return copy;
   });
+
+  /// Makes [scaled], which is [recipe] for another number of portions, a recipe
+  /// of its own and returns its id.
+  Future<String> saveScaled(OpenMeal recipe, OpenMeal scaled, String name) =>
+      _store.write((change) async {
+        await _checkSame(change.select, recipe);
+        final id = await change.insert(SyncedTable.recipe, {
+          'kind': 'saved',
+          'origin_id': recipe.id,
+          'name': name,
+          ..._scaledColumns(scaled),
+        });
+        final amounts = _amountsOf(scaled);
+        for (final row in await _ingredients(change.select, recipe.id)) {
+          await change.insert(SyncedTable.recipeIngredient, {
+            ..._valuesOf(row),
+            ...?amounts[row['id']],
+            'recipe_id': id,
+          });
+        }
+        return id;
+      });
+
+  /// Gives [recipe] the portions and amounts of [scaled]. As it was before, it
+  /// is a recipe in the bin, from where it can be brought back beside this one.
+  Future<void> replace(OpenMeal recipe, OpenMeal scaled) => _store.write((
+    change,
+  ) async {
+    final id = recipe.id;
+    final row = await _row(change.select, id);
+    final draft = await _changes(change.select, id);
+    // Changes that somebody has begun are of the amounts before.
+    if (row['deleted_at'] != null || await _isChanged(change.select, id)) {
+      throw const StoreException(StoreProblem.other);
+    }
+    await _checkSame(change.select, recipe);
+    // Nothing was changed in it yet, but it has the amounts from before too.
+    if (draft != null) await change.delete(SyncedTable.recipe, draft);
+    final before = await change.insert(SyncedTable.recipe, {
+      'kind': 'saved',
+      'origin_id': id,
+      'name': row['name'],
+      for (final column in _copied) column: row[column],
+    });
+    await _copyIngredients(change, from: id, to: before);
+    await change.delete(SyncedTable.recipe, before);
+    for (final MapEntry(key: ingredient, value: amount) in _amountsOf(
+      scaled,
+    ).entries) {
+      await change.update(SyncedTable.recipeIngredient, ingredient, amount);
+    }
+    await change.update(SyncedTable.recipe, id, _scaledColumns(scaled));
+  });
+
+  static Map<String, Object?> _scaledColumns(OpenMeal scaled) => {
+    ...divisionColumns((
+      portions: scaled.portions,
+      mealsPerDay: scaled.mealsPerDay,
+    )),
+    'finished_weight_g': scaled.finishedGrams,
+  };
+
+  static Map<String, Map<String, Object?>> _amountsOf(OpenMeal scaled) => {
+    for (final it in scaled.ingredients)
+      it.id: amountColumns(it.grams, it.entered),
+  };
+
+  /// Fails if the recipe is no longer the one that somebody has looked at: the
+  /// amounts were worked out from that.
+  static Future<void> _checkSame(Select select, OpenMeal seen) async {
+    final now = await readMeal(select, seen.id);
+    if (!RecipeChanges(from: seen, to: now).isEmpty) {
+      throw const StoreException(StoreProblem.other);
+    }
+  }
 
   /// The recipe [id] and the copy in which it is changed. If somebody began to
   /// change it before, it goes on there.
