@@ -20,6 +20,25 @@ String visiblePart(String name) =>
 /// [name] without spaces around it, also those that have no width.
 String trimmedName(String name) => name.replaceAll(_around, '');
 
+/// [name] without signs that nobody sees and that make it look like another
+/// one: they turn the direction of the text around or hide something in it. What
+/// joins letters or an emoji stays.
+String honestName(String name) => name
+    .replaceAll(_breaks, ' ')
+    .replaceAllMapped(_hidden, (match) => match[1] ?? '');
+
+/// Tabs and all that starts a new line, apart from the line break itself, which
+/// no name has.
+final _breaks = RegExp('[\t\u000b-\u000d\u0085\u2028\u2029]');
+
+final _hidden = RegExp(
+  // The flags of England, Scotland and Wales are written with such letters.
+  '(\u{1f3f4}[\u{e0061}-\u{e007a}]{2,6}\u{e007f})'
+  '|[\u0001-\u0008\u000e-\u001f\u007f-\u009f\u061c\u180e\u200b\u200e\u200f'
+  '\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]',
+  unicode: true,
+);
+
 final _visible = RegExp(
   // Two letters of Hangul and a sign of Braille are empty too.
   '[^\\p{Cc}\\p{Cf}\\p{Z}\\p{Mn}\\s\u115f\u1160\u2800\u3164\uffa0]',

@@ -4,6 +4,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show mapEquals;
+
 import '../domain/kitchen_unit.dart';
 import '../domain/recipe_names.dart';
 import 'app_database.dart';
@@ -37,6 +39,203 @@ typedef AddedData = ({
   int keptWeights,
   int keptProducts,
 });
+
+/// Whether something in a file is new here, was here already, or was [kept] as
+/// it is here although the file has something else.
+enum Fate { added, known, kept }
+
+/// Which row on this phone something in a file is, or becomes if it [isNew],
+/// and what that is called here.
+typedef Place = ({String id, String name, bool isNew});
+
+/// What becomes of everything in a file, by its id in the file.
+final class FileFate {
+  const FileFate({
+    required this.recipes,
+    required this.foods,
+    required this.products,
+    required this.weights,
+    required this.folders,
+    required this.hasNumbered,
+  });
+
+  final Map<String, Place> recipes;
+  final Map<String, Place> foods;
+
+  /// By [FileProduct.key].
+  final Map<String, Fate> products;
+
+  /// By [FileWeight.code].
+  final Map<String, Fate> weights;
+  final Map<String, Place> folders;
+  final bool hasNumbered;
+
+  AddedData get counted {
+    DataCounts count(Fate fate) {
+      int places(Map<String, Place> all) => all.values
+          .where((it) => it.isNew ? fate == Fate.added : fate == Fate.known)
+          .length;
+      int fates(Map<String, Fate> all) =>
+          all.values.where((it) => it == fate).length;
+      return (
+        recipes: places(recipes),
+        foods: places(foods),
+        products: fates(products),
+        weights: fates(weights),
+        folders: places(folders),
+      );
+    }
+
+    final kept = count(Fate.kept);
+    return (
+      added: count(Fate.added),
+      known: count(Fate.known),
+      hasNumbered: hasNumbered,
+      keptWeights: kept.weights,
+      keptProducts: kept.products,
+    );
+  }
+
+  /// Whether a page would say the same of both.
+  bool _saysTheSameAs(FileFate other) =>
+      _haveSamePlaces(recipes, other.recipes) &&
+      _haveSamePlaces(foods, other.foods) &&
+      _haveSamePlaces(folders, other.folders) &&
+      mapEquals(products, other.products) &&
+      mapEquals(weights, other.weights);
+}
+
+/// Where the recipes of a file go. Null in it: into none.
+typedef IntoFolder = ({FileFolder? folder});
+
+/// A file from somebody beside what is on this phone.
+final class ReceivedFile {
+  const ReceivedFile._({
+    required this.whole,
+    required this.into,
+    required this.isBackup,
+    required this.toAdd,
+    required this.fate,
+    required this.known,
+    this.isKept = false,
+  });
+
+  /// All that is in it.
+  final DataFile whole;
+  final IntoFolder? into;
+
+  /// Whether it is [isMadeToTakeAlong].
+  final bool isBackup;
+
+  /// The part that is added, and what becomes of each thing in it.
+  final DataFile toAdd;
+  final FileFate fate;
+
+  /// The recipes that are here already, by their id in the file.
+  final Map<String, Place> known;
+
+  /// Whether it was added.
+  final bool isKept;
+
+  /// Whether anything of it is new here.
+  bool get hasNew =>
+      fate.recipes.values.any((it) => it.isNew) ||
+      fate.foods.values.any((it) => it.isNew) ||
+      fate.folders.values.any((it) => it.isNew) ||
+      fate.products.containsValue(Fate.added) ||
+      fate.weights.containsValue(Fate.added);
+
+  /// What becomes of the recipe with this id in the file.
+  Place placeOf(String recipe) => fate.recipes[recipe] ?? known[recipe]!;
+
+  /// What the food in a recipe is called here, or will be.
+  String nameOf(FileIngredient part) {
+    if (part.source != _own) return part.name;
+    final food = [
+      for (final it in toAdd.foods)
+        if (it.id == part.key) it,
+    ].firstOrNull;
+    return food != null && food.name == part.name
+        ? fate.foods[part.key]!.name
+        : part.name;
+  }
+
+  bool _saysTheSameAs(ReceivedFile other) =>
+      isBackup == other.isBackup &&
+      _haveSamePlaces(known, other.known) &&
+      fate._saysTheSameAs(other.fate);
+}
+
+/// Whether [file] has things in it that no file for somebody else has: it is
+/// from "Take your data with you" then, maybe one's own.
+bool isMadeToTakeAlong(DataFile file) {
+  final folder = file.folders.firstOrNull?.id;
+  final needed = _withOnly(file.recipes, file);
+  return file.recipes.isEmpty ||
+      file.folders.length > 1 ||
+      file.recipes.any((it) => it.originId != null || it.folderId != folder) ||
+      file.foods.length != needed.foods.length ||
+      file.products.length != needed.products.length ||
+      file.weights.length != needed.weights.length;
+}
+
+/// [file] with only these [recipes] and what they need.
+DataFile _withOnly(List<FileRecipe> recipes, DataFile file) {
+  final used = {
+    for (final it in recipes)
+      for (final it in it.ingredients) (it.source, it.key),
+  };
+  final foods = [
+    for (final it in file.foods)
+      if (used.contains((_own, it.id))) it,
+  ];
+  final originals = {
+    for (final it in foods)
+      if (it.copiedFromSource == Product.sourceName) it.copiedFromKey,
+  };
+  final folders = {for (final it in recipes) it.folderId};
+  return DataFile(
+    savedOn: file.savedOn,
+    recipes: recipes,
+    foods: foods,
+    folders: [
+      for (final it in file.folders)
+        if (folders.contains(it.id)) it,
+    ],
+    weights: [
+      for (final it in file.weights)
+        // Of a basic food none is needed: the recipe has the grams.
+        if (it.source != 'basic' && used.contains((it.source, it.key))) it,
+    ],
+    products: [
+      for (final it in file.products)
+        if (used.contains((Product.sourceName, it.key)) ||
+            originals.contains(it.key))
+          it,
+    ],
+  );
+}
+
+DataFile _into(DataFile file, FileFolder? folder) => DataFile(
+  savedOn: file.savedOn,
+  foods: file.foods,
+  weights: file.weights,
+  products: file.products,
+  folders: [?folder],
+  recipes: [for (final it in file.recipes) it.into(folder?.id)],
+);
+
+bool _haveSamePlaces(Map<String, Place> a, Map<String, Place> b) =>
+    a.length == b.length &&
+    a.entries.every((it) {
+      final (:id, :name, :isNew) = it.value;
+      final its = b[it.key];
+      return its != null &&
+          its.name == name &&
+          its.isNew == isNew &&
+          // A new row gets another id each time.
+          (isNew || its.id == id);
+    });
 
 /// Which recipes to send to somebody: certain ones, or all in one folder.
 sealed class Picked {
@@ -124,35 +323,18 @@ SELECT (SELECT COUNT(*) FROM recipe
             ],
           }.map((it) => it.toSend(hasFolder: picked is PickedFolder)),
         ]..sort((a, b) => a.id.compareTo(b.id));
-        final used = {
-          for (final it in recipes)
-            for (final it in it.ingredients) (it.source, it.key),
-        };
-        final foods = [
-          for (final it in await _readFoods(select))
-            if (used.contains((_own, it.id))) it.toSend(),
-        ];
-        final originals = {
-          for (final it in foods)
-            if (it.copiedFromSource == Product.sourceName) it.copiedFromKey,
-        };
-        return DataFile(
-          savedOn: DateTime.utc(today.year, today.month, today.day),
-          folders: folders,
-          recipes: recipes,
-          foods: foods,
-          weights: [
-            for (final it in await _readWeights(select))
-              // Of a basic food none is needed: the recipe has the grams.
-              if (it.source != 'basic' && used.contains((it.source, it.key)))
-                it,
-          ],
-          products: [
-            for (final it in await _readProducts(select))
-              if (used.contains((Product.sourceName, it.key)) ||
-                  originals.contains(it.key))
-                it.toSend(),
-          ],
+        return _withOnly(
+          recipes,
+          DataFile(
+            savedOn: DateTime.utc(today.year, today.month, today.day),
+            folders: folders,
+            recipes: recipes,
+            foods: [for (final it in await _readFoods(select)) it.toSend()],
+            weights: await _readWeights(select),
+            products: [
+              for (final it in await _readProducts(select)) it.toSend(),
+            ],
+          ),
         );
       });
 
@@ -162,46 +344,101 @@ SELECT (SELECT COUNT(*) FROM recipe
   /// Something is known if the phone has the same under the same id, or the
   /// same under another id that nothing else in the file stands for. So a file
   /// that is read again finds the copies it has made before.
-  Future<AddedData> add(DataFile file) => _store.write((change) async {
-    // Before those of the file are among them.
-    final scanned = {
-      for (final it in await _readProducts(change.select)) it.barcode,
-    };
-    final products = await _addProducts(change, file.products);
-    final folders = await _addFolders(change, file.folders);
-    final foods = await _addFoods(change, file, scanned);
-    final recipes = await _addRecipes(
-      change,
-      file.recipes,
-      foods,
-      folders.places,
-    );
-    final weights = await _addWeights(change, file.weights, foods);
-    return (
-      added: (
-        recipes: recipes.added,
-        foods: foods.added,
-        products: products.added,
-        weights: weights.added,
-        folders: folders.added,
-      ),
-      known: (
-        recipes: file.recipes.length - recipes.added,
-        foods: file.foods.length - foods.added,
-        products: file.products.length - products.added - products.kept,
-        weights: file.weights.length - weights.added - weights.kept,
-        folders: file.folders.length - folders.added,
-      ),
-      hasNumbered: foods.names.hasNumbered || recipes.names.hasNumbered,
-      keptWeights: weights.kept,
-      keptProducts: products.kept,
+  Future<AddedData> add(DataFile file) => _store.write(
+    (change) async => (await _addAll(_Rows(change), file)).counted,
+  );
+
+  /// What [keep] would do with a file from somebody now, worked out by the same
+  /// code. It writes nothing. [into] is the folder that the user has chosen, or
+  /// null for that of the file.
+  Future<ReceivedFile> look(DataFile file, {IntoFolder? into}) =>
+      _store.write((change) => _look(_Rows.readOnly(change), file, into));
+
+  /// Adds a file only if exactly that comes of it what somebody was [shown], as
+  /// [add] does. Otherwise nothing is written, and the answer, which is not
+  /// [ReceivedFile.isKept], is what would come of it now.
+  Future<ReceivedFile> keep(ReceivedFile shown) => _store.write((change) async {
+    final now = await _look(_Rows.readOnly(change), shown.whole, shown.into);
+    if (!now._saysTheSameAs(shown)) return now;
+    return ReceivedFile._(
+      whole: now.whole,
+      into: now.into,
+      isBackup: now.isBackup,
+      toAdd: now.toAdd,
+      fate: await _addAll(_Rows(change), now.toAdd),
+      known: now.known,
+      isKept: true,
     );
   });
 
+  static Future<ReceivedFile> _look(
+    _Rows rows,
+    DataFile whole,
+    IntoFolder? into,
+  ) async {
+    final isBackup = isMadeToTakeAlong(whole);
+    final known = <String, Place>{};
+    var file = into == null || isBackup ? whole : _into(whole, into.folder);
+    while (true) {
+      final fate = await _addAll(rows, file);
+      final here = {
+        for (final MapEntry(:key, :value) in fate.recipes.entries)
+          if (!value.isNew) key: value,
+      };
+      // What somebody has already needs none of its foods again, nor a folder.
+      // Without it another one can turn out to be known, if the file has the
+      // same one twice.
+      if (isBackup || here.isEmpty) {
+        return ReceivedFile._(
+          whole: whole,
+          into: into,
+          isBackup: isBackup,
+          toAdd: file,
+          fate: fate,
+          known: isBackup ? here : known,
+        );
+      }
+      known.addAll(here);
+      file = _withOnly([
+        for (final it in file.recipes)
+          if (!here.containsKey(it.id)) it,
+      ], file);
+    }
+  }
+
+  static Future<FileFate> _addAll(_Rows rows, DataFile file) async {
+    final scanned = {
+      for (final it in await _readProducts(rows.select)) it.barcode,
+    };
+    final products = await _addProducts(rows, file.products);
+    // What is here is read before foods are written and is told of the new
+    // products, so that it is the same whether rows are written or not.
+    final added = {
+      for (final MapEntry(:key, :value) in products.entries)
+        if (value == Fate.added) key,
+    };
+    final foodsHere = await _readFoods(rows.select, added: added);
+    final recipesHere = await _readRecipes(rows.select, added: added);
+    final folders = await _addFolders(rows, file.folders);
+    final foods = await _addFoods(rows, file, foodsHere, scanned);
+    final recipes = await _addRecipes(rows, file.recipes, recipesHere, foods, {
+      for (final MapEntry(:key, :value) in folders.entries) key: value.id,
+    });
+    final weights = await _addWeights(rows, file.weights, foods);
+    return FileFate(
+      recipes: recipes.fates,
+      foods: foods.fates,
+      products: products,
+      weights: weights,
+      folders: folders,
+      hasNumbered: foods.names.hasNumbered || recipes.names.hasNumbered,
+    );
+  }
+
   /// One package is one row on every phone, so what this phone has of it counts
-  /// here, whatever the file says. Those that differ are [kept].
-  static Future<({int added, int kept})> _addProducts(
-    Change change,
+  /// here, whatever the file says.
+  static Future<Map<String, Fate>> _addProducts(
+    _Rows change,
     List<FileProduct> products,
   ) async {
     final taken = await _takenIds(change, SyncedTable.product);
@@ -209,8 +446,7 @@ SELECT (SELECT COUNT(*) FROM recipe
     final here = {
       for (final it in await _readProducts(change.select)) it.key: it,
     };
-    var added = 0;
-    var kept = 0;
+    final fates = <String, Fate>{};
     for (final it in products) {
       if (!taken.add(it.key)) {
         final mine = here[it.key];
@@ -218,7 +454,7 @@ SELECT (SELECT COUNT(*) FROM recipe
             mine != null &&
             mine.name == it.name &&
             values.areSame(mine.nutrients, it.nutrients);
-        if (!isSame) kept++;
+        fates[it.key] = isSame ? Fate.known : Fate.kept;
         continue;
       }
       await change.insert(SyncedTable.product, {
@@ -228,9 +464,9 @@ SELECT (SELECT COUNT(*) FROM recipe
         'fetched_at': it.fetchedAt,
         'nutrients': it.nutrients,
       });
-      added++;
+      fates[it.key] = Fate.added;
     }
-    return (added: added, kept: kept);
+    return fates;
   }
 
   static Future<List<FileProduct>> _readProducts(Select select) async => [
@@ -249,14 +485,13 @@ SELECT (SELECT COUNT(*) FROM recipe
 
   /// A folder is known if the phone has it under the same id, whatever it is
   /// called there, or else one with the same name. No folder stands for two of
-  /// the file, also if somebody gave it the name of another one. [places] says
-  /// for each id in the file which folder that is here.
-  static Future<({int added, Map<String, String> places})> _addFolders(
-    Change change,
+  /// the file, also if somebody gave it the name of another one.
+  static Future<Map<String, Place>> _addFolders(
+    _Rows change,
     List<FileFolder> folders,
   ) async {
     final here = await _readFolders(change.select);
-    final ids = {for (final it in here) it.id};
+    final names = {for (final it in here) it.id: it.name};
     final inFile = {for (final it in folders) it.id};
     final byName = <String, List<String>>{};
     for (final it in here) {
@@ -272,22 +507,24 @@ SELECT (SELECT COUNT(*) FROM recipe
       ))
         row['folder_id'],
     };
-    final places = <String, String>{};
-    var added = 0;
+    final places = <String, Place>{};
     for (final it in folders) {
       final named = byName[plainName(it.name)] ?? [];
-      final known = ids.contains(it.id)
+      final known = names.containsKey(it.id)
           ? it.id
           : named.isEmpty
           ? null
           : named.removeAt(0);
       final place = known ?? (taken.contains(it.id) ? newId() : it.id);
-      places[it.id] = place;
+      places[it.id] = (
+        id: place,
+        name: names[known] ?? it.name,
+        isNew: known == null,
+      );
       if (known != null) continue;
       await change.insertWhole(SyncedTable.folder, place, {'name': it.name});
-      added++;
     }
-    return (added: added, places: places);
+    return places;
   }
 
   static Future<List<FileFolder>> _readFolders(Select select) async => [
@@ -301,9 +538,9 @@ SELECT (SELECT COUNT(*) FROM recipe
   ];
 
   /// A weight that the phone has already counts here, whatever the file says,
-  /// and so does that one was taken away here. Those that differ are [kept].
-  static Future<({int added, int kept})> _addWeights(
-    Change change,
+  /// and so does that one was taken away here.
+  static Future<Map<String, Fate>> _addWeights(
+    _Rows change,
     List<FileWeight> weights,
     _Foods foods,
   ) async {
@@ -314,8 +551,7 @@ SELECT (SELECT COUNT(*) FROM recipe
       ))
         row['id']: row['grams'],
     };
-    var added = 0;
-    var kept = 0;
+    final fates = <String, Fate>{};
     for (final it in weights) {
       final columns = {
         'unit': it.unit.name,
@@ -324,16 +560,16 @@ SELECT (SELECT COUNT(*) FROM recipe
       };
       final id = SyncedTable.unitWeight.naturalId(columns);
       if (!taken.add(id)) {
-        if (here[id] != it.grams) kept++;
+        fates[it.code] = here[id] == it.grams ? Fate.known : Fate.kept;
         continue;
       }
       await change.insert(SyncedTable.unitWeight, {
         ...columns,
         'grams': it.grams,
       });
-      added++;
+      fates[it.code] = Fate.added;
     }
-    return (added: added, kept: kept);
+    return fates;
   }
 
   /// Without those of own foods and products that are in the bin or gone.
@@ -358,11 +594,11 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
   /// neither an own food nor one of the products [scanned] here before. What a
   /// scan finds and "Eaten before" offers here stays the same.
   static Future<_Foods> _addFoods(
-    Change change,
+    _Rows change,
     DataFile file,
+    List<FileFood> here,
     Set<String> scanned,
   ) async {
-    final here = await _readFoods(change.select);
     final taken = await _takenIds(change, SyncedTable.food);
     final values = _Values();
     final parts = await _ownParts(change);
@@ -435,6 +671,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         id: own?.id ?? (isFree ? it.id : newId()),
         nameInFile: it.name,
         name: name,
+        isNew: own == null,
       );
     }
     // Of several for one package only one can stand for it here: the one that a
@@ -462,17 +699,16 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         'nutrients': it.nutrients,
       });
     }
-    result.added = missing.length;
     return result;
   }
 
-  static Future<({int added, _Names names})> _addRecipes(
-    Change change,
+  static Future<({Map<String, Place> fates, _Names names})> _addRecipes(
+    _Rows change,
     List<FileRecipe> recipes,
+    List<FileRecipe> here,
     _Foods foods,
     Map<String, String> folders,
   ) async {
-    final here = await _readRecipes(change.select);
     final taken = await _takenIds(change, SyncedTable.recipe);
     final numbers = _Numbers(
       here: taken,
@@ -500,17 +736,19 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       for (final it in recipes)
         it.id: known[it.id]?.id ?? (taken.contains(it.id) ? newId() : it.id),
     };
-    var added = 0;
+    final fates = <String, Place>{};
     for (final it in recipes) {
-      if (known.containsKey(it.id)) continue;
-      added++;
+      final own = known[it.id];
+      final name = own?.name ?? names.free(it.name);
+      fates[it.id] = (id: ids[it.id]!, name: name, isNew: own == null);
+      if (own != null) continue;
       await change.insertWhole(
         SyncedTable.recipe,
         ids[it.id]!,
         {
           'kind': 'saved',
           'origin_id': ids[it.originId] ?? it.originId,
-          'name': names.free(it.name),
+          'name': name,
           'portions': it.portions,
           'meals_per_day': it.mealsPerDay,
           'finished_weight_g': it.finishedGrams,
@@ -531,13 +769,13 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
         ],
       );
     }
-    return (added: added, names: names);
+    return (fates: fates, names: names);
   }
 
   /// All ids that a new row can't have, also of what lies in the bin or was
   /// erased from there.
   static Future<Set<Object?>> _takenIds(
-    Change change,
+    _Rows change,
     SyncedTable table,
   ) async => {
     for (final row in await change.select(
@@ -549,7 +787,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
   /// Also of what lies in the bin: it may be why something got its number. A
   /// draft has no name.
   static Future<List<String>> _allNames(
-    Change change,
+    _Rows change,
     SyncedTable table,
   ) async => [
     for (final row in await change.select(
@@ -561,7 +799,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
   /// What the ingredients made of an own food have of it, by its id. Of all of
   /// them, also in the bin and in the open meal.
   static Future<Map<String, List<({String name, String nutrients})>>> _ownParts(
-    Change change,
+    _Rows change,
   ) async {
     final parts = <String, List<({String name, String nutrients})>>{};
     for (final row in await change.select(
@@ -616,8 +854,12 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
       row['id'],
   };
 
-  static Future<List<FileFood>> _readFoods(Select select) async {
-    final products = await _productIds(select);
+  /// [added] are products that count as here already.
+  static Future<List<FileFood>> _readFoods(
+    Select select, {
+    Set<String> added = const {},
+  }) async {
+    final products = {...await _productIds(select), ...added};
     // It can't refer to a product that is not in the file.
     String? copiedFrom(Map<String, Object?> row, String column) =>
         row['copied_from_source'] == Product.sourceName &&
@@ -643,6 +885,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     Select select, {
     String where = '1',
     List<Object?> arguments = const [],
+    Set<String> added = const {},
   }) async {
     final saved = "r.kind = 'saved' AND r.deleted_at IS NULL AND $where";
     final recipes = await select('''
@@ -651,7 +894,7 @@ SELECT r.id, r.name, r.origin_id, r.portions, r.meals_per_day,
   FROM recipe r LEFT JOIN folder f
     ON f.id = r.folder_id AND f.deleted_at IS NULL
   WHERE $saved ORDER BY r.id''', arguments);
-    final products = await _productIds(select);
+    final products = {...await _productIds(select), ...added};
     final corrections = await _deletedCorrections(select);
     final ingredients = <Object?, List<FileIngredient>>{};
     for (final row in await select('''
@@ -698,6 +941,42 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
 
 const _own = 'own';
 
+/// What the reading of a file does with the tables. Read-only, it leaves out
+/// what it would write.
+final class _Rows {
+  const _Rows(this._change) : _isReadOnly = false;
+  const _Rows.readOnly(this._change) : _isReadOnly = true;
+
+  final Change _change;
+  final bool _isReadOnly;
+
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?>? arguments,
+  ]) => _change.select(sql, arguments);
+
+  Future<void> insert(SyncedTable table, Map<String, Object?> values) async {
+    if (!_isReadOnly) await _change.insert(table, values);
+  }
+
+  Future<void> insertWhole(
+    SyncedTable table,
+    String id,
+    Map<String, Object?> values, {
+    SyncedTable? partTable,
+    List<Map<String, Object?>> parts = const [],
+  }) async {
+    if (_isReadOnly) return;
+    await _change.insertWhole(
+      table,
+      id,
+      values,
+      partTable: partTable,
+      parts: parts,
+    );
+  }
+}
+
 Iterable<List<T>> _parts<T>(List<T> all, int size) sync* {
   for (var i = 0; i < all.length; i += size) {
     yield all.sublist(i, math.min(i + size, all.length));
@@ -713,6 +992,17 @@ extension on FileRecipe {
     mealsPerDay: mealsPerDay,
     finishedGrams: finishedGrams,
     folderId: hasFolder ? folderId : null,
+    ingredients: ingredients,
+  );
+
+  FileRecipe into(String? folderId) => FileRecipe(
+    id: id,
+    name: name,
+    portions: portions,
+    mealsPerDay: mealsPerDay,
+    finishedGrams: finishedGrams,
+    originId: originId,
+    folderId: folderId,
     ingredients: ingredients,
   );
 }
@@ -766,9 +1056,14 @@ final class _Foods {
   final _Names names;
 
   /// By their id in the file.
-  final places = <String, ({String id, String nameInFile, String name})>{};
+  final places =
+      <String, ({String id, String nameInFile, String name, bool isNew})>{};
   final _gone = <String, String>{};
-  var added = 0;
+
+  Map<String, Place> get fates => {
+    for (final MapEntry(:key, :value) in places.entries)
+      key: (id: value.id, name: value.name, isNew: value.isNew),
+  };
 
   /// The food that [part] is made of on this phone, and its name.
   Map<String, Object?> linkOf(FileIngredient part) {

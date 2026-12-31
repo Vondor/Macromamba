@@ -74,6 +74,11 @@ mixin Saving<T extends StatefulWidget> on State<T> {
 
   bool get isSaving => _isSaving;
 
+  /// Whether any page is storing something now, and will close itself when that
+  /// is done. A page that comes from outside the app has to wait for it.
+  static bool get isAnySaving => _savingNow > 0;
+  static var _savingNow = 0;
+
   final _haste = Haste();
 
   /// Whether a tap now is most likely the second one of two quick ones, meant
@@ -109,11 +114,14 @@ mixin Saving<T extends StatefulWidget> on State<T> {
   Future<bool> save(Future<void> Function() change) async {
     if (_isSaving) return false;
     setState(() => _isSaving = true);
+    _savingNow++;
     StoreProblem? problem;
     try {
       await change();
     } catch (error) {
       problem = asStoreException(error).problem;
+    } finally {
+      _savingNow--;
     }
     _isSaving = false;
     if (!mounted) return false;

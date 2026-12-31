@@ -14,7 +14,9 @@ import '../screens/data_file_pages.dart';
 import '../screens/day_page.dart';
 import '../screens/meal_pages.dart';
 import '../screens/more_page.dart';
+import '../screens/receive_page.dart';
 import '../screens/recipes_page.dart';
+import '../screens/saving.dart';
 import '../screens/scan_pages.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_tabs.dart';
@@ -64,11 +66,22 @@ class _HomePageState extends State<HomePage> {
   late final _dataFiles = DataFilePages(
     meals: _pages,
     moving: DataMoving(widget.store),
-    onShowRecipes: () {
-      _select(_recipes);
-      closeToFirst(context);
+    onShowRecipes: _showRecipes,
+  );
+  late final _received = ReceivePages(
+    meals: _pages,
+    onShowRecipes: _showRecipes,
+    onShowFolder: (id) {
+      _showRecipes();
+      _pages.openFolder(context, id);
     },
   );
+  var _isOpening = false;
+
+  void _showRecipes() {
+    _select(_recipes);
+    closeToFirst(context);
+  }
 
   @override
   void initState() {
@@ -77,7 +90,30 @@ class _HomePageState extends State<HomePage> {
     _pages
       ..onBegun = (() => _select(_cook))
       ..onSaved = () => _select(_recipes);
-    unawaited(_goOnWithFile());
+    unawaited(_goOnWithFile().whenComplete(_showOpened));
+    whenFileOpened(() => unawaited(_showOpened()));
+  }
+
+  /// The files that other apps have handed over, each above the one before, and
+  /// above whatever is open: nothing there is closed or lost.
+  Future<void> _showOpened() async {
+    if (_isOpening) return;
+    _isOpening = true;
+    try {
+      while (mounted) {
+        if (Saving.isAnySaving) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          continue;
+        }
+        final file = await takeOpened();
+        if (file == null || !mounted) return;
+        _received.open(context, file);
+      }
+    } on UserFileException {
+      // There is none then.
+    } finally {
+      _isOpening = false;
+    }
   }
 
   /// Android may close the app while somebody picks a file in its window.
@@ -100,6 +136,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    whenFileOpened(null);
     _pages.dispose();
     super.dispose();
   }

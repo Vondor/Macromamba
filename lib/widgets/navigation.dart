@@ -13,6 +13,13 @@ Future<void> openPage(BuildContext context, Widget page, {String? name}) {
   return Navigator.of(context).push(_route(page, name));
 }
 
+/// Opens [page] above whatever is there, for something that comes from outside
+/// the app. The pages below stay as they are.
+void openOnTop(BuildContext context, Widget page, {String? name}) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  Navigator.of(context).push(_route(page, name));
+}
+
 /// Opens [page] above the first one and closes all between them, but none below
 /// the one that was opened with the name [keep]. Is over when [page] is closed.
 Future<void> openPageAfterFirst(

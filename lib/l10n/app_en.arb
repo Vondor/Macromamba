@@ -4434,5 +4434,228 @@
         "format": "decimalPattern"
       }
     }
+  },
+  "receivedRecipe": "New recipe",
+  "@receivedRecipe": {
+    "description": "Title of the page that opens when somebody taps a file with one recipe in a messenger"
+  },
+  "receivedRecipes": "New recipes",
+  "@receivedRecipes": {
+    "description": "The same for a file with several recipes"
+  },
+  "someoneSent": "Someone sent you",
+  "@someoneSent": {
+    "description": "Small line above the name of the recipe or folder that came. Nobody knows who sent it"
+  },
+  "ingredientCount": "{count, plural, one{{count} ingredient} other{{count} ingredients}}",
+  "@ingredientCount": {
+    "description": "Beside a number of portions, as in \"6 ingredients, 4 portions\"",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tapToLook": "Tap a recipe to see what’s in it.",
+  "@tapToLook": {
+    "description": "Below the heading of several recipes that came"
+  },
+  "sameHere": "You have the same one already.",
+  "@sameHere": {
+    "description": "A recipe or food in the file that the user has too. It is not added again"
+  },
+  "sameHereAs": "You have the same one already, as “{name}”.",
+  "@sameHereAs": {
+    "description": "The same if it has another name here",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "differentStays": "Yours is different and stays. This one becomes “{name}”.",
+  "@differentStays": {
+    "description": "The user has another recipe with the same name. {name} is that of the file with a number",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yoursStays": "Yours stays. This one becomes “{name}”.",
+  "@yoursStays": {
+    "description": "The same for a food",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "packageStays": "What this phone has of it stays.",
+  "@packageStays": {
+    "description": "A scanned package in the file of which this phone has other values, or has deleted it"
+  },
+  "tagNew": "new",
+  "@tagNew": {
+    "description": "Small sign beside something in a file that will be added"
+  },
+  "tagNotAdded": "not added",
+  "@tagNotAdded": {
+    "description": "Small sign beside something in a file that will not be added"
+  },
+  "foodsComeAlong": "Foods that come along",
+  "@foodsComeAlong": {
+    "description": "Heading above own foods and scanned packages in a file with recipes"
+  },
+  "valuesFromSender": "{calories}, values from the sender",
+  "@valuesFromSender": {
+    "description": "Behind the calories of an own food of somebody else",
+    "placeholders": {
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "withTheirWeight": "With a weight for {unit}",
+  "@withTheirWeight": {
+    "description": "Below the calories of a food: what a piece or spoon of it weighs comes along. {unit} is a list such as \"1 piece\"",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "yourWeightStays": "Your weight for {unit} stays",
+  "@yourWeightStays": {
+    "description": "The same if this phone has another weight, which still counts",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goesInto": "Goes into: {folder}",
+  "@goesInto": {
+    "description": "The folder that the recipes go into",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "goesIntoNone": "Goes into no folder",
+  "@goesIntoNone": {
+    "description": "The same if they go into none"
+  },
+  "folderIsNew": "A new folder. Tap to choose another one or none",
+  "@folderIsNew": {
+    "description": "Below goesInto"
+  },
+  "folderIsYours": "Your folder. Tap to choose another one or none",
+  "@folderIsYours": {
+    "description": "Below goesInto"
+  },
+  "tapForFolder": "Tap to choose one",
+  "@tapForFolder": {
+    "description": "Below goesIntoNone"
+  },
+  "folderOfFileNew": "The folder from the file, a new one",
+  "@folderOfFileNew": {
+    "description": "Below the name of the folder that the recipes had at the sender. There is none with that name here"
+  },
+  "chooseIt": "Choose this folder",
+  "@chooseIt": {
+    "description": "Button: takes the name of a new folder, which is made later"
+  },
+  "keepRecipe": "Keep it",
+  "@keepRecipe": {
+    "description": "Button: saves the recipe that came"
+  },
+  "keepRecipes": "{count, plural, one{Keep {count} recipe} other{Keep {count} recipes}}",
+  "@keepRecipes": {
+    "description": "Button: saves those that are new",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noThanks": "No thanks",
+  "@noThanks": {
+    "description": "Button: closes the page and saves nothing"
+  },
+  "showIt": "Show it",
+  "@showIt": {
+    "description": "Button: opens the recipe that is here already"
+  },
+  "showTheFolder": "Show the folder",
+  "@showTheFolder": {
+    "description": "Button: opens the folder that the new recipes are in"
+  },
+  "recipesKept": "{count, plural, one{{count} recipe is now yours} other{{count} recipes are now yours}}",
+  "@recipesKept": {
+    "description": "After recipes from somebody were saved",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "findInRecipes": "Now under “{tab}”.",
+  "@findInRecipes": {
+    "description": "Where they are",
+    "placeholders": {
+      "tab": {
+        "type": "String"
+      }
+    }
+  },
+  "findInFolder": "Now under “{tab}”, in the folder “{folder}”.",
+  "@findInFolder": {
+    "description": "Where they are, if in a folder",
+    "placeholders": {
+      "tab": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "goOnBelow": "OK brings you back to where you were.",
+  "@goOnBelow": {
+    "description": "The user was on another page when the file was opened"
+  },
+  "changedHere": "Something on this phone has changed, and nothing is saved yet. Look once more what comes.",
+  "@changedHere": {
+    "description": "The user wanted to keep what the page showed, but something on the phone has changed since"
+  },
+  "oddValues": "Some values in it can’t be right: more than 900 kcal, or more than 100 g of something, in 100 g.",
+  "@oddValues": {
+    "description": "Warning: the file has values that no food can have"
+  },
+  "badSentFile": "It’s damaged, too big or isn’t from Macromamba. Ask for it to be sent again.",
+  "@badSentFile": {
+    "description": "What to do about a file from somebody that is damaged or something else"
+  },
+  "sentFileNotOpened": "Tap it in the other app once more. If that doesn’t help, save it on your phone and pick it under More, “{menu}”.",
+  "@sentFileNotOpened": {
+    "description": "What to do if the other app does not hand over the file. {menu} is \"Save or get data\"",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyReceive": "Recipes someone sends you",
+  "@privacyReceive": {
+    "description": "Heading"
+  },
+  "privacyReceiveText": "If you open such a file with the app, it’s read on this phone and shown to you. Only what you keep is saved. Nobody hears of it, not even the sender.",
+  "@privacyReceiveText": {
+    "description": "What happens to a file that is opened with the app"
   }
 }

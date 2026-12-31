@@ -10,6 +10,7 @@ import '../app/cooking.dart';
 import '../app/eating.dart';
 import '../app/own_foods.dart';
 import '../app/pots.dart';
+import '../app/receiving.dart';
 import '../app/recipes.dart';
 import '../app/sending.dart';
 import '../app/today.dart';
@@ -51,6 +52,7 @@ class MealPages extends ChangeNotifier {
        pots = Pots(store, now: now),
        today = Today(store, now: now),
        sending = Sending(store, now: now),
+       receiving = Receiving(store),
        ownFoods = OwnFoodPages(OwnFoods(store), openFoods: openFoods) {
     scan = openScan(ownFoods);
     cooking.addListener(_onMeal);
@@ -78,6 +80,7 @@ class MealPages extends ChangeNotifier {
   final Pots pots;
   final Today today;
   final Sending sending;
+  final Receiving receiving;
   late final eating = Eating(_store, today: today, pots: pots);
   final OwnFoodPages ownFoods;
   late final ScanPages scan;
@@ -279,7 +282,7 @@ class MealPages extends ChangeNotifier {
         openFoods: openFoods,
         onSaved: (from, id, {required isCooked}) {
           onSaved?.call();
-          isCooked ? showPots(from) : _showSaved(from, id);
+          isCooked ? showPots(from) : showSaved(from, id);
         },
       ),
     ),
@@ -331,7 +334,7 @@ class MealPages extends ChangeNotifier {
   );
 
   /// The way back leads to the folder that the new recipe is in.
-  void _showSaved(BuildContext from, String id) =>
+  void showSaved(BuildContext from, String id) =>
       switch (recipes.folderOf(id)) {
         final folder? => openTwoAfterFirst(
           from,

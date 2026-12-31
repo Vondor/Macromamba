@@ -16,10 +16,23 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val userFiles by lazy { UserFiles(this) }
     private val sentFiles by lazy { SentFiles(this) }
+    private val openedFiles by lazy { OpenedFiles(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before the engine starts, which asks for them.
+        openedFiles.begin(savedInstanceState, intent)
         super.onCreate(savedInstanceState)
         sentFiles.deleteOld()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openedFiles.onNewIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        openedFiles.save(outState)
     }
 
     override fun onResume() {
@@ -34,16 +47,20 @@ class MainActivity : FlutterActivity() {
             plugins.add(DatabaseOfEngine(it))
         } ?: Log.e("Macromamba", "sqflite not found: an ended activity will leave its databases open")
         // The other side is lib/platform/.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.github.vondor.macromamba/files")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "noBackupFolder" -> result.success(noBackupFilesDir.path)
-                    else ->
-                        if (!userFiles.handle(call, result) && !sentFiles.handle(call, result)) {
-                            result.notImplemented()
-                        }
-                }
+        val files = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.github.vondor.macromamba/files")
+        files.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "noBackupFolder" -> result.success(noBackupFilesDir.path)
+                else ->
+                    if (!userFiles.handle(call, result) &&
+                        !sentFiles.handle(call, result) &&
+                        !openedFiles.handle(call, result)
+                    ) {
+                        result.notImplemented()
+                    }
             }
+        }
+        openedFiles.channel = files
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.github.vondor.macromamba/browser")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -59,6 +76,11 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        openedFiles.channel = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     /** The page about this app, where the camera is allowed. */
