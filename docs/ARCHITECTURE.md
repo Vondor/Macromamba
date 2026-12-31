@@ -17,7 +17,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/l10n/` | One file of texts per language (`app_*.arb`), `numbers.dart` for numbers and amounts, `nutrient_names.dart` for what the nutrients are called. The Dart code made from the texts is not in the repository | intl |
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
 | `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
-| `lib/domain/targets/` | What a body uses in a day, the suggested targets for the three goals with their limits, own numbers ([The target rules](#the-target-rules)). No page uses it yet | Dart only |
+| `lib/domain/targets/` | What a body uses in a day, the suggested targets for the three goals with their limits, own numbers, and how a day lies to a target ([The target rules](#the-target-rules)) | Dart only |
 | `lib/domain/label_check.dart`, `label_number.dart` | How the numbers of a package are read, and what looks wrong in the numbers somebody typed in from a package | Dart only |
 | `lib/domain/kitchen_unit.dart` | Pieces, spoons and cups: the units, how many as whole thousandths (also "½" and "1 1/2"), which one a new food opens with, and the grams of that | Dart only |
 | `lib/domain/barcode.dart` | What a typed or scanned number is, with its check digit | Dart only |
@@ -357,7 +357,7 @@ On `nutrients_page.dart`, for the open meal and for recipes (D-027). A single fo
 
 ## The target rules
 
-`lib/domain/targets/` is Dart only and has no words: a result is numbers and marks, a refusal is a type with the numbers a page needs. No page uses it yet (M5.6 to M5.8). The numbers, their sources and what they cannot say are in [`RESEARCH.md`](RESEARCH.md#the-numbers-of-the-targets). Chosen by Claude (claude-opus-5-6) in step M5.5 (D-049), open to change:
+`lib/domain/targets/` is Dart only and has no words: a result is numbers and marks, a refusal is a type with the numbers a page needs. The pages take every number from it and calculate none. The numbers, their sources and what they cannot say are in [`RESEARCH.md`](RESEARCH.md#the-numbers-of-the-targets). Chosen by Claude (claude-opus-5-6) in step M5.5 (D-049), open to change:
 
 - **`suggestForWeight`, `suggestForMuscle` and `suggestForLean`** take what somebody has answered so far and give a `SuggestedTarget` or a `NoSuggestion`. `AboutYou.refusal` says after the first page already whether there can be one.
 - **What is refused first:** an impossible age, under 18, pregnant or breastfeeding, answers that are missing, numbers that must be a slip, a weight below the normal range, a slim weight that is too high (`SlimWeightTooHigh`, for today's weight or for the height), and last too few calories. A missing answer is never taken for a no, also not for training: "none" is an answer.
@@ -367,9 +367,27 @@ On `nutrients_page.dart`, for the open meal and for recipes (D-027). A single fo
 - **`EnergyNeed` keeps the steps** (at rest, what the day adds) and the range in which most people lie.
 - **`WeightTooLow.lowestTaken`** is the number to offer. The start of the range rounded to the nearest is often refused again: at 168 cm it is 52.2 kg.
 - **Pregnancy is only in `AboutYou`** and goes nowhere else; the store has no place for it.
-- **`OwnNumbers`** asks nothing about the body and refuses only slips. `isVeryLow` marks a day below 800 kcal; whether a page says something is for M5.8.
+- **`OwnNumbers`** asks nothing about the body and refuses only slips. `isVeryLow` marks a day below 800 kcal for the page, which then names a doctor and refuses nothing.
 - **Protein and fat always fit into the calories:** otherwise the answer is `ProteinDoesNotFit`. With the limit of the slim weight a test with 20,000 random people finds nobody.
 - **`MacroSplit` and `WeightOutlook`** are not in any picture. The outlook exists only where its rule holds.
+
+## Setting a target
+
+`target_pages.dart`, `target_weight_pages.dart`, `target_result_pages.dart` and `own_target_page.dart`, opened by `MealPages.openTarget` from My day and More. Steps M5.6 and M5.7, D-051:
+
+- **`TargetDraft`** carries the answers from page to page. It is made from `BodyData` when the first page opens and forgotten when that closes. Nothing is stored before "Take it", and the pregnancy answer lives only in the draft.
+- **Refusals:** `refusalOnPage` has the words for those that stand below the fields. All others open `NoTargetPage`. A new kind of `NoSuggestion` does not compile until it has a place. Own numbers are offered with each of them.
+- **`Targets`** is what all pages share: the target of any day, `current` for today, and `problem` if they could not be read, which never looks like having none. `TargetStore` reads and writes the rows ([`DATA_FORMAT.md`](DATA_FORMAT.md)).
+- **`DailyTarget.own`** keeps a range if its field was not touched, since a field can show one number only.
+- **`TargetSources`** has the addresses; a test compares them with `RESEARCH.md` and with the page.
+
+## The day with a target
+
+Step M5.8, D-051:
+
+- **`TargetComparison`** compares the numbers as they are shown, so that the difference is the one somebody would work out from the page. "At least" is never below or within a target.
+- **`DayTargetBox`** takes the place of the box with the chart on a day whose target has a number per day. **`MealTargetBox`** stands below the values of a portion.
+- **The weeks** ask `Targets.on` for each day, so a changed target makes a step in the dashed line. `TargetLine` draws it; the numbers above the bars lie on top of it.
 
 ## Files of the app
 

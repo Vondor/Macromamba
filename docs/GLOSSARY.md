@@ -62,4 +62,5 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Eaten before, again | `Eating.again` | What was logged recently and often, with its last amount. "Again" logs it once more |
 | Just a number | `number` | Something eaten of which only the calories are known, mostly a guess |
 | Goal | `TargetGoal` | Reach a weight, build muscle, or lose fat and keep muscle |
+| My target | `DailyTarget`, `Targets` | What somebody wants to eat per day or per meal: suggested or typed in, each from a day on. It is shown beside what was eaten and forbids nothing |
 | Slim weight | `slimKg` | What the user would weigh without excess fat; protein targets use it |

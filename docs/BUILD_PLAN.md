@@ -1090,13 +1090,13 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Accepted when:**
 
-- [ ] The example of M5.5 leads to about 1,900 kcal and shows the steps: about 1,370 at rest, about 550 for the day.
-- [ ] All three goals ask age, sex, height and daily activity; nobody is asked for the same thing twice. Pregnancy is asked only where it applies.
-- [ ] At 17, or pregnant, NoTarget appears for every goal, also when somebody goes back and changes the goal. Own numbers and everything else keep working.
-- [ ] The result says "estimate, not medical advice" and is read out by the screen reader with its unit.
-- [ ] Every study named in `RESEARCH.md` that a result rests on is on the page Sources, our own choices are marked as such.
-- [ ] Leaving halfway stores nothing.
-- [ ] With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
+- [x] The example of M5.5 leads to about 1,900 kcal and shows the steps: about 1,370 at rest, about 550 for the day.
+- [x] All three goals ask age, sex, height and daily activity; nobody is asked for the same thing twice. Pregnancy is asked only where it applies.
+- [x] At 17, or pregnant, NoTarget appears for every goal, also when somebody goes back and changes the goal. Own numbers and everything else keep working.
+- [x] The result says "estimate, not medical advice" and is read out by the screen reader with its unit.
+- [x] Every study named in `RESEARCH.md` that a result rests on is on the page Sources, our own choices are marked as such.
+- [x] Leaving halfway stores nothing.
+- [ ] (not testable before M3.8 is built) With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
 
 **Notes from M5.5** ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-target-rules)), partly other than the pictures:
 
@@ -1117,10 +1117,10 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Accepted when:**
 
-- [ ] The three examples for trained people in M5.5 appear with exactly these numbers.
-- [ ] Slim weight says why it was chosen, and after a change to 90 kg the protein for losing fat is 198 g.
-- [ ] Words stay neutral: nothing calls a person fat or an amount too much.
-- [ ] A range is shown and read out as a range.
+- [x] The three examples for trained people in M5.5 appear with exactly these numbers.
+- [x] Slim weight says why it was chosen, and after a change to 90 kg the protein for losing fat is 198 g.
+- [x] Words stay neutral: nothing calls a person fat or an amount too much.
+- [x] A range is shown and read out as a range.
 
 **Notes from M5.5,** partly other than the pictures:
 
@@ -1135,15 +1135,15 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 
 **Screens:** OwnTarget, DayTarget, GymMeal (target per meal), More (target) · **Needs:** M5.7, M5.4, M3.6 · **Tier:** standard · **Gate:** -
 
-**Build:** Own numbers per day and per meal, the day with calories and, if set, protein, targets in "save everything".
+**Build:** Own numbers per day and per meal, the day with calories and, if set, protein, targets in "save everything" (open: it needs the next version of the file, D-051).
 
 **Accepted when:**
 
-- [ ] 2,090 of 1,900 kcal shows "190 kcal over your target", in the same neutral colour; no red, no advice.
-- [ ] With a range of 3,230 to 3,350, a day of 3,000 is 230 below, 3,300 is within, 3,400 is 50 over.
-- [ ] With a protein target of 183 g, 104 g are shown as 104 of 183 g; the restaurant meal makes it "at least 104 g".
-- [ ] Per meal: 44 of 50 g protein for the prep in 14 portions. An empty field shows nothing at all.
-- [ ] A changed target counts from that day on; earlier days keep theirs. Removing it gives the plain day back.
+- [x] 2,090 of 1,900 kcal shows "190 kcal over your target", in the same neutral colour; no red, no advice.
+- [x] With a range of 3,230 to 3,350, a day of 3,000 is 230 below, 3,300 is within, 3,400 is 50 over.
+- [x] With a protein target of 183 g, 104 g are shown as 104 of 183 g; the restaurant meal makes it "at least 104 g".
+- [x] Per meal: 44 of 50 g protein for the prep in 14 portions. An empty field shows nothing at all.
+- [x] A changed target counts from that day on; earlier days keep theirs. Removing it gives the plain day back.
 
 **The maintainer:** Sets a target and uses it for a few days.
 
