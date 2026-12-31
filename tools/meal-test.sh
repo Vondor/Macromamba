@@ -25,9 +25,13 @@ tap 'Onion"'
 wait_for 'How much?"'
 if grep -qF 'content-desc="Grams"' "$screen"; then
     tap 'Grams"'
+    # With the keyboard open the button is below the fold on a low screen.
+    wait_for 'In grams: less"'
+else
+    wait_for 'Type in the grams"'
 fi
-wait_for 'Type in the grams"'
 adb shell input text 160
+scroll_down
 tap 'Put it in the pot"'
 wait_for 'One portion (the whole pot) has 54 kcal"'
 # The ingredients stand below the chart and the portions.
