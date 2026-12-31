@@ -312,6 +312,17 @@ final class Day {
       entries.map((it) => it.nutrients),
     )[Nutrient.calories],
   });
+
+  /// All of the day that there was of [nutrient]. [total] leaves the [numbers]
+  /// out where the page says so; here there may be more because of them.
+  Amount wholeOf(Nutrient nutrient) => switch (total[nutrient]) {
+    KnownAmount(:final value)
+        when nutrient != Nutrient.calories && numbers.isNotEmpty =>
+      Amount.atLeast(value),
+    TracesAmount() when nutrient != Nutrient.calories && numbers.isNotEmpty =>
+      const Amount.unknown(),
+    final amount => amount,
+  };
 }
 
 /// Reads what was eaten and writes it, apart from new portions of a pot, which
@@ -346,6 +357,41 @@ SELECT EXISTS (
     return Day([
       for (final row in rows) DayEntry._(row)..nutrients,
     ], hasOthers: others.single['has_others'] == 1);
+  }
+
+  /// The first day on which something was logged, or null.
+  Future<String?> readFirst() async =>
+      (await _store.select(
+            'SELECT MIN(day) AS first FROM day_entry WHERE deleted_at IS NULL',
+          )).single['first']
+          as String?;
+
+  /// The days from [first] to [last] on which something was logged, each the same
+  /// as [read] gives it. Null stands for one that can't be read.
+  Future<Map<String, Day?>> readDays(String first, String last) async {
+    final rows = <String, List<Map<String, Object?>>>{};
+    for (final row in await _store.select(
+      '''
+$_entry WHERE day BETWEEN ? AND ? AND deleted_at IS NULL
+  ORDER BY day, time, changed_at, change_no, id''',
+      [first, last],
+    )) {
+      (rows[row['day']! as String] ??= []).add(row);
+    }
+    return {
+      for (final MapEntry(key: day, value: its) in rows.entries)
+        day: _dayOf(its),
+    };
+  }
+
+  static Day? _dayOf(List<Map<String, Object?>> rows) {
+    try {
+      return Day([
+        for (final row in rows) DayEntry._(row)..nutrients,
+      ], hasOthers: true);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Those of the days from [first] to [last] on which something was logged.

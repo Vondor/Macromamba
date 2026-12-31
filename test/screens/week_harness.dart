@@ -6,9 +6,12 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/app_database.dart';
 import 'package:macromamba/data/day_store.dart';
+import 'package:macromamba/data/nutrients.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/pot_store.dart';
 import 'package:macromamba/data/recipe_store.dart';
+import 'package:macromamba/data/tables.dart';
+import 'package:macromamba/domain/calendar.dart';
 import 'package:macromamba/domain/nutrition/amount.dart';
 import 'package:macromamba/domain/nutrition/nutrient.dart';
 import 'package:macromamba/domain/nutrition/nutrients.dart';
@@ -116,3 +119,81 @@ Future<CookingTester> startOnThursday(
   await app.restart(size: size, text: text, language: language);
   return app;
 }
+
+/// What the days of the pictures of step M5.10 have: last week with a gap on
+/// Saturday and a food without calories on Tuesday, whose average is 2,201 kcal
+/// over 5 days, and ten weeks before it, one of them empty.
+Future<void> eatInPictures(AppDatabase db) async {
+  final days = DayStore(db);
+  // The one meal of [startOnThursday] in that week.
+  for (final it in (await days.read('2026-12-26')).entries) {
+    await days.remove(it);
+  }
+  Future<void> eat(String day, num calories) => eatFood(
+    db,
+    'Food of the day',
+    dish(calories, calories * 0.11, calories * 0.035, calories * 0.06),
+    day,
+    '13:00',
+  );
+  for (final (day, calories) in const [
+    ('2026-12-21', 1905),
+    ('2026-12-22', 2310),
+    ('2026-12-23', 2020),
+    ('2026-12-24', 1980),
+    ('2026-12-25', 2960),
+    ('2026-12-27', 2140),
+    ('2026-12-28', 1820),
+    ('2026-12-29', 2205),
+    ('2026-12-30', 640),
+  ]) {
+    await eat(day, calories);
+  }
+  await eatFood(db, 'Mystery jam', dish(null), '2026-12-22', '18:00');
+  for (final (monday, count, calories) in const [
+    ('2026-12-14', 7, 1980),
+    ('2026-12-07', 6, 2045),
+    ('2026-11-30', 5, 1890),
+    ('2026-11-16', 4, 2110),
+    ('2026-11-09', 7, 1960),
+    ('2026-11-02', 6, 2075),
+    ('2026-10-26', 7, 1950),
+    ('2026-10-19', 7, 2010),
+    ('2026-10-12', 3, 2020),
+  ]) {
+    for (final day in daysOfWeek(monday).take(count)) {
+      await eat(day, calories);
+    }
+  }
+}
+
+/// So many days up to 31 December 2026, each with so many entries.
+Future<void> fillDays(AppDatabase db, int days, int entries) =>
+    db.write((change) async {
+      for (var i = 0; i < days; i++) {
+        // Now and then a gap.
+        if (i % 13 == 7) continue;
+        final day = dayAfter('2026-12-31', -i);
+        for (var j = 0; j < entries; j++) {
+          await change.insert(SyncedTable.dayEntry, {
+            'day': day,
+            'time': '${8 + j ~/ 2}:00'.padLeft(5, '0'),
+            'kind': 'basic',
+            'source_key': 'X$j',
+            'name': 'Food $j',
+            'amount': 100,
+            'unit': 'g',
+            'grams': 100,
+            // Everything our list of foods can say about one.
+            'nutrients': encodeAmounts(
+              Nutrients({
+                for (final it in Nutrient.all)
+                  if (it != Nutrient.calories || j != 3 || i % 11 != 5)
+                    it: Amount.known(50.0 + (i * 7 + j * 13) % 90),
+              }),
+            ),
+            'whole_grams': 100,
+          });
+        }
+      }
+    });

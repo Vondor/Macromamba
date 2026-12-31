@@ -57,7 +57,8 @@ class AppPage extends StatefulWidget {
   final Widget? tools;
 
   /// What the page is about at the moment. Something else begins at its top,
-  /// while the pinned title stays as it is.
+  /// while the pinned title stays as it is. With large text the title scrolls
+  /// too, so what is tapped in its [tools] stays there.
   final Object? topic;
 
   /// Left and right of what stands between title and buttons.
@@ -159,7 +160,9 @@ class _AppPageState extends State<AppPage> {
                 // The keys keep a field and its focus when the keyboard comes
                 // and leaves less room.
                 Expanded(
-                  key: ValueKey(scrollsWhole ? null : widget.topic),
+                  key: ValueKey(
+                    scrollsWhole && widget.tools != null ? null : widget.topic,
+                  ),
                   child: middle,
                 ),
                 if (!scrollsWhole) ?bottom,

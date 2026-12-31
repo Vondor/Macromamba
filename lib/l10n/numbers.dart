@@ -258,6 +258,21 @@ extension Numbers on AppTexts {
     return takeTime('${isSmall ? name.toLowerCase() : name}, $time');
   }
 
+  /// The week that begins with [monday], such as "28 Dec – 3 Jan". With the year
+  /// if it ended in an earlier one.
+  String weekRange(DateTime monday, {required DateTime today}) {
+    final sunday = DateTime.utc(monday.year, monday.month, monday.day + 6);
+    final first = monday.month == sunday.month
+        ? dayOfMonth(monday)
+        : shortDate(monday);
+    final last = shortDate(sunday, withYear: sunday.year < today.year);
+    return '$first – $last'.replaceAll(' ', '\u00a0');
+  }
+
+  /// Such as "Tue, Thu".
+  String shortWeekdays(Iterable<DateTime> days) =>
+      days.map(shortWeekday).join(', ');
+
   /// Such as "December 2026".
   String month(DateTime day) =>
       toBeginningOfSentenceCase(DateFormat('LLLL y', localeName).format(day));

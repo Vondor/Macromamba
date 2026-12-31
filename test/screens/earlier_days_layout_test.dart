@@ -60,6 +60,7 @@ void main() {
           app.store.unreadable = 'day_entry';
           await app.tap(back);
           await check('not read');
+          await app.tapLabel(texts.weeks);
           await app.tapLabel(texts.goToDay);
           await check('month, not read');
           app.store.unreadable = null;
@@ -76,6 +77,7 @@ void main() {
   ) async {
     final app = await startOnThursday(tester, size: const Size(360, 640));
     await app.tapTab('My day');
+    await app.tapLabel('Weeks');
     await app.tapLabel('Go to a day');
     expect(
       tester.getTopLeft(find.text('28')).dy,

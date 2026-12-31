@@ -128,7 +128,8 @@ class _DayPageState extends State<DayPage> with Saving {
 
   /// Not held up by haste: whoever goes back three days taps three times.
   void _goTo(String day) {
-    if (!isSaving) unawaited(_day.open(day));
+    if (isSaving) return;
+    unawaited(_day.open(day, isFromWeeks: _day.isFromWeeks));
   }
 
   Future<void> _openPots() async {
@@ -177,9 +178,9 @@ class _DayPageState extends State<DayPage> with Saving {
             onTap: isToday ? null : () => _goTo(dayAfter(_day.date)),
           ),
           IconAction(
-            AppIcons.day,
-            label: texts.goToDay,
-            onTap: () => _open(() => widget.pages.openMonth(context)),
+            AppIcons.bars,
+            label: texts.weeks,
+            onTap: () => _open(() => widget.pages.openWeeks(context)),
           ),
         ],
       ),

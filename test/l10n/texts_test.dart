@@ -200,6 +200,7 @@ const _same = {
   'weightOfUnit': {'en', 'de', 'pl'},
   'cupHolds': {'en', 'de', 'pl'},
   'newsOnDay': {'en', 'de', 'pl'},
+  'dayAnd': {'en', 'de', 'pl'},
 };
 
 List<String> problems(Map<String, Map<String, Object?>> files) {

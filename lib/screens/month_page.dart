@@ -88,7 +88,7 @@ class _MonthPageState extends State<MonthPage> {
 
   void _open(String day) {
     if (_haste.isActive) return;
-    unawaited(_day.open(day));
+    unawaited(_day.open(day, isFromWeeks: true));
     closeToFirst(context);
   }
 

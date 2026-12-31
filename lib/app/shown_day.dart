@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import '../data/app_database.dart';
 import '../data/day_store.dart';
 import '../data/store_exception.dart';
+import '../data/week.dart';
+import '../domain/calendar.dart';
 
 /// What was eaten on the day that the tab My day shows. That is today, whichever
 /// day that is by now, unless somebody has opened an earlier one, which stays.
@@ -66,8 +68,13 @@ class ShownDay extends ChangeNotifier {
   /// Why it could not be read. [load] tries again.
   StoreProblem? get problem => _problem;
 
+  /// Whether the day was opened from the weeks, where the way back leads.
+  bool get isFromWeeks => _isFromWeeks;
+  var _isFromWeeks = false;
+
   /// Shows [day]. One that has not come yet is taken for today.
-  Future<void> open(String day) {
+  Future<void> open(String day, {bool isFromWeeks = false}) {
+    _isFromWeeks = isFromWeeks;
     _today = today;
     _earlier = day.compareTo(_today) < 0 ? day : null;
     notifyListeners();
@@ -78,6 +85,20 @@ class ShownDay extends ChangeNotifier {
   /// that can't be read.
   Future<Set<String>> readLogged(List<String> days) =>
       _store.readLogged(days.first, days.last);
+
+  /// The weeks from the one of [first] to that of [last], each by its Monday.
+  /// Throws if they can't be read.
+  Future<Map<String, Week>> readWeeks(String first, String last) async {
+    final to = weekOf(last);
+    final days = await _store.readDays(weekOf(first), dayAfter(to, 6));
+    return {
+      for (var it = weekOf(first); it.compareTo(to) <= 0; it = dayAfter(it, 7))
+        it: Week(it, days, today: today),
+    };
+  }
+
+  /// The first day on which something was logged, or null.
+  Future<String?> readFirst() => _store.readFirst();
 
   Future<void> openToday() => open(today);
 

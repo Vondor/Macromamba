@@ -97,7 +97,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.9 The tab the app opens with, an extra wish. Status: done; not tried on a real phone yet.
 
-- M5.10 The last weeks, an extra wish. Status: planned.
+- M5.10 The last weeks, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-last-weeks), D-045). Status: done. The line of a target comes with M5.8. Not tested by a separate agent and not tried on a real phone yet.
 
 ## M8: tests and store release
 

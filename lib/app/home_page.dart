@@ -12,6 +12,7 @@ import '../screens/cook_page.dart';
 import '../platform/user_files.dart';
 import '../screens/data_file_pages.dart';
 import '../screens/day_page.dart';
+import '../screens/eating_pages.dart';
 import '../screens/meal_pages.dart';
 import '../screens/more_page.dart';
 import '../screens/recipes_page.dart';
@@ -111,7 +112,7 @@ class _HomePageState extends State<HomePage> {
 
   /// The tab My day always leads to today: that is what most people want there.
   void _onTab(int index) {
-    if (index == _day && !_pages.day.isToday) {
+    if (index == _day && (!_pages.day.isToday || _pages.day.isFromWeeks)) {
       unawaited(_pages.day.openToday());
     }
     _select(index);
@@ -122,7 +123,8 @@ class _HomePageState extends State<HomePage> {
     listenable: _pages.day,
     builder: (context, _) => _home(
       AppTexts.of(context),
-      hasEarlierDay: _selected == _day && !_pages.day.isToday,
+      hasEarlierDay:
+          _selected == _day && (!_pages.day.isToday || _pages.day.isFromWeeks),
     ),
   );
 
@@ -132,6 +134,11 @@ class _HomePageState extends State<HomePage> {
       canPop: _selected == _start && !hasEarlierDay,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (_selected == _day && _pages.day.isFromWeeks) {
+          // The weeks open with the one of that day.
+          unawaited(_pages.day.open(_pages.day.date));
+          return _pages.openWeeks(context);
+        }
         // From an earlier day to today, and only then to another tab.
         if (hasEarlierDay) return unawaited(_pages.day.openToday());
         _select(_start);

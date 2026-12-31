@@ -19,10 +19,15 @@ import 'eaten_page.dart';
 import 'meal_pages.dart';
 import 'month_page.dart';
 import 'search_page.dart';
+import 'weeks_page.dart';
 
 /// Opens the pages from "What did you eat?" to the entry of the day, each from
 /// the one before it. All of them end on the day.
 extension EatingPages on MealPages {
+  /// The weeks, with the one of the open day in front.
+  void openWeeks(BuildContext from) =>
+      unawaited(openPage(from, WeeksPage(pages: this)));
+
   /// Any day at all.
   void openMonth(BuildContext from) =>
       unawaited(openPage(from, MonthPage(pages: this)));

@@ -330,6 +330,7 @@ void main() {
       tester,
     ) async {
       final app = await myDay(tester);
+      await app.tapLabel('Weeks');
       await app.tapLabel('Go to a day');
       expect(find.text('December 2026'), findsOneWidget);
       for (final day in ['Saturday, 26', 'Wednesday, 30', 'Thursday, 31']) {
@@ -350,6 +351,7 @@ void main() {
       expect(title(tester), 'Saturday');
       expect(find.text('640'), findsOneWidget);
       // And from there into the month of that day.
+      await app.tapLabel('Weeks');
       await app.tapLabel('Go to a day');
       await app.tapLabel('The month before');
       expect(find.text('November 2026'), findsOneWidget);
@@ -360,6 +362,7 @@ void main() {
 
     testWidgets('no day to come can be opened', (tester) async {
       final app = await myDay(tester, now: () => DateTime(2026, 12, 30, 13));
+      await app.tapLabel('Weeks');
       await app.tapLabel('Go to a day');
       expect(find.text('31'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('31 December')), findsNothing);
@@ -371,6 +374,7 @@ void main() {
     testWidgets('if it can’t be read, no day is called empty', (tester) async {
       final app = await myDay(tester);
       app.store.unreadable = 'day_entry';
+      await app.tapLabel('Weeks');
       await app.tapLabel('Go to a day');
       expect(find.textContaining('We can’t read'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('nothing logged')), findsNothing);
