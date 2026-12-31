@@ -77,9 +77,6 @@ class _SaveFilePageState extends State<SaveFilePage> {
   List<String> Function(AppTexts texts)? _problem;
 
   DataMoving get _moving => widget.pages.moving;
-
-  /// The form of the file has no place for them yet (docs/DATA_FORMAT.md).
-  bool get _hasScanned => widget.pages.meals.ownFoods.foods.hasScanned;
   late final _data = Listenable.merge([
     widget.pages.meals.recipes,
     widget.pages.meals.ownFoods.foods,
@@ -251,27 +248,28 @@ class _SaveFilePageState extends State<SaveFilePage> {
             onTap: () => unawaited(_count()),
           ),
         ] else if (isEmpty) ...[
-          if (_hasScanned) ...[
-            AppHeading(texts.onlyScanned),
-            AppText(texts.onlyScannedText, AppTextStyle.lead),
-          ] else
-            AppHeading(texts.nothingToSave),
+          AppHeading(texts.nothingToSave),
           AppText(texts.nothingToSaveText, AppTextStyle.lead),
           if (meals.hasMeal) AppNote(texts.openMealFirst),
           ..._notMoved(texts),
         ] else ...[
           AppHeading(texts.saveFileHead),
           AppText(texts.saveFileText, AppTextStyle.lead),
-          if (_hasScanned) AppNote(texts.scannedNotInFile),
           Column(
             children: [
               AppRow(texts.tabRecipes, value: texts.number(here!.recipes)),
               AppRow(
                 texts.myFoods,
                 value: texts.number(here.foods),
-                isLast: here.weights == 0,
+                isLast: here.products == 0 && here.weights == 0,
               ),
-              // Few people have any.
+              // Only for those who have some.
+              if (here.products > 0)
+                AppRow(
+                  texts.scannedPackages,
+                  value: texts.number(here.products),
+                  isLast: here.weights == 0,
+                ),
               if (here.weights > 0)
                 AppRow(
                   texts.ownWeights,
@@ -303,11 +301,7 @@ class _SaveFilePageState extends State<SaveFilePage> {
     title: texts.saveOrGetData,
     icon: AppIcons.check,
     heading: texts.fileSaved,
-    lines: [
-      texts.inTheFile(texts.dataCounts(saved)),
-      if (_hasScanned) texts.scannedNotInFile,
-      texts.fileSavedNext,
-    ],
+    lines: [texts.inTheFile(texts.dataCounts(saved)), texts.fileSavedNext],
     note: texts.fileSavedKeep,
     foot: [AppButton(texts.ok, onTap: () => closePage(context))],
   );
@@ -423,7 +417,7 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
 
   Widget _donePage(AppTexts texts, DataFile file, AddedData result) {
     final hasNew = result.added.isAny;
-    final hasKept = result.keptWeights > 0;
+    final hasKept = result.keptWeights > 0 || result.keptProducts > 0;
     return _Statement(
       title: texts.fromFile,
       icon: AppIcons.check,
@@ -436,7 +430,8 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
         if (hasNew) texts.addedNew(texts.dataCounts(result.added)),
         if ((hasNew || hasKept) && result.known.isAny)
           texts.addedKnown(texts.dataCounts(result.known)),
-        if (hasKept) texts.keptWeights,
+        if (result.keptWeights > 0) texts.keptWeights,
+        if (result.keptProducts > 0) texts.keptPackages,
         if (!hasNew && !hasKept) texts.nothingNewText,
       ],
       note: result.hasNumbered ? texts.addedNumbered : null,
@@ -518,7 +513,8 @@ class _Statement extends StatelessWidget {
 }
 
 extension on DataCounts {
-  bool get isAny => recipes > 0 || foods > 0 || weights > 0;
+  /// Folders are not told of before there are pages for them (step M3.11).
+  bool get isAny => recipes > 0 || foods > 0 || products > 0 || weights > 0;
 }
 
 extension on AppTexts {
@@ -528,6 +524,7 @@ extension on AppTexts {
     final all = [
       if (counts.recipes > 0) recipeCount(counts.recipes),
       if (counts.foods > 0) ownFoodCount(counts.foods),
+      if (counts.products > 0) scannedCount(counts.products),
       if (counts.weights > 0) ownWeightCount(counts.weights),
     ];
     final last = all.removeLast();

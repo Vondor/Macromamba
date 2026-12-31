@@ -12,40 +12,42 @@ import 'cook_harness.dart';
 import 'file_harness.dart';
 import 'scan_harness.dart';
 
-const _notInFile =
-    'Packages you scanned aren’t in the file, only ones you corrected. Weights '
-    'you set for a scanned package stay here too. Recipes keep the names and '
-    'values. On the other phone, you can scan the packages again.';
+const _notInThisFile = 'the packages won’t be among your foods';
 
-/// The file has no place for scanned packages and the weights of their pieces,
-/// and the pages have to say so.
+/// The pages say what of the scanned packages is in the file, and what is not.
 void main() {
   setUpAll(loadFont);
 
-  testWidgets('somebody with only scanned packages is not told that there is '
-      'nothing, and is told that they stay behind', (tester) async {
-    final app = ScanTester(tester)..knows(found());
+  Future<void> scan(ScanTester app) async {
     await app.start();
     await app.tapText('Scan a package');
     await app.scan(oatBarcode);
     await app.tapText('Yes, that’s right');
+  }
+
+  testWidgets('somebody with only scanned packages can take them along', (
+    tester,
+  ) async {
+    final files = PhoneFiles(tester);
+    final app = ScanTester(tester)..knows(found());
+    await scan(app);
     await app.systemBack();
     await app.tapText('More');
     await app.tapText('Save or get data');
     expect(find.text('There’s nothing to save yet'), findsNothing);
-    expect(find.text('Scanned packages can’t go into a file'), findsOneWidget);
-    expect(find.text('Save the file'), findsNothing);
-    expect(find.text('Get data from a file'), findsOneWidget);
+    expect(find.text('Scanned packages'), findsOneWidget);
+    await app.tapAndWait('Save the file', 'The file is saved');
+    expect(find.textContaining('1 scanned package'), findsOneWidget);
+    expect(files.files, hasLength(1));
   });
 
-  testWidgets('a recipe with a scanned package: said when it is saved, when it '
-      'is read, and on the other phone', (tester) async {
-    final files = PhoneFiles(tester);
+  /// Cooks a trifle with a scanned package, and saves the file.
+  Future<Map<String, Object?>> saved(
+    WidgetTester tester,
+    PhoneFiles files,
+  ) async {
     final app = ScanTester(tester)..knows(found());
-    await app.start();
-    await app.tapText('Scan a package');
-    await app.scan(oatBarcode);
-    await app.tapText('Yes, that’s right');
+    await scan(app);
     await app.type('50');
     await app.tapText('Put it in the pot');
     await app.tapText('Save');
@@ -54,28 +56,70 @@ void main() {
     await app.systemBack();
     await app.tapText('More');
     await app.tapText('Save or get data');
-    expect(find.text(_notInFile), findsOneWidget);
     await app.tapAndWait('Save the file', 'The file is saved');
-    expect(find.text(_notInFile), findsOneWidget);
     expect(
-      (jsonDecode(utf8.decode(files.files.values.single)) as Map)['foods'],
-      isEmpty,
+      find.textContaining('1 recipe and 1 scanned package'),
+      findsOneWidget,
     );
     await tester.pumpWidget(const SizedBox());
+    return jsonDecode(utf8.decode(files.files.values.single))
+        as Map<String, Object?>;
+  }
 
+  Future<CookingTester> choose(WidgetTester tester) async {
     final other = CookingTester(tester);
     await other.start();
     await other.tapText('More');
     await other.tapText('Save or get data');
-    expect(find.text(_notInFile), findsNothing);
     await other.tapAndWait(
       'Get data from a file',
       'Add it to what’s on this phone?',
     );
+    return other;
+  }
+
+  testWidgets('a scanned package is among the foods of the other phone', (
+    tester,
+  ) async {
+    final files = PhoneFiles(tester);
+    await saved(tester, files);
+    final other = await choose(tester);
     expect(
-      find.textContaining('the packages won’t be among your foods'),
+      find.textContaining('1 recipe and 1 scanned package'),
       findsOneWidget,
     );
+    expect(find.textContaining(_notInThisFile), findsNothing);
+    // Folders have no pages yet.
+    expect(find.textContaining('older'), findsNothing);
+    await other.tapText('Add it');
+    expect(
+      find.textContaining('1 recipe and 1 scanned package'),
+      findsOneWidget,
+    );
+    await other.tapText('Show my recipes');
+    await other.systemBack();
+    await other.tapText('More');
+    await other.tapText('My foods');
+    expect(find.text('Oat biscuits'), findsOneWidget);
+  });
+
+  testWidgets('a file of an earlier version has none, which is said when it is '
+      'read and on the page of the food', (tester) async {
+    final files = PhoneFiles(tester);
+    final file = await saved(tester, files);
+    final recipe = (file['recipes']! as List).single as Map<String, Object?>;
+    (recipe['ingredients']! as List).first as Map<String, Object?>
+      ..['food_source'] = 'own'
+      ..['food_key'] = oatBarcode.padLeft(32, '0');
+    file
+      ..['version'] = 1
+      ..remove('products')
+      ..remove('folders')
+      ..remove('unit_weights');
+    files.files[files.files.keys.single] = utf8.encode(jsonEncode(file));
+
+    final other = await choose(tester);
+    expect(find.textContaining(_notInThisFile), findsOneWidget);
     await other.tapText('Add it');
     await other.tapText('Show my recipes');
     await other.tapText('Trifle');

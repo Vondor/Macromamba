@@ -55,7 +55,15 @@ class Recipes extends ChangeNotifier {
   bool isNamedTwice(ListedRecipe recipe) =>
       _all.where((it) => it.$2.name == recipe.name).length > 1;
 
-  /// Those whose name has all [typed] words in it, sorted by name.
+  /// Those in the folder with this [id], or with null those that are in none,
+  /// sorted by name.
+  List<ListedRecipe> inFolder(String? id) => [
+    for (final (_, recipe) in _all)
+      if (recipe.folderId == id) recipe,
+  ];
+
+  /// Those whose name has all [typed] words in it, whatever folder they are in,
+  /// sorted by name.
   List<ListedRecipe> find(String typed) {
     final words = plainName(typed);
     return [

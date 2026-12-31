@@ -12,7 +12,7 @@ typedef Migration = Future<void> Function(Transaction db);
 /// The oldest phones we support bring SQLite 3.9, so no newer SQL: no upsert,
 /// STRICT, RETURNING, RENAME COLUMN, DROP COLUMN or JSON functions. A
 /// migration that people already have is never edited.
-const List<Migration> migrations = [_version1];
+const List<Migration> migrations = [_version1, _version2];
 
 /// The columns of [syncColumns]; [id] is the rule for the id.
 String _syncWith(String id) =>
@@ -232,6 +232,24 @@ ${_syncWith("length(id) > 0")},
   table_name TEXT NOT NULL,
   CHECK (deleted_at IS NOT NULL)
 )''',
+  ]) {
+    await db.execute(statement);
+  }
+}
+
+/// Folders for recipes. A phone's SQLite may or may not test the rows that are
+/// there against the rules of a new column; empty ones pass both ways.
+Future<void> _version2(Transaction db) async {
+  for (final statement in [
+    '''
+CREATE TABLE folder (
+$_sync,
+  name TEXT NOT NULL
+)''',
+    'ALTER TABLE recipe ADD COLUMN '
+        'folder_id TEXT CHECK (folder_id IS NULL OR length(folder_id) = 32)',
+    'ALTER TABLE recipe ADD COLUMN '
+        '${_integer('folder_set_at', optional: true)}',
   ]) {
     await db.execute(statement);
   }

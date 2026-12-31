@@ -186,6 +186,7 @@ class AppDatabase {
 /// What the user can delete so far. A step that lets them delete something else
 /// adds it here.
 const _erasable = [
+  SyncedTable.folder,
   SyncedTable.recipe,
   SyncedTable.food,
   SyncedTable.pot,
@@ -203,7 +204,8 @@ const _erasable = [
 /// deletion as they were: a device that has brought it back in the meantime knew
 /// of the deletion, and keeps it (docs/DATA_FORMAT.md).
 ///
-/// Nothing else needs what is erased here. An ingredient has its own copy of the
+/// Nothing else needs what is erased here. A recipe whose folder is gone is in
+/// none, so it is not written for that. An ingredient has its own copy of the
 /// name and values of its food, also in a recipe that lies in the bin, a pot has
 /// one of its recipe, and what was eaten one of its pot.
 Future<void> _erase(
@@ -355,6 +357,7 @@ class Change {
   /// Adds a row under the [id] that it has elsewhere, together with its
   /// [parts], rows of [partTable]. For many at once: they count as one change
   /// of this phone. A row with that id, also in the bin, is an error.
+  /// With a folder it counts as moved there now.
   Future<void> insertWhole(
     SyncedTable table,
     String id,
@@ -368,6 +371,7 @@ class Change {
     final batch = _txn.batch()
       ..insert(table.sqlName, {
         ...storedValues(values),
+        if (values['folder_id'] != null) 'folder_set_at': _at,
         'id': id,
         ...await _stamp(table),
       });
@@ -423,6 +427,25 @@ class Change {
       ingredientId,
       isEdit: false,
     );
+  });
+
+  /// Puts the recipe [id] into the folder [folderId], or into none. That changes
+  /// the recipe, but is no edit of it (docs/DATA_FORMAT.md, "Folders"). Whoever
+  /// moves it knows where it was, so this move gets a later moment than the last
+  /// one, also if the clock went back since.
+  Future<void> moveRecipe(String id, String? folderId) => _asOne(() async {
+    final last =
+        (await _txn.query(
+              SyncedTable.recipe.sqlName,
+              columns: ['folder_set_at'],
+              where: 'id = ?',
+              whereArgs: [id],
+            )).firstOrNull?['folder_set_at']
+            as int?;
+    await _update(SyncedTable.recipe, id, {
+      'folder_id': folderId,
+      'folder_set_at': last == null || last < _at ? _at : last + 1,
+    }, isEdit: false);
   });
 
   /// Puts the row into the bin. The parts of a deleted row are not marked:

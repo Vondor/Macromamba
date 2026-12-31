@@ -110,9 +110,7 @@ void main() {
   test('killed in the middle of a migration, it runs again', () async {
     await killMidway('migrate');
     expect(await recipeNames(), ['Chili']);
-    expect(await recipeNames(newer: [...migrations, madeUpVersion2]), [
-      'Chili v2',
-    ]);
+    expect(await recipeNames(newer: [...migrations, madeUpNext]), ['Chili v2']);
   });
 
   group('on a disk that is really full', () {

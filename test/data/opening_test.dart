@@ -65,12 +65,12 @@ void main() {
   late Directory folder;
   late File file;
   late File copy;
-  final toVersion2 = [...migrations, madeUpVersion2];
+  final toNext = [...migrations, madeUpNext];
 
   setUp(() {
     folder = Directory.systemTemp.createTempSync('mm-opening');
     file = storeFile(folder);
-    copy = File('${file.path}.v1.copy');
+    copy = File('${file.path}.v${migrations.length}.copy');
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
@@ -82,7 +82,7 @@ void main() {
       row['name'],
   ];
 
-  /// A store of version 1 with one recipe, closed. Returns its device id.
+  /// A store of the newest version with one recipe, closed. Returns its device id.
   Future<String> fill() async {
     final db = await openStore(folder);
     await addRecipe(db, 'Soup');
@@ -91,7 +91,7 @@ void main() {
   }
 
   Future<List<Object?>> reopened({List<Migration>? newer}) async {
-    final db = await openStore(folder, migrations: newer ?? toVersion2);
+    final db = await openStore(folder, migrations: newer ?? toNext);
     final names = await recipes(db);
     await db.close();
     return names;
@@ -128,8 +128,8 @@ void main() {
     test('of an old file migrate it once', () async {
       await fill();
       final opened = await Future.wait([
-        openStore(folder, migrations: toVersion2),
-        openStore(folder, migrations: toVersion2),
+        openStore(folder, migrations: toNext),
+        openStore(folder, migrations: toNext),
       ]);
       for (final (i, db) in opened.indexed) {
         await addRecipe(db, 'after $i');
@@ -152,7 +152,7 @@ void main() {
         ),
       );
       await waiting.future;
-      final fast = await openStore(folder, migrations: toVersion2);
+      final fast = await openStore(folder, migrations: toNext);
       await addRecipe(fast, 'Dinner');
       goOn.complete();
       final other = await slow;
@@ -180,7 +180,7 @@ void main() {
         factory: WatchedFactory((path, forWriting) async {
           if (!failed || forWriting) return;
           failed = false;
-          final other = await openStore(folder, migrations: toVersion2);
+          final other = await openStore(folder, migrations: toNext);
           await addRecipe(other, 'Dinner');
           await other.close();
         }),
@@ -213,7 +213,7 @@ void main() {
             migrations: [
               ...migrations,
               (txn) async {
-                await madeUpVersion2(txn);
+                await madeUpNext(txn);
                 atWork.complete();
                 await goOn.future;
               },
@@ -243,10 +243,10 @@ void main() {
         path: file.path,
         now: DateTime.now(),
         hadData: true,
-        migrations: toVersion2,
+        migrations: toNext,
       );
       await db.close();
-      expect(versions.take(2), [1, 2]);
+      expect(versions.take(2), [migrations.length, toNext.length]);
     },
   );
 
@@ -256,7 +256,7 @@ void main() {
     await expectLater(
       openStore(
         folder,
-        migrations: [...toVersion2, (txn) => txn.execute('COMMIT')],
+        migrations: [...toNext, (txn) => txn.execute('COMMIT')],
       ),
       throwsProblem(StoreProblem.migrationFailed),
     );
@@ -295,7 +295,7 @@ void main() {
       await writer.execute("UPDATE recipe SET name = 'Curry'");
 
       await expectLater(
-        openStore(folder, migrations: toVersion2),
+        openStore(folder, migrations: toNext),
         throwsProblem(StoreProblem.copyFailed),
       );
       expect(copy.existsSync(), isFalse);
@@ -409,7 +409,7 @@ void main() {
         await lose();
         for (var i = 0; i < 2; i++) {
           await expectLater(
-            openStore(folder, migrations: toVersion2),
+            openStore(folder, migrations: toNext),
             throwsProblem(StoreProblem.lost),
           );
           expect(copy.readAsBytesSync(), copied);
@@ -417,7 +417,7 @@ void main() {
 
         final db = await openStore(
           folder,
-          migrations: toVersion2,
+          migrations: toNext,
           whenLost: WhenLost.putCopyBack,
         );
         expect(await recipes(db), ['Soup v2']);
@@ -444,7 +444,7 @@ void main() {
       file.deleteSync();
       Directory('${folder.path}/no_backup').deleteSync(recursive: true);
       await expectLater(
-        openStore(folder, migrations: toVersion2),
+        openStore(folder, migrations: toNext),
         throwsProblem(StoreProblem.lost),
       );
     });
@@ -475,11 +475,11 @@ void main() {
 
       expect(await on(0, whenLost: WhenLost.startEmpty), isEmpty);
       // The migration of the new file makes a copy of the same version.
-      expect(await on(1, newer: toVersion2), ['Day 0 v2']);
+      expect(await on(1, newer: toNext), ['Day 0 v2']);
       expect(copy.existsSync(), isTrue);
-      await on(27, newer: toVersion2);
+      await on(27, newer: toNext);
       expect(setAside(file, 'copy').single.readAsBytesSync(), copied);
-      await on(29, newer: toVersion2);
+      await on(29, newer: toNext);
       expect(setAside(file, 'copy'), isEmpty);
     });
 
@@ -506,7 +506,7 @@ void main() {
       file.deleteSync();
       final db = await openStore(
         folder,
-        migrations: toVersion2,
+        migrations: toNext,
         whenLost: WhenLost.putCopyBack,
       );
       expect(await recipes(db), ['Soup v2']);
@@ -519,11 +519,7 @@ void main() {
       file.deleteSync();
       copy.writeAsBytesSync([1, 2, 3]);
       await expectLater(
-        openStore(
-          folder,
-          migrations: toVersion2,
-          whenLost: WhenLost.putCopyBack,
-        ),
+        openStore(folder, migrations: toNext, whenLost: WhenLost.putCopyBack),
         throwsProblem(StoreProblem.lost),
       );
       expect(file.existsSync(), isFalse);
@@ -567,7 +563,7 @@ void main() {
       await reopened();
       await damage();
       await expectLater(
-        openStore(folder, migrations: toVersion2),
+        openStore(folder, migrations: toNext),
         throwsProblem(StoreProblem.damaged),
       );
       expect(file.readAsBytesSync(), bytes);
@@ -576,7 +572,7 @@ void main() {
       final start = DateTime.now();
       final db = await openStore(
         folder,
-        migrations: toVersion2,
+        migrations: toNext,
         whenLost: WhenLost.putCopyBack,
       );
       expect(await recipes(db), ['Soup v2']);
@@ -586,7 +582,7 @@ void main() {
       for (final (days, kept) in [(27, true), (29, false)]) {
         final later = await openStore(
           folder,
-          migrations: toVersion2,
+          migrations: toNext,
           now: start.add(Duration(days: days)),
         );
         await later.close();
@@ -624,7 +620,7 @@ void main() {
         await damage();
         final opened = await Future.wait([
           for (var i = 0; i < 3; i++)
-            openStore(folder, migrations: toVersion2, whenLost: way),
+            openStore(folder, migrations: toNext, whenLost: way),
         ]);
         for (final (i, db) in opened.indexed) {
           await addRecipe(db, '$i');
@@ -652,7 +648,7 @@ void main() {
     Future<bool> isKept(Duration later) async {
       final db = await openStore(
         folder,
-        migrations: toVersion2,
+        migrations: toNext,
         now: start.add(later),
       );
       await db.close();
@@ -694,7 +690,7 @@ void main() {
       final empty = DateTime.utc(1970);
       final db = await openStore(
         folder,
-        migrations: [...toVersion2, (txn) async {}],
+        migrations: [...toNext, (txn) async {}],
         now: empty,
         copyFile: (from, to) async {
           await copyToDisk(from, to);
@@ -702,11 +698,11 @@ void main() {
         },
       );
       await db.close();
-      final made = File('${file.path}.v2.copy');
+      final made = File('${file.path}.v${toNext.length}.copy');
       for (final (days, kept) in [(1, true), (28, true), (30, false)]) {
         final later = await openStore(
           folder,
-          migrations: [...toVersion2, (txn) async {}],
+          migrations: [...toNext, (txn) async {}],
           now: start.add(Duration(days: days)),
         );
         await later.close();
@@ -814,7 +810,7 @@ void main() {
     final first = <String>[];
     final db = await openStore(
       folder,
-      migrations: toVersion2,
+      migrations: toNext,
       factory: WatchedFactory(
         (path, forWriting) async {},
         wrap: (db) => _FirstQuery(db, first),

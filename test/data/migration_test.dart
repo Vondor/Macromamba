@@ -18,12 +18,12 @@ void main() {
   late Directory folder;
   late File file;
   late File copy;
-  late Uint8List version1;
+  late Uint8List filled;
 
   setUp(() async {
     folder = Directory.systemTemp.createTempSync('mm-migration');
     file = storeFile(folder);
-    copy = File('${file.path}.v1.copy');
+    copy = File('${file.path}.v${migrations.length}.copy');
     final db = await openStore(folder);
     await db.write((change) async {
       final recipe = await change.insert(SyncedTable.recipe, {
@@ -37,14 +37,14 @@ void main() {
       );
     });
     await db.close();
-    version1 = file.readAsBytesSync();
+    filled = file.readAsBytesSync();
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  final toVersion2 = [...migrations, madeUpVersion2];
+  final toNext = [...migrations, madeUpNext];
 
   void expectUntouched() {
-    expect(file.readAsBytesSync(), version1);
+    expect(file.readAsBytesSync(), filled);
     expect(
       folder.listSync().map(
         (e) => e.uri.pathSegments.lastWhere((s) => s != ''),
@@ -60,7 +60,7 @@ void main() {
   );
 
   test('copies the file, then migrates', () async {
-    final db = await openStore(folder, migrations: toVersion2);
+    final db = await openStore(folder, migrations: toNext);
     final recipe = (await db.select('SELECT * FROM recipe')).single;
     expect(recipe['name'], 'Chili v2');
     expect(recipe['made_up'], 'v2');
@@ -70,13 +70,13 @@ void main() {
           .single
           .values
           .single,
-      2,
+      migrations.length + 1,
     );
     await db.close();
-    expect(copy.readAsBytesSync(), version1);
+    expect(copy.readAsBytesSync(), filled);
 
     // Opened again, nothing is migrated twice.
-    final again = await openStore(folder, migrations: toVersion2);
+    final again = await openStore(folder, migrations: toNext);
     final name = await again.select('SELECT name FROM recipe');
     expect(name.single['name'], 'Chili v2');
     await again.close();
@@ -89,7 +89,7 @@ void main() {
       migrations: [...migrations, (txn) async => seen = copy.readAsBytesSync()],
     );
     await db.close();
-    expect(seen, version1);
+    expect(seen, filled);
   });
 
   test('a migration that fails is undone', () async {
@@ -97,7 +97,7 @@ void main() {
       openStore(
         folder,
         migrations: [
-          ...toVersion2,
+          ...toNext,
           (txn) => txn.execute('INSERT INTO no_such_table VALUES (1)'),
         ],
       ),
@@ -120,7 +120,7 @@ void main() {
           ...migrations,
           (txn) async {
             // A migration that breaks out of its transaction.
-            await madeUpVersion2(txn);
+            await madeUpNext(txn);
             await txn.execute('COMMIT');
             final broken = await plainOpen(file);
             final rows = await broken.query('recipe');
@@ -203,14 +203,14 @@ void main() {
         );
         expect(ran, isFalse);
         expect(folder.listSync(), hasLength(2)); // no half copy
-        file.writeAsBytesSync(version1); // where the test itself changed it
+        file.writeAsBytesSync(filled); // where the test itself changed it
         expectUntouched();
       });
     }
   });
 
   test('a database from a newer app is refused and stays unchanged', () async {
-    final newer = await openStore(folder, migrations: toVersion2);
+    final newer = await openStore(folder, migrations: toNext);
     await newer.close();
     copy.deleteSync();
     final bytes = file.readAsBytesSync();
@@ -226,12 +226,12 @@ void main() {
   });
 
   test('a damaged file is refused and stays as it is', () async {
-    final middle = [...version1]
-      ..fillRange(version1.length ~/ 3, version1.length ~/ 3 * 2, 0x55);
+    final middle = [...filled]
+      ..fillRange(filled.length ~/ 3, filled.length ~/ 3 * 2, 0x55);
     for (final bytes in [
       [1, 2, 3],
       List.filled(5000, 7),
-      version1.sublist(0, version1.length ~/ 2),
+      filled.sublist(0, filled.length ~/ 2),
       middle,
     ]) {
       file.writeAsBytesSync(bytes);
@@ -244,7 +244,7 @@ void main() {
   });
 
   test('the copy goes after 28 days, like the bin', () async {
-    final db = await openStore(folder, migrations: toVersion2);
+    final db = await openStore(folder, migrations: toNext);
     await db.close();
     final made = copy.lastModifiedSync();
     for (final (age, kept) in [
@@ -253,7 +253,7 @@ void main() {
     ]) {
       final later = await openStore(
         folder,
-        migrations: toVersion2,
+        migrations: toNext,
         now: made.add(age),
       );
       await later.close();

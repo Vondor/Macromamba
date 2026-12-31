@@ -133,7 +133,7 @@ void main() {
           await app.systemBack();
 
           await app.tapText(texts.saveOrGetData);
-          expect(find.text(texts.onlyScanned), findsOneWidget);
+          expect(find.text(texts.scannedPackages), findsOneWidget);
           await check('16-only-scanned');
           await app.systemBack();
 

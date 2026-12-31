@@ -43,14 +43,14 @@ Future<void> main(List<String> arguments) async {
         migrations: [
           ...migrations,
           (Transaction txn) async {
-            await madeUpVersion2(txn);
+            await madeUpNext(txn);
             await _waitToBeKilled();
           },
         ],
       );
     case 'migrate-full':
       await _reportProblem(
-        () => openStore(folder, migrations: [...migrations, madeUpVersion2]),
+        () => openStore(folder, migrations: [...migrations, madeUpNext]),
       );
     case 'migrate-full-midway':
       await _reportProblem(
@@ -59,7 +59,7 @@ Future<void> main(List<String> arguments) async {
           migrations: [
             ...migrations,
             (Transaction txn) async {
-              await madeUpVersion2(txn);
+              await madeUpNext(txn);
               await txn.execute(
                 'CREATE TABLE big AS SELECT randomblob(50000000)',
               );

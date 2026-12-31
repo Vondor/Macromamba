@@ -347,7 +347,8 @@ SELECT EXISTS (
   /// from the entries, so it needs no food or recipe that is still there. An own
   /// food or a recipe that is there comes with the name and values it has now:
   /// the user may have corrected them. A product that they have corrected is the
-  /// own food that came of it, as everywhere else.
+  /// own food that came of it, as everywhere else. If they have deleted that one,
+  /// it is the product again, also what was logged with the correction.
   ///
   /// A dish counts as one, whether it came from its recipe or from a pot, and is
   /// offered as a portion of the recipe: a pot has its own count. Two recipes are
@@ -372,24 +373,30 @@ SELECT e.id, e.day, e.kind, e.source_key, e.name, p.recipe_id,
     };
     String? dishOf(Map<String, Object?> row) =>
         recipeOf(row) ?? byName[row['name']];
+    final behind = await _behindDeleted();
+    String? productOf(Map<String, Object?> row) => switch (row['kind']) {
+      'product' => row['source_key'] as String?,
+      'own' => behind[row['source_key']]?.key,
+      _ => null,
+    };
     final corrected = await _corrected({
-      for (final row in rows)
-        if (row['kind'] == DayEntryKind.product.name)
-          ?row['source_key'] as String?,
+      for (final row in rows) ?productOf(row),
     });
     final recipeIds = <String, String?>{};
     final uses = <Object, EatenUse<String>>{};
     for (final (i, row) in rows.indexed) {
       final kind = DayEntryKind.values.byName(row['kind']! as String);
       final name = row['name']! as String;
+      final product = productOf(row);
       final thing = switch (kind) {
         DayEntryKind.recipe ||
         DayEntryKind.pot => ('dish', dishOf(row) ?? name),
         DayEntryKind.number => (row['number'], name),
-        DayEntryKind.product when corrected.containsKey(row['source_key']) => (
+        _ when corrected.containsKey(product) => (
           DayEntryKind.own,
-          corrected[row['source_key']]!.id,
+          corrected[product]!.id,
         ),
+        _ when product != null => (DayEntryKind.product, product),
         _ => (kind, row['source_key'] ?? name),
       };
       if (thing case ('dish', _)) {
@@ -421,12 +428,17 @@ SELECT e.*, f.name AS food_name, f.nutrients AS food_nutrients
           },
           'name': row['food_name'] ?? row['name'],
           'nutrients': row['food_nutrients'] ?? row['nutrients'],
-          if (row['kind'] == DayEntryKind.product.name)
-            if (corrected[row['source_key']] case final own?) ...{
-              'kind': DayEntryKind.own.name,
-              'source_key': own.id,
-              'name': own.name,
-              'nutrients': own.nutrients,
+          if (corrected[productOf(row)] case final own?) ...{
+            'kind': DayEntryKind.own.name,
+            'source_key': own.id,
+            'name': own.name,
+            'nutrients': own.nutrients,
+          } else if (row['kind'] == DayEntryKind.own.name)
+            if (behind[row['source_key']] case final product?) ...{
+              'kind': DayEntryKind.product.name,
+              'source_key': product.key,
+              'name': product.name,
+              'nutrients': product.nutrients,
             },
         }),
     };
@@ -439,6 +451,22 @@ SELECT e.*, f.name AS food_name, f.nutrients AS food_nutrients
           },
     ];
   }
+
+  /// The products that count again because the own food in their place lies in
+  /// the bin, by the id of that food. Once it is erased, nothing says any more
+  /// which package it was.
+  Future<Map<String, ({String key, String name, String nutrients})>>
+  _behindDeleted() async => {
+    for (final row in await _store.select('''
+SELECT f.id, p.id AS key, p.name, p.nutrients
+  FROM food f JOIN product p ON p.barcode = f.barcode
+  WHERE f.deleted_at IS NOT NULL AND p.deleted_at IS NULL'''))
+      row['id']! as String: (
+        key: row['key']! as String,
+        name: row['name']! as String,
+        nutrients: row['nutrients']! as String,
+      ),
+  };
 
   /// The own foods that have taken the place of the [products], by the key of
   /// the product. If there are several for one package, it is the one that

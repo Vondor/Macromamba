@@ -15,8 +15,15 @@ import 'store_exception.dart';
 import 'tables.dart';
 
 /// What the list of recipes shows at once. The calories come later
-/// ([RecipeStore.readCalories]).
-typedef ListedRecipe = ({String id, String name, int portions, bool isChanged});
+/// ([RecipeStore.readCalories]). [folderId] is that of a folder that is there:
+/// null if the recipe is in none, or if its folder was deleted.
+typedef ListedRecipe = ({
+  String id,
+  String name,
+  int portions,
+  bool isChanged,
+  String? folderId,
+});
 
 /// A saved recipe. [isChanged] says that somebody began to change it and has
 /// not said yet whether to keep that; [meal] is the recipe without it.
@@ -128,11 +135,12 @@ final class RecipeStore {
   static const _changesOf =
       "kind = 'draft' AND origin_id IS NOT NULL AND deleted_at IS NULL";
 
-  /// All saved recipes, in no order.
+  /// All saved recipes, whatever folder they are in, in no order.
   Future<List<ListedRecipe>> readAll() async {
     final rows = await _store.select('''
-SELECT id, name, portions FROM recipe
-  WHERE kind = 'saved' AND deleted_at IS NULL''');
+SELECT r.id, r.name, r.portions, f.id AS folder_id FROM recipe r
+  LEFT JOIN folder f ON f.id = r.folder_id AND f.deleted_at IS NULL
+  WHERE r.kind = 'saved' AND r.deleted_at IS NULL''');
     final begun = await _store.select(
       'SELECT DISTINCT origin_id FROM recipe WHERE $_changesOf',
     );
@@ -148,6 +156,7 @@ SELECT id, name, portions FROM recipe
           name: row['name'] as String? ?? '',
           portions: shownPortions(row['portions']! as num),
           isChanged: changed.contains(row['id']),
+          folderId: row['folder_id'] as String?,
         ),
     ];
   }
@@ -213,30 +222,32 @@ SELECT r.id, r.portions, i.nutrients, i.grams
     (change) => change.update(SyncedTable.recipe, id, {'name': name}),
   );
 
-  /// Returns the id of the new recipe. Changes that nobody has kept yet are not
-  /// in it.
+  /// Returns the id of the new recipe, which is in the same folder. Changes that
+  /// nobody has kept yet are not in it.
   Future<String> copy(String id, String name) => _store.write((change) async {
     final recipe = await _row(change.select, id);
     final copy = await change.insert(SyncedTable.recipe, {
       'kind': 'saved',
       'origin_id': id,
       'name': name,
-      for (final column in _copied) column: recipe[column],
+      for (final column in [..._copied, ..._place]) column: recipe[column],
     });
     await _copyIngredients(change, from: id, to: copy);
     return copy;
   });
 
   /// Makes [scaled], which is [recipe] for another number of portions, a recipe
-  /// of its own and returns its id.
+  /// of its own, in the same folder, and returns its id.
   Future<String> saveScaled(OpenMeal recipe, OpenMeal scaled, String name) =>
       _store.write((change) async {
         await _checkSame(change.select, recipe);
+        final row = await _row(change.select, recipe.id);
         final id = await change.insert(SyncedTable.recipe, {
           'kind': 'saved',
           'origin_id': recipe.id,
           'name': name,
           ..._scaledColumns(scaled),
+          for (final column in _place) column: row[column],
         });
         final amounts = _amountsOf(scaled);
         for (final row in await _ingredients(change.select, recipe.id)) {
@@ -250,7 +261,8 @@ SELECT r.id, r.portions, i.nutrients, i.grams
       });
 
   /// Gives [recipe] the portions and amounts of [scaled]. As it was before, it
-  /// is a recipe in the bin, from where it can be brought back beside this one.
+  /// is a recipe in the bin, from where it can be brought back beside this one, in
+  /// the same folder.
   Future<void> replace(OpenMeal recipe, OpenMeal scaled) => _store.write((
     change,
   ) async {
@@ -268,7 +280,7 @@ SELECT r.id, r.portions, i.nutrients, i.grams
       'kind': 'saved',
       'origin_id': id,
       'name': row['name'],
-      for (final column in _copied) column: row[column],
+      for (final column in [..._copied, ..._place]) column: row[column],
     });
     await _copyIngredients(change, from: id, to: before);
     await change.delete(SyncedTable.recipe, before);
@@ -329,10 +341,10 @@ SELECT r.id, r.portions, i.nutrients, i.grams
     final id = draft['origin_id'] as String?;
     if (id == null) throw const StoreException(StoreProblem.other);
     final before = {
-      for (final row in await _ingredients(change.select, id)) _place(row): row,
+      for (final row in await _ingredients(change.select, id)) _spot(row): row,
     };
     for (final row in await _ingredients(change.select, draftId)) {
-      final old = before.remove(_place(row));
+      final old = before.remove(_spot(row));
       if (old == null) {
         await change.insert(SyncedTable.recipeIngredient, {
           ..._valuesOf(row),
@@ -398,6 +410,10 @@ SELECT d.id FROM recipe d JOIN recipe r ON r.id = d.origin_id
 
   static const _copied = ['portions', 'meals_per_day', 'finished_weight_g'];
 
+  /// Where a recipe is. Not for the copy in which it is changed: that one is in
+  /// no folder, and keeping the changes leaves the recipe where it is.
+  static const _place = ['folder_id', 'folder_set_at'];
+
   /// What makes an ingredient, apart from the recipe it is in. Copied as it is
   /// stored, so that nothing is lost that this version does not know.
   static const _columns = [
@@ -410,7 +426,7 @@ SELECT d.id FROM recipe d JOIN recipe r ON r.id = d.origin_id
   };
 
   /// The same in a recipe and its copy, which keeps all positions.
-  static Object _place(Map<String, Object?> row) =>
+  static Object _spot(Map<String, Object?> row) =>
       (row['position'], row['food_source'], row['food_key']);
 
   static Future<Map<String, Object?>> _row(Select select, String id) async {

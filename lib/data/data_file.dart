@@ -5,12 +5,15 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../domain/kitchen_unit.dart';
+import '../domain/nutrition/nutrient.dart';
 import '../domain/recipe_names.dart';
 import 'device_id.dart';
 import 'nutrients.dart';
+import 'open_food_facts.dart' show mostCalories, mostGrams;
+import 'product_store.dart';
 import 'stored_values.dart';
 
-/// The recipes and own foods in a file that the user moves from one app to
+/// The recipes and foods in a file that the user moves from one app to
 /// another (docs/DATA_FORMAT.md, "The file to take along"). Nothing in here
 /// touches the store.
 final class DataFile {
@@ -19,6 +22,8 @@ final class DataFile {
     required this.foods,
     required this.recipes,
     this.weights = const [],
+    this.products = const [],
+    this.folders = const [],
   });
 
   /// The user's own calendar day, in UTC so that it stays that day.
@@ -28,6 +33,45 @@ final class DataFile {
 
   /// The user's own weights of pieces and spoons.
   final List<FileWeight> weights;
+
+  /// The packages the user has scanned.
+  final List<FileProduct> products;
+  final List<FileFolder> folders;
+}
+
+/// A scanned package, with the values of Open Food Facts. The user's own
+/// correction of it is a [FileFood] with the same barcode.
+final class FileProduct {
+  const FileProduct({
+    required this.barcode,
+    required this.name,
+    required this.source,
+    required this.fetchedAt,
+    required this.nutrients,
+  });
+
+  /// As it is stored.
+  final String barcode;
+  final String name;
+
+  /// The word of the column, [ProductStore.openFoodFacts].
+  final String source;
+
+  /// A moment, as it is stored.
+  final int fetchedAt;
+
+  /// As [encodeNutrients] writes it.
+  final String nutrients;
+
+  String get key => Product.keyOf(barcode);
+}
+
+/// A folder for recipes.
+final class FileFolder {
+  const FileFolder({required this.id, required this.name});
+
+  final String id;
+  final String name;
 }
 
 /// An own food. The names of all fields are those of the columns.
@@ -63,7 +107,7 @@ final class FileWeight {
   final KitchenUnit unit;
   final String source;
 
-  /// Of an own food that is in the file too.
+  /// Of an own food or a product that is in the file too.
   final String key;
   final double grams;
 }
@@ -76,6 +120,7 @@ final class FileRecipe {
     this.mealsPerDay,
     this.finishedGrams,
     this.originId,
+    this.folderId,
     required this.ingredients,
   });
 
@@ -85,6 +130,9 @@ final class FileRecipe {
   final int? mealsPerDay;
   final double? finishedGrams;
   final String? originId;
+
+  /// Of a folder that is in the file too. Null if it is in none.
+  final String? folderId;
 
   /// In their order.
   final List<FileIngredient> ingredients;
@@ -140,8 +188,8 @@ class DataFileException implements Exception {
 /// More than 1,000 recipes of 20 foods. No larger file is read into memory.
 const mostBytes = 32 * 1024 * 1024;
 
-/// So many recipes and so many foods at most: adding more would block the app
-/// for minutes.
+/// So many recipes, foods, products and folders at most: adding more would block
+/// the app for minutes.
 const mostRows = 10000;
 
 const _format = 'macromamba-data';
@@ -149,29 +197,58 @@ const _format = 'macromamba-data';
 /// The first form knew grams only. A file that has nothing else is still
 /// written in it, so that an older app can read it.
 const _onlyGrams = 1;
-const _version = 2;
+
+/// Nor did the second one know folders and scanned packages.
+const _withUnits = 2;
+const _version = 3;
+
+/// The licence of Open Food Facts for what it knows, as SPDX calls it. Whoever
+/// gets the file has to be told (docs/THIRD_PARTY.md).
+const _openFoodFactsLicence = 'ODbL-1.0';
 
 /// Throws a [DataFileException] if [decodeDataFile] would refuse the result:
 /// nobody shall find that out on the new phone.
 Uint8List encodeDataFile(DataFile file) {
   final day = file.savedOn;
   final Uint8List bytes;
-  if (file.foods.length > mostRows || file.recipes.length > mostRows) {
+  if ([
+    file.foods,
+    file.recipes,
+    file.products,
+    file.folders,
+  ].any((it) => it.length > mostRows)) {
     throw const DataFileException(FileProblem.tooLarge);
   }
-  final version =
-      file.weights.isEmpty &&
-          file.recipes.every(
-            (it) => it.ingredients.every((it) => it.unit == null),
-          )
+  final version = file.products.isNotEmpty || file.folders.isNotEmpty
+      ? _version
+      : file.weights.isEmpty &&
+            file.recipes.every(
+              (it) => it.ingredients.every((it) => it.unit == null),
+            )
       ? _onlyGrams
-      : _version;
+      : _withUnits;
   try {
     bytes = Uint8List.fromList(
       JsonUtf8Encoder().convert({
         'format': _format,
         'version': version,
         'saved_on': _written(day),
+        if (version > _withUnits) ...{
+          'folders': [
+            for (final it in file.folders) {'id': it.id, 'name': it.name},
+          ],
+          'products': [
+            for (final it in file.products)
+              {
+                'barcode': it.barcode,
+                'name': it.name,
+                'source': it.source,
+                'licence': _openFoodFactsLicence,
+                'fetched_at': it.fetchedAt,
+                'nutrients': jsonDecode(it.nutrients),
+              },
+          ],
+        },
         'foods': [
           for (final it in file.foods)
             {
@@ -199,6 +276,7 @@ Uint8List encodeDataFile(DataFile file) {
               'id': it.id,
               'name': it.name,
               'origin_id': ?it.originId,
+              'folder_id': ?it.folderId,
               'portions': it.portions,
               'meals_per_day': ?it.mealsPerDay,
               'finished_weight_g': ?it.finishedGrams,
@@ -244,25 +322,45 @@ DataFile decodeDataFile(Uint8List bytes) {
       throw const DataFileException(FileProblem.newerApp);
     }
     final hasUnits = version > _onlyGrams;
+    final hasFolders = version > _withUnits;
     _only(file, {
       'format', 'version', 'saved_on', 'foods', 'recipes', //
       if (hasUnits) 'unit_weights',
+      if (hasFolders) ...{'folders', 'products'},
     });
-    final foods = _list(file['foods'], _food, (it) => it.id);
+    final folders = !hasFolders
+        ? const <FileFolder>[]
+        : _list(file['folders'], _folder, (it) => it.id);
+    final products = !hasFolders
+        ? const <FileProduct>[]
+        : _list(file['products'], _product, (it) => it.barcode);
+    final known = (
+      hasUnits: hasUnits,
+      products: {for (final it in products) it.key},
+      // Null: this version has no field for it.
+      folders: hasFolders ? {for (final it in folders) it.id} : null,
+    );
+    final foods = _list(
+      file['foods'],
+      (json) => _food(json, known),
+      (it) => it.id,
+    );
     final ids = {for (final it in foods) it.id};
     return DataFile(
+      folders: folders,
+      products: products,
       savedOn: _day(file['saved_on']),
       foods: foods,
       recipes: _list(
         file['recipes'],
-        (json) => _recipe(json, hasUnits: hasUnits),
+        (json) => _recipe(json, known),
         (it) => it.id,
       ),
       weights: !hasUnits
           ? const []
           : _list(
               file['unit_weights'],
-              (json) => _weight(json, ownFoods: ids),
+              (json) => _weight(json, known, ownFoods: ids),
               (it) => '${it.unit.name}:${it.source}:${it.key}',
               // A few for each food.
               most: mostRows * KitchenUnit.values.length,
@@ -299,7 +397,51 @@ List<T> _list<T>(
   return all;
 }
 
-FileFood _food(Object? json) {
+/// What else is in the file, to which the rest of it may refer. A source or a
+/// field that its version does not have is wrong there.
+typedef _Known = ({bool hasUnits, Set<String> products, Set<String>? folders});
+
+FileFolder _folder(Object? json) {
+  final it = _fields(json, const {'id', 'name'});
+  return FileFolder(id: _id(it['id']), name: _name(it['name']));
+}
+
+FileProduct _product(Object? json) {
+  final it = _fields(json, const {
+    'barcode', 'name', 'source', 'licence', 'fetched_at', 'nutrients', //
+  });
+  final barcode = it['barcode'];
+  final fetchedAt = it['fetched_at'];
+  if (barcode is! String ||
+      !_productBarcode.hasMatch(barcode) ||
+      storedBarcode(barcode) != barcode ||
+      it['source'] != ProductStore.openFoodFacts ||
+      it['licence'] != _openFoodFactsLicence ||
+      fetchedAt is! int ||
+      fetchedAt < 0 ||
+      fetchedAt > lastMoment) {
+    _refuse();
+  }
+  final nutrients = _nutrients(it['nutrients']);
+  // As when the app looks one up: nobody has compared these with a package.
+  for (final MapEntry(:key, :value) in decodeNutrients(nutrients).entries) {
+    final most = switch (Nutrient.withCode(key)?.unit) {
+      NutrientUnit.kilocalorie => mostCalories,
+      NutrientUnit.gram => mostGrams,
+      _ => _mostAmount,
+    };
+    if ((value.amount ?? 0) > most) _refuse();
+  }
+  return FileProduct(
+    barcode: barcode,
+    name: _name(it['name']),
+    source: ProductStore.openFoodFacts,
+    fetchedAt: fetchedAt,
+    nutrients: nutrients,
+  );
+}
+
+FileFood _food(Object? json, _Known known) {
   final it = _fields(json, const {
     'id', 'name', 'barcode', 'copied_from_source', 'copied_from_key', //
     'nutrients',
@@ -307,7 +449,7 @@ FileFood _food(Object? json) {
   final source = it['copied_from_source'];
   final key = it['copied_from_key'];
   if ((source == null) != (key == null)) _refuse();
-  if (source != null) _checkFood(source, key);
+  if (source != null) _checkFood(source, key, known);
   final barcode = it['barcode'];
   if (barcode != null && (barcode is! String || !_barcode.hasMatch(barcode))) {
     _refuse();
@@ -322,9 +464,13 @@ FileFood _food(Object? json) {
   );
 }
 
-FileWeight _weight(Object? json, {required Set<String> ownFoods}) {
+FileWeight _weight(
+  Object? json,
+  _Known known, {
+  required Set<String> ownFoods,
+}) {
   final it = _fields(json, const {'unit', 'food_source', 'food_key', 'grams'});
-  _checkFood(it['food_source'], it['food_key']);
+  _checkFood(it['food_source'], it['food_key'], known);
   final unit = _unit(it['unit']);
   final grams = _number(it['grams']);
   if (unit == null ||
@@ -347,11 +493,14 @@ KitchenUnit? _unit(Object? json) => switch (json) {
   _ => _refuse(),
 };
 
-FileRecipe _recipe(Object? json, {required bool hasUnits}) {
-  final it = _fields(json, const {
+FileRecipe _recipe(Object? json, _Known known) {
+  final it = _fields(json, {
     'id', 'name', 'origin_id', 'portions', 'meals_per_day', //
     'finished_weight_g', 'ingredients',
+    if (known.folders != null) 'folder_id',
   });
+  final folder = it['folder_id'];
+  if (folder != null && !known.folders!.contains(folder)) _refuse();
   final portions = _number(it['portions']);
   final meals = it['meals_per_day'];
   if (meals != null && (meals is! int || meals < 1 || meals > _mostPortions)) {
@@ -365,26 +514,25 @@ FileRecipe _recipe(Object? json, {required bool hasUnits}) {
     id: _id(it['id']),
     name: _name(it['name']),
     originId: it['origin_id'] == null ? null : _id(it['origin_id']),
+    folderId: folder as String?,
     portions: portions,
     mealsPerDay: meals as int?,
     finishedGrams: finished,
-    ingredients: [
-      for (final it in ingredients) _ingredient(it, hasUnits: hasUnits),
-    ],
+    ingredients: [for (final it in ingredients) _ingredient(it, known)],
   );
 }
 
-FileIngredient _ingredient(Object? json, {required bool hasUnits}) {
+FileIngredient _ingredient(Object? json, _Known known) {
   final it = _fields(json, const {
     'food_source', 'food_key', 'food_name', 'amount', 'unit', 'grams', //
     'nutrients',
   });
-  _checkFood(it['food_source'], it['food_key']);
+  _checkFood(it['food_source'], it['food_key'], known);
   final unit = _unit(it['unit']);
   final amount = _numberOrNull(it['amount']);
   // A unit has a number that can be entered.
   if (unit != null &&
-      (!hasUnits || Entered.ofStored(amount, unit.name) == null)) {
+      (!known.hasUnits || Entered.ofStored(amount, unit.name) == null)) {
     _refuse();
   }
   return FileIngredient(
@@ -407,6 +555,12 @@ const _mostAmount = 1e16;
 const longestName = 4000;
 
 final _barcode = RegExp(r'^[0-9]{1,40}$');
+
+/// No package has a longer one, and [Product.keyInFile] has no room for it.
+final _productBarcode = RegExp(r'^[0-9]{1,14}$');
+
+/// The year 2100, far enough for a phone with a wrong clock.
+final lastMoment = DateTime.utc(2100).millisecondsSinceEpoch;
 final _basicKey = RegExp(r'^[A-Za-z0-9]{1,40}$');
 final _nutrientCode = RegExp(r'^[A-Za-z0-9_]{1,40}$');
 
@@ -435,12 +589,14 @@ String _cut(String text, int most) {
   return text.substring(0, isHalf ? most - 1 : most);
 }
 
-/// Products come with a later version (Q-010 in docs/DECISIONS.md).
-void _checkFood(Object? source, Object? key) {
+/// An own food may be missing, because the user has deleted it. A product may
+/// not.
+void _checkFood(Object? source, Object? key, _Known known) {
   if (key is! String) _refuse();
   final fits = switch (source) {
     'basic' => _basicKey.hasMatch(key),
     'own' => isId(key),
+    Product.sourceName => known.products.contains(key),
     _ => false,
   };
   if (!fits) _refuse();

@@ -529,7 +529,7 @@ void main() {
       await app.openPage();
       final good = files.files[_place]!;
       final newer = jsonDecode(utf8.decode(good)) as Map<String, Object?>;
-      newer['version'] = 3;
+      newer['version'] = 99;
       const damaged = 'We can’t read this file';
       for (final (name, bytes, heading) in [
         ('empty', Uint8List(0), damaged),
