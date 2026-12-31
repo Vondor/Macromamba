@@ -276,6 +276,8 @@ class _BinPageState extends State<BinPage> with Saving {
         final food? => foods!.nameOf(food),
         null => thing.name,
       },
+      // Without foods it has the beginning of its note.
+      null when thing.kind == BinKind.meal => shortened(thing.name, most: 60),
       _ => thing.name,
     };
     return thing.others == 0 ? first : texts.suggestedName(first, thing.others);

@@ -61,7 +61,7 @@ class NoteSection extends StatelessWidget {
           children: [
             _Heading(heading ?? texts.note),
             if (hint case final hint?) AppNote(hint),
-            _NoteText(beginning ?? shown, AppTextStyle.body),
+            NoteText(beginning ?? shown, AppTextStyle.body),
             if (beginning != null)
               AppButton(
                 texts.readWholeNote,
@@ -95,7 +95,7 @@ class NoteSection extends StatelessWidget {
     final painter = TextPainter(
       text: TextSpan(text: note, style: style),
       textDirection: Directionality.of(context),
-      textScaler: _NoteText.scalerOf(context, note, style, width),
+      textScaler: NoteText.scalerOf(context, note, style, width),
       locale: Localizations.maybeLocaleOf(context),
       maxLines: _most,
     )..layout(maxWidth: width);
@@ -120,11 +120,27 @@ String _shown(String note) => shortened(note, most: mostNoteLength);
 
 /// A note as it was written. Other than in [AppText], a web address in it breaks
 /// instead of making all the rest small: this is read from a distance.
-class _NoteText extends StatelessWidget {
-  const _NoteText(this.note, this.style);
+///
+/// Each paragraph is a text of its own, so a screen reader reads one step after
+/// the other and can go back to one.
+class NoteText extends StatelessWidget {
+  const NoteText(this.note, this.style, {super.key});
 
   final String note;
   final AppTextStyle style;
+
+  /// No recipe has more. A note of nothing but line breaks would take long to
+  /// show, so its lines stand together then.
+  static const _mostParts = 300;
+
+  List<String> get _parts {
+    final lines = note.split('\n');
+    final together = (lines.length / _mostParts).ceil();
+    return [
+      for (var i = 0; i < lines.length; i += together)
+        lines.skip(i).take(together).join('\n'),
+    ];
+  }
 
   /// Longer than any word of a kitchen.
   static final _noWord = RegExp(r'\S{31,}', unicode: true);
@@ -140,11 +156,20 @@ class _NoteText extends StatelessWidget {
   Widget build(BuildContext context) {
     final shown = style.style.copyWith(color: context.colors.ink);
     return LayoutBuilder(
-      builder: (context, place) => Text(
-        note,
-        style: shown,
-        textScaler: scalerOf(context, note, shown, place.maxWidth),
-      ),
+      builder: (context, place) {
+        final scaler = scalerOf(context, note, shown, place.maxWidth);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final part in _parts)
+              Semantics(
+                container: part.isNotEmpty,
+                excludeSemantics: part.isEmpty,
+                child: Text(part, style: shown, textScaler: scaler),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -162,8 +187,9 @@ class _Heading extends StatelessWidget {
   );
 }
 
-/// The whole note and nothing else, to read while cooking.
-class ReadNotePage extends StatelessWidget {
+/// The whole note and nothing else, to read while cooking. Opened again, it is
+/// where it was left.
+class ReadNotePage extends StatefulWidget {
   const ReadNotePage(
     this.note, {
     super.key,
@@ -182,13 +208,41 @@ class ReadNotePage extends StatelessWidget {
   final VoidCallback? onChange;
 
   @override
+  State<ReadNotePage> createState() => _ReadNotePageState();
+}
+
+class _ReadNotePageState extends State<ReadNotePage> {
+  /// How far the last note was read, until the app is closed.
+  static (String note, double offset)? _place;
+
+  late final _scroll = ScrollController(
+    initialScrollOffset: switch (_place) {
+      (final note, final offset) when note == widget.note => offset,
+      _ => 0,
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() => _place = (widget.note, _scroll.offset));
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     return AppPage(
-      title: title,
+      title: widget.title,
       onBack: () => closePage(context),
+      scroll: _scroll,
       foot: [
-        if (onChange case final onChange?)
+        if (widget.onChange case final onChange?)
           AppButton(
             texts.changeNote,
             kind: ButtonKind.secondary,
@@ -201,8 +255,8 @@ class ReadNotePage extends StatelessWidget {
       ],
       children: [
         _Heading(texts.note),
-        if (hint case final hint?) AppNote(hint),
-        _NoteText(_shown(note), AppTextStyle.lead),
+        if (widget.hint case final hint?) AppNote(hint),
+        NoteText(_shown(widget.note), AppTextStyle.lead),
       ],
     );
   }
@@ -248,6 +302,9 @@ class _WriteNotePageState extends State<WriteNotePage>
   late final _isNew = _stored == null;
   Timer? _timer;
 
+  /// What is being stored at the moment.
+  Future<void>? _storing;
+
   /// By how much the last thing that was put in was too long.
   int? _over;
 
@@ -271,9 +328,7 @@ class _WriteNotePageState extends State<WriteNotePage>
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     // Closed from outside, for example by a page above it.
-    if (!_isOver && _isChanged) {
-      widget.cooking.setNote(_typed).ignore();
-    }
+    if (!_isOver) _storeNow().ignore();
     _controller.dispose();
     super.dispose();
   }
@@ -285,7 +340,9 @@ class _WriteNotePageState extends State<WriteNotePage>
   }
 
   String? get _typed => tidyNote(_controller.text);
-  bool get _isChanged => _typed != _stored;
+
+  /// Whether something typed is not stored, or something else is on its way.
+  bool get _isChanged => _storing != null || _typed != _stored;
 
   void _onTyped(String text) {
     setState(() => _over = null);
@@ -294,13 +351,20 @@ class _WriteNotePageState extends State<WriteNotePage>
 
   void _onTooLong(int over) => setState(() => _over = over);
 
-  Future<void> _storeNow() async {
-    _timer?.cancel();
-    _timer = null;
-    final note = _typed;
-    if (note == _stored) return;
-    await widget.cooking.setNote(note);
-    _stored = note;
+  /// Done when all that is typed until then is stored. One at a time: only then
+  /// is it known what is stored.
+  Future<void> _storeNow() =>
+      _storing ??= _storeAll().whenComplete(() => _storing = null);
+
+  Future<void> _storeAll() async {
+    while (!_isOver) {
+      _timer?.cancel();
+      _timer = null;
+      final note = _typed;
+      if (note == _stored) return;
+      await widget.cooking.setNote(note);
+      _stored = note;
+    }
   }
 
   /// While the user goes on typing. If it fails, the page says so, and the next
@@ -384,6 +448,8 @@ class _WriteNotePageState extends State<WriteNotePage>
             hint: texts.noteHint,
             lines: context.hasLargeText ? 3 : 6,
             hasFocusAtFirst: _isNew,
+            // What is typed while "Save" is at work would come too late.
+            isLocked: isSaving,
             inputFormatters: [_WholeOrNothing(_onTooLong)],
             onChanged: _onTyped,
           ),

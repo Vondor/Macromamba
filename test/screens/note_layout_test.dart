@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/domain/recipe_note.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
@@ -118,6 +119,46 @@ void main() {
           await app.waitFor(find.byType(RecipePage));
           await app.openFile(files, both, texts.someoneSent);
           await check('16-received-two');
+        });
+
+        testWidgets('a meal with nothing but a note fits, $name', (
+          tester,
+        ) async {
+          tester.platformDispatcher.platformBrightnessTestValue = brightness;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final texts = lookupAppTexts(Locale(language));
+          final app = await openBowl(
+            tester,
+            size: smallScreen,
+            text: text,
+            language: language,
+          );
+          await tester.runAsync(() async {
+            final meals = OpenMealStore(app.store.real);
+            // One in the bin, one that is open.
+            for (var i = 0; i < 2; i++) {
+              final meal = await meals.start(riceBowl.first.$1);
+              await meals.takeOut(meal.id, meal.ingredients.single.id);
+              await meals.setNote(meal.id, '$word\n$longNote');
+            }
+          });
+          await app.restart(
+            size: smallScreen,
+            text: text,
+            language: language,
+            openFoods: bowlFoods,
+          );
+          Future<void> check(String page) =>
+              expectPageFits(tester, page, text: text);
+          await check('17-only-note');
+          await app.tapText(texts.goOnWithMeal);
+          await check('18-only-note-open');
+          await app.systemBack();
+          await app.tapText(texts.tabMore);
+          await app.tapText(texts.bin);
+          await check('19-only-note-bin');
         });
       }
     }

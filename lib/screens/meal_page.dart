@@ -323,7 +323,7 @@ class _MealPageState extends State<MealPage> with Saving {
             AppButton(texts.addNote, kind: ButtonKind.link, onTap: _writeNote),
         if (_cooking.earlier case final earlier?) ...[
           AppButton(
-            texts.earlierMeal(texts.foodsInMeal(earlier.ingredients.length)),
+            texts.earlierMeal(contentOf(texts, earlier)),
             kind: ButtonKind.quiet,
             onTap: () => unawaited(_change(earlier.id, _cooking.goToEarlier)),
           ),

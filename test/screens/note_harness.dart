@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/open_meal.dart';
 import 'package:macromamba/data/recipe_store.dart';
+import 'package:macromamba/screens/note_page.dart';
 
 import 'cook_harness.dart';
 
@@ -29,6 +31,10 @@ To take along: let it cool first, and keep the egg apart.
 
 In the freezer it keeps for 3 months, without the egg.
 Warm it up with a spoon of water.''';
+
+/// All of [note], whose paragraphs are texts of their own.
+Finder findNote(String note) =>
+    find.byWidgetPredicate((it) => it is NoteText && it.note == note);
 
 extension Notes on CookingTester {
   /// Writes the [note] of the recipe called [name], past the pages. The app has

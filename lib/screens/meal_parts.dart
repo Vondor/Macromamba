@@ -26,6 +26,11 @@ import 'nutrients_page.dart';
 
 /// What the pages of a meal, a recipe and a cooked pot have in common.
 
+/// What is in an unfinished [meal], in a word or two.
+String contentOf(AppTexts texts, OpenMeal meal) => meal.ingredients.isEmpty
+    ? texts.note
+    : texts.foodsInMeal(meal.ingredients.length);
+
 /// The box with the calories of [values], which [label] stands above, with
 /// where they come from and the grams of carbohydrates, fat and protein.
 class ValuesBox extends StatelessWidget {

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +54,7 @@ void main() {
     testWidgets('a short one is there as a whole, a long one on a page of its '
         'own', (tester) async {
       final app = await bowl(tester, shortNote);
-      expect(find.text(shortNote), findsOneWidget);
+      expect(findNote(shortNote), findsOneWidget);
       expect(find.text('Change the note'), findsOneWidget);
       expect(find.text('Read the whole note'), findsNothing);
       expect(find.text('Add a note'), findsNothing);
@@ -63,13 +64,13 @@ void main() {
       await app.restart(openFoods: bowlFoods);
       await app.tapTab('Recipes');
       await app.tapText('Rice bowl');
-      expect(find.text(longNote), findsNothing);
+      expect(findNote(longNote), findsNothing);
       expect(find.textContaining('1. Rinse the rice'), findsOneWidget);
       expect(find.textContaining('Warm it up'), findsNothing);
       expect(find.text('Change the note'), findsNothing);
       await app.tapText('Read the whole note');
       expect(find.byType(ReadNotePage), findsOneWidget);
-      expect(find.text(longNote), findsOneWidget);
+      expect(findNote(longNote), findsOneWidget);
       await app.systemBack();
       expect(find.byType(RecipePage), findsOneWidget);
       await app.tapText('Read the whole note');
@@ -87,7 +88,7 @@ void main() {
       expect(find.text(_asWritten), findsOneWidget);
       await app.tapText('Read the whole note');
       expect(find.text(_asWritten), findsOneWidget);
-      expect(find.text(longNote), findsOneWidget);
+      expect(findNote(longNote), findsOneWidget);
       await app.systemBack();
       await app.tapText('Save');
       expect(find.text(_asWritten), findsOneWidget);
@@ -118,7 +119,7 @@ void main() {
       await app.type(shortNote);
       await app.tapText('Save');
       expect(find.byType(RecipePage), findsOneWidget);
-      expect(find.text(shortNote), findsOneWidget);
+      expect(findNote(shortNote), findsOneWidget);
       expect(await app.storedNotes(), ['saved: $shortNote']);
       expect(
         await app.storedAmounts(),
@@ -322,7 +323,7 @@ void main() {
     await app.tapText('Other');
     await app.tapText('See the recipe');
     expect(find.byType(RecipePage), findsOneWidget);
-    expect(find.text(shortNote), findsOneWidget);
+    expect(findNote(shortNote), findsOneWidget);
   });
 
   group('for a friend', () {
@@ -333,7 +334,7 @@ void main() {
       await app.tapText('Send to someone');
       await app.waitFor(find.text('Pick a messenger'));
       expect(find.text('The note goes along'), findsOneWidget);
-      expect(find.text(shortNote), findsOneWidget);
+      expect(findNote(shortNote), findsOneWidget);
       expect(find.text('Change the note'), findsNothing);
       await app.tapText('Pick a messenger');
       for (var i = 0; i < 500 && files.sent.isEmpty; i++) {
@@ -361,7 +362,7 @@ void main() {
       }, names: ['Chili con carne']);
       await app.openFile(files, bytes, 'Someone sent you');
       await app.tapText('Read the whole note');
-      expect(find.text(longNote), findsOneWidget);
+      expect(findNote(longNote), findsOneWidget);
       expect(find.text('Change the note'), findsNothing);
       await app.systemBack();
       expect(await app.storedNotes(), isEmpty);
@@ -369,5 +370,120 @@ void main() {
       await app.waitFor(find.byType(RecipePage));
       expect(await app.storedNotes(), ['saved: $longNote']);
     });
+  });
+
+  Future<CookingTester> noted(WidgetTester tester) async {
+    final app = CookingTester(tester);
+    await app.start();
+    await app.cook({'Onion': 160});
+    await app.tapText('Add a note');
+    await app.type(longNote);
+    await app.tapText('Done');
+    return app;
+  }
+
+  testWidgets('the note of an emptied meal can be reached again', (
+    tester,
+  ) async {
+    final app = await noted(tester);
+    await app.tapText('Onion');
+    await app.tapText('Take it out');
+    await app.systemBack();
+    expect(await app.storedNotes(), ['draft: $longNote']);
+    expect(find.text('Go on with your meal'), findsOneWidget);
+    expect(find.textContaining('1. Rinse the rice'), findsOneWidget);
+    expect(find.textContaining('0 foods'), findsNothing);
+
+    // The next meal puts it into the bin, and there is a way back.
+    await app.cook({'Onion': 20});
+    expect(find.text('Back to the meal before (Note)'), findsOneWidget);
+    await app.systemBack();
+    await app.tapText('Back to the meal before (Note)');
+    expect(await app.storedNotes(), ['draft: $longNote']);
+  });
+
+  testWidgets('a note that was cleared and undone while the empty one is '
+      'stored stays', (tester) async {
+    final app = await noted(tester);
+    await app.tapText('Note');
+    final slow = app.store.slowly = Completer<void>();
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.enterText(find.byType(TextField), longNote);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Done'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    slow.complete();
+    app.store.slowly = null;
+    await app.finish();
+    expect(await app.storedNotes(), ['draft: $longNote']);
+  });
+
+  testWidgets('while "Save" is at work the field takes no letters', (
+    tester,
+  ) async {
+    final app = await openBowl(tester);
+    await app.tapText('Add a note');
+    await app.type('One');
+    await tester.pump(const Duration(milliseconds: 600));
+    final slow = app.store.slowly = Completer<void>();
+    await tester.tap(find.text('Save'));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).readOnly,
+      isTrue,
+      reason: 'the field takes nothing that would be lost',
+    );
+    slow.complete();
+    app.store.slowly = null;
+    await app.finish();
+    expect(await app.storedNotes(), ['saved: One']);
+  });
+
+  testWidgets('letters typed while the ones before are stored are stored '
+      'before "Save"', (tester) async {
+    final app = await openBowl(tester);
+    await app.tapText('Add a note');
+    final slow = app.store.slowly = Completer<void>();
+    await tester.enterText(find.byType(TextField), 'One');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.enterText(find.byType(TextField), 'One two');
+    await tester.tap(find.text('Save'));
+    await tester.pump(const Duration(milliseconds: 20));
+    slow.complete();
+    app.store.slowly = null;
+    await app.finish();
+    expect(await app.storedNotes(), ['saved: One two']);
+  });
+
+  testWidgets('a long note opens where it was left, and is spoken paragraph '
+      'by paragraph', (tester) async {
+    final handle = tester.ensureSemantics();
+    final app = await bowl(tester, '$longNote\n\n$longNote\n$longNote');
+    double top() => tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ReadNotePage),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position
+        .pixels;
+    await app.tapText('Read the whole note');
+    expect(top(), 0);
+    expect(
+      find.bySemanticsLabel('3. Cut the chicken into strips.'),
+      findsNWidgets(3),
+    );
+    await tester.drag(find.byType(ReadNotePage), const Offset(0, -300));
+    await app.finish();
+    final left = top();
+    expect(left, greaterThan(100));
+    await app.systemBack();
+    await app.tapText('Read the whole note');
+    expect(top(), left);
+    handle.dispose();
   });
 }

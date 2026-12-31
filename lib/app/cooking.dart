@@ -76,7 +76,7 @@ class Cooking extends ChangeNotifier {
   };
 
   /// The unfinished meal to go back to, also after a restart. It always has
-  /// foods in it.
+  /// foods or a note in it.
   OpenMeal? get earlier => _earlier;
 
   /// What was taken out and can be put back.
@@ -196,7 +196,7 @@ class Cooking extends ChangeNotifier {
     try {
       return await _meals.readEarlier();
     } catch (_) {
-      if (before != null && before.ingredients.isNotEmpty) return before;
+      if (before != null && before.hasContent) return before;
       return _earlier?.id == _meal?.id ? null : _earlier;
     }
   }

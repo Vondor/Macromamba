@@ -133,6 +133,9 @@ final class OpenMeal {
   /// In the order in which they were put in.
   final List<OpenIngredient> ingredients;
 
+  /// Whether there is something in it that somebody could miss.
+  bool get hasContent => ingredients.isNotEmpty || note != null;
+
   late final _pot = Meal(ingredients.map((i) => i.ingredient));
 
   /// Everything in the pot. Without ingredients all of it is unknown, not 0.
@@ -245,13 +248,13 @@ SELECT id FROM recipe WHERE $_open AND deleted_at IS NULL
     return id == null ? null : readMeal(_store.select, id);
   }
 
-  /// The unfinished meal to go back to: the one that was put away last, if it
-  /// has any foods. Neither a restart nor an emptied meal hides it.
+  /// The unfinished meal to go back to: the one that was put away last and
+  /// has any foods or a note. Neither a restart nor an empty meal hides it.
   Future<OpenMeal?> readEarlier() async {
     final rows = await _store.select('''
 SELECT id FROM recipe r WHERE $_open AND deleted_at IS NOT NULL
-  AND EXISTS (SELECT 1 FROM recipe_ingredient i
-    WHERE i.recipe_id = r.id AND i.deleted_at IS NULL)
+  AND (note IS NOT NULL OR EXISTS (SELECT 1 FROM recipe_ingredient i
+    WHERE i.recipe_id = r.id AND i.deleted_at IS NULL))
   ORDER BY deleted_at DESC, change_no DESC LIMIT 1''');
     final id = rows.firstOrNull?['id'] as String?;
     return id == null ? null : readMeal(_store.select, id);

@@ -31,6 +31,7 @@ class AppField extends StatelessWidget {
     this.onDone,
     this.roomBelow = 20,
     this.lines,
+    this.isLocked = false,
   });
 
   final String label;
@@ -61,6 +62,9 @@ class AppField extends StatelessWidget {
   /// with a longer text.
   final int? lines;
 
+  /// Takes no letters for the moment.
+  final bool isLocked;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -82,6 +86,7 @@ class AppField extends StatelessWidget {
           : TextCapitalization.sentences,
       inputFormatters: inputFormatters,
       autofocus: hasFocusAtFirst,
+      readOnly: isLocked,
       scrollPadding: const EdgeInsets.all(20).copyWith(bottom: roomBelow),
       textInputAction: action,
       style: text.copyWith(color: colors.ink),
