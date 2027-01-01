@@ -12,6 +12,7 @@ import '../domain/targets/energy_need.dart';
 import '../domain/targets/target_numbers.dart';
 import '../domain/target_sources.dart';
 import '../domain/targets/target_suggestion.dart';
+import '../domain/units.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../l10n/target_texts.dart';
@@ -281,12 +282,12 @@ class NoTargetPage extends StatelessWidget {
             texts.height(draft.heightCm!),
           ),
           // Another answer may be in the way, so that it would be refused too.
-          if (_with(lowest(it)) != null)
+          if (_with(lowest(it), texts.units) != null)
             texts.weightTooLowFrom(texts.ourWeight(lowest(it))),
         ].join(' '),
         texts.weightTooLowMore,
         [
-          if (_with(lowest(it)) case final target?)
+          if (_with(lowest(it), texts.units) case final target?)
             AppButton(
               texts.calculateFor(texts.ourWeight(lowest(it))),
               onTap: () {
@@ -372,10 +373,10 @@ class NoTargetPage extends StatelessWidget {
   }
 
   /// The answer for another wanted weight, if it is a target.
-  SuggestedTarget? _with(double wantedKg) {
+  SuggestedTarget? _with(double wantedKg, Units units) {
     final before = draft.wantedKg;
     draft.wantedKg = wantedKg;
-    final answer = draft.answer;
+    final answer = draft.answerIn(units);
     draft.wantedKg = before;
     return answer is SuggestedTarget ? answer : null;
   }

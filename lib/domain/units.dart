@@ -28,6 +28,18 @@ enum Units {
   double kilogramsOf(double bodyWeight) =>
       this == us ? kilogramsOfPounds(bodyWeight) : bodyWeight;
 
+  /// [kilograms] that somebody typed beside [todayKg], today's weight. What a
+  /// page shows for today is today's: 70.3 kg show as 155 lb, which are 70.307
+  /// kg, and nobody can see that this would be more. In kilograms nothing is
+  /// rounded, so nothing changes.
+  double orToday(double kilograms, double todayKg) {
+    final shown = bodyWeight(todayKg);
+    return bodyWeight(kilograms) == shown ||
+            kilograms > todayKg && kilograms <= kilogramsOf(shown)
+        ? todayKg
+        : kilograms;
+  }
+
   /// The least whole number that is no less than [kilograms]. Rounded to the
   /// nearest, a limit would often be refused itself.
   int bodyWeightFrom(double kilograms) {

@@ -303,6 +303,52 @@ void main() {
     );
   });
 
+  testWidgets('what stands there for today is taken as the other weights', (
+    tester,
+  ) async {
+    final app = await open(tester, units: Units.metric);
+    await app.man('Lose fat, keep muscle', ['70.3', '100']);
+    await app.show();
+    final above = find.textContaining('more than you weigh today');
+    expect(above, findsOneWidget);
+    await change(app, Units.us);
+    expect(above, findsNothing, reason: 'a refusal may name the other units');
+    expect(fieldText(app, 0), '155');
+    await app.type('155', into: app.field(1));
+    await app.tapText('Change it');
+    await app.type('155', into: app.field(2));
+    await app.show();
+    expect(
+      find.textContaining('70\u00a0kg\u00a0/\u00a0155\u00a0lb slim weight'),
+      findsOneWidget,
+    );
+    await app.tapText('Take it');
+    final body = (await app.rows('body_data')).single;
+    expect(body['weight_kg'], 70.3);
+  });
+
+  testWidgets('a range for a very slim person is not upside down', (
+    tester,
+  ) async {
+    final app = await open(tester);
+    await app.openTarget();
+    await app.tapText('Build muscle');
+    await app.next();
+    await aboutYou(app, feet: '5', inches: '4');
+    await app.next();
+    await app.type('108', into: app.field(0));
+    await app.tapText('Change it');
+    await app.type('90', into: app.field(1));
+    await app.show();
+    expect(
+      find.text('Is that right? We calculate for 108 to 108\u00a0lb.'),
+      findsOneWidget,
+    );
+    await app.type('108', into: app.field(1));
+    await app.show();
+    expect(find.text('Take it'), findsOneWidget);
+  });
+
   for (final (language, typed) in [('de', '143,5'), ('pl', '143,5')]) {
     testWidgets('a decimal comma, $language', (tester) async {
       final app = await open(tester, language: language);

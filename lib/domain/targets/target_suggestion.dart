@@ -8,6 +8,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../units.dart';
 import 'energy_need.dart';
 import 'macro_split.dart';
 import 'target_numbers.dart';
@@ -261,11 +262,15 @@ final class SuggestedTarget extends TargetAnswer {
 /// [todayKg] changes no number; with it there may be an outlook and a caution.
 /// It is asked for only if the calories are so few that it matters whether
 /// somebody wants to lose weight or to stay.
+///
+/// For all three goals [units] are the ones that the weights are shown in: see
+/// [Units.orToday].
 TargetAnswer suggestForWeight(
   AboutYou you, {
   required double? wantedKg,
   required Training? training,
   double? todayKg,
+  Units units = Units.metric,
 }) {
   final open =
       you.refusal ??
@@ -274,6 +279,7 @@ TargetAnswer suggestForWeight(
         BodyField.training: training,
       });
   if (open != null || wantedKg == null || training == null) return open!;
+  if (todayKg != null) wantedKg = units.orToday(wantedKg, todayKg);
   final refusal =
       _unlikelyWeight(BodyField.weightWanted, wantedKg) ??
       (todayKg == null
@@ -315,11 +321,13 @@ TargetAnswer suggestForMuscle(
   required double? todayKg,
   required Training? training,
   double? slimKg,
+  Units units = Units.metric,
 }) {
   final open =
       you.refusal ??
       _missing({BodyField.weightToday: todayKg, BodyField.training: training});
   if (open != null || todayKg == null || training == null) return open!;
+  if (slimKg != null) slimKg = units.orToday(slimKg, todayKg);
   final refusal =
       _unlikelyWeight(BodyField.weightToday, todayKg) ??
       _tooLow(BodyField.weightToday, todayKg, you) ??
@@ -366,6 +374,7 @@ TargetAnswer suggestForLean(
   required double? wantedKg,
   required Training? training,
   double? slimKg,
+  Units units = Units.metric,
 }) {
   final open =
       you.refusal ??
@@ -377,6 +386,8 @@ TargetAnswer suggestForLean(
   if (open != null || todayKg == null || wantedKg == null || training == null) {
     return open!;
   }
+  wantedKg = units.orToday(wantedKg, todayKg);
+  if (slimKg != null) slimKg = units.orToday(slimKg, todayKg);
   final refusal =
       _unlikelyWeight(BodyField.weightToday, todayKg) ??
       _unlikelyWeight(BodyField.weightWanted, wantedKg) ??
@@ -454,8 +465,9 @@ NoSuggestion? _unlikelySlim(double? slimKg, double todayKg, AboutYou you) {
   final forHeight = (weightAtBmi(TargetNumbers.mostSlimBmi, height) + 1e-9)
       .floor();
   final highest = math.min(today, forHeight);
-  // 177 lb today are 80.29 kg, and may be typed again as the slim weight. It
-  // is counted as 80 kg all the same.
+  // Exactly today's is taken, also if it is no whole number of kg. 177 lb are
+  // 80.29 kg, and count as 80 kg all the same.
+  if (slimKg == todayKg && today <= forHeight) return null;
   if (slimKg > highest && !(slimKg <= todayKg && today <= forHeight)) {
     return SlimWeightTooHigh._(
       highest,
@@ -466,7 +478,9 @@ NoSuggestion? _unlikelySlim(double? slimKg, double todayKg, AboutYou you) {
     BodyField.slimWeight,
     slimKg,
     math.min(lowest.ceilToDouble(), suggested.toDouble()),
-    math.max(highest.toDouble(), slimKg),
+    today <= forHeight
+        ? math.max(highest.toDouble(), todayKg)
+        : highest.toDouble(),
   );
 }
 

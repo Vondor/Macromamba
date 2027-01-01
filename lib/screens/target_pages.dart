@@ -71,18 +71,21 @@ class TargetDraft {
     isPregnantOrBreastfeeding: isPregnant,
   );
 
-  TargetAnswer get answer => switch (goal) {
+  /// For the weights as they are shown in [units].
+  TargetAnswer answerIn(Units units) => switch (goal) {
     TargetGoal.weight => suggestForWeight(
       you,
       wantedKg: wantedKg,
       training: training,
       todayKg: asksToday ? todayKg : null,
+      units: units,
     ),
     TargetGoal.muscle => suggestForMuscle(
       you,
       todayKg: todayKg,
       training: training,
       slimKg: slimKg,
+      units: units,
     ),
     TargetGoal.lean => suggestForLean(
       you,
@@ -90,6 +93,7 @@ class TargetDraft {
       wantedKg: wantedKg,
       training: training,
       slimKg: slimKg,
+      units: units,
     ),
   };
 
@@ -137,6 +141,11 @@ String? refusalOnPage(AppTexts texts, NoSuggestion it, TargetDraft draft) =>
             texts.number(highest),
           ),
           BodyField.height => texts.slipOfHeight(lowest, highest),
+          BodyField.slimWeight => texts.slipOfSlim(
+            lowest,
+            highest,
+            draft.todayKg!,
+          ),
           _ => texts.slipOfWeight(lowest, highest),
         },
       WantedAboveToday() => texts.wantedAboveToday,
@@ -324,7 +333,11 @@ class _AboutYouPageState extends State<AboutYouPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final units = AppTexts.of(context).units;
-    if (units != _units) _unclear.clear();
+    if (units != _units) {
+      _unclear.clear();
+      // It may name a limit in the other units.
+      _problem = null;
+    }
     _units = units;
   }
 
