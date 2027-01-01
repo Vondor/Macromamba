@@ -642,7 +642,7 @@ void main() {
       () async {
         await a.days.add(Eaten.number('Ice', 200), _at(22));
         // What this app says about the version after its own.
-        final bytes = changed(await a.save(), (it) => it['version'] = 6);
+        final bytes = changed(await a.save(), (it) => it['version'] = 7);
         expect(
           () => decodeDataFile(bytes),
           throwsA(

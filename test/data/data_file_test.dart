@@ -814,7 +814,7 @@ SELECT $columns FROM recipe r JOIN recipe_ingredient i ON i.recipe_id = r.id
           decodeDataFile(utf8.encode(jsonEncode(json)));
       const format = 'macromamba-data';
       for (final newer in [
-        {'format': format, 'version': 6},
+        {'format': format, 'version': 7},
         {'format': format, 'version': 99, 'foods': 'other', 'secret': true},
       ]) {
         expect(() => read(newer), throwsFile(FileProblem.newerApp));

@@ -17,9 +17,10 @@ c6ba1ad69fc7a76c49ad9cdac3abf829ca481d1b MIT
 0b03b4543cc9f1c02ac74ee3705b0ff0586b4c70 MIT # archive, image: with "All rights reserved."
 
 # Apache, compared with the text of the Apache Software Foundation; the second
-# has the owner filled in at the end
+# has the owner filled in at the end, the third ends before the appendix
 7f46c3719a0a403d4334c3edcf49eb61b6f10a48 Apache-2.0
 f1ebaf177cc094069a5ffa3a965e9d871ff093c8 Apache-2.0
+ef67ab0b29e14fcc61de88058665c8fb707b6118 Apache-2.0 # cryptography: without the appendix
 
 # Two texts in one file: the BSD one of Flutter above, and for one file, a
 # file chooser, the second Apache one above.
