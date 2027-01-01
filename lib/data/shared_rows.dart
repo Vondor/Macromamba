@@ -33,17 +33,21 @@ Future<({SharedData data, Map<ThingKey, Content> rows})> _read(
       if (things.containsKey(id)) rows[(kind, id)] = it;
     }
   }
-  // Whoever has this database has all that was ever written in it.
-  final own = {
-    for (final row in await select(
-      'SELECT device_id, last_change_no FROM own_device '
-      'WHERE last_change_no > 0',
-    ))
-      row['device_id']! as String: row['last_change_no']! as int,
-  };
-  final knowledge = {
-    for (final it in SyncArea.values) it: {...own},
-  };
+  // Whoever has this database has all that was ever written in it. But only what
+  // was written in an area is said there: the last number of this phone goes up
+  // with every meal that is logged, and whoever gets only the recipes must not
+  // see that. A write that replaces another has a higher number, so the highest
+  // one that is left says it, together with what was noted in `sync_state`
+  // before another device replaced something.
+  final knowledge = {for (final it in SyncArea.values) it: <String, int>{}};
+  for (final it in SyncArea.values) {
+    final its = knowledge[it]!;
+    for (final thing in areas[it]!.values) {
+      for (final Version(:id) in thing.all) {
+        if (id.no > (its[id.by] ?? 0)) its[id.by] = id.no;
+      }
+    }
+  }
   for (final row in await select(
     'SELECT device_id, area, change_no FROM sync_state',
   )) {
@@ -60,6 +64,48 @@ Future<({SharedData data, Map<ThingKey, Content> rows})> _read(
   );
 }
 
+/// What the rules say of the pots, or of the one [potId], or null as long as
+/// this phone has never read the days of another device: then what the rows say is
+/// enough, and nobody has to wait for more.
+Future<SharedView?> readPots(Reader select, {String? potId}) async {
+  final others = await select(
+    "SELECT 1 FROM sync_state WHERE area = 'days' "
+    'AND device_id NOT IN (SELECT device_id FROM own_device) LIMIT 1',
+  );
+  if (others.isEmpty) return null;
+  final things = <ThingKey, Thing>{};
+  Future<Iterable<Content>> read(SyncKind kind, Iterable<String>? ids) async {
+    final contents = await readContents(select, kind, ids: ids);
+    final its = (await readVersions(
+      select,
+      kind,
+      ids: ids,
+    )).map((id, it) => MapEntry((kind, id), withRow(it, contents[id])));
+    things.addAll(its);
+    return its.values.map((it) => it.content).nonNulls;
+  }
+
+  await read(SyncKind.pot, potId == null ? null : [potId]);
+  final changes = await read(SyncKind.potChange, switch (potId) {
+    null => null,
+    // Also one whose row is gone, but that an entry of a day still names.
+    final id => {
+      for (final row in await select(
+        '''
+SELECT id FROM pot_change WHERE pot_id = ?
+  UNION SELECT id FROM version WHERE table_name = 'pot_change'
+    AND content IS NOT NULL AND instr(content, ?) > 0''',
+        [id, id],
+      ))
+        row['id']! as String,
+    },
+  });
+  await read(SyncKind.dayEntry, {
+    for (final it in changes) ?it['entry_id'] as String?,
+  });
+  return SharedView(const SharedData().withThings(things));
+}
+
 /// Makes the database what [data] says: what came of [readShared] and the data of
 /// the other devices. What is the same already is not touched, and nothing of it
 /// is a change of this phone.
@@ -69,13 +115,23 @@ Future<({SharedData data, Map<ThingKey, Content> rows})> _read(
 Future<void> writeShared(
   Transaction txn,
   String deviceId,
-  SharedData data,
-) async {
+  SharedData data, {
+  void Function(double done)? onProgress,
+}) async {
   final (data: before, :rows) = await _read(txn.rawQuery);
   final view = SharedView(data), viewBefore = SharedView(before);
+  final count = data.areas.values.fold(0, (all, it) => all + it.things.length);
+  var done = 0;
   for (final kind in SyncKind.values) {
-    final batch = txn.batch();
+    var batch = txn.batch();
     for (final (id, thing) in data.all(kind)) {
+      if (++done % _atOnce == 0) {
+        await batch.commit(noResult: true);
+        batch = txn.batch();
+        onProgress?.call(done / count);
+        // The pages stay alive between two of them.
+        await Future<void>.delayed(Duration.zero);
+      }
       final key = (kind, id);
       final old = before.thing(kind, id);
       final row = rows[key];
@@ -108,6 +164,8 @@ Future<void> writeShared(
   }
   await _writeKnowledge(txn, deviceId, data);
 }
+
+const _atOnce = 200;
 
 /// To what stays on this phone, and to ingredients that were taken out and can
 /// be put back. A saved recipe gets it with its row.
@@ -278,8 +336,7 @@ Future<void> _writeKnowledge(
   };
   for (final MapEntry(key: area, value: it) in data.areas.entries) {
     for (final MapEntry(key: by, value: no) in it.knowledge.entries) {
-      if (no <= (own[by] ?? 0)) continue;
-      if (by == deviceId) {
+      if (by == deviceId && no > (own[by] ?? 0)) {
         // Then somebody else writes under this id.
         throw StateError('a number that was not given out yet');
       }

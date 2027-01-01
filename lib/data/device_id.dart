@@ -12,6 +12,20 @@ String newId() => [
     _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
 ].join();
 
+/// Like [newId], but later in the order of ids than [id], and so near to it that
+/// this can go on for ever. 96 of the bits are random.
+String idAfter(String id) {
+  final next =
+      BigInt.parse(id, radix: 16) +
+      BigInt.one +
+      BigInt.parse(newId().substring(8), radix: 16);
+  // Once in four thousand million times there is no room. Then it is any id, and
+  // only the order is not promised.
+  return next.bitLength > 128
+      ? newId()
+      : next.toRadixString(16).padLeft(32, '0');
+}
+
 /// Whether [text] has the form of a [newId].
 bool isId(String text) => _id.hasMatch(text);
 

@@ -371,23 +371,35 @@ final class SharedChange {
 
   /// Every ingredient made of the food [source] [key] is one of the own food
   /// [foodId] from now on, as when somebody corrects a package. That is no edit
-  /// of the recipes.
+  /// of the recipes. An ingredient of an earlier correction that is erased counts
+  /// as one of the package, since that is what the recipe shows.
+  ///
+  /// The id of the new food has to come after those of the erased ones, because
+  /// of two own foods in the same version the one with the later id is used
+  /// ([Content.joinedWith]).
   void useOwnFood(String source, String key, String foodId) {
+    final view = SharedView(_data);
+    final gone = {
+      for (final (id, food) in _data.all(SyncKind.food))
+        if (source == 'product' &&
+            food.content?['copied_from_source'] == source &&
+            food.content?['copied_from_key'] == key &&
+            view.isGone(SyncKind.food, id))
+          id,
+    };
+    bool isIt(Map<String, Object?> part) =>
+        part['food_source'] == source && part['food_key'] == key ||
+        part['food_source'] == 'own' && gone.contains(part['food_key']);
     for (final (id, recipe) in _data.all(SyncKind.recipe)) {
       final now = recipe.mapped((it) {
         final content = it.content;
-        if (content == null ||
-            !content.parts.any(
-              (it) => it['food_source'] == source && it['food_key'] == key,
-            )) {
-          return it;
-        }
+        if (content == null || !content.parts.any(isIt)) return it;
         return it.withContent(
           Content(
             content.values,
             parts: [
               for (final it in content.parts)
-                it['food_source'] == source && it['food_key'] == key
+                isIt(it)
                     ? {...it, 'food_source': 'own', 'food_key': foodId}
                     : it,
             ],

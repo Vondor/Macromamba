@@ -183,13 +183,8 @@ class AppDatabase {
     return rows.firstOrNull?['value'] as String?;
   }
 
-  Future<void> writeSetting(SettingKey key, String value) => write(
-    (change) => change._txn.insert('setting', {
-      'name': key.name,
-      'value': value,
-      'set_at': change._at,
-    }, conflictAlgorithm: ConflictAlgorithm.replace),
-  );
+  Future<void> writeSetting(SettingKey key, String value) =>
+      write((change) => change.writeSetting(key, value));
 
   Future<void> close() => _db.close();
 }
@@ -228,6 +223,7 @@ Future<void> _erase(
   DatabaseExecutor db, {
   int? before,
   List<Break> breaks = const [],
+  int? emptiedAt,
 }) async {
   final isOut = [
     'deleted_at IS NOT NULL',
@@ -331,14 +327,18 @@ UPDATE version SET is_in_row = 0, content = NULL,
         before == null ||
         at < before &&
             !breaks.any((it) => at < it.at && at >= before - it.length),
+    emptiedAt: emptiedAt,
   );
 }
 
-/// The same for the versions in whose place another one is used.
+/// The same for the versions in whose place another one is used. One that lies
+/// there without a date, as it came to light just now, goes only if somebody
+/// empties the bin, at [emptiedAt].
 Future<void> _eraseOlder(
   DatabaseExecutor db,
-  bool Function(int at) isOver,
-) async {
+  bool Function(int at) isOver, {
+  int? emptiedAt,
+}) async {
   for (final row in await db.rawQuery(
     "SELECT DISTINCT table_name, id FROM version WHERE part = 'content' "
     'AND content IS NOT NULL AND is_erased = 0',
@@ -354,12 +354,15 @@ Future<void> _eraseOlder(
       content,
     );
     final older = {for (final it in thing.older) it.id};
+    final used = thing.used?.id;
     final now = thing.changed(
       contents: {
         for (final MapEntry(key: by, value: it) in thing.contents.entries)
-          by: switch (thing.olderSince(it)) {
+          by: switch (thing.olderSince(it) ?? emptiedAt) {
             final since? when older.contains(by) && isOver(since) =>
-              it.erased().withContent(null),
+              (used == null ? it : it.beaten(used, since)).erased().withContent(
+                null,
+              ),
             _ => it,
           },
       },
@@ -715,14 +718,37 @@ class Change {
   /// Every ingredient made of the food [from] is one of the own food [foodId] from
   /// now on, also in the versions of a recipe that lie beside its row. The
   /// ingredients that are in use need [copyFoodInto] as well.
-  Future<void> useOwnFood(({String source, String key}) from, String foodId) =>
-      _asOne(
-        () => replaceFoodInVersions(
-          _txn,
-          from: (from.source, from.key),
-          to: ('own', foodId),
-        ),
-      );
+  Future<void> useOwnFood(
+    ({String source, String key}) from,
+    String foodId,
+  ) => _asOne(() async {
+    await replaceFoodInVersions(
+      _txn,
+      from: (from.source, from.key),
+      to: ('own', foodId),
+    );
+    if (from.source != 'product') return;
+    // Another device can have said that a recipe has an earlier correction,
+    // which is erased. This phone shows the package in its place, and says so
+    // in the row, but not in the version.
+    for (final id in await erasedCorrections(_txn, from.key)) {
+      await replaceFoodInVersions(_txn, from: ('own', id), to: ('own', foodId));
+    }
+  });
+
+  /// An id for an own food that takes the place of a package. If a correction of
+  /// one is erased and the package is corrected again, two devices can hold the
+  /// same version of a recipe with two own foods, and then the later id counts.
+  /// So this one comes after those of all own foods that are erased.
+  Future<String> idForCorrection() async {
+    final last =
+        (await _txn.rawQuery(
+              "SELECT MAX(id) AS id FROM version WHERE table_name = 'food' "
+              'AND id NOT IN (SELECT id FROM food)',
+            )).single['id']
+            as String?;
+    return last == null ? newId() : idAfter(last);
+  }
 
   /// Notes for which entry of a day the portion [id] was taken, if nobody knew
   /// it. Nothing has changed by that, so nothing else is written.
@@ -747,10 +773,34 @@ class Change {
   /// Makes the store what came of [readShared] and the data of the other
   /// devices. That is no change of this phone. Not together with other changes in
   /// one write.
-  Future<void> writeShared(SharedData data) {
+  Future<void> writeShared(
+    SharedData data, {
+    void Function(double done)? onProgress,
+  }) {
     if (_changeNo != null) throw StateError('has other changes');
-    return shared.writeShared(_txn, _deviceId, data);
+    return shared.writeShared(_txn, _deviceId, data, onProgress: onProgress);
   }
+
+  /// The date for what goes to the bin in this write because another device says
+  /// so.
+  Future<int> binDate() => dateForBin(_txn, _at);
+
+  /// The same as [AppDatabase.writeSetting], together with the other changes.
+  Future<void> writeSetting(SettingKey key, String value) => _txn.insert(
+    'setting',
+    {'name': key.name, 'value': value, 'set_at': _at},
+    conflictAlgorithm: ConflictAlgorithm.replace,
+  );
+
+  /// Something new from another device was read just now.
+  Future<void> heardFrom(SyncArea area, String deviceId) => _txn.rawInsert(
+    '''
+INSERT OR REPLACE INTO sync_state
+    (device_id, area, change_no, last_success_at, last_error)
+  VALUES (?1, ?2, IFNULL((SELECT change_no FROM sync_state
+    WHERE device_id = ?1 AND area = ?2), 0), ?3, NULL)''',
+    [deviceId, area.name, _at],
+  );
 
   /// Puts the recipe [id] into the folder [folderId], or into none. That changes
   /// the recipe, but is no edit of it (docs/DATA_FORMAT.md, "Folders"). Whoever
@@ -783,7 +833,7 @@ class Change {
   /// Erases everything that lies in the bin, whenever it went there. Only for
   /// somebody who was asked.
   Future<void> emptyBin() => _asOne(() async {
-    await _erase(_txn);
+    await _erase(_txn, emptiedAt: _at);
     _hasErased = true;
   });
 

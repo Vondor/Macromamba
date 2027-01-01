@@ -67,7 +67,10 @@ final class Content {
 
   /// The same version on two devices, which can differ in one point: when the
   /// user corrects a package, its ingredients become ones of the new own food,
-  /// and that is no edit of the recipe. The own food goes before the package.
+  /// and that is no edit of the recipe. The own food goes before the package. Once
+  /// that food is erased, the package can have its values on one device and those
+  /// from before on another: then the order of the texts decides, as both must
+  /// take the same.
   Content joinedWith(Content other) {
     if (identical(this, other) || parts.length != other.parts.length) {
       return this;
@@ -84,8 +87,15 @@ final class Content {
   static bool _isInPlaceOf(Map<String, Object?> one, Map<String, Object?> it) {
     final isOwn = one['food_source'] == 'own';
     if (isOwn != (it['food_source'] == 'own')) return isOwn;
-    return '${one['food_key']}'.compareTo('${it['food_key']}') > 0;
+    final byKey = '${one['food_key']}'.compareTo('${it['food_key']}');
+    // The copies of an own food don't count.
+    return byKey != 0
+        ? byKey > 0
+        : !isOwn && _copyOf(one).compareTo(_copyOf(it)) > 0;
   }
+
+  static String _copyOf(Map<String, Object?> part) =>
+      '${part['nutrients']} ${part['food_name']}';
 
   @override
   bool operator ==(Object other) =>

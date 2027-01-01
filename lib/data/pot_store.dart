@@ -7,10 +7,13 @@ import 'dart:math' as math;
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/pot.dart';
+import '../domain/sync/content.dart';
+import '../domain/sync/shared_view.dart';
 import 'app_database.dart';
 import 'device_id.dart';
 import 'nutrients.dart';
 import 'open_meal.dart';
+import 'shared_rows.dart';
 import 'store_exception.dart';
 import 'tables.dart';
 
@@ -59,6 +62,7 @@ final class Pot {
     required this.mealsPerDay,
     required this.finishedGrams,
     required this.changes,
+    this._count,
     this._ingredients,
   });
 
@@ -79,21 +83,34 @@ final class Pot {
   /// Those in use, the last one first.
   final List<PotChange> changes;
 
+  /// What the rules for several devices say: they alone know which portions a
+  /// device had seen when it counted. Null if no other device was ever read.
+  final ({Portions from, List<PotChange> taken})? _count;
+
   /// Null if they were not read, because nothing is left.
   final String? _ingredients;
 
   /// Computed, never stored. Not below nothing.
-  late final Portions left = switch (leftIn(portions, changes)) {
-    final left when left > Portions.none => left,
-    _ => Portions.none,
+  late final Portions left = switch (_count) {
+    (:final from, :final taken) => _notBelowNothing(
+      leftWithoutCorrections(from, taken),
+    ),
+    null => _notBelowNothing(leftIn(portions, changes)),
   };
+
+  static Portions _notBelowNothing(Portions it) =>
+      it > Portions.none ? it : Portions.none;
 
   bool get isEmpty => left == Portions.none;
 
   /// Whether the pot has fewer portions because of the change with this [id].
   /// Not so if it is gone, or if somebody has counted the pot since.
-  bool takesOff(String? id) =>
-      changes.any((it) => it.id == id && !_isInCount(it));
+  bool takesOff(String? id) => switch (_count) {
+    (from: _, :final taken) => taken.any(
+      (it) => it.id == id && it.kind != PotChangeKind.corrected,
+    ),
+    null => changes.any((it) => it.id == id && !_isInCount(it)),
+  };
 
   /// The same for something new that was eaten [at] a time, or null for now.
   bool wouldTakeOff(DayTime? at) => switch (newestCorrection(changes)) {
@@ -218,8 +235,9 @@ $_head FROM pot WHERE deleted_at IS NULL
     )) {
       (changes[row['pot_id']] ??= []).add(_changeOf(row));
     }
+    final view = await readPots(_store.select);
     final pots = [
-      for (final row in rows) _potOf(row, changes[row['id']] ?? const []),
+      for (final row in rows) _potOf(row, changes[row['id']] ?? const [], view),
     ];
     return [for (final pot in pots) pot.isEmpty ? pot : await read(pot.id)];
   }
@@ -621,10 +639,14 @@ SELECT 1 FROM pot p JOIN pot_change c ON c.id = ?
         ),
       ))
         _changeOf(row),
-    ]);
+    ], await readPots(select, potId: id));
   }
 
-  static Pot _potOf(Map<String, Object?> row, List<PotChange> changes) {
+  static Pot _potOf(
+    Map<String, Object?> row,
+    List<PotChange> changes,
+    SharedView? view,
+  ) {
     final portions = Portions.of(row['portions']! as num);
     return Pot._(
       id: row['id']! as String,
@@ -638,6 +660,10 @@ SELECT 1 FROM pot p JOIN pot_change c ON c.id = ?
       ),
       finishedGrams: (row['finished_weight_g'] as num?)?.toDouble(),
       changes: changes,
+      // It can have come or gone between two reads.
+      count: view?.content(SyncKind.pot, row['id']! as String) == null
+          ? null
+          : view!.countOfPot(row['id']! as String),
       ingredients: row['ingredients'] as String?,
     );
   }

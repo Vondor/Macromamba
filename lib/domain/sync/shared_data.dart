@@ -67,11 +67,38 @@ final class SharedData {
       if (areas.contains(area)) area: value,
   });
 
-  SharedData joinedWith(SharedData other) => SharedData({
+  SharedData joinedWith(SharedData other) {
+    final all = _joinedWith(other);
+    // Of two corrections of a package, one that is erased must not go before the
+    // one that is in use. So it is the package again before the two are compared.
+    final view = SharedView(all);
+    final mine = _withPackages(view), theirs = other._withPackages(view);
+    return identical(mine, this) && identical(theirs, other)
+        ? all
+        : mine._joinedWith(theirs);
+  }
+
+  SharedData _joinedWith(SharedData other) => SharedData({
     ...areas,
     for (final MapEntry(key: area, :value) in other.areas.entries)
       area: this[area].joinedWith(value),
   });
+
+  /// The same object if nothing is to do.
+  SharedData _withPackages(SharedView view) {
+    final changed = {
+      for (final (id, recipe) in all(SyncKind.recipe))
+        if (recipe.mapped((it) {
+              final content = it.content;
+              if (content == null) return it;
+              final now = view.withPackages(content);
+              return identical(now, content) ? it : it.withContent(now);
+            })
+            case final now when !identical(now, recipe))
+          (SyncKind.recipe, id): now,
+    };
+    return changed.isEmpty ? this : withThings(changed);
+  }
 
   SharedData withThings(Map<ThingKey, Thing> changed) => SharedData({
     ...areas,
@@ -104,7 +131,7 @@ final class SharedData {
           ? thing.mapped((it) => it.erased())
           : thing;
     });
-    return erased._withoutLeftovers();
+    return erased._withPackages(SharedView(erased))._withoutLeftovers();
   }
 
   static Thing _markOlder(Thing its, int now, bool Function(int) isOver) {

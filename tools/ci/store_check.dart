@@ -37,6 +37,7 @@ import 'package:macromamba/screens/meal_pages.dart';
 import 'package:macromamba/screens/recipes_page.dart';
 import 'package:macromamba/domain/pot.dart';
 import 'package:macromamba/domain/sync/content.dart';
+import 'package:macromamba/domain/sync/shared_data.dart';
 import 'package:macromamba/domain/sync/thing.dart';
 import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/widgets/app_text.dart';
@@ -1005,11 +1006,18 @@ Future<void> _sharesAll(AppDatabase db) => db.write((change) async {
     ),
     passedAt: 0,
   );
-  final more = data.withThings({
-    (SyncKind.recipe, id): recipe.changed(
-      contents: {...recipe.contents, older.id: older},
-    ),
-  });
+  // Whoever has a version knows it.
+  final more = data
+      .joinedWith(
+        SharedData({
+          SyncArea.kitchen: AreaData(knowledge: {older.id.by: older.id.no}),
+        }),
+      )
+      .withThings({
+        (SyncKind.recipe, id): recipe.changed(
+          contents: {...recipe.contents, older.id: older},
+        ),
+      });
   await change.writeShared(more);
   _expect(await change.readShared() == more, 'the shared data have changed');
   await change.writeShared(data);

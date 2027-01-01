@@ -221,6 +221,58 @@ void main() {
     ]);
   });
 
+  for (final isLast in [true, false]) {
+    test(
+      'a package is corrected again after the first correction was erased; '
+      'the one who did not know it reads ${isLast ? 'last' : 'first'}',
+      () async {
+        final other = await SharedPhone.open();
+        final bar = await phone.products.keep(
+          '2900000000018',
+          'Bar',
+          kcal(200),
+        );
+        final id = await phone.recipe('Soup', [
+          part('product', bar.key, name: 'Bar'),
+        ]);
+        final first = await phone.foods.add(
+          'First',
+          kcal(210),
+          copyOf: bar,
+          takesPlace: true,
+        );
+        await other.get([await phone.read()]);
+        await other.recipes.rename(id, 'Hot soup');
+        await phone.foods.delete(first);
+        await phone.store.write((change) => change.emptyBin());
+        // Here it is the package again, and still the first correction there.
+        await phone.get([await other.read()]);
+        Future<Object?> foodOf(SharedPhone it) async =>
+            (await it.row(SyncKind.recipe, id)).parts.single['food_key'];
+        expect(await foodOf(phone), bar.key);
+        expect(await foodOf(other), first.id);
+        final second = await phone.foods.add(
+          'Second',
+          kcal(220),
+          copyOf: bar,
+          takesPlace: true,
+        );
+        expect(second.id.compareTo(first.id), greaterThan(0));
+        expect(await foodOf(phone), second.id);
+        final both = isLast ? [phone, other] : [other, phone];
+        for (final it in [...both, ...both]) {
+          await it.get([await (it == phone ? other : phone).read()]);
+        }
+        for (final it in both) {
+          expect(await foodOf(it), second.id);
+          expect((await it.recipes.read(id)).name, 'Hot soup');
+          await expectRowsFit(it);
+        }
+        expect(told(await phone.read()), told(await other.read()));
+      },
+    );
+  }
+
   test('targets and the body', () async {
     const body = BodyData(age: 35, heightCm: 168);
     const target = DailyTarget(
