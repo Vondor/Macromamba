@@ -113,7 +113,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 ## M6
 
-- M6.1 Joining the data of several devices, without a network ([`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices), D-050). Status: the rules are built and tested in memory. Open: storing what they need, which changes the tables and waits for the maintainer's consent; until then nothing in the app uses them. A separate tester tried them with 80,000 random histories; what it found about pots and saved files is corrected.
+- M6.1 Joining the data of several devices, without a network ([`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices), D-050). Status: the rules are built, and since version 5 of the data the phone stores what they need (D-055). No device reads another one yet (M6.2). A separate tester tried them with 80,000 random histories; what it found about pots and saved files is corrected.
 
 ## M8: tests and store release
 
