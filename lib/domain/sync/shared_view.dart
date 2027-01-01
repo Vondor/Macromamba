@@ -80,15 +80,20 @@ final class SharedView {
 
   /// What is left in a pot, as in [leftIn].
   Portions leftInPot(String potId) {
+    final (:from, :taken) = countOfPot(potId);
+    return leftWithoutCorrections(from, taken);
+  }
+
+  /// How many portions there were, as cooked or as last counted, and what was
+  /// taken out of these.
+  ({Portions from, List<PotChange> taken}) countOfPot(String potId) {
     final changes = _countedOf(potId);
     final cooked = Portions.of(
       content(SyncKind.pot, potId)!['portions']! as num,
     );
     final count = newestCorrection([for (final it in changes) it.first]);
     if (count == null) {
-      return leftWithoutCorrections(cooked, [
-        for (final it in changes) it.first,
-      ]);
+      return (from: cooked, taken: [for (final it in changes) it.first]);
     }
     final counts = changes.firstWhere((it) => it.first.id == count.id);
     final knew = data
@@ -108,10 +113,13 @@ final class SharedView {
                 (change.first.day, change.first.time),
                 (count.day, count.time),
               );
-    return leftWithoutCorrections(count.counted!, [
-      for (final it in changes)
-        if (!isIn(it)) it.first,
-    ]);
+    return (
+      from: count.counted!,
+      taken: [
+        for (final it in changes)
+          if (!isIn(it)) it.first,
+      ],
+    );
   }
 
   /// The changes that count for a pot, each as every device has written it. A
@@ -218,19 +226,43 @@ final class SharedView {
           parts: [for (final it in content.parts) _withFood(it)],
         );
 
+  /// [content] with the package in the place of each of its corrections that is
+  /// erased, or the same if there is none.
+  Content withPackages(Content content) =>
+      _packages.isEmpty ||
+          !content.parts.any(
+            (it) =>
+                it['food_source'] == 'own' &&
+                _packages.contains(it['food_key']),
+          )
+      ? content
+      : Content(
+          content.values,
+          parts: [
+            for (final it in content.parts)
+              _packages.contains(it['food_key']) ? _withFood(it) : it,
+          ],
+        );
+
+  /// The own foods that are erased and were corrections of a package. Once that
+  /// is so, only the package names the source.
+  late final _packages = {
+    for (final (id, food) in data.all(SyncKind.food))
+      if (food.content case final its?
+          when its['copied_from_source'] == 'product' &&
+              isGone(SyncKind.food, id) &&
+              isInUse(SyncKind.product, '${its['copied_from_key']}'))
+        id,
+  };
+
   Map<String, Object?> _withFood(Map<String, Object?> part) {
     final id = '${part['food_key']}';
     if (part['food_source'] != 'own') return part;
     final food = data.thing(SyncKind.food, id)?.content;
     if (food == null) return part;
-    // Once a corrected package is erased, only the package names the source.
-    final isPackage =
-        isGone(SyncKind.food, id) &&
-        food['copied_from_source'] == 'product' &&
-        isInUse(SyncKind.product, '${food['copied_from_key']}');
     return {
       ...part,
-      if (isPackage) ...{
+      if (_packages.contains(id)) ...{
         'food_source': 'product',
         'food_key': food['copied_from_key'],
       },

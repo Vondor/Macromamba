@@ -9,7 +9,7 @@ The basic foods are not in it. They lie in a read-only file inside the app ([`FO
 ## Never stored here
 
 - Pregnancy: it is asked, used and forgotten.
-- Passwords and sign-in keys: only in Android's secret store. The password of a [saved file](#with-a-password) is nowhere at all.
+- Passwords and sign-in keys: only in Android's secret store. The password of a [saved file](#with-a-password) is nowhere at all, and of that of the files in the cloud only a few digits of a checksum of its key, to tell whether one is right.
 - Other people's addresses.
 
 A test looks through the names of all tables, columns and settings for them. It cannot see what a later step writes into a text column, so each step keeps to this list. `sync_state.last_error` in particular holds the kind of an error, never its text, which may contain an address.
@@ -35,7 +35,7 @@ A test looks through the names of all tables, columns and settings for them. It 
 
 ### One thing, one id
 
-Three tables hold at most one row for one thing. Their id is made of that thing, so two devices that never met make the same id, and later see two versions of one row instead of two rows. The tables refuse any other id.
+All other ids are random (`newId`), but that of a [package corrected again](#joining-several-devices) is also later than some others. Three tables hold at most one row for one thing. Their id is made of that thing, so two devices that never met make the same id, and later see two versions of one row instead of two rows. The tables refuse any other id.
 
 | Table | Id | Example |
 |---|---|---|
@@ -119,7 +119,7 @@ Each folder, recipe, food, pot and own weight, and each portion taken back with 
 
 ### What stays after erasing
 
-An entry in `erased` keeps the id of the row, so that other devices erase it too. A random id says nothing. The ids of [three tables](#one-thing-one-id) do: **the barcode of a deleted product, the unit and food of a deleted own weight (for a basic food its code) and the day from which a deleted target counted stay readable**, together with the time. Values and typed names never stay. Step M6.2 decides how such entries go into the cloud files.
+An entry in `erased` keeps the id of the row, so that other devices erase it too. A random id says nothing. The ids of [three tables](#one-thing-one-id) do: **the barcode of a deleted product, the unit and food of a deleted own weight (for a basic food its code) and the day from which a deleted target counted stay readable**, together with the time. Values and typed names never stay. In [the files of the cloud](#files-in-the-users-cloud) such an id is only in the file of its own area: the day of a deleted target in that of weight, age and target, the barcode of a deleted product in that of the recipes.
 
 ### Amounts as entered
 
@@ -195,9 +195,9 @@ Example: 14 portions, 5 eaten. The phone counts 8 (`portions` 1), the tablet, wi
 |---|---|
 | `own_device` | each id this database was written under on some phone, with the last change number given out: `device_id`, `last_change_no`; `is_retired`: 1 once a newer id has replaced it, and from the start for an id that only stands for [a phone in a file](#cooked-pots-and-days) |
 | `clock` | one row for [How 28 days are counted](#how-28-days-are-counted): `seen_at`, `doubted_at` or empty |
-| `setting` | `name`, `value`, `set_at`. Names so far: `view`: `simple` or `gym`; `language`: `phone` (as the phone is set), `de`, `en` or `pl`; `look`: `phone`, `light` or `dark`; `units`: `metric` or `us`, which changes only what is shown and typed; `chart`: `bar`, `plate`, `bowl` or `snake`; `daily`: `on` or `off`, whether amounts are compared with those for a day; `start`: `cook`, `recipes` or `day`, the tab the app opens with; `breaks`, which nobody chooses: the [breaks](#how-28-days-are-counted) as JSON, each `[start of the app, length]` in milliseconds. No row, or a value this version does not know, counts as `phone`, for `view` as `simple`, for `units` as `metric`, for `chart` as `bar`, for `daily` as `on`, for `start` as `cook`, for `breaks` as none |
+| `setting` | `name`, `value`, `set_at`. Names so far: `view`: `simple` or `gym`; `language`: `phone` (as the phone is set), `de`, `en` or `pl`; `look`: `phone`, `light` or `dark`; `units`: `metric` or `us`, which changes only what is shown and typed; `chart`: `bar`, `plate`, `bowl` or `snake`; `daily`: `on` or `off`, whether amounts are compared with those for a day; `start`: `cook`, `recipes` or `day`, the tab the app opens with; `breaks`, which nobody chooses: the [breaks](#how-28-days-are-counted) as JSON, each `[start of the app, length]` in milliseconds. No row, or a value this version does not know, counts as `phone`, for `view` as `simple`, for `units` as `metric`, for `chart` as `bar`, for `daily` as `on`, for `start` as `cook`, for `breaks` as none. `cloud`, which nobody chooses either: what this phone has to remember about [the files in the cloud](#what-this-phone-remembers), as JSON; without it everything is read and written again |
 | `version` | who wrote what, see [there](#who-wrote-what). Since version 5 |
-| `sync_state` | what was read from which device, per area of data: `device_id`, `area`, `change_no` up to which everything is known, `last_success_at` or empty (the device's last contact), `last_error` or empty |
+| `sync_state` | what was read from which device, per area of data: `device_id`, `area`, `change_no` up to which everything is known, `last_success_at` or empty (when something new of it was last read from the cloud), `last_error` or empty (not used so far). The rows of this phone's own id say what it wrote itself, also after another device has replaced it |
 
 Android adds a table of its own, `android_metadata`.
 
@@ -459,7 +459,7 @@ The rows are written in the order of the file, so what counts among entries of t
 
 ## Joining several devices
 
-The rules (step M6.1, D-050) are in `lib/domain/sync/` and work in memory. Since version 5 the store writes down what they need with every change, see [Who wrote what](#who-wrote-what). **No device reads another one yet:** nothing in the app calls `Change.writeShared`, which writes what comes of reading others, and nothing leaves the phone.
+The rules (step M6.1, D-050) are in `lib/domain/sync/` and work in memory. Since version 5 the store writes down what they need with every change, see [Who wrote what](#who-wrote-what). [Files in the user's cloud](#files-in-the-users-cloud) carry them from one device to the other. **Nothing in the app does that yet:** no page calls `CloudSync`, there is no connection to a cloud, and nothing leaves the phone (M6.3 to M6.5).
 
 Each device writes only its own state and reads those of the others. **Other than in the file to take along, all end up equal:** a newer version takes the place of an older one, and what was deleted goes everywhere. The order of reading does not matter, and reading the same again changes nothing.
 
@@ -468,14 +468,17 @@ Each device writes only its own state and reads those of the others. **Other tha
 - **Two edits that did not know of each other:** the newer one is used, the other lies in the bin as an older version for four weeks. The same content written twice is no conflict. Every older version can be used again (`useOlder`); the one used so far then lies in the bin instead. One of a recipe can also become a recipe beside it (`bringBackOlder`).
 - **Out of a file** (`takeFromFile`), for example on a new phone: nobody knows what happened since it was saved, so it is marked. Whatever a user has written on any device goes before it, also an older edit, a move or a deletion. If the content differs, the one from the file lies in the bin as an older version. If the thing was deleted elsewhere, also long ago, it lies in the bin for four weeks from the moment this is noticed. If nobody has written or deleted anything, it is used, and of two files the one saved later. Changed, moved or brought back by the user it counts like any other change.
 - **Moves** follow [Folders](#folders); ingredients of own foods follow [Changed and edited](#changed-and-edited): a recipe always says what the food says now.
+- **A join never leaves a thing without content.** If each side claims to know all that the other has, both keep theirs. Devices that count properly never come to that, only a made-up number does.
 - **What is left in a pot** is computed [as always](#what-is-left-in-a-pot). With one difference: a count has a list of the changes whose portions were gone when it was made, as far as the device knew. These are never taken off again, whatever the clocks say. Of the others only those are left out that were eaten at an earlier time than that of the count. A count without a list, from before there was one, goes by number and time as today. If two devices corrected one entry, each took its portions out; deleting one of these changes deletes all of that entry that the device knows.
 - **The bin** is tidied after every reading. An erased thing leaves its id and marks, so a device that was away for months brings back nothing. If it changed the thing without knowing of the deletion, it has the content still, and the thing is there again.
 
-**What the rules don't catch:** if the own food made from a corrected package is erased and the package is corrected again, the store gives the recipe the new food, while the rules keep the erased one; two devices could then hold different content for one version, which has to be solved before one reads the other (M6.2). If somebody corrects a package on one device while a recipe with it is edited on another, the edited recipe keeps the package as an ingredient, with its old values, until somebody picks the corrected food there; other recipes get it. If two devices correct the same portion around a count and one clock is wrong, the pot can show too few portions until the next count. Beside that, portions given away from a pot that was erased since are missing if another device's portion brings the pot back. If a used recipe comes back whose own food was erased in a newer version than that device had, the recipe shows its own copy of the food. And the caller has to give dates for the bin that a wrong clock has not touched (`dateForBin`).
+**A package that is corrected again** after its first correction was erased: an ingredient of the erased one counts as one of the package, in the store and in the rules, so it becomes one of the new correction on every device. Three things see to that, without a new column: before two devices are joined, every ingredient of a correction that is erased on either of them is one of the package again; of two corrections in the same version of a recipe the one with the greater id is used; and the id of a correction comes after those of all own foods that are erased on this phone (`idAfter`, 96 of its 128 bits are random). If a correction was erased before another device ever saw it, that one still has the values from before in the recipe: then both take those whose text (`nutrients`, then `food_name`) is greater. That is no better than the other, but the same everywhere.
+
+**What the rules don't catch:** if somebody corrects a package on one device while a recipe with it is edited on another, the edited recipe keeps the package as an ingredient, with its old values, until somebody picks the corrected food there; other recipes get it. If two devices correct the same portion around a count and one clock is wrong, the pot can show too few portions until the next count. Beside that, portions given away from a pot that was erased since are missing if another device's portion brings the pot back. If a used recipe comes back whose own food was erased in a newer version than that device had, the recipe shows its own copy of the food. And the caller has to give dates for the bin that a wrong clock has not touched (`dateForBin`).
 
 ### Who wrote what
 
-Since version 5 (agreed by the maintainer on 2027-01-01) the phone remembers of each recipe, food, pot, entry of a day and so on which device changed, moved, brought back or deleted it, and when. Everything about that is in **one table, `version`**. It stays on this phone until the user switches on sharing with own devices (M6.2), and is not in a file to take along.
+Since version 5 (agreed by the maintainer on 2027-01-01) the phone remembers of each recipe, food, pot, entry of a day and so on which device changed, moved, brought back or deleted it, and when. Everything about that is in **one table, `version`**. It stays on this phone until the user switches on sharing with own devices, then the rows of the areas that are switched on go into [the files of the cloud](#files-in-the-users-cloud). It is not in a file to take along.
 
 **One row is one write about a thing that still counts.** Usually a thing has one, its last edit. The table has no row for an ingredient (it belongs to its recipe), nor for a recipe that is not `saved`.
 
@@ -498,9 +501,9 @@ Since version 5 (agreed by the maintainer on 2027-01-01) the phone remembers of 
 
 **Who writes it.** Only `Change`, in the same transaction as the change itself, with `VersionKeeper` (`lib/data/version_keeper.dart`). That does not decide anything: it gives the rules in `lib/domain/sync/` what the change is about, and stores what they say. So the store and the rules can't drift apart, and `test/data/shared_store_random_test.dart` compares them after every step of made-up histories.
 
-**Who reads it.** `readShared` in `lib/data/shared_rows.dart` turns the whole database into the form of the rules, and `writeShared` writes back what came of reading others: rows, versions, what was erased, and in `sync_state` up to which number every known device is known, also those heard of through another one. The areas there are `kitchen`, `days` and `body`. A row that the rules take out of the bin or into it gets this device's stamp; otherwise the five columns are those of the version that is used. What stays on this phone, a draft or an ingredient in the bin, gets the name and values of an own food too.
+**Who reads it.** `readShared` in `lib/data/shared_rows.dart` turns the whole database into the form of the rules, and `writeShared` writes back what came of reading others: rows, versions, what was erased, and in `sync_state` up to which number every known device is known, also those heard of through another one, and this phone itself. **That number is said per area:** the highest one of a device that this area still has, or that `sync_state` noted for it. The last number of this phone (`own_device`) is not used, because it goes up with every meal that is logged, and a file with only the recipes would tell that. The areas there are `kitchen`, `days` and `body`. A row that the rules take out of the bin or into it gets this device's stamp; otherwise the five columns are those of the version that is used. What stays on this phone, a draft or an ingredient in the bin, gets the name and values of an own food too.
 
-**What the pages show is as before.** They read the same rows as in version 4. What is left in a pot is still computed from `changed_by`, `change_no` and the times, without `knew`. On one phone both give the same number, unless a pot with portions out of a file was counted while the clock was far behind: the page may then show fewer left than the rules with `knew`. Once other devices are read, a page has to ask `SharedView.leftInPot`, since only that knows what each device had seen (M6.2).
+**What the pages show is as before.** They read the same rows as in version 4. As long as no other device's days were read, what is left in a pot is computed from `changed_by`, `change_no` and the times, without `knew`. On one phone both give the same number, unless a pot with portions out of a file was counted while the clock was far behind: the page may then show fewer left than the rules with `knew`. Once the days of another device were read (`sync_state` has a row for them), `PotStore` asks the rules (`SharedView.leftInPot`), since only these know what each device had seen.
 
 **A portion that is all that keeps a pot:** if another device had deleted the pot, putting that portion back puts the pot into the bin. "Undo" right after that brings back both.
 
@@ -515,6 +518,97 @@ Since version 5 (agreed by the maintainer on 2027-01-01) the phone remembers of 
 - A draft that changes a recipe counts as begun from the recipe as it is: both were on this phone.
 
 What the file to take along says about a count can be worked out from the order of the changes and their `writer`; the store does that when it reads one.
+
+## Files in the user's cloud
+
+Step M6.2. The code is `cloud_sync.dart` (when what is read and written), `cloud_file.dart` (the frame), `cloud_content.dart` (what is in it), `cloud_folder.dart` (what a cloud has to offer) and `cloud_state.dart`, all in `lib/data/`. No page uses it yet.
+
+**One file per device and area.** The areas are switched on one by one: `kitchen` (folders, recipes, own foods, products, weights of pieces and spoons, names of devices), `days` (entries of the days, pots and their changes) and `body` (targets and body data). A file has its own area and nothing of the others; `SyncKind` in `lib/domain/sync/content.dart` says what belongs where. Each device writes only its own files and reads those of all others.
+
+**The name** is `macromamba-<area>-<device>-<number>.cloud`: the area in small letters, the device id (32 hexadecimal digits) and a whole number from 1 to 12 digits without leading zeros. The number goes up with every file that the device writes, whatever the area, and none is used twice. A file is never written over: a newer one gets a new name, and the older one is deleted once the newer one was read back as it was sent. Only the newest good file of a device and area counts. Files with any other name are left alone.
+
+### The form of a file
+
+One line of text, and behind it bytes:
+
+```json
+{"format":"macromamba-cloud","version":1,"area":"kitchen","device":"00112233445566778899aabbccddeeff","number":7,"password_no":0,"password_by":"00000000000000000000000000000000","length":1234}
+```
+
+- **The first line** is a JSON object in ASCII, at most 2,048 bytes with the line feed (`0A`) that ends it. `area`, `device` and `number` are those of the name. `password_no` and `password_by` say [which password counts](#setting-changing-and-removing-the-password). `length` is the number of bytes behind the line. A file with a password also has `lock`, with the same seven fields and limits as in [a saved file](#with-a-password). Other fields are not allowed.
+- **Without a password:** the content, packed with gzip (RFC 1952), and the 32 bytes of the SHA-256 of everything before them, the first line included. That finds a broken transfer. It does not stop somebody who changes the file on purpose.
+- **With a password:** the packed content, locked with XChaCha20-Poly1305, and its seal of 16 bytes. The additional data are the bytes of the first line with its line feed. So area, device, number and everything else in the line are bound into the seal, and a file that is moved to another name or place does not open. The key comes from the password as in a saved file (Argon2id, 32 MiB, 2 rounds, password in NFC and UTF-8).
+- **One key for all files of a password:** the device that sets it makes the salt, and all others use the same, so the key is computed once per start of the app. The nonce of 24 bytes is new and random for every file.
+- **Neither kind is taken for the other.** A saved file begins with another `format`, is one JSON object without a line feed and seals another header. A cloud file is none of that, and the locked bytes of one in the frame of the other don't open, also under the same password.
+
+**The content** is a JSON object in UTF-8 without spaces or line breaks:
+
+```json
+{"knowledge":{"<device>":12},"things":[{"table":"recipe","id":"<id>","content":[{"written_by":"<device>","written_no":12,"written_at":1800000000000,"content":{"values":{"name":"Chili"},"parts":[]}}],"return":[],"move":[]}]}
+```
+
+- `knowledge`: of each device the change number up to which this one knows everything in this area.
+- `things`: everything of the area, also what lies in the bin and what is left of erased things. The app writes them in a fixed order; a reader must take any. `table` and `id` are as in the tables. `content`, `return` and `move` are lists of the versions of that `part`, as in [`version`](#who-wrote-what). `content` has at least one; the other two are left out if empty, and only a recipe has `move`.
+- **A version** has the columns of the table `version` under their names: `written_by`, `written_no`, `written_at`, `content`, `folder_id`, `deleted_at`, `beaten_by` (`[[device, number, moment], …]`), `passed_at`, `is_erased`, `is_gone_with_pot`, `is_replaced`, `is_copy` and `knew`. What is empty is left out, and a mark is there only if it is set, as `true`. `is_in_row` is not there: `content` always has the content itself.
+- **`content` of a version** has `values`, all columns of the table but `id`, `changed_by`, `change_no`, `changed_at` and `deleted_at`, and of a recipe also without `kind`, `folder_id`, `folder_set_at`, `edited_by`, `edited_no`, `edited_at`, `begun_by` and `begun_no`. A recipe with ingredients also has `parts`, each with `position`, `food_source`, `food_key`, `food_name`, `nutrients`, `amount`, `unit` and `grams`. All columns are there, also empty ones as `null`, and no others. JSON inside a column (`nutrients`, `ingredients`) stays a text.
+
+The same data always give the same content, so a phone can tell that it has nothing new to write. **What is not in any file:** unfinished meals, settings, the bin of ingredients, the last change number of the phone, and anything of an area that is off. A change of this form gets a new `version`, also if a table gets a new column: the test that compares the columns fails then.
+
+**What is refused:** more than 16 MiB, or more than 64 MiB unpacked (unpacking stops there); a first line that is not as above, which is looked at before anything is computed; more than 1,000 devices, 400,000 things or versions, 1,000 versions of one part or 10,000 ingredients; any unknown field, any value the tables would refuse, an id that does not fit to what it names; a version that the file's own `knowledge` does not cover; and a file that has a change of this phone that it has not made yet. One wrong field refuses the whole file. If a file only claims in `knowledge` to know more changes of this phone than there are, the claim is cut to the real number and the rest counts, because the other device can have that from a made-up file.
+
+**Numbers that are not believed**, as after the highest one there is no other: a `password_no` above 1,000,000, or more than 1,000 above the one this phone knows (the first time: above 0, or above the lowest if all files are locked); such a file is `damaged`, and the one before is tried. And a file with this phone's own id and a higher number than it has given counts only if it is whole and at most 1,000,000 ahead.
+
+### A round
+
+`CloudSync.run(areas, password)` does one round. At most one runs at a time.
+
+1. **List** the folder. Delete this phone's files of every area that is off, before anything else, also if the password is missing and if all areas are off. That is all files that are listed and all that this phone remembers to have begun, as the list may not show one yet. Then list again. Until every deletion has worked and a list shows none of them, that is reported (`notRemoved`) and tried again in the next round. So whoever switches an area off calls rounds until that note is gone.
+2. **Read** the newest file of every other device and area that is on, if its number is higher than that of the last one read. If it is broken, the one before is tried, three at most. At most 20 devices, those known already first. Of a device of which no file was loaded, or one was of no use, the first line of its newest readable file of any area is looked at as well: it can say that there is a password. This is done once for each new file.
+3. **Look at the password.** If one is needed and missing or wrong, the round ends here, and nothing but step 1 has been written or deleted.
+4. **Join** everything with the data of this phone by [the rules](#joining-several-devices), in one transaction. If the user changes something meanwhile, it is joined again. Nothing is erased for its age here; that is done at the start of the app, by a clock that it believes.
+5. **Write** each area whose content or password is another than that of this phone's last file, under a new number, and read it back. Only when one is there as it was sent are all other files of this phone in that area deleted, and deletions are only begun after the last area. If the cloud is full, the other areas are still tried.
+
+So a stop at any point loses nothing: either the old file is there or the new one, or both. A half one has no right length or checksum and is passed over. One that was cut off on its way down, so that it has another length than listed, is loaded again in the next round; any other bad one is not loaded again until the app starts anew. Reading a file twice or an old one again changes nothing.
+
+**How it ends** (`CloudOutcome`): `done`, `passwordNeeded`, `passwordWrong`, `filesAreOpen`, `passwordNotSet`, or what was wrong with the folder: `full`, `signInRefused` or `unreachable`.
+
+**What is reported** (`CloudNote`, with the area and device): `damaged` (half, changed, swapped or hostile), `newerApp` (a higher `version` or an unknown area; not read, not touched), `older` (the newest file of a device is older than one read before), `otherPassword`, `stillOpen`, `tooMany`, `tooLarge`, `notWritten` and `notRemoved`. In all these cases the last good state stays in use, because it is already in this phone's data.
+
+### Setting, changing and removing the password
+
+Every file says which setting of the password it was written under: `password_no`, and the device that set it, `password_by`. The first is 0 with zeros, without a password. Whoever sets, changes or removes it writes the next higher number. The highest counts, and the greater device id if two devices did it at once.
+
+**Whoever does it** first joins what the others have, then writes all own files anew, and only then deletes the old ones. If that is stopped, the next round goes on: the phone notes the new setting before it writes the first file.
+
+**The others** find a file with a higher setting. With a password they end with `passwordNeeded` or `passwordWrong` until they have the right one, and write nothing. Then they write their own files anew and delete their old ones. So files without a password of a device that has not been opened since stay in the cloud until then, and that is reported (`stillOpen`). The same is reported of this phone's own open files as long as they are not deleted, for example because the cloud has no room for the locked ones.
+
+**If the number can't go up any more** (1,000,000), setting a password ends with `passwordNotSet` and changes nothing. Only made-up files lead there; another folder helps.
+
+**If the password was removed,** a phone that has one ends with `filesAreOpen` and writes nothing until somebody says that this is right (a round without a password) or sets one. Otherwise whoever runs the cloud could take the password away by putting an open file there.
+
+### What is assumed of the folder
+
+`CloudFolder` has four calls, all that Nextcloud (WebDAV) and Google Drive both offer:
+
+- **list** gives the names and sizes of all files. It may be out of date: a new file may be missing and a deleted one still named. If a name is there more than once, as Drive allows, it is listed once, with the size of the file that `read` gives.
+- **read** gives all bytes of a file, or nothing if it is not there. Of several with one name it takes the one made last. **A file must be found by its name right after it was written,** also if the list does not show it yet; otherwise every file would count as not written. It gives up if there are more than it was told to take at most.
+- **write** puts a file under a name that was never used before. It may stop half-way and leave a part under that name. Nobody has to rename, lock or write over anything.
+- **delete** removes all files of that name. It is done also if there is none any more, or the list has never shown it.
+
+What goes wrong is one of three things, so that a page can say what to do: `full` (no room), `signInRefused` (sign in again) or `unreachable` (no internet, no answer, anything else). **Each call has to end after a while,** also if the cloud never answers, since nothing above it stops it. The order, times and owners of files are not used.
+
+### What this phone remembers
+
+The setting `cloud`: `device`, the id it belongs to; `number`, the last one given to a file; `password`, the setting that counts with its `lock` and `check`, four bytes of the SHA-256 of `macromamba-cloud` and the key; `own`, per area the number, size, checksum of the content and setting of the password of the last own file; `seen`, per area and device the number of the last file that was read; `looked`, per device the number of its newest file whose first line is known; `files`, per area the numbers of this phone's files that were begun and are not known to be gone, each with `open` if it has no password and `deleted` if only the list has to confirm it. What is empty is left out.
+
+If the phone gets [a new id](#the-device-id), for example because its database was copied to a new phone, the files of the old one are those of another device from then on. **Switching an area off does not remove them,** because this phone can't know whether the old one still uses them. Somebody has to switch it off on the old phone, or delete the files in the cloud. The page for it (M6.5) has to say so.
+
+### What the files still tell
+
+- **Without a password** whoever can read the folder reads everything in the areas that are on, and whoever can write there can change it.
+- **With one,** the names, first lines and sizes still tell: which areas are on, how many devices there are and their ids, how often and when they write, about how much is in them, and that there is a password.
+- **With only the recipes switched on,** the numbers of the writes in it have gaps where the phone wrote something else. How many such writes lie between two changes of recipes can be seen, not what they were. Each change has its time too, and the files come one after the other, so this shows roughly how much was written when, for example that somebody logs every evening.
+- **An older file** can only be told from a new one by a phone that has read the newer one. A new phone takes what is there. If all files of a device vanish, that is not reported.
 
 ## A file for somebody else
 

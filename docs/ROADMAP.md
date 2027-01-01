@@ -114,7 +114,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 ## M6
 
-- M6.1 Joining the data of several devices, without a network ([`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices), D-050). Status: the rules are built, and since version 5 of the data the phone stores what they need (D-055). No device reads another one yet (M6.2). A separate tester tried them with 80,000 random histories; what it found about pots and saved files is corrected.
+- M6.1 Joining the data of several devices, without a network ([`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices), D-050). Status: the rules are built, and since version 5 of the data the phone stores what they need (D-055). No device reads another one yet (M6.3). A separate tester tried them with 80,000 random histories; what it found about pots and saved files is corrected.
+- M6.2 The files for the user's own cloud, without a connection ([`DATA_FORMAT.md`](DATA_FORMAT.md), D-057). Status: built and tested by a separate agent; nothing in the app uses them yet, and nothing leaves the phone. Next is M6.3, the connection to Nextcloud.
 
 ## M8: tests and store release
 

@@ -308,6 +308,24 @@ Iterable<List<String>> _inParts(Iterable<String> ids) sync* {
 
 String _marks(List<String> ids) => List.filled(ids.length, '?').join(', ');
 
+/// The own foods that are erased here and were corrections of the package
+/// [product]. Only what another device has said of them is still known.
+Future<List<String>> erasedCorrections(
+  DatabaseExecutor db,
+  String product,
+) async => [
+  for (final row in await db.rawQuery(
+    "SELECT id, content FROM version WHERE table_name = 'food' "
+    'AND content IS NOT NULL AND instr(content, ?) > 0 '
+    'AND id NOT IN (SELECT id FROM food)',
+    [product],
+  ))
+    if (decodeContent(row['content']! as String).values
+        case {'copied_from_source': 'product', 'copied_from_key': final key}
+        when key == product)
+      row['id']! as String,
+];
+
 /// The ingredients made of one food become ones of another in every version of a
 /// recipe that lies beside its row, as they do in the rows.
 Future<void> replaceFoodInVersions(

@@ -124,4 +124,7 @@ enum SettingKey {
 
   /// Not chosen by the user: written and read by clock.dart.
   breaks,
+
+  /// Nor this: what cloud_sync.dart has to remember.
+  cloud,
 }

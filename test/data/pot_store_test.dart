@@ -30,6 +30,27 @@ NewIngredient _basic(String name, Nutrients values, double grams) => (
   grams: grams,
 );
 
+/// Notes what is read.
+class _Counting implements AppDatabase {
+  _Counting(this._real);
+
+  final AppDatabase _real;
+  final asked = <String>[];
+
+  @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?>? values,
+  ]) {
+    asked.add(sql);
+    return _real.select(sql, values);
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('${invocation.memberName}');
+}
+
 /// The pots with the real store in a real file.
 void main() {
   late Directory folder;
@@ -143,6 +164,25 @@ void main() {
     expect(perPortion(pot), (524, 44));
     expect(pot.name, 'Chicken with rice');
     expect(eatenCalories((await rows('day_entry')).single).round(), 524);
+  });
+
+  test('all pots at once are what they are one by one, and that other devices '
+      'are there is asked once', () async {
+    final recipe = await prep();
+    for (var i = 0; i < 4; i++) {
+      await cook(recipe);
+      clock = clock.add(const Duration(minutes: 1));
+    }
+    final counting = _Counting(db);
+    final all = await PotStore(counting, now: () => clock).readAll();
+    expect(all, hasLength(4));
+    for (final pot in all) {
+      final one = await pots().read(pot.id);
+      expect(pot.left, one.left);
+      expect(perPortion(pot), perPortion(one));
+      expect(perPortion(pot), (524, 44));
+    }
+    expect(counting.asked.where((it) => it.contains('sync_state')), [anything]);
   });
 
   test('a changed own food changes no pot', () async {

@@ -115,7 +115,7 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients,
       'copied_from_source': from.source,
       'copied_from_key': from.key,
       'values_per': valuesPer,
-    });
+    }, id: takesPlace ? await change.idForCorrection() : null);
     for (final MapEntry(key: unit, value: grams) in from.weights.entries) {
       await change.insert(SyncedTable.unitWeight, {
         'unit': unit,
