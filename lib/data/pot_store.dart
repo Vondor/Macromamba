@@ -239,7 +239,26 @@ $_head FROM pot WHERE deleted_at IS NULL
     final pots = [
       for (final row in rows) _potOf(row, changes[row['id']] ?? const [], view),
     ];
-    return [for (final pot in pots) pot.isEmpty ? pot : await read(pot.id)];
+    return [
+      for (final (i, pot) in pots.indexed)
+        pot.isEmpty
+            ? pot
+            : _potOf(
+                // One by one, as Android hands over no more than 2 MB at once.
+                {...rows[i], ...await _ingredientsOf(pot.id)},
+                pot.changes,
+                view,
+              ),
+    ];
+  }
+
+  Future<Map<String, Object?>> _ingredientsOf(String id) async {
+    final rows = await _store.select(
+      'SELECT ingredients FROM pot WHERE id = ? AND deleted_at IS NULL',
+      [id],
+    );
+    if (rows.isEmpty) throw const StoreException(StoreProblem.other);
+    return rows.single;
   }
 
   /// One pot with what was in it.
