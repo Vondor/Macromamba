@@ -18,7 +18,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/domain/typed_number.dart` | What somebody typed into a number field | Dart only |
 | `lib/domain/food_search.dart` | Finds foods by what is typed, in memory and on the phone only ([`FOOD_DATA.md`](FOOD_DATA.md#how-a-food-is-found)) | Dart only |
 | `lib/domain/targets/` | What a body uses in a day, the suggested targets for the three goals with their limits, own numbers, and how a day lies to a target ([The target rules](#the-target-rules)) | Dart only |
-| `lib/domain/sync/` | How the data of several own devices become the same ([The rules for several devices](#the-rules-for-several-devices)). Nothing calls it yet | Dart only |
+| `lib/domain/sync/` | How the data of several own devices become the same ([The rules for several devices](#the-rules-for-several-devices)) | Dart only |
 | `lib/domain/label_check.dart`, `label_number.dart` | How the numbers of a package are read, and what looks wrong in the numbers somebody typed in from a package | Dart only |
 | `lib/domain/kitchen_unit.dart` | Pieces, spoons and cups: the units, how many as whole thousandths (also "½" and "1 1/2"), which one a new food opens with, and the grams of that | Dart only |
 | `lib/domain/barcode.dart` | What a typed or scanned number is, with its check digit | Dart only |
@@ -420,13 +420,13 @@ Step M5.8, D-051:
 
 ## The rules for several devices
 
-`lib/domain/sync/` is Dart only and works in memory. No store, page or connection uses it yet (M6.2 to M6.5). What the rules are and what storing them needs is in [`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices). Chosen by Claude (claude-opus-5-6) in step M6.1 (D-050), open to change:
+`lib/domain/sync/` is Dart only and works in memory. The store asks it what to write down with every change (`VersionKeeper`) and can read and write the whole database in its form (`shared_rows.dart`); no page or connection uses it yet (M6.2 to M6.5). What the rules are and how they are stored is in [`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices). Chosen by Claude (claude-opus-5-6) in step M6.1 (D-050), open to change:
 
 - **`content.dart`**: the kinds of things and the three areas that can be switched on one by one. A `Content` has the columns as they are stored, so what a later version adds comes along untouched.
 - **`thing.dart`**: a `Version` is one write, a `Thing` all versions that still count. Marks on a version are only ever added, and joining puts them together. That is why the order of reading does not matter.
 - **`shared_data.dart`**: everything one device has. `joinedWith` reads another device, `tidied` does what the bin needs, `redated` puts right what a wrong clock wrote.
 - **`shared_view.dart`**: what the user sees, computed from the data alone.
-- **`shared_device.dart`**: what a user can do, as the store will have to write it.
+- **`shared_device.dart`**: what a user can do. The store runs its changes through this too, in single steps.
 - **The random test** (`test/domain/sync/random_histories_test.dart`) lets three devices do 3,000 random histories with wrong clocks, old states, new phones filled from a saved file, copied phones and months away. It writes down beside the rules what was done and works out from that what must come out. A failure prints its seed. Try many more with `--dart-define=SEED=1 --dart-define=HISTORIES=100000`.
 
 ## Files of the app
