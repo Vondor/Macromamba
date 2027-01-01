@@ -134,6 +134,39 @@ void main() {
     );
   });
 
+  test('1,000 recipes go through a file with a password, and a password that '
+      'Android does not put together is noticed', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final folder = Directory.systemTemp.createTempSync('mm-locked');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    databaseFactory = databaseFactoryFfi;
+    await openFoodCatalogue('en');
+    await (await openStore(folder)).close();
+    await fillWithRecipes(storeFile(folder).path);
+    final store = await openStore(folder);
+    addTearDown(store.close);
+    var password = typedTogether;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('io.github.vondor.macromamba/files');
+    messenger.setMockMethodCallHandler(channel, (call) async => password);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    expect(
+      await checkLockedFile(store, limit: const Duration(minutes: 1)),
+      matches(RegExp(r'^\d{7} bytes locked in \d+ ms and opened in \d+ ms$')),
+    );
+    await expectLater(
+      checkLockedFile(store, limit: Duration.zero),
+      throwsA(isA<TooSlow>()),
+    );
+    password = typedApart;
+    await expectLater(
+      checkLockedFile(store),
+      throwsA(allOf(isA<StateError>(), isNot(isA<TooSlow>()))),
+    );
+  });
+
   testWidgets('1,000 recipes: the list opens within a second and scrolls to '
       'the end', (tester) async {
     final folder = Directory.systemTemp.createTempSync('mm-many');
