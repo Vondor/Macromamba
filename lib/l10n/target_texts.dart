@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import '../domain/targets/daily_target.dart';
 import '../domain/targets/target_suggestion.dart';
 import '../domain/units.dart';
@@ -70,10 +72,10 @@ extension TargetTexts on AppTexts {
     return _together(units == Units.us ? pounds(number) : kilograms(number));
   }
 
-  /// In US units it is today's weight as it stands in its field, if that is
-  /// where it comes from: "same as today" must not be another number of pounds.
+  /// Today's weight as it stands in its field, if that is where it comes from:
+  /// "same as today" must not be another number, such as 83 kg for 82.6.
   double suggestedSlimNumber(int suggested, double todayKg) =>
-      units == Units.us && todayKg.round() == suggested
+      todayKg.round() == suggested
       ? units.bodyWeight(todayKg)
       : units.bodyWeight(suggested.toDouble()).roundToDouble();
 
@@ -99,11 +101,17 @@ extension TargetTexts on AppTexts {
   );
 
   /// The same for the slim weight. Between both ends there may be no whole
-  /// number of pounds, for somebody who is very slim. Today's weight is taken.
-  String slipOfSlim(double lowest, double highest, double todayKg) =>
-      units.bodyWeightFrom(lowest) > units.bodyWeightUpTo(highest)
-      ? slipWeight(fieldNumber(units.bodyWeight(todayKg)), bodyWeight(todayKg))
-      : slipOfWeight(lowest, highest);
+  /// number, for somebody who is very slim. Today's weight is taken, and never
+  /// is more than that named, although 83 kg would be taken for 82.6.
+  String slipOfSlim(double lowest, double highest, double todayKg) {
+    final most = math.min(highest, todayKg);
+    return units.bodyWeightFrom(lowest) > units.bodyWeightUpTo(most)
+        ? slipWeight(
+            fieldNumber(units.bodyWeight(todayKg)),
+            bodyWeight(todayKg),
+          )
+        : slipOfWeight(lowest, most);
+  }
 
   /// Such as "183 g protein and 2,870 kcal".
   String amounts(

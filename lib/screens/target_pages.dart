@@ -149,12 +149,9 @@ String? refusalOnPage(AppTexts texts, NoSuggestion it, TargetDraft draft) =>
           _ => texts.slipOfWeight(lowest, highest),
         },
       WantedAboveToday() => texts.wantedAboveToday,
-      SlimWeightTooHigh(:final highest, limit: SlimLimit.today) =>
-        texts.slimAboveToday(
-          texts.units == Units.us
-              ? texts.bodyWeight(draft.todayKg!)
-              : texts.wholeWeight(highest),
-        ),
+      SlimWeightTooHigh(limit: SlimLimit.today) => texts.slimAboveToday(
+        texts.bodyWeight(draft.todayKg!),
+      ),
       SlimWeightTooHigh(:final highest, limit: SlimLimit.height) =>
         texts.slimAboveHeight(
           texts.wholeWeight(texts.units.bodyWeightUpTo(highest.toDouble())),

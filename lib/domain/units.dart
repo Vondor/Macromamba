@@ -30,12 +30,14 @@ enum Units {
 
   /// [kilograms] that somebody typed beside [todayKg], today's weight. What a
   /// page shows for today is today's: 70.3 kg show as 155 lb, which are 70.307
-  /// kg, and nobody can see that this would be more. In kilograms nothing is
-  /// rounded, so nothing changes.
+  /// kg, and nobody can see that this would be more. These 70.307 kg still
+  /// count as today's after a change to kilograms, where nothing is rounded.
   double orToday(double kilograms, double todayKg) {
     final shown = bodyWeight(todayKg);
     return bodyWeight(kilograms) == shown ||
-            kilograms > todayKg && kilograms <= kilogramsOf(shown)
+            kilograms > todayKg && kilograms <= kilogramsOf(shown) ||
+            todayKg.isFinite &&
+                kilograms == us.kilogramsOf(us.bodyWeight(todayKg))
         ? todayKg
         : kilograms;
   }
