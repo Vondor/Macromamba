@@ -9,6 +9,7 @@ import '../app/targets.dart';
 import '../app/theme.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/target_texts.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_rows.dart';
@@ -166,7 +167,7 @@ class TargetNumber extends StatelessWidget {
     final color = context.colors.muted;
     return Semantics(
       container: true,
-      label: '$label $spoken',
+      label: '${spokenIn(context, label) ?? label} $spoken',
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

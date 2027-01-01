@@ -48,6 +48,15 @@ sealed class TypedNumber {
     _ => this,
   };
 
+  /// What a button has put there for the user.
+  const factory TypedNumber.of(double value) = NumberTyped._;
+
+  /// The same in another unit. What can't be read, or in two ways, stays.
+  TypedNumber converted(double Function(double value) other) => switch (this) {
+    NumberTyped(:final value) => NumberTyped._(other(value)),
+    _ => this,
+  };
+
   /// A normal, a no-break and a narrow no-break space.
   static final _space = RegExp('[ \u00a0\u202f]');
   static final _withSpaces = RegExp(

@@ -15,6 +15,7 @@ import '../domain/targets/target_suggestion.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../l10n/target_texts.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
@@ -112,7 +113,7 @@ class _TargetPageState extends State<TargetPage> with Saving {
   }
 
   List<Widget> _forWeight(AppTexts texts) {
-    final weight = texts.kg(_draft.wantedKg!);
+    final weight = texts.bodyWeight(_draft.wantedKg!);
     final calories = texts.span(_it.calories.from, _it.calories.to);
     return [
       TargetNumber(
@@ -164,9 +165,14 @@ class _TargetPageState extends State<TargetPage> with Saving {
           ? texts.howRestDayTraining(rest, day)
           : texts.howRestAndDay(rest, day);
     }
-    final slim = texts.kg(_it.slimKg!);
+    final slimKg = _it.slimKg!;
+    final slim = texts.slimForProtein(
+      slimKg,
+      typed: _draft.slimKg,
+      todayKg: _draft.todayKg!,
+    );
     if (_it.goal == TargetGoal.lean) {
-      final wanted = texts.kg(_draft.wantedKg!);
+      final wanted = texts.bodyWeight(_draft.wantedKg!);
       return [
         _trains ? texts.wouldUseTraining(wanted) : texts.wouldUse(wanted),
         texts.proteinForLean(
@@ -249,6 +255,10 @@ class NoTargetPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
+    // The lowest weight that is taken, a whole number in the chosen units.
+    double lowest(WeightTooLow it) => texts.units.kilogramsOf(
+      texts.units.bodyWeightFrom(it.rangeFromKg).toDouble(),
+    );
     void own() => openPage(context, OwnTargetPage(pages: pages));
     // Other numbers would lead to a target, so the way back is offered.
     final change = AppButton(
@@ -267,20 +277,20 @@ class NoTargetPage extends StatelessWidget {
         texts.noSuggestionWeight,
         [
           texts.weightTooLow(
-            texts.kg(draft.wantedKg!),
-            texts.fieldNumber(draft.heightCm!),
+            texts.bodyWeight(draft.wantedKg!),
+            texts.height(draft.heightCm!),
           ),
           // Another answer may be in the way, so that it would be refused too.
-          if (_with(it.lowestTaken) != null)
-            texts.weightTooLowFrom(texts.kg(it.lowestTaken)),
+          if (_with(lowest(it)) != null)
+            texts.weightTooLowFrom(texts.ourWeight(lowest(it))),
         ].join(' '),
         texts.weightTooLowMore,
         [
-          if (_with(it.lowestTaken) case final target?)
+          if (_with(lowest(it)) case final target?)
             AppButton(
-              texts.calculateFor(texts.kg(it.lowestTaken)),
+              texts.calculateFor(texts.ourWeight(lowest(it))),
               onTap: () {
-                draft.wantedKg = it.lowestTaken.toDouble();
+                draft.wantedKg = lowest(it);
                 replacePage(
                   context,
                   TargetPage(pages: pages, draft: draft, target: target),
@@ -333,7 +343,7 @@ class NoTargetPage extends StatelessWidget {
       WantedAboveToday() ||
       SlimWeightTooHigh() => (
         texts.noSuggestion,
-        refusalOnPage(texts, refusal)!,
+        refusalOnPage(texts, refusal, draft)!,
         texts.stillOwn,
         [typeOwn, change],
       ),
@@ -362,9 +372,9 @@ class NoTargetPage extends StatelessWidget {
   }
 
   /// The answer for another wanted weight, if it is a target.
-  SuggestedTarget? _with(int wantedKg) {
+  SuggestedTarget? _with(double wantedKg) {
     final before = draft.wantedKg;
-    draft.wantedKg = wantedKg.toDouble();
+    draft.wantedKg = wantedKg;
     final answer = draft.answer;
     draft.wantedKg = before;
     return answer is SuggestedTarget ? answer : null;

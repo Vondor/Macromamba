@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
 import '../l10n/generated/app_texts.dart';
+import '../l10n/weights.dart';
 import 'app_buttons.dart';
 import 'app_field.dart';
 import 'app_icon.dart';
@@ -263,7 +264,7 @@ class _StepperFieldState extends State<StepperField> {
     );
     return MergeSemantics(
       child: Semantics(
-        label: widget.name,
+        label: spokenIn(context, widget.name) ?? widget.name,
         child: LayoutBuilder(
           builder: (context, place) => ValueListenableBuilder(
             valueListenable: widget.controller,

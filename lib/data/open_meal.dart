@@ -7,6 +7,7 @@ import '../domain/grams.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrients.dart';
+import '../domain/units.dart';
 import 'app_database.dart';
 import 'food.dart';
 import 'nutrients.dart';
@@ -81,8 +82,13 @@ final class OpenIngredient {
     entered: entered,
   );
 
-  /// As much for [to] portions as this is for [from].
-  OpenIngredient scaled({required int from, required int to}) {
+  /// As much for [to] portions as this is for [from]. The grams are the same in
+  /// all [units]; only how many cups or spoons that are is counted in them.
+  OpenIngredient scaled({
+    required int from,
+    required int to,
+    Units units = Units.standard,
+  }) {
     if (from == to) return this;
     final many = entered?.scaled(from: from, to: to);
     return withAmount(switch ((entered, many)) {
@@ -93,7 +99,7 @@ final class OpenIngredient {
           gramsOfCount(many.count, gramsOfOne(one.count, grams)),
         ),
       _ => scaledGrams(grams, from: from, to: to),
-    }, many);
+    }, entered?.scaled(from: from, to: to, units: units));
   }
 }
 
@@ -197,7 +203,8 @@ final class OpenMeal {
   /// everything, so that a portion stays as it is. Always worked out from this
   /// one, so nothing adds up when it is asked for one number after the other.
   /// What the finished meal weighed was another amount.
-  OpenMeal scaledTo(Division division) => division.portions == portions
+  OpenMeal scaledTo(Division division, {Units units = Units.standard}) =>
+      division.portions == portions
       ? withDivision(division)
       : OpenMeal(
           id: id,
@@ -205,7 +212,7 @@ final class OpenMeal {
           mealsPerDay: division.mealsPerDay,
           ingredients: [
             for (final it in ingredients)
-              it.scaled(from: portions, to: division.portions),
+              it.scaled(from: portions, to: division.portions, units: units),
           ],
           folderId: folderId,
           note: note,

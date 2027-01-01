@@ -15,6 +15,8 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Changes not saved yet | `draft` with `origin_id` | Somebody began to change a recipe and has neither kept nor forgotten the changes. The recipe is still as it was |
 | The pot | (none) | Everything in a meal together |
 | Piece, slice, clove, teaspoon, tablespoon, cup, can, pack | `KitchenUnit` | How somebody enters an amount without scales. Spoons are level, a cup holds 250 ml |
+| US units | `Units.us` | Ounces, pounds, and the cups and spoons of the USA (a cup is 237 ml), never the British ones. Only shown and typed; stored is metric |
+| oz, lb | `WeightUnit` | Ounce (28.35 g) and pound (16 ounces, 453.6 g). A screen reader says the words |
 | Your own weight | `unit_weight` | What one piece or spoon of a food weighs in this kitchen. It counts before ours, from then on |
 | Our own estimate | `WeightOrigin.estimate` | A weight that comes from no database |
 | Portion | portion | One share of a cooked meal |

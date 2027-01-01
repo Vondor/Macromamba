@@ -86,7 +86,9 @@ class DoubtsPage extends StatelessWidget {
     return switch (doubt) {
       TooMuchInIt(:final grams) => texts.tooMuchInIt(
         // Rounded up, or it could say that 100 g are more than 100 g.
-        texts.enteredGrams(((grams - 1e-9) * 10).ceilToDouble() / 10),
+        texts.grams(
+          texts.shortNumber(((grams - 1e-9) * 10).ceilToDouble() / 10),
+        ),
       ),
       MoreSugarThanCarbs() => texts.moreSugarThanCarbs,
       MoreSaturatedThanFat() => texts.moreSaturatedThanFat,

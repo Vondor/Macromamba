@@ -8,6 +8,7 @@ import '../data/kitchen_weights.dart';
 import '../data/open_food_facts.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../l10n/generated/app_texts.dart';
+import '../l10n/weights.dart';
 import 'app_rows.dart';
 
 /// What the licence of the basic foods asks the app to say: whose they are,
@@ -49,7 +50,7 @@ class WeightsCredit extends StatelessWidget {
       children: [
         AppRow(
           texts.weightsFrom,
-          text: '${texts.weightsFromText}\n${texts.spoonsAreLevel}',
+          text: '${texts.weightsFromText}\n${texts.aboutSpoons}',
         ),
         AppRow(texts.weightsCitation, text: kitchenWeightsCredit, isLast: true),
       ],

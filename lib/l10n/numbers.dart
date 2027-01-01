@@ -10,7 +10,9 @@ import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../domain/nutrition/rounding.dart';
 import '../domain/typed_number.dart';
+import '../domain/units.dart';
 import 'generated/app_texts.dart';
+import 'weights.dart';
 
 /// Numbers in the format of the app's language, not of the phone's.
 extension Numbers on AppTexts {
@@ -45,25 +47,38 @@ extension Numbers on AppTexts {
     ),
   };
 
-  /// Such as "1,500 g" or "0.125 g": all decimals that were typed.
-  String enteredGrams(double value) => grams(_allDecimals(value));
+  /// Such as "1,500 g" or "0.125 g": all decimals that were typed. In US units
+  /// rounded, as [Weights.usWeight].
+  String enteredGrams(double value) =>
+      units == Units.us ? usWeight(value) : grams(shortNumber(value));
 
-  String _allDecimals(double value) {
+  /// Such as "1,500" or "0.125": all decimals that there are.
+  String shortNumber(double value) {
     final digits = typedForm(value, decimalMark: '.').split('.');
     final whole = number(value.truncateToDouble());
     return digits.length == 1 ? whole : '$whole$_decimalMark${digits[1]}';
   }
 
-  /// An amount as it was entered: "2 tablespoons" or "250 g".
+  /// An amount as it was entered: "2 tablespoons" or "250 g". One that was
+  /// entered in the app's own cups or spoons is said as in [listedAmount] in US
+  /// units, for it is hardly ever a round number of them.
   String enteredAmount(double grams, Entered? entered) => switch (entered) {
     null => enteredGrams(grams),
+    Entered(:final unit) when !units.hasSameSize(unit) => listedAmount(
+      grams,
+      entered,
+    ),
     Entered(:final count, :final unit) => counted(count, unit),
   };
+
+  /// How many of its unit [entered] is in the chosen units.
+  KitchenCount countOf(Entered entered) =>
+      units.shownCount(entered.unit, entered.count);
 
   /// Such as "2 pieces = 160 g". Of a single one only the grams: what it weighs
   /// stands beside it already.
   String amountInGrams(double grams, Entered? entered) =>
-      entered == null || entered.count == KitchenCount.one
+      entered == null || countOf(entered) == KitchenCount.one
       ? enteredGrams(grams)
       : oneWeighs(listedAmount(grams, entered), enteredGrams(grams));
 
@@ -71,16 +86,21 @@ extension Numbers on AppTexts {
   /// comes from scaling a recipe, reads like thousands where the comma is the
   /// decimal mark; it is said as in [simpleAmount]. Any other as it was entered.
   String listedAmount(double grams, Entered? entered) {
-    final isOdd = entered == null
-        ? grams >= 1 && (grams * 1000).round() % 10 != 0
-        : entered.count.thousandths % 10 != 0;
-    return isOdd ? simpleAmount(grams, entered) : enteredAmount(grams, entered);
+    if (entered == null) {
+      final isOdd = grams >= 1 && (grams * 1000).round() % 10 != 0;
+      return isOdd ? simpleAmount(grams, null) : enteredGrams(grams);
+    }
+    final count = countOf(entered);
+    return count.thousandths % 10 != 0
+        ? simpleAmount(grams, entered)
+        : counted(count, entered.unit);
   }
 
   /// As a cook would say it: "about 133 g" or "about 1 1/3 tablespoons". Without
   /// "about" if that is exactly it. Nothing is calculated with it.
   String simpleAmount(double grams, Entered? entered) {
     if (entered == null) {
+      if (units == Units.us) return usWeight(grams);
       final tenths = (grams * 10).round();
       if (tenths == 0) {
         return lessThan(_onOneLine(this.grams(number(0.1, decimals: 1))));
@@ -89,7 +109,7 @@ extension Numbers on AppTexts {
       final amount = enteredGrams(shown);
       return shown == grams ? amount : about(_onOneLine(amount));
     }
-    final count = entered.count;
+    final count = countOf(entered);
     if (count.thousandths % 100 == 0 ||
         _fractions.containsKey(count.thousandths % 1000)) {
       return counted(count, entered.unit);
@@ -132,7 +152,8 @@ extension Numbers on AppTexts {
     return (kitchenCount(rounded), rounded);
   }
 
-  /// Such as "½ piece" or "2 tablespoons".
+  /// Such as "½ piece" or "2 tablespoons", in the chosen units already. For an
+  /// amount as it is stored use [enteredAmount].
   String counted(KitchenCount count, KitchenUnit unit) =>
       _counted(kitchenCount(count), count, unit);
 
@@ -171,7 +192,7 @@ extension Numbers on AppTexts {
     return switch (_fractions[count.thousandths % 1000]) {
       final sign? when whole == 0 => sign,
       final sign? => '${number(whole)}$sign',
-      null => _allDecimals(count.number.toDouble()),
+      null => shortNumber(count.number.toDouble()),
     };
   }
 
@@ -446,8 +467,8 @@ extension Numbers on AppTexts {
   String _perHundred(String shown, bool? isPer100Millilitres) =>
       switch (isPer100Millilitres) {
         true => perHundredMillilitres(shown),
-        false => perHundredGrams(shown),
-        null => perHundredGramsOrMillilitres(shown),
+        false => withOunces(perHundredGrams(shown)),
+        null => withOunces(perHundredGramsOrMillilitres(shown)),
       };
 
   /// With other words before it the line may break, but not inside of "1 g".

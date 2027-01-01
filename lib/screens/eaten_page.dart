@@ -21,6 +21,7 @@ import '../domain/recipe_names.dart';
 import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_field.dart';
 import '../widgets/app_icon.dart';
@@ -180,7 +181,8 @@ class _EatenPageState extends State<EatenPage> with Saving {
     if (!_isNew && _isTyped) {
       _dish = _eaten(AppTexts.of(context)) ?? _dish;
       _portions = _plate = _pot = null;
-      _portionsText.text = _plateText.text = null;
+      _portionsText.forget();
+      _plateText.forget();
     }
     _isWeighed = !_isWeighed;
   }
@@ -191,10 +193,16 @@ class _EatenPageState extends State<EatenPage> with Saving {
     _ => null,
   };
 
-  double? get _plateGrams => switch (_plate) {
-    null => _firstPlate,
-    final typed => gramsOf(typed),
-  };
+  double? get _plateGrams {
+    final plate = switch (_plate) {
+      null => _firstPlate,
+      final typed => gramsOf(typed),
+    };
+    final pot = _isTyped ? _potGrams : null;
+    return plate == null || pot == null
+        ? plate
+        : AppTexts.of(context).units.weight.partOf(pot, plate);
+  }
 
   double? get _potGrams => switch (_pot) {
     null => _dish!.wholeGrams,
@@ -470,7 +478,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
           final units = code == null
               ? const <KitchenUnit, UnitWeight>{}
               : weights.of(foods, code);
-          _food.use(units, ours: units);
+          _food.use(units, ours: units, units: texts.units);
           return _page(texts);
         },
       ),
@@ -505,7 +513,7 @@ class _EatenPageState extends State<EatenPage> with Saving {
         AmountInput(
           _food,
           foodName: _first!.name,
-          gramsLabel: texts.inGrams,
+          gramsLabel: null,
           focus: _focus,
           weightFocus: _otherFocus,
           isHasty: () => isHasty || isSaving,
@@ -588,9 +596,9 @@ class _EatenPageState extends State<EatenPage> with Saving {
     return [
       if (_asksForPot) ...[
         NumberField(
-          texts.potWeighs,
+          texts.potWeightField,
           initialValue: pot,
-          unit: 'g',
+          isWeight: true,
           focus: _otherFocus,
           hasFocusAtFirst: pot == null,
           onChanged: (typed) => setState(() => _pot = typed),

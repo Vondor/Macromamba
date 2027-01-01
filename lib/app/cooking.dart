@@ -11,6 +11,7 @@ import '../data/own_food_store.dart';
 import '../data/store_exception.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
+import '../domain/units.dart';
 
 /// The meal that is being cooked, as all pages see it. A change shows once it
 /// is stored, so what is on the screen is there after a restart too. Only the
@@ -351,7 +352,7 @@ class Cooking extends ChangeNotifier {
 
   /// Cooks for another number of portions: as much more or less of everything,
   /// and a portion stays as it is. The page that asks for it has a button.
-  Future<void> cookFor(Division division) {
+  Future<void> cookFor(Division division, {Units units = Units.standard}) {
     late ({OpenMeal before, String after}) scaled;
     return _change(
       (id, _, weighing) {
@@ -361,7 +362,8 @@ class Cooking extends ChangeNotifier {
           _ => now,
         };
         final amounts = {
-          for (final it in before.scaledTo(division).ingredients) it.id: it,
+          for (final it in before.scaledTo(division, units: units).ingredients)
+            it.id: it,
         };
         final next = now.withDivision(division).withIngredients([
           for (final it in now.ingredients)

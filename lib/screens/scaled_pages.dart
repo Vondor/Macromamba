@@ -16,8 +16,10 @@ import '../domain/nutrition/amount.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../domain/typed_number.dart';
+import '../domain/units.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
@@ -89,14 +91,24 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     (it) => it.id == widget.ingredient.id,
   );
 
-  /// What the recipe makes for so many portions.
+  /// What the recipe makes for so many portions. In the units that the page has
+  /// opened with, as [ScaledIngredientPage.meal].
   late final _fromRecipe = _inRecipe.scaled(
     from: widget.recipe.portions,
     to: widget.meal.portions,
+    units: _units,
   );
 
+  /// The size of a cup or a spoon while the page is open, null at first.
+  Units? _unitsOrNull;
+  Units get _units => _unitsOrNull!;
+
+  KitchenCount _shownCount(Entered entered) =>
+      _units.shownCount(entered.unit, entered.count);
+
+  /// In the chosen units.
   double get _gramsOfOne =>
-      gramsOfOne(_inRecipe.entered!.count, _inRecipe.grams);
+      gramsOfOne(_shownCount(_inRecipe.entered!), _inRecipe.grams);
 
   /// A third of 80 g is 26.7 g.
   static double _toRead(double grams) => grams < 10
@@ -121,10 +133,11 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
     };
     if (count == null) return null;
     // To the last thousandth what it was, not the rounded number times a weight.
-    if (count == entered.count) return _fromRecipe;
+    if (count == _shownCount(entered)) return _fromRecipe;
     final grams = gramsOfCount(count, _gramsOfOne);
+    final stored = _units.storedCount(entered.unit, count);
     return grams > 0
-        ? _fromRecipe.withAmount(grams, Entered(entered.unit, count))
+        ? _fromRecipe.withAmount(grams, Entered(entered.unit, stored))
         : null;
   }
 
@@ -134,13 +147,13 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
         when _typed != null &&
             isNewlyMeantAsGrams(
               now.unit,
-              now.count,
+              _shownCount(now),
               grams,
-              before: before.count,
+              before: _shownCount(before),
               gramsBefore: _fromRecipe.grams,
               portions: widget.meal.portions,
             ) =>
-      now.count.number.toDouble(),
+      _units.weight.gramsOf(_shownCount(now).number.toDouble()),
     _ => null,
   };
 
@@ -163,6 +176,15 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final units = AppTexts.of(context).units;
+    if (_unitsOrNull != null && _units != units && !_isInGrams) {
+      // The amount stays, and shows in the other units.
+      if (_amount case final amount?) {
+        _now = amount;
+        _typed = null;
+      }
+    }
+    _unitsOrNull = units;
     _haste.follow(context);
   }
 
@@ -276,9 +298,9 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
               spacing: AppSizes.smallGap,
               runSpacing: AppSizes.smallGap,
               children: [
-                if (isGym) _chip(texts.chooseGrams, isGrams: true),
+                if (isGym) _chip(_weightName(texts), isGrams: true),
                 _chip(texts.counted(KitchenCount.one, unit), isGrams: false),
-                if (!isGym) _chip(texts.chooseGrams, isGrams: true),
+                if (!isGym) _chip(_weightName(texts), isGrams: true),
               ],
             ),
           if (_isInGrams || unit == null)
@@ -294,9 +316,11 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
           else
             CountInput(
               texts.headOf(unit),
-              key: ValueKey((_now, unit: unit)),
-              initialCount:
-                  _now.entered?.count ?? countOfGrams(_now.grams, _gramsOfOne),
+              key: ValueKey((_now, unit: unit, _units)),
+              initialCount: switch (_now.entered) {
+                final entered? => _shownCount(entered),
+                null => countOfGrams(_now.grams, _gramsOfOne),
+              },
               focus: _focus,
               isIgnoring: () => _haste.isActive,
               onChanged: typed,
@@ -311,11 +335,14 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
                 align: TextAlign.center,
               ),
               // Where an odd number such as 1.266 comes from.
-              if (amount.entered?.count != KitchenCount.one)
+              if (amount.entered == null ||
+                  _shownCount(amount.entered!) != KitchenCount.one)
                 AppText(
                   texts.oneWeighs(
                     texts.counted(KitchenCount.one, unit),
-                    texts.enteredGrams(_toRead(_gramsOfOne)),
+                    texts.enteredGrams(
+                      _units == Units.us ? _gramsOfOne : _toRead(_gramsOfOne),
+                    ),
                   ),
                   AppTextStyle.note,
                   color: context.colors.muted,
@@ -345,6 +372,8 @@ class _ScaledIngredientPageState extends State<ScaledIngredientPage> {
       ),
     );
   }
+
+  String _weightName(AppTexts texts) => texts.chooseWeight(_units.weight);
 
   Widget _chip(String text, {required bool isGrams}) => AppChip(
     text,
@@ -620,7 +649,10 @@ class _MoreOrDividePageState extends State<MoreOrDividePage> with Saving {
     if (isSaving || isHasty) return;
     final isStored = await save(
       () => _isMore
-          ? widget.cooking.cookFor(widget.division)
+          ? widget.cooking.cookFor(
+              widget.division,
+              units: AppTexts.of(context).units,
+            )
           : widget.cooking.setDivision(widget.division),
     );
     if (isStored && mounted) closeUntil(context, MealPage.name);

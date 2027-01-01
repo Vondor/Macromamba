@@ -106,6 +106,7 @@ enum SyncedTable {
 /// other people's addresses.
 enum SettingKey {
   view,
+  units,
   language,
   look,
   chart,

@@ -20,6 +20,7 @@ import '../domain/nutrition/meal.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_page.dart';
@@ -173,6 +174,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
     entry.use(
       weights,
       ours: _weights?.of(foods, food.code, ours: true) ?? const {},
+      units: texts.units,
     );
     final isUnread = _weights?.problem != null;
     return AppPage(
@@ -220,7 +222,7 @@ class _AmountPageState extends State<AmountPage> with Saving {
         AmountInput(
           entry,
           foodName: foodName(foods, food),
-          gramsLabel: texts.inGrams,
+          gramsLabel: null,
           focus: _focus,
           weightFocus: _weightFocus,
           isHasty: () => isHasty || isSaving,

@@ -9,9 +9,11 @@ import '../domain/targets/daily_target.dart';
 import '../domain/targets/energy_need.dart';
 import '../domain/targets/target_suggestion.dart';
 import '../domain/typed_number.dart';
+import '../domain/units.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../l10n/target_texts.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_field.dart';
 import '../widgets/app_icon.dart';
@@ -125,25 +127,35 @@ String missingText(AppTexts texts, Set<BodyField> fields) => texts.pleaseFillIn(
 
 /// The words for a refusal that a page shows below its fields, or null if it
 /// has a page of its own.
-String? refusalOnPage(AppTexts texts, NoSuggestion it) => switch (it) {
-  MissingAnswers(:final fields) => missingText(texts, fields),
-  UnlikelyAnswer(:final field, :final lowest, :final highest) =>
-    switch (field) {
-      BodyField.age => texts.slipAge,
-      BodyField.height => texts.slipHeight,
-      _ => texts.slipWeight,
-    }(texts.number(lowest), texts.number(highest)),
-  WantedAboveToday() => texts.wantedAboveToday,
-  SlimWeightTooHigh(:final highest, limit: SlimLimit.today) =>
-    texts.slimAboveToday(texts.kg(highest)),
-  SlimWeightTooHigh(:final highest, limit: SlimLimit.height) =>
-    texts.slimAboveHeight(texts.kg(highest)),
-  TooYoung() ||
-  PregnantOrBreastfeeding() ||
-  WeightTooLow() ||
-  ProteinDoesNotFit() ||
-  TooFewCalories() => null,
-};
+String? refusalOnPage(AppTexts texts, NoSuggestion it, TargetDraft draft) =>
+    switch (it) {
+      MissingAnswers(:final fields) => missingText(texts, fields),
+      UnlikelyAnswer(:final field, :final lowest, :final highest) =>
+        switch (field) {
+          BodyField.age => texts.slipAge(
+            texts.number(lowest),
+            texts.number(highest),
+          ),
+          BodyField.height => texts.slipOfHeight(lowest, highest),
+          _ => texts.slipOfWeight(lowest, highest),
+        },
+      WantedAboveToday() => texts.wantedAboveToday,
+      SlimWeightTooHigh(:final highest, limit: SlimLimit.today) =>
+        texts.slimAboveToday(
+          texts.units == Units.us
+              ? texts.bodyWeight(draft.todayKg!)
+              : texts.wholeWeight(highest),
+        ),
+      SlimWeightTooHigh(:final highest, limit: SlimLimit.height) =>
+        texts.slimAboveHeight(
+          texts.wholeWeight(texts.units.bodyWeightUpTo(highest.toDouble())),
+        ),
+      TooYoung() ||
+      PregnantOrBreastfeeding() ||
+      WeightTooLow() ||
+      ProteinDoesNotFit() ||
+      TooFewCalories() => null,
+    };
 
 /// What somebody wants: one of three goals, their own numbers, or nothing.
 class GoalPage extends StatefulWidget {
@@ -300,8 +312,21 @@ class _AboutYouPageState extends State<AboutYouPage> {
   final _age = FocusNode();
   final _height = FocusNode();
 
+  /// Beside the feet, which have [_height].
+  final _inches = FocusNode();
+
   /// The fields that hold something that is no number. They say so themselves.
   final _unclear = <FocusNode>{};
+  Units? _units;
+
+  /// In other units the fields begin again with the numbers that they had.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final units = AppTexts.of(context).units;
+    if (units != _units) _unclear.clear();
+    _units = units;
+  }
 
   /// Why it did not go on.
   String? _problem;
@@ -315,6 +340,7 @@ class _AboutYouPageState extends State<AboutYouPage> {
   void dispose() {
     _age.dispose();
     _height.dispose();
+    _inches.dispose();
     super.dispose();
   }
 
@@ -346,7 +372,7 @@ class _AboutYouPageState extends State<AboutYouPage> {
       if (_draft.training == null) BodyField.training,
     };
     if (refusal != null && refusal is! MissingAnswers) {
-      final text = refusalOnPage(texts, refusal);
+      final text = refusalOnPage(texts, refusal, _draft);
       if (text == null) {
         openPage(
           context,
@@ -389,26 +415,15 @@ class _AboutYouPageState extends State<AboutYouPage> {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final fields = [
-      NumberField(
-        texts.ageField,
-        focus: _age,
-        initialValue: _draft.age?.toDouble(),
-        most: 9999,
-        // Nobody is 18 the day before the birthday.
-        onChanged: (it) =>
-            _typed(_age, it, (value) => _draft.age = value?.floor()),
-      ),
-      NumberField(
-        texts.heightField,
-        focus: _height,
-        initialValue: _draft.heightCm,
-        unit: 'cm',
-        most: 9999,
-        onChanged: (it) =>
-            _typed(_height, it, (value) => _draft.heightCm = value),
-      ),
-    ];
+    final age = NumberField(
+      texts.ageField,
+      focus: _age,
+      initialValue: _draft.age?.toDouble(),
+      most: 9999,
+      // Nobody is 18 the day before the birthday.
+      onChanged: (it) =>
+          _typed(_age, it, (value) => _draft.age = value?.floor()),
+    );
     return AppPage(
       title: texts.aboutYou,
       onBack: () => closePage(context),
@@ -422,7 +437,30 @@ class _AboutYouPageState extends State<AboutYouPage> {
           AppTextStyle.note,
           color: context.colors.muted,
         ),
-        FieldPair(fields.first, fields.last),
+        if (texts.units == Units.us) ...[
+          age,
+          FeetAndInches(
+            initialCentimetres: _draft.heightCm,
+            feet: _height,
+            inches: _inches,
+            onChanged: (it, field) {
+              _unclear.removeAll([_height, _inches]);
+              _typed(field, it, (value) => _draft.heightCm = value);
+            },
+          ),
+        ] else
+          FieldPair(
+            age,
+            NumberField(
+              texts.heightField,
+              focus: _height,
+              initialValue: _draft.heightCm,
+              unit: 'cm',
+              most: 9999,
+              onChanged: (it) =>
+                  _typed(_height, it, (value) => _draft.heightCm = value),
+            ),
+          ),
         ChipQuestion(
           texts.formulaFor,
           answers: [
@@ -469,6 +507,158 @@ class _AboutYouPageState extends State<AboutYouPage> {
       ],
     );
   }
+}
+
+/// The height in US units. The page gets centimetres, and the ones from before
+/// as long as the same numbers stand there: 168 cm show as 5 ft 6 in and stay
+/// 168 cm.
+class FeetAndInches extends StatefulWidget {
+  const FeetAndInches({
+    super.key,
+    required this.initialCentimetres,
+    required this.feet,
+    required this.inches,
+    required this.onChanged,
+  });
+
+  final double? initialCentimetres;
+  final FocusNode feet;
+  final FocusNode inches;
+
+  /// Also says which field it is about, if one can't be read.
+  final void Function(TypedNumber centimetres, FocusNode field) onChanged;
+
+  @override
+  State<FeetAndInches> createState() => _FeetAndInchesState();
+}
+
+class _FeetAndInchesState extends State<FeetAndInches> {
+  late final _before = widget.initialCentimetres;
+  late final _shown = switch (_before) {
+    final it? => feetOfCentimetres(it),
+    null => null,
+  };
+  late TypedNumber _feet = _typed(_shown?.feet.toDouble());
+  late TypedNumber _inches = _typed(_shown?.inches);
+
+  static TypedNumber _typed(double? value) =>
+      value == null ? const NothingTyped() : TypedNumber.of(value);
+
+  static double? _numberOf(TypedNumber typed) => switch (typed) {
+    NumberTyped(:final value) => value,
+    NothingTyped() => 0,
+    _ => null,
+  };
+
+  void _change() {
+    final (feet, inches) = (_numberOf(_feet), _numberOf(_inches));
+    if (feet == null) return widget.onChanged(_feet, widget.feet);
+    if (inches == null) return widget.onChanged(_inches, widget.inches);
+    final isEmpty = _feet is NothingTyped && _inches is NothingTyped;
+    widget.onChanged(
+      _typed(
+        isEmpty
+            ? null
+            : feet == _shown?.feet && inches == _shown?.inches
+            ? _before
+            : centimetresOfFeet(0, feet * 12 + inches),
+      ),
+      widget.feet,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return FieldPair(
+      NumberField(
+        texts.heightInFeet,
+        focus: widget.feet,
+        initialValue: _shown?.feet.toDouble(),
+        unit: 'ft',
+        most: 9999,
+        onChanged: (it) {
+          _feet = it;
+          _change();
+        },
+      ),
+      NumberField(
+        texts.heightAndInches,
+        focus: widget.inches,
+        initialValue: _shown?.inches,
+        unit: 'in',
+        most: 9999,
+        onChanged: (it) {
+          _inches = it;
+          _change();
+        },
+      ),
+    );
+  }
+}
+
+/// The weight of a body in the chosen units. The page gets kilograms, and the
+/// ones from before as long as the same number stands there.
+class BodyWeightField extends StatelessWidget {
+  const BodyWeightField(
+    this.label, {
+    super.key,
+    required this.focus,
+    required this.initialKilograms,
+    this.hint,
+    required this.onChanged,
+  });
+
+  /// Ends with "kg".
+  final String label;
+  final FocusNode focus;
+  final double? initialKilograms;
+  final String? hint;
+  final ValueChanged<TypedNumber> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppTexts.of(context);
+    return _Kept(
+      // In other units it shows the same weight again.
+      key: ValueKey(texts.units),
+      initialKilograms,
+      (before) {
+        final shown = before == null ? null : texts.units.bodyWeight(before);
+        return NumberField(
+          texts.weightLabel(label),
+          focus: focus,
+          initialValue: shown,
+          hint: hint,
+          unit: texts.bodyWeightSign,
+          most: 9999,
+          onChanged: (typed) => onChanged(
+            typed.converted(
+              (it) => it == shown ? before! : texts.units.kilogramsOf(it),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Builds with the [first] weight, also after another one was typed.
+class _Kept extends StatefulWidget {
+  const _Kept(this.first, this.build, {super.key});
+
+  final double? first;
+  final Widget Function(double? first) build;
+
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> {
+  late final _first = widget.first;
+
+  @override
+  Widget build(BuildContext context) => widget.build(_first);
 }
 
 /// Two short fields side by side, or one below the other with large text.

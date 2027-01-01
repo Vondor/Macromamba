@@ -13,6 +13,7 @@ import 'app/theme.dart';
 import 'data/app_store.dart';
 import 'data/food_catalogue.dart';
 import 'l10n/generated/app_texts.dart';
+import 'l10n/weights.dart';
 import 'screens/scan_pages.dart';
 
 /// The whole app: its look and its language. What it shows first is
@@ -66,8 +67,8 @@ class _MacromambaAppState extends State<MacromambaApp> {
       localeListResolutionCallback: appLocale,
       // Not AppTexts.localizationsDelegates: those bring the texts for
       // Flutter's own material parts, while the app uses material_ui.
-      localizationsDelegates: const [
-        AppTexts.delegate,
+      localizationsDelegates: [
+        TextsInUnits(_settings.units),
         ...GlobalMaterialLocalizations.delegates,
       ],
       builder: (context, page) => AnnotatedRegion<SystemUiOverlayStyle>(

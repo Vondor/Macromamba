@@ -22,6 +22,7 @@ import '../domain/recipe_names.dart';
 import '../domain/typed_number.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_field.dart';
 import '../widgets/app_icon.dart';
@@ -113,7 +114,7 @@ class _Value {
       AtLeastAmount(:final value) => texts.atLeast(
         _isEnergy
             ? texts.kilocalories(texts.number(value))
-            : texts.enteredGrams(value),
+            : texts.grams(texts.shortNumber(value)),
       ),
       UnknownAmount() => '',
     };
@@ -574,7 +575,7 @@ class _OwnFoodFormState extends State<OwnFoodForm> with Saving {
   }
 
   String _perHundred(AppTexts texts) => switch (_isPerMillilitres) {
-    _ when !_hasPackage => texts.hundredGramsHave,
+    _ when !_hasPackage => texts.withOunces(texts.hundredGramsHave),
     true => texts.perHundredMillilitresFromPackage,
     false => texts.perHundredFromPackage,
     null => texts.perHundredOfEither,

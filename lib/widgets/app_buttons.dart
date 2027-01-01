@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
+import '../l10n/weights.dart';
 import 'app_icon.dart';
 import 'app_text.dart';
 
@@ -57,7 +58,10 @@ class Tappable extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: isButton,
-        label: label,
+        label: switch (label) {
+          final label? => spokenIn(context, label) ?? label,
+          null => null,
+        },
         hint: hint,
         selected: isOneOfSeveral ? null : isSelected,
         checked: isOneOfSeveral ? isSelected : isTicked,

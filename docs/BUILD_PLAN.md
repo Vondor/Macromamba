@@ -300,7 +300,7 @@ The first draft of this plan was written against 62 pictures and found missing s
 | M7.3 | InviteNc, JoinNc |
 | M8.1 | Privacy, Licences, DeleteAll |
 
-Still without a picture: picking files for the inviting person (M7.4), drawn only if the Drive trial (M2.11) shows that it is needed; and the setting for US units with an amount in ounces and pounds (M3.8), drawn before that step begins. The overview of the last weeks (M5.10) is drawn before that step begins too.
+Still without a picture: picking files for the inviting person (M7.4), drawn only if the Drive trial (M2.11) shows that it is needed. The overview of the last weeks (M5.10) is drawn before that step begins too.
 
 ## 12. Coverage: screens
 
@@ -759,19 +759,19 @@ An extra wish of the maintainer, not in the ordered scope. It comes after the gy
 
 **Build:** A setting "Units" with "Metric (grams)" as the default and "US (ounces, US cups)", translated into all three languages. All conversions in one place in `lib/domain/`: 1 ounce = 28.349523125 g, 1 pound = 16 ounces = 453.59237 g, US cup 236.588 ml, tablespoon 14.787 ml, teaspoon 4.929 ml. Fields and texts for amounts take and show the chosen units. Values per 100 g stay per 100 g, as in the source, and nutrients stay in g, mg and µg, as on American labels too.
 
-**To settle first:** the store calls 250 ml a `cup`. How a US cup is stored, so that "1 cup" reads as 1 cup again and older versions still get the right grams, is proposed with the step; a new word there is gate M.
+**Settled:** the store calls 250 ml a `cup`. A US cup is stored as 0.946 of one, with its exact grams, so there is no new word and older versions get the right grams (D-052).
 
 **Accepted when:**
 
-- [ ] Without touching the setting, nothing on any page differs from before. The language of the phone does not choose the units.
-- [ ] The name of the setting says that US sizes are meant, in all three languages. British ones (a fluid ounce of 28.4 ml, a pint of 568 ml) appear nowhere.
-- [ ] 8 oz typed are stored as 226.796 g, and 1 lb as 453.592 g. 160 g show as 5.6 oz, 1,000 g as 2 lb 3.3 oz.
-- [ ] 1 US cup of a food whose metric cup weighs 195 g counts as 184.5 g; a level US tablespoon of a food with 13.5 g as 13.3 g. The page names the size in US units.
-- [ ] Switching back and forth 10 times and opening every page leaves the database of 20 recipes, a day and a pot the same to the last byte, except for the setting itself. An ingredient that is opened and closed without a change keeps its grams.
-- [ ] What was entered in one system shows the same grams and the same calories in the other.
-- [ ] The file to take along and a sent recipe are the same with either setting.
-- [ ] Spoken names say "ounces" and "pounds", not "oz" and "lb".
-- [ ] Body weight and height follow with M5.6 and use the same setting.
+- [x] Without touching the setting, nothing on any page differs from before. The language of the phone does not choose the units.
+- [x] The name of the setting says that US sizes are meant, in all three languages. British ones (a fluid ounce of 28.4 ml, a pint of 568 ml) appear nowhere.
+- [x] 8 oz typed are stored as 226.796 g, and 1 lb as 453.592 g. 160 g show as 5.6 oz, 1,000 g as 2 lb 3.3 oz.
+- [x] 1 US cup of a food whose metric cup weighs 195 g counts as 184.5 g; a level US tablespoon of a food with 13.5 g as 13.3 g. The page names the size in US units.
+- [x] Switching back and forth 10 times and opening every page leaves the database of 20 recipes, a day and a pot the same to the last byte, except for the setting itself. An ingredient that is opened and closed without a change keeps its grams.
+- [x] What was entered in one system shows the same grams and the same calories in the other.
+- [x] The file to take along and a sent recipe are the same with either setting.
+- [x] Spoken names say "ounces" and "pounds", not "oz" and "lb".
+- [x] Body weight and height on the pages of M5.6 use the same setting.
 
 **The maintainer:** Approves the pictures, and the way US cups are stored.
 
@@ -1124,7 +1124,7 @@ An extra wish of the maintainer, with the change of the stored data and of the f
 - [x] The result says "estimate, not medical advice" and is read out by the screen reader with its unit.
 - [x] Every study named in `RESEARCH.md` that a result rests on is on the page Sources, our own choices are marked as such.
 - [x] Leaving halfway stores nothing.
-- [ ] (not testable before M3.8 is built) With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
+- [x] With US units (M3.8), weight is typed and shown in pounds and height in feet and inches, stored in kg and cm: 143 lb are 64.9 kg, 5 ft 6 in are 167.6 cm. Switching changes neither the stored values nor the target.
 
 **Notes from M5.5** ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-target-rules)), partly other than the pictures:
 

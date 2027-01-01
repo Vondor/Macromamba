@@ -9,28 +9,21 @@ import '../app/theme.dart';
 import '../domain/grams.dart';
 import '../domain/kitchen_unit.dart';
 import '../domain/typed_number.dart';
+import '../domain/units.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/weights.dart';
 import 'app_buttons.dart';
 import 'app_icon.dart';
 import 'app_rows.dart';
 import 'app_stepper.dart';
+import 'typed_text.dart';
 
-/// What stands in a field, for a page that takes the field away and brings it
-/// back as it was, also if that is no number.
-final class TypedText {
-  /// Null as long as nobody has typed.
-  String? text;
+export 'typed_text.dart';
 
-  /// What the app itself has last put there.
-  String? written;
-
-  /// Puts [text] there for the user.
-  void write(String text) => this.text = written = text;
-}
-
-/// The amount of a food in grams, typed or with the buttons. It explains itself
-/// if the number can't be read.
+/// The weight of some food, typed or with the buttons. The field is in the
+/// chosen units, but the page gets and gives grams. It explains itself if the
+/// number can't be read.
 class GramsInput extends StatelessWidget {
   const GramsInput(
     this.label, {
@@ -43,7 +36,8 @@ class GramsInput extends StatelessWidget {
     this.hasFocusAtFirst = false,
     this.isIgnoring,
     this.most = double.infinity,
-    this.adds = const [],
+    this.unit,
+    this.hasAdds = false,
   });
 
   final String label;
@@ -64,37 +58,45 @@ class GramsInput extends StatelessWidget {
   /// A larger number is too long.
   final double most;
 
-  /// So many grams more, each with a button below.
-  final List<double> adds;
+  /// Another one than the chosen units have for a weight.
+  final WeightUnit? unit;
+
+  /// Whether there are buttons below for a good deal more at once.
+  final bool hasAdds;
+
+  static List<double> _adds(WeightUnit unit) => switch (unit) {
+    WeightUnit.gram => const [10, 100, 500],
+    WeightUnit.ounce => const [1, 4, 16],
+    WeightUnit.pound => const [0.25, 0.5, 1],
+  };
 
   @override
-  Widget build(BuildContext context) => _NumberInput(
-    label,
-    unit: 'g',
-    typed: typed,
-    initial: (texts) => switch (initialGrams) {
-      null => '',
-      final grams => texts.fieldNumber(grams),
-    },
-    read: (text, written) =>
-        TypedNumber.read(text, unit: 'g', written: written).upTo(most),
-    less: (texts, grams) =>
-        grams == 0 ? null : texts.fieldNumber(lessGrams(grams)),
-    more: (texts, grams) => texts.fieldNumber(moreGrams(grams)),
-    focus: focus,
-    onChanged: onChanged,
-    onDone: onDone,
-    hasFocusAtFirst: hasFocusAtFirst,
-    isIgnoring: isIgnoring,
-    adds: [
-      for (final it in adds)
-        (
-          text: (texts) => '+\u00a0${texts.number(it)}',
-          label: (texts) => texts.gramsMore(texts.enteredGrams(it)),
-          next: (texts, grams) => texts.fieldNumber(sumOfGrams([grams, it])),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final unit = this.unit ?? AppTexts.of(context).units.weight;
+    return _NumberInput(
+      label,
+      weight: unit,
+      most: most,
+      typed: typed,
+      initial: initialGrams,
+      less: (grams) => grams == 0 ? null : unit.less(grams),
+      more: unit.more,
+      focus: focus,
+      onChanged: onChanged,
+      onDone: onDone,
+      hasFocusAtFirst: hasFocusAtFirst,
+      isIgnoring: isIgnoring,
+      adds: [
+        if (hasAdds)
+          for (final it in _adds(unit))
+            (
+              text: (texts) => '+\u00a0${texts.shortNumber(it)}',
+              label: (texts) => texts.gramsMore(texts.weightIn(unit, it)),
+              next: (grams) => unit.plus(grams, it),
+            ),
+      ],
+    );
+  }
 }
 
 /// How many pieces or spoons, also half of one.
@@ -120,12 +122,11 @@ class CountInput extends StatelessWidget {
   final VoidCallback onDone;
   final ValueGetter<bool>? isIgnoring;
 
-  static String? _step(
-    AppTexts texts,
+  static double? _step(
     double value,
     KitchenCount Function(KitchenCount count) next,
   ) => switch (KitchenCount.of(value)) {
-    final count? => texts.fieldCount(next(count)),
+    final count? => next(count).number.toDouble(),
     null => null,
   };
 
@@ -133,12 +134,11 @@ class CountInput extends StatelessWidget {
   Widget build(BuildContext context) => _NumberInput(
     label,
     typed: typed,
-    initial: (texts) => texts.fieldCount(initialCount),
+    initial: initialCount.number.toDouble(),
+    format: (texts, value) => texts.fieldCount(KitchenCount.of(value)!),
     read: (text, written) => KitchenCount.read(text, written: written),
-    less: (texts, value) => _step(texts, value, (count) => count.less),
-    more: (texts, value) => value == 0
-        ? texts.fieldCount(KitchenCount.one)
-        : _step(texts, value, (count) => count.more),
+    less: (value) => _step(value, (count) => count.less),
+    more: (value) => value == 0 ? 1 : _step(value, (count) => count.more),
     focus: focus,
     onChanged: onChanged,
     onDone: onDone,
@@ -181,20 +181,14 @@ class CaloriesInput extends StatelessWidget {
     label,
     unit: 'kcal',
     typed: typed,
-    initial: (texts) => switch (initialCalories) {
-      null => '',
-      final calories => texts.fieldNumber(calories),
-    },
+    initial: initialCalories,
     read: (text, written) =>
         TypedNumber.read(text, unit: 'kcal', written: written).upTo(most),
-    less: (texts, value) => value == 0
-        ? null
-        : texts.fieldNumber((value / _step).ceil() * _step.toDouble() - _step),
-    more: (texts, value) => texts.fieldNumber(
-      math.min(
-        (value / _step).floor() * _step.toDouble() + _step,
-        most.toDouble(),
-      ),
+    less: (value) =>
+        value == 0 ? null : (value / _step).ceil() * _step.toDouble() - _step,
+    more: (value) => math.min(
+      (value / _step).floor() * _step.toDouble() + _step,
+      most.toDouble(),
     ),
     focus: focus,
     onChanged: onChanged,
@@ -207,9 +201,12 @@ class _NumberInput extends StatefulWidget {
   const _NumberInput(
     this.label, {
     this.unit,
+    this.weight,
+    this.most = double.infinity,
     this.typed,
     required this.initial,
-    required this.read,
+    this.format = _plainly,
+    this.read = _read,
     required this.less,
     required this.more,
     required this.focus,
@@ -222,14 +219,28 @@ class _NumberInput extends StatefulWidget {
 
   final String label;
   final String? unit;
+
+  /// If it is a weight, in which unit it stands there. All values here are in
+  /// grams then, and [unit], [format] and [read] are not asked.
+  final WeightUnit? weight;
+
+  /// Of a [weight].
+  final double most;
   final TypedText? typed;
-  final String Function(AppTexts texts) initial;
+  final double? initial;
+  final String Function(AppTexts texts, double value) format;
   final TypedNumber Function(String text, String? written) read;
 
-  /// The text one step from a number, 0 for an empty field. Null if there is
-  /// none.
-  final String? Function(AppTexts texts, double value) less;
-  final String? Function(AppTexts texts, double value) more;
+  static TypedNumber _read(String text, String? written) =>
+      TypedNumber.read(text, written: written);
+
+  static String _plainly(AppTexts texts, double value) =>
+      texts.fieldNumber(value);
+
+  /// The number one step from another one, 0 for an empty field. Null if there
+  /// is none.
+  final double? Function(double value) less;
+  final double? Function(double value) more;
   final FocusNode focus;
   final ValueChanged<TypedNumber> onChanged;
   final VoidCallback onDone;
@@ -241,7 +252,7 @@ class _NumberInput extends StatefulWidget {
     ({
       String Function(AppTexts texts) text,
       String Function(AppTexts texts) label,
-      String? Function(AppTexts texts, double value) next,
+      double? Function(double value) next,
     })
   >
   adds;
@@ -254,15 +265,45 @@ class _NumberInputState extends State<_NumberInput> {
   TextEditingController? _controller;
   late final _text = widget.typed ?? TypedText();
 
-  TypedNumber get _typed => widget.read(_controller!.text, _text.written);
+  /// In which the field is now.
+  WeightUnit? _weight;
+
+  TypedNumber get _typed => switch (_weight) {
+    final weight? => _text.readWeight(
+      _controller!.text,
+      weight,
+      sign: AppTexts.of(context).weightSign(weight),
+      most: widget.most,
+    ),
+    null => _text.read(_controller!.text, widget.read),
+  };
+
+  String _format(double value) => switch (_weight) {
+    final weight? => AppTexts.of(context).fieldNumber(weight.inField(value)),
+    null => widget.format(AppTexts.of(context), value),
+  };
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= TextEditingController(
-      text:
-          _text.text ?? (_text.written = widget.initial(AppTexts.of(context))),
-    );
+    _show();
+  }
+
+  @override
+  void didUpdateWidget(_NumberInput old) {
+    super.didUpdateWidget(old);
+    _show();
+  }
+
+  /// At first, and again if the unit is another one.
+  void _show() {
+    final weight = widget.weight;
+    if (_controller != null && weight == _weight) return;
+    _weight = weight;
+    final text = weight == null
+        ? _text.show(widget.initial, _format)
+        : _text.showWeight(AppTexts.of(context), weight, widget.initial);
+    (_controller ??= TextEditingController()).text = text;
   }
 
   @override
@@ -272,12 +313,13 @@ class _NumberInputState extends State<_NumberInput> {
   }
 
   void _changed() {
+    final typed = _typed;
+    _text.type(_controller!.text, typed);
     setState(() {});
-    _text.text = _controller!.text;
-    widget.onChanged(_typed);
+    widget.onChanged(typed);
   }
 
-  void _step(String? Function(AppTexts texts, double value) next) {
+  void _step(double? Function(double value) step) {
     if (widget.isIgnoring?.call() ?? false) return;
     final value = switch (_typed) {
       NumberTyped(:final value) => value,
@@ -285,9 +327,10 @@ class _NumberInputState extends State<_NumberInput> {
       // What was typed is not thrown away; the page says what is wrong with it.
       _ => null,
     };
-    final text = value == null ? null : next(AppTexts.of(context), value);
-    if (text == null) return;
-    _text.written = text;
+    final next = value == null ? null : step(value);
+    if (next == null) return;
+    final text = _format(next);
+    _text.writeValue(text, next);
     _controller!.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -298,7 +341,16 @@ class _NumberInputState extends State<_NumberInput> {
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
-    final unit = widget.unit;
+    final unit = switch (_weight) {
+      final weight? => texts.weightSign(weight),
+      null => widget.unit,
+    };
+    // "In ounces" says it already.
+    final isNamed =
+        unit == null ||
+        _weight != WeightUnit.gram &&
+            _weight != null &&
+            widget.label == texts.inWeight(_weight!);
     final problem = texts.numberProblem(_typed);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -309,7 +361,7 @@ class _NumberInputState extends State<_NumberInput> {
           value: _controller!.text,
           unit: unit,
           field: StepperField(
-            name: unit == null ? widget.label : '${widget.label}, $unit',
+            name: isNamed ? widget.label : '${widget.label}, $unit',
             controller: _controller!,
             focus: widget.focus,
             hasDecimals: true,
@@ -354,8 +406,8 @@ double? gramsOf(TypedNumber typed) => switch (typed) {
 /// What a button that needs the grams says: [ready], or what is missing.
 String gramsButton(AppTexts texts, TypedNumber typed, String ready) =>
     switch (typed) {
-      NothingTyped() => texts.gramsMissing,
+      NothingTyped() => texts.missingWeight,
       _ when gramsOf(typed) != null => ready,
-      NumberTyped() => texts.gramsTooLittle,
-      _ => texts.gramsUnclear,
+      NumberTyped() => texts.tooLittleWeight,
+      _ => texts.unclearWeight,
     };
