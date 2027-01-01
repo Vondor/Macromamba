@@ -61,17 +61,21 @@ extension TargetTexts on AppTexts {
   }) => [
     _together(this.kilograms(number(kilograms))),
     if (units == Units.us)
-      typed == null
-          ? ourWeight(slimBeforeRounding(kilograms, todayKg))
-          : bodyWeight(typed),
+      typed == null ? suggestedSlim(kilograms, todayKg) : bodyWeight(typed),
   ].join('\u00a0/\u00a0');
 
-  /// The [suggested] slim weight, or today's if that is where it comes from:
-  /// "the same as today" must not be another number of pounds.
-  double slimBeforeRounding(int suggested, double todayKg) =>
+  /// The [suggested] slim weight.
+  String suggestedSlim(int suggested, double todayKg) {
+    final number = fieldNumber(suggestedSlimNumber(suggested, todayKg));
+    return _together(units == Units.us ? pounds(number) : kilograms(number));
+  }
+
+  /// In US units it is today's weight as it stands in its field, if that is
+  /// where it comes from: "same as today" must not be another number of pounds.
+  double suggestedSlimNumber(int suggested, double todayKg) =>
       units == Units.us && todayKg.round() == suggested
-      ? todayKg
-      : suggested.toDouble();
+      ? units.bodyWeight(todayKg)
+      : units.bodyWeight(suggested.toDouble()).roundToDouble();
 
   /// The label of a field, which ends with "kg".
   String weightLabel(String label) => units == Units.us
@@ -93,6 +97,13 @@ extension TargetTexts on AppTexts {
     number(units.bodyWeightFrom(lowest)),
     wholeWeight(units.bodyWeightUpTo(highest)),
   );
+
+  /// The same for the slim weight. Between both ends there may be no whole
+  /// number of pounds, for somebody who is very slim. Today's weight is taken.
+  String slipOfSlim(double lowest, double highest, double todayKg) =>
+      units.bodyWeightFrom(lowest) > units.bodyWeightUpTo(highest)
+      ? slipWeight(fieldNumber(units.bodyWeight(todayKg)), bodyWeight(todayKg))
+      : slipOfWeight(lowest, highest);
 
   /// Such as "183 g protein and 2,870 kcal".
   String amounts(

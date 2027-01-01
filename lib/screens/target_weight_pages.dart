@@ -65,7 +65,11 @@ mixin _Weights<T extends StatefulWidget> on State<T> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final units = AppTexts.of(context).units;
-    if (units != _units) _unclear.clear();
+    if (units != _units) {
+      _unclear.clear();
+      // It may name a limit in the other units.
+      _problem = null;
+    }
     _units = units;
   }
 
@@ -84,7 +88,7 @@ mixin _Weights<T extends StatefulWidget> on State<T> {
   void show() {
     if (_unclear.isNotEmpty) return focusField(_unclear.first);
     final texts = AppTexts.of(context);
-    final answer = draft.answer;
+    final answer = draft.answerIn(texts.units);
     switch (answer) {
       case final SuggestedTarget it:
         _open(TargetPage(pages: pages, draft: draft, target: it));
@@ -384,9 +388,6 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
     );
   }
 
-  double _ours(int suggested) =>
-      AppTexts.of(context).slimBeforeRounding(suggested, draft.todayKg!);
-
   /// As soon as today's weight says what the app suggests.
   Widget? _slimBox(AppTexts texts) {
     final today = draft.todayKg;
@@ -409,15 +410,15 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
             initialKilograms: draft.slimKg,
             hint: suggested == null
                 ? null
-                : texts.number(
-                    texts.units.bodyWeight(_ours(suggested)).round(),
+                : texts.fieldNumber(
+                    texts.suggestedSlimNumber(suggested, today!),
                   ),
             onChanged: (it) =>
                 typed(_slim, it, (value) => draft.slimKg = value),
           ),
           if (suggested != null)
             BoxLink(
-              texts.slimSuggested(texts.ourWeight(_ours(suggested))),
+              texts.slimSuggested(texts.suggestedSlim(suggested, today!)),
               onTap: () => change(() {
                 _unclear.remove(_slim);
                 draft.slimKg = null;
@@ -431,11 +432,11 @@ class _WeightsPageState extends State<WeightsPage> with _Weights {
               spacing: 12,
               children: [
                 AppText(
-                  texts.ourWeight(_ours(suggested)),
+                  texts.suggestedSlim(suggested, today!),
                   AppTextStyle.gymCalories,
                 ),
                 AppText(
-                  suggested == today!.round()
+                  suggested == today.round()
                       ? texts.slimSame
                       : texts.slimTop(texts.height(height)),
                   AppTextStyle.rowText,

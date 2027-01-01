@@ -69,7 +69,7 @@ extension Weights on AppTexts {
 
   /// Such as "143 lb": the weight of a body in US units.
   String usBodyWeight(double kilograms) =>
-      pounds(shortNumber((poundsOfKilograms(kilograms) * 10).round() / 10));
+      pounds(fieldNumber(poundsOfKilograms(kilograms)));
 
   /// Such as "5 ft 6 in": a height in US units.
   String usHeight(double centimetres) {
