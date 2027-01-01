@@ -78,7 +78,7 @@ void main() {
     final whole = await db.select(
       'SELECT DISTINCT c.name FROM sqlite_master m, pragma_table_info(m.name) c '
       "WHERE m.type = 'table' AND c.type = 'INTEGER' AND m.name NOT IN "
-      "('own_device', 'clock', 'setting', 'sync_state')",
+      "('own_device', 'clock', 'setting', 'sync_state', 'version')",
     );
     expect(whole.map((r) => r['name']).toSet(), {
       ...wholeNumberColumns,

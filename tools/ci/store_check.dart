@@ -34,6 +34,8 @@ import 'package:macromamba/platform/no_backup_folder.dart';
 import 'package:macromamba/screens/meal_pages.dart';
 import 'package:macromamba/screens/recipes_page.dart';
 import 'package:macromamba/domain/pot.dart';
+import 'package:macromamba/domain/sync/content.dart';
+import 'package:macromamba/domain/sync/thing.dart';
 import 'package:macromamba/screens/search_page.dart';
 import 'package:macromamba/widgets/app_text.dart';
 import 'package:sqflite/sqflite.dart';
@@ -804,6 +806,8 @@ Future<void> _check() async {
   db = await reopen();
   _expect(db.deviceId == deviceId, 'the phone got a new id');
   await _compareAll(db, written);
+  await _sharesAll(db);
+  await _compareAll(db, written);
   await db.close();
 
   await _expectProblem(
@@ -939,6 +943,33 @@ Future<void> _goesOnAfterFailure(AppDatabase db, _Written written) async {
   _expect(rows.length == 1, 'a failed insert lost the row in the bin');
 }
 
+/// What own devices share is read and written back without loss, also a version
+/// that is too long for Android to hand over at once.
+Future<void> _sharesAll(AppDatabase db) => db.write((change) async {
+  final data = await change.readShared();
+  final (id, recipe) = data.all(SyncKind.recipe).single;
+  final older = Version(
+    (by: 'c' * 32, no: 1),
+    at: 0,
+    content: Content(
+      const {'name': 'Long 🍲', 'portions': 4.0},
+      parts: [
+        for (var i = 0; i < 1500; i++) {'position': i, 'food_name': '🍲' * 500},
+      ],
+    ),
+    passedAt: 0,
+  );
+  final more = data.withThings({
+    (SyncKind.recipe, id): recipe.changed(
+      contents: {...recipe.contents, older.id: older},
+    ),
+  });
+  await change.writeShared(more);
+  _expect(await change.readShared() == more, 'the shared data have changed');
+  await change.writeShared(data);
+  _expect(await change.readShared() == data, 'a version did not go again');
+});
+
 /// The columns with their values, for each table.
 typedef _Written = Map<String, Map<String, Object?>>;
 
@@ -995,6 +1026,8 @@ Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
     'meals_per_day': null,
     'finished_weight_g': null,
     'is_shared': 0,
+    'begun_by': null,
+    'begun_no': null,
     // The longest one, with four bytes for every two characters.
     'note': 'Żur\n${'🍲' * 4998}',
   });
@@ -1026,6 +1059,7 @@ Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
     'time': '23:59',
     'counted': 0,
     'counted_at': 1709247540000,
+    'entry_id': null,
   });
   await insert(SyncedTable.dayEntry, {
     'day': '2024-02-29',
@@ -1083,6 +1117,25 @@ Future<void> _writeLocal(String path, _Written written) async {
       'changed_at': 0,
       'deleted_at': 0,
       'table_name': 'food',
+    },
+    'version': {
+      'table_name': 'food',
+      'id': 'b' * 32,
+      'part': 'content',
+      'written_by': 'a' * 32,
+      'written_no': 1,
+      'written_at': 0,
+      'is_in_row': 0,
+      'content': null,
+      'folder_id': null,
+      'deleted_at': 0,
+      'beaten_by': '[]',
+      'passed_at': null,
+      'is_erased': 1,
+      'is_gone_with_pot': 0,
+      'is_replaced': 0,
+      'is_copy': 0,
+      'knew': null,
     },
   };
   final db = await openDatabase(path, singleInstance: false);

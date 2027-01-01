@@ -641,6 +641,7 @@ SELECT id, name FROM recipe
             pot,
             entry.potChangeId!,
             Portions.of(eaten.amount!),
+            entryId: entry.id,
             before: entry.at,
             at: at,
           );
@@ -684,6 +685,7 @@ SELECT id, name FROM recipe
           change,
           removed.potId,
           entry.potChangeId!,
+          entryId: entry.id,
           isAfterCount: removed.isAfterCount,
         );
         if (id != entry.potChangeId) {

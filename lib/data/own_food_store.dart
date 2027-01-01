@@ -137,6 +137,7 @@ SELECT id, name, barcode, copied_from_source, copied_from_key, nutrients,
           nutrients: nutrients,
         );
       }
+      await change.useOwnFood((source: copyOf.source, key: copyOf.key), id);
     }
     return OwnFood._(
       id,

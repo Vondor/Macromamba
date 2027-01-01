@@ -18,6 +18,7 @@ const onThisPhoneOnly = {
   'clock', // when this phone's app was started last
   'setting', // docs/BUILD_PLAN.md section 7: settings stay on the device
   'sync_state', // what this phone has read from the others
+  'version', // who wrote the rows of the other tables, with its own columns
 };
 
 const soup = {'kind': 'saved', 'name': 'Soup', 'portions': 4.0};
