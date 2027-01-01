@@ -28,7 +28,7 @@ Flutter with SQLite on the phone, no server (D-014). The parts are designed with
 | `lib/domain/recipe_names.dart` | How recipe names are sorted and searched: without capitals and accents | Dart only |
 | `lib/domain/often_used.dart` | Which foods are offered before anything is typed | Dart only |
 | `lib/domain/nutrition/` | The one place that adds up meals: `Meal` for the pot, a portion, the portions of a day, 100 g of the finished dish and a plate; `Nutrients.sum` for a day; `Amount` keeps known, at least, traces and unknown apart; `Nutrient.all` is the one list of nutrients with units and rounding; `roundForDisplay` is the only rounding of amounts; `EnergyShares` splits the calories for the chart of a meal. Results are cases and numbers, never words. Takes any list of nutrients | Dart only |
-| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Language, look and chart write to it, `open_meal.dart` for the open meal, `recipe_store.dart` for the recipes, `folder_store.dart` for their folders, `own_food_store.dart` for the user's own foods, `product_store.dart` for scanned products, `pot_store.dart` for the cooked pots, `loose_meal.dart` for a meal that is only in memory, and `bin_store.dart` for what was deleted. `data_file.dart` and `data_file_store.dart` are the file to take along. `food.dart` is what all kinds of foods have in common. `food_uses.dart` reads how often a food is in the user's recipes | sqflite, `lib/platform/` |
+| `lib/data/` | The store of the user's data: tables, migrations, the one way to write ([`DATA_FORMAT.md`](DATA_FORMAT.md)). Language, look and chart write to it, `open_meal.dart` for the open meal, `recipe_store.dart` for the recipes, `folder_store.dart` for their folders, `own_food_store.dart` for the user's own foods, `product_store.dart` for scanned products, `pot_store.dart` for the cooked pots, `loose_meal.dart` for a meal that is only in memory, and `bin_store.dart` for what was deleted. `data_file.dart` and `data_file_store.dart` are the file to take along. `food.dart` is what all kinds of foods have in common. `food_uses.dart` reads how often a food is in the user's recipes. `cloud_sync.dart` with `cloud_file.dart`, `cloud_content.dart` and `cloud_state.dart` makes the files for the user's cloud and reads those of other devices, through the interface `cloud_folder.dart`; nothing uses it yet | sqflite, `lib/platform/` |
 | `lib/data/basic_foods.dart`, `assets/foods/` | The basic foods, read-only and apart from the user's data: `openBasicFoods()` reads the file from the APK into memory once ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)). | `lib/domain/nutrition/` |
 | `lib/data/food_catalogue.dart`, `everyday_names.dart` | The basic foods in one language: what to call each, and the search. Pages use this, not the files. Another language makes a new one | `lib/domain/food_search.dart` |
 | `lib/data/open_food_facts.dart` | The only place that uses the internet: asks Open Food Facts about one barcode and reads the answer | Dart's own `HttpClient` |
@@ -421,7 +421,7 @@ Step M5.8, D-051:
 
 ## The rules for several devices
 
-`lib/domain/sync/` is Dart only and works in memory. The store asks it what to write down with every change (`VersionKeeper`) and can read and write the whole database in its form (`shared_rows.dart`); no page or connection uses it yet (M6.2 to M6.5). What the rules are and how they are stored is in [`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices). Chosen by Claude (claude-opus-5-6) in step M6.1 (D-050), open to change:
+`lib/domain/sync/` is Dart only and works in memory. The store asks it what to write down with every change (`VersionKeeper`) and can read and write the whole database in its form (`shared_rows.dart`). `CloudSync` brings the data of other devices there through files; no page or connection uses that yet (M6.3 to M6.5). What the rules are and how they are stored is in [`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices). Chosen by Claude (claude-opus-5-6) in step M6.1 (D-050), open to change:
 
 - **`content.dart`**: the kinds of things and the three areas that can be switched on one by one. A `Content` has the columns as they are stored, so what a later version adds comes along untouched.
 - **`thing.dart`**: a `Version` is one write, a `Thing` all versions that still count. Marks on a version are only ever added, and joining puts them together. That is why the order of reading does not matter.
@@ -429,6 +429,15 @@ Step M5.8, D-051:
 - **`shared_view.dart`**: what the user sees, computed from the data alone.
 - **`shared_device.dart`**: what a user can do. The store runs its changes through this too, in single steps.
 - **The random test** (`test/domain/sync/random_histories_test.dart`) lets three devices do 3,000 random histories with wrong clocks, old states, new phones filled from a saved file, copied phones and months away. It writes down beside the rules what was done and works out from that what must come out. A failure prints its seed. Try many more with `--dart-define=SEED=1 --dart-define=HISTORIES=100000`.
+
+## The files in the user's cloud
+
+`CloudSync` (`lib/data/cloud_sync.dart`) does one round with a `CloudFolder`: read the others, join, write what is new. Form, order and what is assumed of a cloud are in [`DATA_FORMAT.md`](DATA_FORMAT.md#files-in-the-users-cloud). Chosen by Claude (claude-opus-5-6) in step M6.2, open to change:
+
+- **A connection implements four calls** (`list`, `read`, `write`, `delete`) and throws `CloudFolderException` for everything that goes wrong. It knows nothing of areas, passwords or versions. `MemoryCloudFolder` in `test/data/` is the one for tests: it can stop, fail, cut off an upload and hide files.
+- **The answer is a state, not words:** `CloudResult` has the outcome (`done`, `passwordNeeded`, `passwordWrong`, `filesAreOpen`, `unreachable`), notes about single files, and whether the pages have to read again. The page (M6.5) makes sentences of it and keeps the password in the secret store.
+- **Beside the pages:** making the key, locking, packing, decoding and joining run in isolates of their own. Only the database works on the usual way, in pieces, so that a page can draw in between. `onProgress` says the step and how far it is.
+- **Measured** on the build machine, not on a phone, with 500 recipes of 10 foods and 2,920 entries of a year: 608 KB and 456 KB. Writing took 0.6 seconds, reading into an empty phone 3.4, a round with one more meal 0.5 to 0.6, with a password about 0.2 more once the key is there. The page never waited more than 40 ms. `test/data/cloud_large_test.dart` prints this.
 
 ## Files of the app
 

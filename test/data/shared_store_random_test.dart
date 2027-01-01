@@ -2,15 +2,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macromamba/data/cloud_file.dart';
+import 'package:macromamba/data/cloud_state.dart';
+import 'package:macromamba/data/cloud_sync.dart';
 import 'package:macromamba/data/day_store.dart';
 import 'package:macromamba/data/store_exception.dart';
+import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/kitchen_unit.dart';
 import 'package:macromamba/domain/pot.dart';
 import 'package:macromamba/domain/sync/content.dart';
+import 'package:macromamba/domain/sync/shared_data.dart';
 import 'package:macromamba/domain/sync/shared_device.dart';
 
+import 'memory_cloud_folder.dart';
 import 'shared_store_harness.dart';
 
 /// Try more with `--dart-define=TIMES=10`; more than 20 repeat some.
@@ -364,6 +371,7 @@ void main() {
     required int phones,
     required int steps,
     List<int>? about,
+    bool isThroughCloud = false,
   }) async {
     final random = Random(seed);
     final all = [for (var i = 0; i < phones; i++) await SharedPhone.open()];
@@ -376,7 +384,9 @@ void main() {
     final done = <String>[];
     bool Function(int) overAt(SharedPhone it) =>
         (date) => date < it.at - const Duration(hours: 30).inMilliseconds;
+    final cloud = isThroughCloud ? _Cloud(random, all) : null;
     Future<void> sync(SharedPhone it, List<SharedPhone> others) async {
+      if (cloud != null) return cloud.sync(it);
       final theirs = [for (final it in others) await it.read()];
       await it.get(theirs, isOver: overAt(it));
       it.memory = [for (final it in others) it.memory]
@@ -404,7 +414,11 @@ void main() {
       if (phones > 1 && random.nextInt(7) == 0) {
         final other = pick(random, [...all]..remove(it));
         done.add('$index reads ${all.indexOf(other)}');
-        await sync(it, [other]);
+        if (cloud != null) {
+          done.add(await cloud.syncBadly(it));
+        } else {
+          await sync(it, [other]);
+        }
       } else {
         try {
           final what = await step(it, random, which);
@@ -418,16 +432,17 @@ void main() {
       final reason = 'seed $seed, $done';
       await expectSame(it, reason);
       await expectRowsFit(it);
-      if (phones == 1) await _expectSameLeft(it, reason);
+      await _expectSameLeft(it, reason);
     }
     // Everybody reads everybody, twice, as the bin is tidied after that.
-    for (var round = 0; round < 2; round++) {
+    for (var round = 0; round < (cloud == null ? 2 : 3); round++) {
       for (final it in all) {
         await sync(it, [...all]..remove(it));
         await expectSame(it, 'seed $seed, $done, at the end');
         await expectRowsFit(it);
       }
     }
+    await cloud?.expectQuiet();
     final ends = [for (final it in all) await it.view()];
     for (final kind in SyncKind.values) {
       for (final it in ends) {
@@ -458,6 +473,36 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 10 * _times)));
 
+  test('two or three phones that meet in the cloud', () async {
+    for (var seed = 4000; seed < 4000 + 30 * _times; seed++) {
+      await run(
+        seed,
+        phones: 2 + seed % 2,
+        steps: 40,
+        about: switch (seed % 3) {
+          0 => null,
+          1 => const [18, 18, 19, 20, 21, 21, 22, 22, 23, 23, 24],
+          _ => const [
+            2, 3, 3, 4, 4, 5, 6, 6, 7, 9, 10, 12, 13, 14, 15, 15, 16, 25, //
+          ],
+        },
+        isThroughCloud: true,
+      );
+    }
+  }, timeout: const Timeout(Duration(minutes: 10 * _times)));
+
+  test('two or three phones that correct a package again and again', () async {
+    for (var seed = 5000; seed < 5000 + 25 * _times; seed++) {
+      await run(
+        seed,
+        phones: 2 + seed % 2,
+        steps: 30,
+        about: const [0, 2, 3, 4, 4, 13, 13, 15, 15, 15, 25, 25],
+        isThroughCloud: seed % 5 == 0,
+      );
+    }
+  }, timeout: const Timeout(Duration(minutes: 10 * _times)));
+
   test('two or three phones with one pot', () async {
     for (var seed = 2000; seed < 2000 + 50 * _times; seed++) {
       await run(
@@ -479,6 +524,102 @@ void main() {
       );
     }
   }, timeout: const Timeout(Duration(minutes: 10 * _times)));
+}
+
+/// The same phones, but each reads what the others have put into a folder. Beside
+/// it goes what the rules say of it: what a phone has in a file is what its
+/// memory had when it wrote that, and what it has read it says itself.
+final class _Cloud {
+  _Cloud(this.random, this.phones)
+    : password = random.nextInt(8) == 0 ? 'secret' : null;
+
+  final Random random;
+  final List<SharedPhone> phones;
+  final String? password;
+  final files = <String, Uint8List>{};
+  final written = <String, SharedData>{};
+  late final folders = {
+    for (final it in phones) it.id: MemoryCloudFolder(files),
+  };
+  late final syncs = {for (final it in phones) it.id: _new(it)};
+
+  CloudSync _new(SharedPhone it) => CloudSync(it.store, folders[it.id]!);
+
+  Future<CloudState> _stateOf(SharedPhone it) async => CloudState.of(
+    await it.store.readSetting(SettingKey.cloud),
+    device: it.id,
+  );
+
+  Future<CloudResult?> _run(SharedPhone it) async {
+    final before = (await _stateOf(it)).seen;
+    CloudResult? result;
+    try {
+      result = await syncs[it.id]!.run({
+        ...SyncArea.values,
+      }, password: password);
+    } on Stopped {
+      syncs[it.id] = _new(it);
+    }
+    final read = [
+      for (final MapEntry(key: (area, device), value: number)
+          in (await _stateOf(it)).seen.entries)
+        if (before[(area, device)] != number)
+          written['${CloudName(area.name, device, number)}']!.only({area}),
+    ];
+    if (read.isNotEmpty) {
+      it.memory = read
+          .fold(it.memory, (all, it) => all.joinedWith(it))
+          .tidied(now: it.at, isOver: (_) => false);
+    }
+    for (final name in files.keys) {
+      if (CloudName.of(name)!.device == it.id) written[name] ??= it.memory;
+    }
+    return result;
+  }
+
+  Future<void> sync(SharedPhone it) async {
+    folders[it.id]!
+      ..reset()
+      ..shows = null;
+    final result = await _run(it);
+    expect(result!.outcome, CloudOutcome.done);
+  }
+
+  /// Stopped or cut off anywhere, with files that arrive late, or all read a
+  /// second time.
+  Future<String> syncBadly(SharedPhone it) async {
+    final folder = folders[it.id]!..reset();
+    final what = random.nextInt(6);
+    final at = random.nextInt(14);
+    final hidden = random.nextInt(3);
+    folder.shows = what != 0
+        ? null
+        : (names) => [
+            for (final it in names)
+              if (it.hashCode % 3 != hidden) it,
+          ];
+    switch (what) {
+      case 1:
+        folder.stopAt = at;
+      case 2:
+        folder.failAt = at;
+      case 3:
+        // The other way round, and nothing in it is known any more.
+        folder.shows = (names) => names.toList().reversed;
+        await syncs[it.id]!.forget();
+    }
+    await _run(it);
+    return 'through the cloud: $what $at $hidden';
+  }
+
+  /// Everybody has everything, so nobody has anything to write.
+  Future<void> expectQuiet() async {
+    for (final it in phones) {
+      await sync(it);
+      expect(folders[it.id]!.done, ['list']);
+    }
+    expect(files, hasLength(3 * phones.length));
+  }
 }
 
 Future<DayEntry?> _entry(SharedPhone it, Random random) async {

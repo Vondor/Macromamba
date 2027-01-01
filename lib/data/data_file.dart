@@ -868,7 +868,7 @@ Future<DataFile> decodeLockedDataFile(Uint8List bytes, String password) async {
 /// The fields of the file and its version.
 (Map<String, Object?>, int) _outerOf(Uint8List bytes) {
   if (bytes.length > mostBytes) _refuse();
-  _checkShape(bytes);
+  checkShape(bytes);
   final file = jsonDecode(utf8.decode(bytes));
   if (file is! Map<String, Object?> || file['format'] != _format) _refuse();
   // Before anything else is looked at: a later version may have changed it.
@@ -886,7 +886,7 @@ const _mostDepth = 32;
 const _mostValues = 4000000;
 
 /// Looks at the brackets and commas only, which costs no memory.
-void _checkShape(Uint8List bytes) {
+void checkShape(Uint8List bytes, {int mostValues = _mostValues}) {
   var depth = 0;
   var values = 0;
   var isText = false;
@@ -906,7 +906,7 @@ void _checkShape(Uint8List bytes) {
       case 0x5d || 0x7d:
         depth--;
       case 0x2c:
-        if (++values > _mostValues) _refuse();
+        if (++values > mostValues) _refuse();
     }
   }
 }
