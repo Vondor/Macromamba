@@ -111,6 +111,10 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M5.10 The last weeks, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-last-weeks), D-045). Status: done. Not tested by a separate agent and not tried on a real phone yet.
 
+## M6
+
+- M6.1 Joining the data of several devices, without a network ([`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices), D-050). Status: the rules are built and tested in memory. Open: storing what they need, which changes the tables and waits for the maintainer's consent; until then nothing in the app uses them. A separate tester tried them with 80,000 random histories; what it found about pots and saved files is corrected.
+
 ## M8: tests and store release
 
 - M8.1, early part: the page Privacy under More with the way to [`privacy.md`](privacy.md) and a private contact, because Google Play asks for it. Status: done; the page About, the licences, "Delete everything" and everything else of the step are open. The opening of the browser was not tried on a phone yet.
