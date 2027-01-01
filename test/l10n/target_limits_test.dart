@@ -66,6 +66,25 @@ void main() {
     final ours = suggestedSlimWeight(todayKg: todayKg, heightCm: heightCm);
     final suggested = weightsIn(texts.suggestedSlim(ours, todayKg)).single;
     same(answer(TargetGoal.lean, slim: suggested), 'our slim weight');
+    void notAboveToday(double weight, String what) => expect(
+      answer(TargetGoal.lean, wanted: weight),
+      isNot(isA<WantedAboveToday>()),
+      reason: '$who: $weight as wanted, $what',
+    );
+    notAboveToday(suggested, 'our slim weight');
+
+    // Taken in these units, it can be edited in the others.
+    final taken = draft(TargetGoal.lean, wanted: shown);
+    for (final other in Units.values) {
+      same(taken.answerIn(other), 'today as wanted, then $other');
+      if (todayKg.round() <= weightAtBmi(TargetNumbers.mostSlimBmi, heightCm)) {
+        expect(
+          draft(TargetGoal.muscle, slim: shown).answerIn(other),
+          isA<SuggestedTarget>(),
+          reason: '$who: today as slim, then $other',
+        );
+      }
+    }
 
     for (final goal in [TargetGoal.muscle, TargetGoal.lean]) {
       final asToday = answer(goal, slim: shown);
@@ -100,12 +119,14 @@ void main() {
             isA<SuggestedTarget>(),
             reason: '$who: $limit of "$text"',
           );
+          notAboveToday(limit, text);
         }
       }
     }
 
-    // No more than what is rounded away: the next number is refused.
-    final above = units == Units.us ? shown + 0.1 : shown + 0.01;
+    // No more than what is rounded away: the next number is refused. In kg that
+    // is half a tenth of a pound, 23 g, as the weight may come from pounds.
+    final above = units == Units.us ? shown + 0.1 : shown + 0.023;
     expect(
       answer(TargetGoal.lean, wanted: above),
       isA<WantedAboveToday>(),
