@@ -75,7 +75,7 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M4.5** | Receive recipes | Receive | M4.4 | strong | - |
 | **M4.6** | Save everything as a file | SaveFile | M3.4, M4.3 | standard | - |
 | **M4.7** | Get data from a file | Restore | M4.6, M4.5 | strong | - |
-| **M4.8** | Password for files | SyncPass, SaveFile (password) | M4.6, M4.7 | strong | D, S |
+| **M4.8** | Password for files | FilePass, PassAsk, SaveFile (password) | M4.6, M4.7 | strong | D, S |
 | **M5.1** | The cooked pot | Cook, Pots, PotEdit, SaveRecipe (cooked now) | M3.4, M3.5 | strong | - |
 | **M5.2** | The day | Day, DayEmpty | M5.1 | strong | M |
 | **M5.3** | "What did you eat?" | AddEat, HowMuch, JustNumber, Entry | M5.2, M4.3; scanning joins with M4.2 | standard | - |
@@ -255,8 +255,8 @@ Versions, dates and licences were read from pub.dev on 2026-12-29. Every one nee
 | M2.1 | Figtree, the font of the pictures | from Google Fonts | OFL-1.1 | has the Polish letters. OFL-1.1 is on the licence allowlist (D-014) |
 | M4.1 | flutter_zxing | 4.2.0 | MIT | reads barcodes on the phone. Brings zxing-cpp (Apache-2.0), camera 0.12.2 (BSD-3-Clause) and image_picker 1.2.4 (Apache-2.0, BSD-3-Clause). The camera part asks for the microphone; we take that out. A version 5 is in beta |
 | M4.2 | url_launcher | 6.3.3 | BSD-3-Clause | links to the sources; later the sign-in in the browser |
-| M4.8 | sodium | 4.1.5+4 | BSD-3-Clause and ISC | encryption; built from source. Alternative: cryptography 2.9.0 (Apache-2.0), no release since November 2025 |
-| M6.3 | flutter_secure_storage | 11.2.0 | BSD-3-Clause | sign-in keys in Android's secret store; comes with M4.8 if a password is kept there |
+| M4.8 | cryptography | 2.9.0 | Apache-2.0 | password for a saved file (D-056); plain Dart, no native code. Taken instead of sodium, which is built from source |
+| M6.3 | flutter_secure_storage | 11.2.0 | BSD-3-Clause | sign-in keys in Android's secret store |
 | M6.3 | xml | 7.4.0 | MIT | Nextcloud's file lists |
 
 **On purpose without a package:** internet calls (Dart's own), choosing files, sending and opening received ones (a little Android code of our own), Drive's few calls, state management, charts. Google's own sign-in package is not used, because it needs Google Play services. The food file is made with Python alone on the development side only; it is not in the app.
@@ -355,7 +355,7 @@ The first 62 screens, checked by a script against the list of pictures: each has
 | Grams | Exact grams | M3.6 |
 | Sync | Same data on all your devices | M6.3, M6.4, M6.5 |
 | Consent | Your yes, before anything is sent | M6.5 |
-| SyncPass | Password for the cloud | M4.8, M6.5 |
+| SyncPass | Password for the cloud | M6.5 |
 | SyncOn | Devices are connected | M6.3, M6.4, M6.5 |
 | SyncFail | The cloud can’t be reached | M6.5 |
 | Shared | Cook together | M7.2 |
@@ -996,18 +996,18 @@ An extra wish of the maintainer, with the change of the stored data and of the f
 
 **Goal:** A file nobody else can read; the same method later protects the cloud.
 
-**Screens:** SyncPass, SaveFile (password) · **Needs:** M4.6, M4.7 · **Tier:** strong, encryption · **Gate:** D, S
+**Screens:** FilePass, PassAsk, SaveFile (password) · **Needs:** M4.6, M4.7 · **Tier:** strong, encryption · **Gate:** D, S
 
 **Build:** A maintained encryption package only, no own cryptography; the page; asking for the password when a file is opened.
 
 **Accepted when:**
 
-- [ ] The right password gives the same data; a wrong one says so and changes nothing; one changed byte in the file is noticed.
-- [ ] The name, number of recipes and every text of the test data cannot be found in the locked file.
-- [ ] The two entries must match. The page says before the button that a forgotten password cannot be recovered.
-- [ ] Opening takes at most 3 seconds on the slowest supported emulator.
-- [ ] The password is never in the database, a log or a saved file; if it is kept, then only in Android's secret store.
-- [ ] The package builds in CI from source, without a downloaded ready-made part.
+- [x] The right password gives the same data; a wrong one says so and changes nothing; one changed byte in the file is noticed.
+- [x] The name, number of recipes and every text of the test data cannot be found in the locked file.
+- [x] The two entries must match. The page says before the button that a forgotten password cannot be recovered.
+- [x] Opening takes at most 3 seconds on the slowest supported emulator.
+- [x] The password is never in the database, a log or a saved file. It is kept nowhere.
+- [x] The package builds in CI from source, without a downloaded ready-made part.
 
 **The maintainer:** Agrees to the encryption package.
 
@@ -1232,6 +1232,8 @@ An extra wish of the maintainer.
 **Goal:** Only what the user agreed to leaves the phone, and it survives a broken transfer.
 
 **Screens:** - · **Needs:** M6.1, M4.8 · **Tier:** strong, health data · **Gate:** S
+
+**From M4.8 (D-056):** a file with a password is version 6, so the next ordinary version is 7.
 
 **Build:** Separate files for recipes and foods, for the day with pots, and for body data and targets; optional password; versions of the format.
 

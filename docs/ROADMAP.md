@@ -90,6 +90,7 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 - M4.6, early part: "Save the file" for recipes and own foods ([`DATA_FORMAT.md`](DATA_FORMAT.md#the-file-to-take-along), D-029). Status: done, since D-048 with cooked pots and days; targets and settings in the file and everything else of the step are open.
 
 - M4.7, early part: "Get data from a file", which only adds ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-file-to-take-along), D-029). Status: done; replacing what is on the phone, going back afterwards and everything else of the step are open. Not tried on a real phone yet.
+- M4.8 A password for the saved file ([`DATA_FORMAT.md`](DATA_FORMAT.md#with-a-password), D-056). Status: built and tested by a separate agent, which opened the files with an independent program too; on the emulators of CI opening stays under 3 seconds. Not tried on a real phone yet. The password for the cloud is part of M6.5.
 
 ## M5
 
