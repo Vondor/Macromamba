@@ -145,6 +145,7 @@ void main() {
           ('Oil', '20', '177'),
           ('Rice, dry', '250', '875'),
         ]) ...[food, '$grams g', '$kcal kcal'],
+        'Add a note',
         // Nothing of the steps to come: no comparison.
         'Change',
         'I cooked it',

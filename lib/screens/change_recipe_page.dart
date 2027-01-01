@@ -23,6 +23,7 @@ import 'foods_gate.dart';
 import 'ingredient_page.dart';
 import 'meal_page.dart';
 import 'meal_pages.dart';
+import 'note_page.dart';
 import 'recipe_page.dart';
 import 'saving.dart';
 
@@ -35,6 +36,7 @@ class ChangeRecipePage extends StatefulWidget {
     required this.recipe,
     required this.cooking,
     required this.pages,
+    this.beginsWithNote = false,
   });
 
   /// As it is without the changes.
@@ -43,6 +45,10 @@ class ChangeRecipePage extends StatefulWidget {
   /// The changes. This page disposes of it.
   final Cooking cooking;
   final MealPages pages;
+
+  /// Whether the user wants to write the note. If nothing else was changed
+  /// before, there is only that to do then.
+  final bool beginsWithNote;
 
   @override
   State<ChangeRecipePage> createState() => _ChangeRecipePageState();
@@ -59,7 +65,19 @@ class _ChangeRecipePageState extends State<ChangeRecipePage> {
   void initState() {
     super.initState();
     widget.pages.ownFoods.foods.addFollower(_foodChanged);
+    if (!widget.beginsWithNote || _isOnlyNote) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      openPage(
+        context,
+        WriteNotePage(cooking: widget.cooking, title: widget.recipe.name),
+      );
+    });
   }
+
+  /// The changes from before would be saved with the note otherwise, without a
+  /// word.
+  bool get _isOnlyNote => widget.beginsWithNote && !widget.recipe.isChanged;
 
   /// The recipe has taken over the new values of the food as its changes have,
   /// so that is no difference between them.
@@ -118,18 +136,27 @@ class _ChangeRecipePageState extends State<ChangeRecipePage> {
   }
 
   @override
-  Widget build(BuildContext context) => MealPage(
-    title: widget.recipe.name,
-    isRecipe: true,
-    cooking: widget.cooking,
-    openFoods: widget.pages.openFoods,
-    ownFoods: widget.pages.ownFoods,
-    targets: widget.pages.targets,
-    onAdd: (from, foods) => widget.pages.addFood(from, foods, widget.cooking),
-    store: _keep,
-    onSave: _toRecipe,
-    onLeave: (from) => unawaited(_leave(from)),
-  );
+  Widget build(BuildContext context) => _isOnlyNote
+      ? WriteNotePage(
+          title: widget.recipe.name,
+          cooking: widget.cooking,
+          store: _keep,
+          onDone: _toRecipe,
+          onLeave: (from) => unawaited(_leave(from)),
+        )
+      : MealPage(
+          title: widget.recipe.name,
+          isRecipe: true,
+          cooking: widget.cooking,
+          openFoods: widget.pages.openFoods,
+          ownFoods: widget.pages.ownFoods,
+          targets: widget.pages.targets,
+          onAdd: (from, foods) =>
+              widget.pages.addFood(from, foods, widget.cooking),
+          store: _keep,
+          onSave: _toRecipe,
+          onLeave: (from) => unawaited(_leave(from)),
+        );
 }
 
 /// Asks somebody who leaves a changed recipe what to do with the changes.
@@ -246,6 +273,12 @@ class _KeepChangesPageState extends State<KeepChangesPage> with Saving {
         now == null
             ? texts.noWeightAnyMore
             : texts.otherWeight(texts.enteredGrams(now)),
+      if (changes.note case (:final before, :final now))
+        switch ((before, now)) {
+          (null, _) => texts.noteAdded,
+          (_, null) => texts.noteRemoved,
+          _ => texts.noteChanged,
+        },
     ];
   }
 }

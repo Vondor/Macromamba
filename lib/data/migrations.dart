@@ -12,7 +12,7 @@ typedef Migration = Future<void> Function(Transaction db);
 /// The oldest phones we support bring SQLite 3.9, so no newer SQL: no upsert,
 /// STRICT, RETURNING, RENAME COLUMN, DROP COLUMN or JSON functions. A
 /// migration that people already have is never edited.
-const List<Migration> migrations = [_version1, _version2, _version3];
+const List<Migration> migrations = [_version1, _version2, _version3, _version4];
 
 /// The columns of [syncColumns]; [id] is the rule for the id.
 String _syncWith(String id) =>
@@ -279,3 +279,9 @@ UPDATE food SET values_per = 'g' WHERE id NOT IN (
   ) SELECT id FROM package
 )''');
 }
+
+/// The user's own words about a recipe. Empty has one form only.
+Future<void> _version4(Transaction db) => db.execute(
+  'ALTER TABLE recipe ADD COLUMN '
+  'note TEXT CHECK (note IS NULL OR length(note) > 0)',
+);

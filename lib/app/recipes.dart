@@ -55,6 +55,9 @@ class Recipes extends ChangeNotifier {
       ].firstOrNull ??
       '';
 
+  /// Whether the recipe [id] is there, and not in the bin.
+  bool has(String id) => _all.any((it) => it.$2.id == id);
+
   /// Whether another one has the same name, so that a row must say more: a
   /// recipe that was replaced and brought back stands beside the new one.
   bool isNamedTwice(ListedRecipe recipe) =>

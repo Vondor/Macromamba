@@ -995,6 +995,8 @@ Future<_Written> _writeAll(AppDatabase db) => db.write((change) async {
     'meals_per_day': null,
     'finished_weight_g': null,
     'is_shared': 0,
+    // The longest one, with four bytes for every two characters.
+    'note': 'Żur\n${'🍲' * 4998}',
   });
   await insert(SyncedTable.recipeIngredient, {
     'recipe_id': recipe,

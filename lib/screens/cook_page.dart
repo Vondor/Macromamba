@@ -12,6 +12,7 @@ import '../data/app_database.dart';
 import '../data/food_catalogue.dart';
 import '../data/open_meal.dart';
 import '../domain/pot.dart';
+import '../domain/recipe_note.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
 import '../widgets/app_box.dart';
@@ -23,6 +24,7 @@ import '../widgets/app_text.dart';
 import '../widgets/waiting_page.dart';
 import 'foods_gate.dart';
 import 'meal_pages.dart';
+import 'meal_parts.dart';
 import 'saving.dart';
 import 'search_page.dart';
 
@@ -97,9 +99,7 @@ class _CookPageState extends State<CookPage> with Saving {
               _GoOnBox(meal, onTap: () => _pages.openMeal(context)),
             if (_cooking.earlier case final earlier?)
               AppButton(
-                texts.earlierMeal(
-                  texts.foodsInMeal(earlier.ingredients.length),
-                ),
+                texts.earlierMeal(contentOf(texts, earlier)),
                 kind: ButtonKind.secondary,
                 onTap: () => unawaited(_goToEarlier()),
               ),
@@ -153,11 +153,24 @@ class _GoOnBox extends StatelessWidget {
   final OpenMeal meal;
   final VoidCallback onTap;
 
+  String _content(AppTexts texts, {required bool isGym}) {
+    // Values of nothing would only confuse.
+    if (meal.ingredients.isEmpty) {
+      return shortened(startOfNote(meal.note ?? ''), most: 60);
+    }
+    final foods = contentOf(texts, meal);
+    return texts.hasValues(meal.total, isGym: isGym)
+        ? texts.soFar(
+            foods,
+            texts.values(meal.total, isGym: isGym, isInside: true),
+          )
+        : '$foods\n${texts.values(meal.total, isGym: isGym)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = AppTexts.of(context);
     final muted = context.colors.muted;
-    final foods = texts.foodsInMeal(meal.ingredients.length);
     final isGym = GymView.of(context);
     return AppBox(
       onTap: onTap,
@@ -170,16 +183,7 @@ class _GoOnBox extends StatelessWidget {
                 children: [
                   AppText(texts.goOnWithMeal, AppTextStyle.switchTitle),
                   AppText(
-                    texts.hasValues(meal.total, isGym: isGym)
-                        ? texts.soFar(
-                            foods,
-                            texts.values(
-                              meal.total,
-                              isGym: isGym,
-                              isInside: true,
-                            ),
-                          )
-                        : '$foods\n${texts.values(meal.total, isGym: isGym)}',
+                    _content(texts, isGym: isGym),
                     AppTextStyle.note,
                     color: muted,
                   ),

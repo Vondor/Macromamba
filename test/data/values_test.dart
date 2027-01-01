@@ -133,6 +133,8 @@ void main() {
         {'meals_per_day': 0},
         {'meals_per_day': 1.5},
         {'is_shared': 2},
+        {'note': ''},
+        {'note': 5},
       ],
       SyncedTable.recipeIngredient: [
         for (final position in ['x', -1, 1.5]) {'position': position},

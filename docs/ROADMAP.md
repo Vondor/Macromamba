@@ -69,6 +69,8 @@ All steps (M2 to M8) are described in [`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - M3.11 Folders for recipes: the pages, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#folders), D-043). Status: done; not tried on a real phone yet.
 
+- M3.12 A note for each recipe, an extra wish ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-note-of-a-recipe), D-053). Status: built; the new version of the store is not tried on a real phone yet.
+
 - Chart of a meal: bar, plate, bowl or snake, chosen in the settings ([`ARCHITECTURE.md`](ARCHITECTURE.md#the-chart-of-a-meal), D-024). Status: done. PR: #19
 
 - A portion beside what a day needs ([`ARCHITECTURE.md`](ARCHITECTURE.md#a-portion-beside-a-day), D-027). Status: done for one portion. The page of the day has no such comparison, as in its picture (M5.2). PR: #22

@@ -30,6 +30,8 @@ class AppField extends StatelessWidget {
     this.focus,
     this.onDone,
     this.roomBelow = 20,
+    this.lines,
+    this.isLocked = false,
   });
 
   final String label;
@@ -56,6 +58,13 @@ class AppField extends StatelessWidget {
   /// As much below the typed text stays in sight above the keyboard.
   final double roomBelow;
 
+  /// For a text with line breaks: as high as so many lines at first, and higher
+  /// with a longer text.
+  final int? lines;
+
+  /// Takes no letters for the moment.
+  final bool isLocked;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -69,9 +78,15 @@ class AppField extends StatelessWidget {
       focusNode: focus,
       onChanged: onChanged,
       onSubmitted: onDone == null ? null : (_) => onDone!(),
-      keyboardType: keyboard,
+      keyboardType: lines == null ? keyboard : TextInputType.multiline,
+      minLines: lines,
+      maxLines: lines == null ? 1 : null,
+      textCapitalization: lines == null
+          ? TextCapitalization.none
+          : TextCapitalization.sentences,
       inputFormatters: inputFormatters,
       autofocus: hasFocusAtFirst,
+      readOnly: isLocked,
       scrollPadding: const EdgeInsets.all(20).copyWith(bottom: roomBelow),
       textInputAction: action,
       style: text.copyWith(color: colors.ink),

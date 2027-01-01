@@ -31,6 +31,7 @@ class AppPage extends StatefulWidget {
     this.isFootPinned = false,
     this.notice,
     this.isCentered = false,
+    this.scroll,
   }) : assert(
          list == null || !isCentered,
          'a page with a list is not centered',
@@ -84,6 +85,9 @@ class AppPage extends StatefulWidget {
 
   /// For a page with one statement: it stands in the middle.
   final bool isCentered;
+
+  /// For a page without a [list] that wants to know how far it is scrolled.
+  final ScrollController? scroll;
 
   @override
   State<AppPage> createState() => _AppPageState();
@@ -209,6 +213,7 @@ class _AppPageState extends State<AppPage> {
     bool scrollsWhole,
   ) => LayoutBuilder(
     builder: (context, place) => SingleChildScrollView(
+      controller: widget.scroll,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: place.maxHeight),
         child: Column(

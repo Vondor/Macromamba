@@ -11,6 +11,7 @@ Plain-language term map: the word users see, the internal term, and a one-line e
 | Gone soon | `daysLeft` 0 | The 4 weeks are over, and the thing goes when the app is opened again |
 | Empty the bin | erase | Everything in it is gone for good at once |
 | Copy of a recipe | copy | A recipe of its own from the start. Changing one never changes the other |
+| Note | `note`, `tidyNote` | What somebody wrote about a recipe, up to whole cooking instructions. Plain text; the app reads no amounts in it and changes none |
 | Changes not saved yet | `draft` with `origin_id` | Somebody began to change a recipe and has neither kept nor forgotten the changes. The recipe is still as it was |
 | The pot | (none) | Everything in a meal together |
 | Piece, slice, clove, teaspoon, tablespoon, cup, can, pack | `KitchenUnit` | How somebody enters an amount without scales. Spoons are level, a cup holds 250 ml |

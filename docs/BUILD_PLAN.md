@@ -67,6 +67,7 @@ M0 and M1 are the setup and the product description in [`ROADMAP.md`](ROADMAP.md
 | **M3.9** | Cook more or less of a recipe (extra wish) | Recipe, Plan (cook more or divide) | M3.5, M3.2 | strong | - |
 | **M3.10** | Folders in the store and in the file (extra wish) | - | M3.4, M4.6 | strong | M |
 | **M3.11** | Folders for recipes (extra wish) | Recipes, RecipeMenu, folder pages | M3.10 | standard | - |
+| **M3.12** | A note for each recipe (extra wish) | Recipe, Meal, Send, Receive | M3.11, M4.5 | strong | M |
 | **M4.1** | Scan a barcode | Scan | M2.8 | standard | D |
 | **M4.2** | Look the product up and check it | ScanCheck, ScanMissing, ScanOffline | M4.1, M2.9 | strong | S |
 | **M4.3** | Own foods | OwnFood, MyFoods, NotFound, FoodInfo (copy and change) | M3.3 | standard | - |
@@ -202,7 +203,7 @@ One SQLite database for what the user makes; the basic foods in a separate read-
 |---|---|
 | Food (own, copied, product) | name, kind, source, barcode, what it was copied from, **its values** per nutrient and 100 g, or "no value". Products lie in their own table |
 | Own weights | spoon, piece and cup weights for any food, also a basic one |
-| Recipe | name, portions, finished weight if known, in the shared collection or not |
+| Recipe | name, portions, finished weight and note if there are any, in the shared collection or not |
 | Recipe ingredient | recipe, food and **copy of its name and values**, amount as entered, grams, order |
 | Pot | recipe, **copy of everything**, portions, cooked on |
 | Pot change | pot, eaten, given away, thrown away or corrected, amount, when; for a correction also the number counted and when |
@@ -323,7 +324,7 @@ The first 62 screens, checked by a script against the list of pictures: each has
 | OwnFood | Type in your own food | M4.3 |
 | MyFoods | My foods | M4.3 |
 | Recipes | All recipes | M3.3, M3.11, M7.2 |
-| Recipe | One recipe | M3.3, M3.9 |
+| Recipe | One recipe | M3.3, M3.9, M3.12 |
 | RecipeMenu | Recipe menu | M3.3, M3.4, M3.11, M4.4, M7.2 |
 | Compare | Compare portions side by side | M3.5 |
 | Send | Send a recipe | M4.4 |
@@ -394,6 +395,7 @@ Every line of `SCOPE.md` was compared by a script; none is without a step.
 | US units (added later) | M3.8, M5.6 |
 | Cook more or less of a recipe (added later) | M3.9 |
 | Folders for recipes (added later) | M3.10, M3.11 |
+| A note for each recipe (added later) | M3.12 |
 | Sending several recipes or a folder (added later) | M4.4, M4.5 |
 | The tab the app opens with (added later) | M5.9 |
 | The last weeks (added later) | M5.10 |
@@ -828,6 +830,32 @@ An extra wish of the maintainer, who agreed on 2026-12-31 to store folders.
 - [x] The privacy policy, "What the app keeps on your phone" and "Files you save", names folders.
 
 **The maintainer:** Approved the pictures on 2026-12-31.
+
+#### M3.12 A note for each recipe
+
+**Goal:** Somebody can write anything about a recipe, up to whole cooking instructions, and read it while cooking.
+
+An extra wish of the maintainer, with the change of the stored data and of the file.
+
+**Screens:** Recipe, Meal, Send, Receive, the page of a pot · **Needs:** M3.9, M3.11, M4.5 · **Tier:** strong, a new version of the stored data · **Gate:** M, agreed
+
+**Build:** One plain text field. Version 4 of the store and version 5 of the file, with a test from every version before.
+
+**Note, 2026-12-31:** built (D-053). There were no approved pictures; it follows the page of a recipe. Not tried on a real phone. The search does not look into notes.
+
+**Accepted when:**
+
+- [x] A store from every earlier version opens with everything the same and no notes. The copy from before is there.
+- [x] Files of versions 1 to 4 still open. A file without a note is written in the version it had before; one with a note tells an older app that it needs a newer one.
+- [x] A note of 10,000 characters can be written, stored, saved, sent and read. Of more than that nothing is taken, the page says so, and what was there stays.
+- [x] Without a note, the page of a recipe has one more line, "Add a note". A short note stands there as a whole; a long one with its beginning and a way to all of it.
+- [x] A note can be written while a new recipe is being made.
+- [x] What is typed is there again after going back, turning the phone and after the app was closed; a full phone is said.
+- [x] The note goes along when a recipe is copied, saved for another number of portions, moved, deleted and brought back, replaced, sent and saved in a file.
+- [x] For another number of portions the note stays word for word, and the page says so.
+- [x] The pages before sending and before keeping a recipe show the note. Nothing in it can be tapped.
+- [x] A cooked pot leads to its recipe.
+- [x] The privacy policy names notes.
 
 ### M4 Barcode, own foods, a single recipe, saving to a file
 

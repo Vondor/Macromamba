@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import '../domain/kitchen_unit.dart';
 import '../domain/pot.dart';
 import '../domain/recipe_names.dart';
+import '../domain/recipe_note.dart';
 import 'app_database.dart';
 import 'data_file.dart';
 import 'day_store.dart';
@@ -876,6 +877,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
           'meals_per_day': it.mealsPerDay,
           'finished_weight_g': it.finishedGrams,
           'folder_id': folders[it.folderId],
+          'note': it.note,
         },
         partTable: SyncedTable.recipeIngredient,
         parts: [
@@ -1466,7 +1468,7 @@ SELECT e.id, e.pot_change_id FROM day_entry e
     final saved = "r.kind = 'saved' AND r.deleted_at IS NULL AND $where";
     final recipes = await select('''
 SELECT r.id, r.name, r.origin_id, r.portions, r.meals_per_day,
-    r.finished_weight_g, f.id AS folder_id
+    r.finished_weight_g, r.note, f.id AS folder_id
   FROM recipe r LEFT JOIN folder f
     ON f.id = r.folder_id AND f.deleted_at IS NULL
   WHERE $saved ORDER BY r.id''', arguments);
@@ -1493,6 +1495,7 @@ SELECT i.recipe_id, i.food_source, i.food_key, i.food_name, i.nutrients,
           portions: (row['portions']! as num).toDouble(),
           mealsPerDay: row['meals_per_day'] as int?,
           finishedGrams: (row['finished_weight_g'] as num?)?.toDouble(),
+          note: tidyNote(row['note'] as String? ?? ''),
           ingredients: ingredients[row['id']] ?? const [],
         ),
     ];
@@ -1572,6 +1575,7 @@ extension on FileRecipe {
     mealsPerDay: mealsPerDay,
     finishedGrams: finishedGrams,
     folderId: hasFolder ? folderId : null,
+    note: note,
     ingredients: ingredients,
   );
 
@@ -1583,6 +1587,7 @@ extension on FileRecipe {
     finishedGrams: finishedGrams,
     originId: originId,
     folderId: folderId,
+    note: note,
     ingredients: ingredients,
   );
 }
@@ -1684,6 +1689,7 @@ final class _Foods {
     it.portions + 0.0,
     it.mealsPerDay,
     it.finishedGrams,
+    it.note,
     for (final part in it.ingredients)
       [
         if (part.source case _own || Product.sourceName) ...[

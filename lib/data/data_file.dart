@@ -8,6 +8,7 @@ import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/pot.dart';
 import '../domain/recipe_names.dart';
+import '../domain/recipe_note.dart';
 import 'device_id.dart';
 import 'day_store.dart';
 import 'food.dart';
@@ -113,6 +114,7 @@ final class DataFile {
           finishedGrams: it.finishedGrams,
           originId: it.originId,
           folderId: it.folderId,
+          note: it.note,
           ingredients: [
             for (final part in it.ingredients) part.withName(change(part.name)),
           ],
@@ -228,6 +230,7 @@ final class FileRecipe {
     this.finishedGrams,
     this.originId,
     this.folderId,
+    this.note,
     required this.ingredients,
   });
 
@@ -240,6 +243,9 @@ final class FileRecipe {
 
   /// Of a folder that is in the file too. Null if it is in none.
   final String? folderId;
+
+  /// As [tidyNote] makes it, or null.
+  final String? note;
 
   /// In their order.
   final List<FileIngredient> ingredients;
@@ -473,7 +479,10 @@ const _withUnits = 2;
 /// The third one knew neither days nor cooked pots, nor for what the values of a
 /// food are ([_perInOldFiles]).
 const _withFolders = 3;
-const _version = 4;
+
+/// The fourth one had no notes for recipes.
+const _withDays = 4;
+const _version = 5;
 
 /// The licence of Open Food Facts for what it knows, as SPDX calls it. Whoever
 /// gets the file has to be told (docs/THIRD_PARTY.md).
@@ -556,13 +565,14 @@ Uint8List encodeDataFile(DataFile file) {
     throw const DataFileException(FileProblem.tooLarge);
   }
   final perInOldFiles = _perInOldFiles(file.foods);
-  final version =
-      file.pots.isNotEmpty ||
-          file.removedPots.isNotEmpty ||
-          file.eaten.isNotEmpty ||
-          file.foods.any((it) => it.valuesPer != perInOldFiles[it.id]) ||
-          file.products.any((it) => it.valuesPer != null)
+  final version = file.recipes.any((it) => it.note != null)
       ? _version
+      : file.pots.isNotEmpty ||
+            file.removedPots.isNotEmpty ||
+            file.eaten.isNotEmpty ||
+            file.foods.any((it) => it.valuesPer != perInOldFiles[it.id]) ||
+            file.products.any((it) => it.valuesPer != null)
+      ? _withDays
       : file.products.isNotEmpty || file.folders.isNotEmpty
       ? _withFolders
       : file.weights.isEmpty &&
@@ -576,7 +586,7 @@ Uint8List encodeDataFile(DataFile file) {
   final sets = <String, int>{};
   int setOf(String nutrients) => sets[nutrients] ??= sets.length;
   try {
-    final days = version < _version
+    final days = version < _withDays
         ? const <String, Object?>{}
         : {
             'pots': [for (final it in file.pots) _writtenPot(it, setOf)],
@@ -616,7 +626,7 @@ Uint8List encodeDataFile(DataFile file) {
               'barcode': ?it.barcode,
               'copied_from_source': ?it.copiedFromSource,
               'copied_from_key': ?it.copiedFromKey,
-              if (version == _version) 'values_per': ?it.valuesPer,
+              if (version > _withFolders) 'values_per': ?it.valuesPer,
               'nutrients': jsonDecode(it.nutrients),
             },
         ],
@@ -640,6 +650,7 @@ Uint8List encodeDataFile(DataFile file) {
               'portions': it.portions,
               'meals_per_day': ?it.mealsPerDay,
               'finished_weight_g': ?it.finishedGrams,
+              'note': ?it.note,
               'ingredients': [
                 for (final it in it.ingredients)
                   {
@@ -654,7 +665,7 @@ Uint8List encodeDataFile(DataFile file) {
               ],
             },
         ],
-        if (version == _version) ...{
+        if (version > _withFolders) ...{
           ...days,
           'nutrient_sets': [for (final it in sets.keys) jsonDecode(it)],
         },
@@ -748,6 +759,7 @@ DataFile decodeDataFile(Uint8List bytes) {
     final hasUnits = version > _onlyGrams;
     final hasFolders = version > _withUnits;
     final hasDays = version > _withFolders;
+    final hasNotes = version > _withDays;
     _only(file, {
       'format', 'version', 'saved_on', 'foods', 'recipes', //
       if (hasUnits) 'unit_weights',
@@ -767,6 +779,7 @@ DataFile decodeDataFile(Uint8List bytes) {
     final known = (
       hasUnits: hasUnits,
       hasDays: hasDays,
+      hasNotes: hasNotes,
       products: {for (final it in products) it.key},
       // Null: this version has no field for it.
       folders: hasFolders ? {for (final it in folders) it.id} : null,
@@ -881,6 +894,7 @@ List<T> _list<T>(
 typedef _Known = ({
   bool hasUnits,
   bool hasDays,
+  bool hasNotes,
   Set<String> products,
   Set<String>? folders,
 });
@@ -992,6 +1006,7 @@ FileRecipe _recipe(Object? json, _Known known) {
     'id', 'name', 'origin_id', 'portions', 'meals_per_day', //
     'finished_weight_g', 'ingredients',
     if (known.folders != null) 'folder_id',
+    if (known.hasNotes) 'note',
   });
   final folder = it['folder_id'];
   if (folder != null && !known.folders!.contains(folder)) _refuse();
@@ -1006,6 +1021,7 @@ FileRecipe _recipe(Object? json, _Known known) {
     portions: portions,
     mealsPerDay: meals,
     finishedGrams: finished,
+    note: it['note'] == null ? null : _note(it['note']),
     ingredients: [for (final it in ingredients) _ingredient(it, known)],
   );
 }
@@ -1258,10 +1274,8 @@ final _basicKey = RegExp(r'^[A-Za-z0-9]{1,40}$');
 final _nutrientCode = RegExp(r'^[A-Za-z0-9_]{1,40}$');
 
 /// What no name has in the app: a line break, and what a database can't hold,
-/// which is an empty character or half of one.
-final _impossible = RegExp(
-  '[\u0000\n]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]',
-);
+/// which is an empty character or half of one. A note may have lines.
+final _impossible = RegExp('\n|${impossibleInText.pattern}');
 
 /// [name] in a form that [decodeDataFile] takes, with not more than [most]
 /// characters. The same name, unless it is one that hardly anybody types: a
@@ -1306,6 +1320,13 @@ String _name(Object? json) {
   }
   return honestName(json);
 }
+
+String _note(Object? json) =>
+    json is String &&
+        json.length <= mostNoteLength &&
+        !impossibleInText.hasMatch(json)
+    ? tidyNote(json) ?? _refuse()
+    : _refuse();
 
 double _number(Object? json) => json is num && json >= 0 && json <= _mostAmount
     ? json.toDouble()

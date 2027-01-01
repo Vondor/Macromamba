@@ -199,7 +199,7 @@ class MealPages extends ChangeNotifier {
   }.take(oftenUsedCount).toList();
 
   /// Whether there is an open meal with foods in it.
-  bool get hasMeal => cooking.meal?.ingredients.isNotEmpty ?? false;
+  bool get hasMeal => cooking.meal?.hasContent ?? false;
 
   /// Each page is opened from the one before it, [from].
   void openMeal(BuildContext from) =>

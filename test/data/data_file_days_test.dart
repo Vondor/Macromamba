@@ -117,6 +117,11 @@ Future<({String chili, String pot, OwnFood skyr})> _fillAll(Phone it) async {
     barcode: _barcode,
   );
   await FolderStore(it.store).make('Stews', recipes: [chili]);
+  await it.store.write(
+    (change) => change.update(SyncedTable.recipe, chili, {
+      'note': 'Fry the onion.\n\nSimmer for 20 min 🌶',
+    }),
+  );
   await UnitWeightStore(it.store).set(skyr, {KitchenUnit.cup: 230.5});
 
   final pot = await it.cookPot(chili);
@@ -636,7 +641,7 @@ void main() {
       () async {
         await a.days.add(Eaten.number('Ice', 200), _at(22));
         // What this app says about the version after its own.
-        final bytes = changed(await a.save(), (it) => it['version'] = 5);
+        final bytes = changed(await a.save(), (it) => it['version'] = 6);
         expect(
           () => decodeDataFile(bytes),
           throwsA(
@@ -654,6 +659,9 @@ void main() {
   test('a recipe that is sent has no days, pots, weight or target, and the '
       'oldest version that can hold it', () async {
     final (:chili, pot: _, skyr: _) = await _fillAll(a);
+    await a.store.write(
+      (change) => change.update(SyncedTable.recipe, chili, {'note': null}),
+    );
     for (final picked in [
       PickedRecipes({chili}),
       PickedFolder(
