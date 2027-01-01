@@ -29,7 +29,7 @@ import 'saving.dart';
 /// Opens the pages that take recipes, own foods, cooked pots and days out of the
 /// app and back in (D-029, D-048).
 final class DataFilePages {
-  const DataFilePages({
+  DataFilePages({
     required this.meals,
     required this.moving,
     required this.onShowRecipes,
@@ -41,38 +41,35 @@ final class DataFilePages {
   /// Closes all pages and shows the tab with the recipes.
   final VoidCallback onShowRecipes;
 
+  /// A file was to have a password, and Android closed the app before it was
+  /// written. So the next one is not saved without a word, on whatever page,
+  /// until that is done or the user says "No password".
+  var owesPassword = false;
+
   void openSave(BuildContext from) => openPage(from, SaveFilePage(pages: this));
 
   /// Goes on with a file that was picked before Android closed the app behind
   /// the window.
-  void goOn(BuildContext from, PickedFile picked) => openPage(
-    from,
-    picked.isNew
-        ? SaveFilePage(
-            pages: this,
-            place: picked.place,
-            isLocked: picked.isLocked,
-          )
-        : FromFilePage(pages: this, place: picked.place),
-  );
+  void goOn(BuildContext from, PickedFile picked) {
+    if (picked.isLocked) owesPassword = true;
+    openPage(
+      from,
+      picked.isNew
+          ? SaveFilePage(pages: this, place: picked.place)
+          : FromFilePage(pages: this, place: picked.place),
+    );
+  }
 }
 
 /// Saves everything as a file, and leads to getting it back from one.
 class SaveFilePage extends StatefulWidget {
-  const SaveFilePage({
-    super.key,
-    required this.pages,
-    this.place,
-    this.isLocked = false,
-  });
+  const SaveFilePage({super.key, required this.pages, this.place});
 
   final DataFilePages pages;
 
-  /// Picked already: then the file is written at once.
+  /// Picked already: then the file is written at once, or after the password
+  /// if that has to be typed once more.
   final FilePlace? place;
-
-  /// That file was to have a password, which has to be typed once more.
-  final bool isLocked;
 
   @override
   State<SaveFilePage> createState() => _SaveFilePageState();
@@ -84,12 +81,13 @@ class _SaveFilePageState extends State<SaveFilePage> {
 
   var _isBusy = false;
   var _isWriting = false;
-  DataCounts? _saved;
+  PreparedFile? _saved;
 
   /// For the next file. Kept until it is written, so that another try after
-  /// something went wrong makes no open file.
+  /// something went wrong makes no open file. It changes only inside [_once],
+  /// so never while a file is being saved. Whether a file has one is asked of
+  /// the [PreparedFile], not of this.
   String? _password;
-  var _wasLocked = false;
 
   /// What did not work, in the words of the page.
   List<String> Function(AppTexts texts)? _problem;
@@ -111,42 +109,45 @@ class _SaveFilePageState extends State<SaveFilePage> {
     unawaited(_count());
     final place = widget.place;
     if (place == null) return;
-    if (widget.isLocked) {
+    if (widget.pages.owesPassword) {
+      // No page can be opened yet.
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_askAgain(place)),
+        (_) => unawaited(_saveTo(place)),
       );
     } else {
       unawaited(_saveTo(place));
     }
   }
 
-  /// Never writes the file open only because the password is gone.
-  Future<void> _askAgain(FilePlace place) async {
+  /// Sets the password for the next file, or takes it away. False if the user
+  /// went back without an answer.
+  Future<bool> _askPassword({bool isAgain = false}) async {
     var isAnswered = false;
     await openPage(
       context,
       SetPasswordPage(
-        isAskedAgain: true,
+        isAskedAgain: isAgain,
         onDone: (password) {
-          _password = password;
           isAnswered = true;
+          if (password == null) widget.pages.owesPassword = false;
+          setState(() => _password = password);
         },
       ),
     );
-    if (!mounted) return;
-    if (isAnswered) return _saveTo(place);
-    // Android has made the empty file already.
-    setState(() => _problem = (texts) => [texts.fileNotWhole]);
+    return isAnswered;
   }
 
-  void _openPassword() => unawaited(
-    openPage(
-      context,
-      SetPasswordPage(
-        onDone: (password) => setState(() => _password = password),
-      ),
-    ),
-  );
+  /// False if the next file was to have a password that is gone, and the user
+  /// did not say what to do. Then it must not be written open.
+  Future<bool> _hasPasswordOrNeedsNone() async {
+    if (!widget.pages.owesPassword || _password != null) return true;
+    final isAnswered = await _askPassword(isAgain: true);
+    if (!isAnswered && mounted) {
+      // Android has made the empty file already.
+      setState(() => _problem = (texts) => [texts.fileNotWhole]);
+    }
+    return isAnswered && mounted;
+  }
 
   @override
   void dispose() {
@@ -179,10 +180,13 @@ class _SaveFilePageState extends State<SaveFilePage> {
   }
 
   /// One thing at a time: the second of two quick taps does nothing.
-  Future<void> _once(Future<void> Function() action) async {
+  Future<void> _once(
+    Future<void> Function() action, {
+    bool keepsProblem = false,
+  }) async {
     if (_isBusy) return;
     _isBusy = true;
-    setState(() => _problem = null);
+    if (!keepsProblem) setState(() => _problem = null);
     try {
       await action();
     } finally {
@@ -215,15 +219,17 @@ class _SaveFilePageState extends State<SaveFilePage> {
   /// Everything is ready before Android makes the file, so that no empty one
   /// stays behind.
   Future<void> _save() => _once(() async {
+    if (!await _hasPasswordOrNeedsNone()) return;
     final file = await _prepare();
     if (file == null || !mounted) return;
     final place = await _pick(
-      () => pickNewFile(_moving.newFileName, isLocked: _password != null),
+      () => pickNewFile(_moving.newFileName, isLocked: file.isLocked),
     );
     if (place != null && mounted) await _write(place, file);
   });
 
   Future<void> _saveTo(FilePlace place) => _once(() async {
+    if (!await _hasPasswordOrNeedsNone()) return;
     final file = await _prepare(isPicked: true);
     if (file != null && mounted) await _write(place, file);
   });
@@ -240,9 +246,11 @@ class _SaveFilePageState extends State<SaveFilePage> {
     setState(() {
       _isWriting = false;
       if (error == null) {
-        _saved = file.counts;
-        _wasLocked = _password != null;
-        _password = null;
+        _saved = file;
+        if (file.isLocked) {
+          _password = null;
+          widget.pages.owesPassword = false;
+        }
       } else {
         final UserFileException(:problem, :isLeft, :isOldLost) = error;
         _problem = (texts) => [
@@ -331,6 +339,16 @@ class _SaveFilePageState extends State<SaveFilePage> {
           AppText(texts.saveFileText, AppTextStyle.lead),
           Column(
             children: [
+              // First, so that it is seen without scrolling on a small phone.
+              AppRow(
+                texts.password,
+                text: _password != null
+                    ? texts.passwordOn
+                    : widget.pages.owesPassword
+                    ? texts.passwordGone
+                    : texts.passwordOff,
+                onTap: () => unawaited(_once(_askPassword, keepsProblem: true)),
+              ),
               for (final (i, (name, count)) in rows.indexed)
                 AppRow(
                   name,
@@ -338,12 +356,6 @@ class _SaveFilePageState extends State<SaveFilePage> {
                   isLast: i == rows.length - 1,
                 ),
             ],
-          ),
-          AppRow(
-            texts.password,
-            text: _password == null ? texts.passwordOff : texts.passwordOn,
-            isLast: true,
-            onTap: _openPassword,
           ),
           if (meals.hasMeal) AppNote(texts.openMealNotInFile),
           if (meals.recipes.find('').any((it) => it.isChanged))
@@ -353,13 +365,13 @@ class _SaveFilePageState extends State<SaveFilePage> {
     );
   }
 
-  Widget _savedPage(AppTexts texts, DataCounts saved) => _Statement(
+  Widget _savedPage(AppTexts texts, PreparedFile saved) => _Statement(
     title: texts.saveOrGetData,
     icon: AppIcons.check,
     heading: texts.fileSaved,
     lines: [
-      texts.inTheFile(texts.dataCounts(saved)),
-      if (_wasLocked) texts.fileSavedLocked,
+      texts.inTheFile(texts.dataCounts(saved.counts)),
+      if (saved.isLocked) texts.fileSavedLocked,
       texts.fileSavedNext,
     ],
     note: texts.fileSavedKeep,

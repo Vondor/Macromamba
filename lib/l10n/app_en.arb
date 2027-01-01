@@ -3400,6 +3400,10 @@
   "@passwordOn": {
     "description": "Below password in the row: one is set for the next file"
   },
+  "passwordGone": "Not typed again yet. We ask before we save",
+  "@passwordGone": {
+    "description": "Below password in the row: one was set, and is gone because Android closed the app before the file was saved"
+  },
   "passwordAgain": "Same password again",
   "@passwordAgain": {
     "description": "Label of the second field"
@@ -3448,7 +3452,7 @@
   "@wrongPassword": {
     "description": "Below the field after a wrong password"
   },
-  "wrongChangesNothing": "Wrong ones change nothing. Just try again.",
+  "wrongChangesNothing": "A wrong password changes nothing. Just try again.",
   "@wrongChangesNothing": {
     "description": "It is about wrong passwords"
   },

@@ -7,6 +7,7 @@ import 'package:macromamba/data/store_exception.dart';
 import 'package:macromamba/domain/kitchen_unit.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/l10n/numbers.dart';
+import 'package:macromamba/widgets/app_buttons.dart';
 import 'package:macromamba/widgets/app_field.dart';
 import 'package:macromamba/widgets/app_rows.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,6 +90,13 @@ void main() {
           await app.tapText(texts.saveOrGetData);
           expect(find.text(texts.openMealNotInFile), findsOneWidget);
           await check('03-save');
+          // Nobody has to scroll to learn that anyone can read the file.
+          if (text == 1) {
+            expect(
+              tester.getBottomLeft(find.text(texts.passwordOff)).dy,
+              lessThan(tester.getTopLeft(find.byType(AppButton).first).dy),
+            );
+          }
           files.errors['writeFile'] = PlatformException(
             code: 'full',
             details: {'isLeft': true, 'isOldLost': true},
@@ -134,6 +142,9 @@ void main() {
           await app.restart(size: smallScreen, text: text, language: language);
           await app.waitFor(find.text(texts.passwordAskedAgain));
           await check('06f-password-asked-again');
+          await app.systemBack();
+          expect(find.text(texts.passwordGone), findsOneWidget);
+          await check('06g-password-gone');
           files.files[_place] = file;
 
           // Now another phone.

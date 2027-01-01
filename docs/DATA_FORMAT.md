@@ -434,7 +434,7 @@ Whoever saves the file may set a password (M4.8). It is off by default, and a fi
 - **A wrong password and a changed file look the same** to the app, and it says so. Either way nothing is read.
 - **Forgotten means gone.** There is no second way in.
 - **What the file still tells:** that it is from Macromamba and has a password, about how much data it has (by its size), and the day in its name.
-- **The work happens beside the page,** in an isolate of its own. The password is in memory until the file is written or read, and nowhere else. If Android ends the app while the place for the file is being picked, the app asks for the password again and writes nothing without it.
+- **The work happens beside the page,** in an isolate of its own. The password is in memory until the file is written or read, and nowhere else. If Android ends the app while the place for the file is being picked, the app asks for the password again and writes nothing until there is one or the user says that none is wanted.
 - An app before M4.8 says that the file needs a newer Macromamba.
 
 A file that is [sent to somebody](#a-file-for-somebody-else) never has a password.

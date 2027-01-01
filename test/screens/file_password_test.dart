@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -57,6 +58,17 @@ extension on CookingTester {
     // The old page goes first: it can say the same as the next one.
     await tester.pump();
     await waitFor(find.text(next));
+  }
+
+  /// Lets what runs beside the app go on.
+  Future<void> passTime({bool Function()? until}) async {
+    for (var i = 0; i < (until == null ? 150 : 2000); i++) {
+      if (until?.call() ?? false) return;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 2)),
+      );
+      await tester.pump(const Duration(milliseconds: 5));
+    }
   }
 
   /// Whether [text] is in any file of the app's data.
@@ -126,7 +138,10 @@ void main() {
     await app.openSave();
     final before = await everythingIn(app);
     await app.tapAndWait('Get data from a file', _asks);
-    expect(find.text('Wrong ones change nothing. Just try again.'), findsOne);
+    expect(
+      find.text('A wrong password changes nothing. Just try again.'),
+      findsOne,
+    );
     await app.tapText('Open');
     expect(find.text('Type a password first.'), findsOneWidget);
     for (final wrong in ['zażółć 🐍 jürgen', '$_password ']) {
@@ -228,6 +243,67 @@ void main() {
     expect(problemOf(files.files[_place]!), FileProblem.locked);
   });
 
+  // What is written, what Android is told and what the last page says have to
+  // be the same, whatever is tapped while the file is being saved.
+  for (final wasLocked in [false, true]) {
+    for (final isSlow in [false, true]) {
+      testWidgets('the password does not change while a file that '
+          '${wasLocked ? 'has one' : 'has none'} is being saved, '
+          '${isSlow ? 'slow' : 'quick'} place', (tester) async {
+        final (app, files) = await start(tester);
+        if (wasLocked) await app.setPassword('green tea');
+        files.open = Completer();
+        if (isSlow) files.writeSlowly = Completer();
+        await tester.tap(find.text('Save the file'));
+        // Without a password the page is there until the window comes, and with
+        // one again when it comes.
+        if (wasLocked) await app.passTime(until: () => files.calls.isNotEmpty);
+        await tester.pump();
+        await tester.tap(find.text('Password'));
+        await app.passTime();
+        final couldChange = find.byType(SetPasswordPage).evaluate().isNotEmpty;
+        if (couldChange && !wasLocked) {
+          for (final it in ['Password', 'Same password again']) {
+            await app.type('green tea', into: _field(it));
+          }
+        }
+        files.open!.complete();
+        await app.passTime();
+        if (couldChange) {
+          await app.tapText(wasLocked ? 'No password' : 'Set password');
+        }
+        files.writeSlowly?.complete();
+        await app.waitFor(find.text(_saved));
+
+        final isLocked = problemOf(files.files[_place]!) == FileProblem.locked;
+        expect(isLocked, wasLocked);
+        expect(files.isLocked, isLocked);
+        expect(
+          find.text('It only opens with your password.'),
+          isLocked ? findsOneWidget : findsNothing,
+        );
+        expect(couldChange, isFalse);
+      });
+    }
+  }
+
+  testWidgets('after a window that was closed, the password can be changed '
+      'again', (tester) async {
+    final (app, files) = await start(tester);
+    await app.setPassword('green tea');
+    files.pick = null;
+    await app.tapText('Save the file');
+    await app.passTime(until: () => files.calls.isNotEmpty);
+    await app.passTime();
+    expect(find.text(_on), findsOneWidget);
+    await app.tapText('Password');
+    await app.tapText('No password');
+    expect(find.text(_off), findsOneWidget);
+    files.pick = _place;
+    await app.tapAndWait('Save the file', _saved);
+    expect(problemOf(files.files[_place]!), isNull);
+  });
+
   group('if Android closed the app behind the window', () {
     Future<(CookingTester, PhoneFiles)> restart(WidgetTester tester) async {
       final (app, files) = await start(tester);
@@ -257,6 +333,59 @@ void main() {
       expect(files.calls, isEmpty);
       expect(files.files[_place], isEmpty);
     });
+
+    for (final isNewPage in [false, true]) {
+      testWidgets('and the next "Save the file" asks once more, '
+          '${isNewPage ? 'also on a new page' : 'on the same page'}', (
+        tester,
+      ) async {
+        final (app, files) = await restart(tester);
+        await app.systemBack();
+        if (isNewPage) {
+          await app.systemBack();
+          await app.tapText('Save or get data');
+        }
+        expect(find.text(_off), findsNothing);
+        expect(find.textContaining('We ask before we save'), findsOneWidget);
+        // No answer, as often as it is tried.
+        for (var i = 0; i < 2; i++) {
+          await app.tapText('Save the file');
+          await app.passTime();
+          expect(files.calls, isEmpty);
+          expect(find.byType(SetPasswordPage), findsOneWidget);
+          await app.systemBack();
+        }
+        await app.tapText('Save the file');
+        for (final it in ['Password', 'Same password again']) {
+          await app.type('green tea', into: _field(it));
+        }
+        await app.tapAndWait('Set password', _saved);
+        expect(files.calls, ['pickNewFile', 'writeFile']);
+        expect(files.isLocked, isTrue);
+        expect(problemOf(files.files[_place]!), FileProblem.locked);
+        // That was this file. The next one is as usual.
+        await app.tapText('OK');
+        await app.tapText('Save or get data');
+        expect(find.text(_off), findsOneWidget);
+      });
+    }
+
+    for (final isInRow in [false, true]) {
+      testWidgets('"No password" on purpose is enough, '
+          '${isInRow ? 'in the row' : 'when saving'}', (tester) async {
+        final (app, files) = await restart(tester);
+        await app.systemBack();
+        await app.tapText(isInRow ? 'Password' : 'Save the file');
+        if (isInRow) {
+          await app.tapText('No password');
+          expect(find.text(_off), findsOneWidget);
+          await app.tapAndWait('Save the file', _saved);
+        } else {
+          await app.tapAndWait('No password', _saved);
+        }
+        expect(problemOf(files.files[_place]!), isNull);
+      });
+    }
 
     testWidgets('and without a password only if somebody says so', (
       tester,

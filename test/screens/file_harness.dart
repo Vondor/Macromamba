@@ -37,6 +37,9 @@ class PhoneFiles {
   /// If set, the window stays open until this is completed.
   Completer<void>? open;
 
+  /// If set, writing a file takes until this is completed.
+  Completer<void>? writeSlowly;
+
   /// The error of a method, by its name.
   final errors = <String, PlatformException>{};
 
@@ -111,6 +114,7 @@ class PhoneFiles {
         await open?.future;
         return pick;
       case 'writeFile':
+        await writeSlowly?.future;
         files[arguments!['place']! as String] =
             arguments['bytes']! as Uint8List;
         return null;

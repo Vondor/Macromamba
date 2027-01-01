@@ -9,8 +9,8 @@ import '../data/data_file.dart';
 import '../data/data_file_store.dart';
 import '../platform/user_files.dart';
 
-/// The [bytes] of a file, and what is in it.
-typedef PreparedFile = ({Uint8List bytes, DataCounts counts});
+/// The [bytes] of a file, what is in it, and whether it has a password.
+typedef PreparedFile = ({Uint8List bytes, DataCounts counts, bool isLocked});
 
 /// Moves the recipes, foods, pots and days through a file of the user's own.
 /// Turning them into bytes and back is done beside the pages, which stay alive.
@@ -42,6 +42,7 @@ class DataMoving {
         password == null ? null : await composed(password),
       ),
       counts: countsOf(file),
+      isLocked: password != null,
     );
   }
 
