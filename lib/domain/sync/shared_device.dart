@@ -13,11 +13,16 @@ import 'thing.dart';
 final class SharedDevice {
   /// With [data] of a copy or an older state it needs a new [id], because the
   /// numbers of the old one may be in use elsewhere.
-  SharedDevice(this.id, {this.data = const SharedData()})
-    : _lastNo = data.areas.values.fold(
-        0,
-        (last, it) => math.max(last, it.knowledge[id] ?? 0),
-      );
+  ///
+  /// A store that does not read everything says with [lastNo] which number it has
+  /// given out last.
+  SharedDevice(this.id, {this.data = const SharedData(), int? lastNo})
+    : _lastNo =
+          lastNo ??
+          data.areas.values.fold(
+            0,
+            (last, it) => math.max(last, it.knowledge[id] ?? 0),
+          );
 
   final String id;
   SharedData data;
@@ -29,16 +34,17 @@ final class SharedDevice {
   /// clock. [binDate] is what it writes for something that goes to the bin, if
   /// that clock is not believed (docs/DATA_FORMAT.md, "How 28 days are counted").
   T write<T>(int at, T Function(SharedChange change) action, {int? binDate}) {
-    final change = SharedChange._(
-      this,
-      (by: id, no: ++_lastNo),
-      at,
-      binDate ?? at,
-    );
+    final change = begin(at, binDate: binDate);
     final result = action(change);
-    data = change._done();
+    data = change.done();
     return result;
   }
+
+  /// The same as [write] in single steps, for a store that has to read between
+  /// them. Nothing of it is in [data]: what comes of it, [SharedChange.done]
+  /// says.
+  SharedChange begin(int at, {int? binDate}) =>
+      SharedChange._(this, (by: id, no: ++_lastNo), at, binDate ?? at);
 
   /// Takes over what the [others] have written, however old that is, and then
   /// tidies the bin ([SharedData.tidied]).
@@ -68,7 +74,33 @@ final class SharedChange {
   /// Pots of which a portion was put back, and those that were deleted.
   final _putBackInto = <String>{}, _deletedPots = <String>{};
 
-  SharedData _done() {
+  /// What the data are after the steps so far.
+  SharedData get data => _data;
+
+  /// Adds things as they were before this write, which the store has read only
+  /// now.
+  void add(Map<ThingKey, Thing> things) {
+    _device.data = _device.data.withThings(things);
+    _data = _data.withThings(things);
+  }
+
+  /// What leads back to this moment, if one of the next steps fails.
+  void Function() remember() {
+    final data = _data, areas = {..._areas};
+    final putBackInto = {..._putBackInto}, deletedPots = {..._deletedPots};
+    void setTo(Set<Object> now, Set<Object> before) => now
+      ..clear()
+      ..addAll(before);
+    return () {
+      _data = data;
+      setTo(_areas, areas);
+      setTo(_putBackInto, putBackInto);
+      setTo(_deletedPots, deletedPots);
+    };
+  }
+
+  /// The end of the write.
+  SharedData done() {
     for (final pot in _putBackInto.difference(_deletedPots)) {
       // Only that portion kept a pot that another device had deleted.
       if (_wasInUse(pot) && !SharedView(_data).isInUse(SyncKind.pot, pot)) {
@@ -114,7 +146,10 @@ final class SharedChange {
     if (kind == SyncKind.potChange) written = _ofPot(written, content);
     final used = thing.used;
     final began = thing.contents[from]?.content;
+    // A second step of this write changes the same version again.
+    final isAgain = thing.contents.containsKey(writeId);
     if (from != null &&
+        !isAgain &&
         used?.content != null &&
         used!.id != from &&
         (began == null || !used.content!.isSameAs(began))) {
@@ -125,7 +160,10 @@ final class SharedChange {
       kind,
       id,
       Thing(
-        contents: {..._passed(thing), writeId: written},
+        contents: {
+          ...isAgain ? thing.contents : _passed(thing),
+          writeId: written,
+        },
         moves: thing.moves.map((id, it) => MapEntry(id, it.replaced())),
       ),
     );

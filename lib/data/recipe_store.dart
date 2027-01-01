@@ -289,7 +289,7 @@ SELECT r.id, r.portions, i.nutrients, i.grams
     }
     await _checkSame(change.select, recipe);
     // Nothing was changed in it yet, but it has the amounts from before too.
-    if (draft != null) await change.delete(SyncedTable.recipe, draft);
+    if (draft != null) await _forget(change, draft);
     final before = await change.insert(SyncedTable.recipe, {
       'kind': 'saved',
       'origin_id': id,
@@ -340,6 +340,9 @@ SELECT r.id, r.portions, i.nutrients, i.grams
             'kind': 'draft',
             'origin_id': id,
             for (final column in _copied) column: row[column],
+            // No version of the recipe that this phone knows is newer.
+            'begun_by': row['edited_by'],
+            'begun_no': row['edited_no'],
           });
           await _copyIngredients(change, from: id, to: draft);
         }
@@ -354,6 +357,12 @@ SELECT r.id, r.portions, i.nutrients, i.grams
     final draft = await _row(change.select, draftId);
     final id = draft['origin_id'] as String?;
     if (id == null) throw const StoreException(StoreProblem.other);
+    if ((draft['begun_by'], draft['begun_no']) case (
+      final String by,
+      final int no,
+    )) {
+      await change.beginFrom(id, (by: by, no: no));
+    }
     final before = {
       for (final row in await _ingredients(change.select, id)) _spot(row): row,
     };
@@ -382,12 +391,22 @@ SELECT r.id, r.portions, i.nutrients, i.grams
       'finished_weight_g': draft['finished_weight_g'],
       'note': draft['note'],
     });
-    await change.delete(SyncedTable.recipe, draftId);
+    await _forget(change, draftId);
   });
 
   /// The copy [draftId] goes to the bin, and the recipe stays as it is.
   Future<void> forget(String draftId) =>
-      _store.write((change) => change.delete(SyncedTable.recipe, draftId));
+      _store.write((change) => _forget(change, draftId));
+
+  /// Without the version it was begun from, it does not come back with the
+  /// recipe.
+  static Future<void> _forget(Change change, String draftId) async {
+    await change.update(SyncedTable.recipe, draftId, {
+      'begun_by': null,
+      'begun_no': null,
+    });
+    await change.delete(SyncedTable.recipe, draftId);
+  }
 
   /// Into the bin, together with changes that nobody has kept yet. Nothing in it
   /// changes, so it comes back as it was.
@@ -402,15 +421,14 @@ SELECT r.id, r.portions, i.nutrients, i.grams
   });
 
   /// Brings the recipe back from the bin, with the changes that went there
-  /// together with it, but none that were kept or forgotten before: the numbers
-  /// of an edit are the same for all that was done in one step.
+  /// together with it, but none that were kept or forgotten before.
   Future<void> bringBack(String id) => _store.write((change) async {
     for (final row in await change.select(
       '''
 SELECT d.id FROM recipe d JOIN recipe r ON r.id = d.origin_id
   WHERE r.id = ? AND r.deleted_at IS NOT NULL
     AND d.kind = 'draft' AND d.deleted_at IS NOT NULL
-    AND d.edited_by = r.edited_by AND d.edited_no = r.edited_no''',
+    AND d.begun_by IS NOT NULL''',
       [id],
     )) {
       await change.restore(SyncedTable.recipe, row['id']! as String);
@@ -429,7 +447,7 @@ SELECT d.id FROM recipe d JOIN recipe r ON r.id = d.origin_id
 
   /// Where a recipe is. Not for the copy in which it is changed: that one is in
   /// no folder, and keeping the changes leaves the recipe where it is.
-  static const _place = ['folder_id', 'folder_set_at'];
+  static const _place = ['folder_id'];
 
   /// What makes an ingredient, apart from the recipe it is in. Copied as it is
   /// stored, so that nothing is lost that this version does not know.

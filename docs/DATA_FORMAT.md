@@ -1,6 +1,6 @@
 # The user's data: what is stored and how
 
-Step M2.3 of [`BUILD_PLAN.md`](BUILD_PLAN.md). Everything the user makes lies in **one SQLite file** on the phone, `macromamba.db` in the app's database folder. This is **version 4** of the format; the number is SQLite's `user_version`. Version 2 (step M3.10) added [folders](#folders): the table `folder` and two columns in `recipe`. Version 3 (D-048) added `values_per` to `food` and `product`: [per 100 g or per 100 ml](#per-100-g-or-per-100-ml). Version 4 (D-053) added `note` to `recipe`: [the note of a recipe](#the-note-of-a-recipe). The SQL is in `lib/data/migrations.dart`; if this page and the code differ, the code is right.
+Step M2.3 of [`BUILD_PLAN.md`](BUILD_PLAN.md). Everything the user makes lies in **one SQLite file** on the phone, `macromamba.db` in the app's database folder. This is **version 5** of the format; the number is SQLite's `user_version`. Version 2 (step M3.10) added [folders](#folders): the table `folder` and two columns in `recipe`. Version 3 (D-048) added `values_per` to `food` and `product`: [per 100 g or per 100 ml](#per-100-g-or-per-100-ml). Version 4 (D-053) added `note` to `recipe`: [the note of a recipe](#the-note-of-a-recipe). Version 5 (step M6.2, first part) added [who wrote what](#who-wrote-what): the table `version` and three columns. The SQL is in `lib/data/migrations.dart`; if this page and the code differ, the code is right.
 
 The basic foods are not in it. They lie in a read-only file inside the app ([`FOOD_DATA.md`](FOOD_DATA.md#the-apps-food-file)).
 
@@ -85,13 +85,13 @@ Empty is allowed only where it says "or empty".
 | `product` | a packaged product from an outside list, kept apart because of its licence | `barcode`; `name`; `source`: `open_food_facts`; `fetched_at`: when the user said yes to it; `nutrients` per 100 g, of a drink those for 100 ml; since version 3 [`values_per`](#per-100-g-or-per-100-ml), which of them it is, or empty. Written by `ProductStore`; no page deletes one yet |
 | `unit_weight` | the user's own weight of a piece, spoon or cup, for any food | `food_source`, `food_key`; `unit`; `grams` |
 | `folder` | a [folder](#folders) for recipes | `name`. Since version 2 |
-| `recipe` | a recipe | `kind`: `saved`, `draft` (an unfinished meal) or `older` (a version replaced by a newer one); `origin_id`: the recipe it was copied from, is a draft of or an older version of, or empty; `name` or empty; `portions`; `meals_per_day`: set only when cooking for several days, the days are `portions` divided by it, and a value above `portions` counts as empty; `finished_weight_g` or empty, in a draft emptied by every change of its ingredients that does not lead back to those of the weighing (D-020); `is_shared`: 1 if the user wants it in the shared collection; since version 2 `folder_id`: the [folder](#folders) it is in, or empty, and `folder_set_at`: when somebody last moved it, or empty; since version 4 [`note`](#the-note-of-a-recipe) or empty; `edited_by`, `edited_no`, `edited_at`: see [Changed and edited](#changed-and-edited) |
+| `recipe` | a recipe | `kind`: `saved`, `draft` (an unfinished meal) or `older` (a version replaced by a newer one); `origin_id`: the recipe it was copied from, is a draft of or an older version of, or empty; `name` or empty; `portions`; `meals_per_day`: set only when cooking for several days, the days are `portions` divided by it, and a value above `portions` counts as empty; `finished_weight_g` or empty, in a draft emptied by every change of its ingredients that does not lead back to those of the weighing (D-020); `is_shared`: 1 if the user wants it in the shared collection; since version 2 `folder_id`: the [folder](#folders) it is in, or empty, and `folder_set_at`: when somebody last moved it, or empty; since version 4 [`note`](#the-note-of-a-recipe) or empty; `edited_by`, `edited_no`, `edited_at`: see [Changed and edited](#changed-and-edited); since version 5 `begun_by` and `begun_no`, only in a draft that changes a recipe: the [version](#who-wrote-what) of the recipe it was begun from, or empty |
 | `recipe_ingredient` | an ingredient of a recipe | `recipe_id`; `position`; `food_source`, `food_key`; copies: `food_name`, `nutrients` per 100 g; as entered: `amount`, `unit`; `grams` |
 | `pot` | a cooked pot | `recipe_id` or empty; copies: `name`, `ingredients` (a JSON list, each with the columns of `recipe_ingredient` from `position` on), `finished_weight_g` or empty; `cooked_on`; `portions`; `meals_per_day` as in `recipe` |
-| `pot_change` | portions taken out of a pot | `pot_id`; `kind`: `eaten`, `given`, `thrown` or `corrected`; `portions` taken, above 0 except in a correction; `day`, `time`; only in a correction, and always there: `counted`, `counted_at`. See [What is left in a pot](#what-is-left-in-a-pot) |
+| `pot_change` | portions taken out of a pot | `pot_id`; `kind`: `eaten`, `given`, `thrown` or `corrected`; `portions` taken, above 0 except in a correction; `day`, `time`; only in a correction, and always there: `counted`, `counted_at`; since version 5 `entry_id`: the entry of a day that it was eaten with, or empty. See [What is left in a pot](#what-is-left-in-a-pot) |
 | `day_entry` | something eaten | see below |
 | `target` | a target from a day on | `valid_from`; `goal`: `weight`, `muscle`, `lean`, or `none` from the day the target was removed; `is_own`: 1 for the user's own numbers; or empty: `kcal_min`, `kcal_max`, `protein_min_g`, `protein_max_g` per day (both the same if it is one number), `meal_kcal`, `meal_protein_g`. Own numbers keep the goal of the target they came from, `weight` if there was none |
-| `body_data` | what the user said about the body; the newest row counts. The app writes one row and writes over it; deleting the details empties it | all or empty: `age`, `sex`, `height_cm`, `weight_kg`, `wanted_weight_kg`, `slim_weight_kg`, `activity`, `training` |
+| `body_data` | what the user said about the body; there is one row with the same id on every device (`bodyId`, 32 zeros, since version 5), and the app writes over it; deleting the details empties it | all or empty: `age`, `sex`, `height_cm`, `weight_kg`, `wanted_weight_kg`, `slim_weight_kg`, `activity`, `training` |
 | `erased` | what is left of a row 28 days after it was deleted | `table_name` and the five columns. Name and values are gone, but see [What stays after erasing](#what-stays-after-erasing) |
 
 **A day entry** holds a copy of what was eaten, so that a later change of a recipe or food changes no day and the amount can still be corrected: `day`, `time`; `kind`: `basic`, `own`, `product`, `recipe`, `pot` or `number`; `source_key` of that food, recipe or pot, or empty; `pot_change_id` or empty; `name`; `amount` or empty, and `unit`, as entered; `grams` or empty; `nutrients` **of the whole thing**; `whole_portions` and `whole_grams`, the size of that whole, or empty. What was eaten is
@@ -115,7 +115,7 @@ So far this concerns `folder`, `recipe`, `recipe_ingredient`, `food`, `pot`, `po
 
 **An own food can go at any time.** An ingredient has its own copy of the name and the values, also in a recipe that lies in the bin, so nothing needs the food any more. One thing stood only in the food: that it was a correction of a scanned product, whose source wants to be named. So when such a food is erased, its ingredients get the `food_source` `product` and the key of that product, and keep the corrected name and values. That is no change of the recipe, and nothing of the food itself stays: every device that erases it does the same.
 
-Each folder, recipe, food, pot and own weight, and each portion taken back with its day entry, leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. Nor do the changes of an erased pot: a device drops every change whose pot is in `erased`, unless its entry still stands on a day. SQLite overwrites what is erased in the file (`secure_delete`). If a phone keeps a log beside the file (`-wal`), the app empties it after erasing.
+Each folder, recipe, food, pot and own weight, and each portion taken back with its day entry, leaves an entry in `erased`, **with its five columns as they were when it was deleted.** Another device that brought the thing back in the meantime knew of the deletion, so its version wins. Ingredients leave no entry of their own: devices take over recipes only as a whole. Nor do the changes of an erased pot: a device drops every change whose pot is in `erased`, unless its entry still stands on a day. What [`version`](#who-wrote-what) has of an erased thing keeps its numbers, moments and marks, and loses its content; that of weights and of changes of an erased pot too, which have no entry in `erased`. An older version whose time is over goes at a start of the app in the same way. SQLite overwrites what is erased in the file (`secure_delete`). If a phone keeps a log beside the file (`-wal`), the app empties it after erasing.
 
 ### What stays after erasing
 
@@ -131,9 +131,9 @@ What one weighs comes, in this order, from `unit_weight` (the user's own), from 
 
 ### Changed and edited
 
-When an own food is changed, the recipes that use it take over its new name and values. That **changes** the recipe, so that other devices fetch it, but nobody has **edited** it. The five columns tell of the last change; `edited_by`, `edited_no` and `edited_at` tell of the last edit by a person: the device, its change number and the moment. The store writes both itself. The same holds when a product is corrected: its ingredients become ones of the new own food, so their `food_source` and `food_key` change too. And it holds when a recipe is [moved](#folders). Only `Change.copyFoodInto` and `Change.moveRecipe` change without editing.
+When an own food is changed, the recipes that use it take over its new name and values. That **changes** the recipe, so that other devices fetch it, but nobody has **edited** it. The five columns tell of the last change; `edited_by`, `edited_no` and `edited_at` tell of the last edit by a person: the device, its change number and the moment. The store writes both itself. Since version 5 deleting a recipe and bringing it back are no edits either; before, they wrote these three too. For the other tables only [`version`](#who-wrote-what) tells the two apart. The same holds when a product is corrected: its ingredients become ones of the new own food, so their `food_source` and `food_key` change too. And it holds when a recipe is [moved](#folders). Only `Change.copyFoodInto` and `Change.moveRecipe` change without editing.
 
-The rule for M6.1 ([how it was built](#joining-several-devices)):
+The rule ([how it was built](#joining-several-devices)):
 
 - Two versions of a recipe are in conflict only if both were **edited** without knowing of each other. Only then does one of them go to the bin as "older version". `edited_at` decides between them.
 - If only one side was edited, that version is used, whatever the other side copied in the meantime.
@@ -196,6 +196,7 @@ Example: 14 portions, 5 eaten. The phone counts 8 (`portions` 1), the tablet, wi
 | `own_device` | each id this database was written under on some phone, with the last change number given out: `device_id`, `last_change_no`; `is_retired`: 1 once a newer id has replaced it, and from the start for an id that only stands for [a phone in a file](#cooked-pots-and-days) |
 | `clock` | one row for [How 28 days are counted](#how-28-days-are-counted): `seen_at`, `doubted_at` or empty |
 | `setting` | `name`, `value`, `set_at`. Names so far: `view`: `simple` or `gym`; `language`: `phone` (as the phone is set), `de`, `en` or `pl`; `look`: `phone`, `light` or `dark`; `units`: `metric` or `us`, which changes only what is shown and typed; `chart`: `bar`, `plate`, `bowl` or `snake`; `daily`: `on` or `off`, whether amounts are compared with those for a day; `start`: `cook`, `recipes` or `day`, the tab the app opens with; `breaks`, which nobody chooses: the [breaks](#how-28-days-are-counted) as JSON, each `[start of the app, length]` in milliseconds. No row, or a value this version does not know, counts as `phone`, for `view` as `simple`, for `units` as `metric`, for `chart` as `bar`, for `daily` as `on`, for `start` as `cook`, for `breaks` as none |
+| `version` | who wrote what, see [there](#who-wrote-what). Since version 5 |
 | `sync_state` | what was read from which device, per area of data: `device_id`, `area`, `change_no` up to which everything is known, `last_success_at` or empty (the device's last contact), `last_error` or empty |
 
 Android adds a table of its own, `android_metadata`.
@@ -437,7 +438,7 @@ The rows are written in the order of the file, so what counts among entries of t
 
 ## Joining several devices
 
-**Rules only (step M6.1, D-050).** `lib/domain/sync/` works in memory; nothing in the app calls it and nothing of it is stored. Storing is open and needs the maintainer's consent, see [below](#what-would-have-to-be-stored).
+The rules (step M6.1, D-050) are in `lib/domain/sync/` and work in memory. Since version 5 the store writes down what they need with every change, see [Who wrote what](#who-wrote-what). **No device reads another one yet:** nothing in the app calls `Change.writeShared`, which writes what comes of reading others, and nothing leaves the phone.
 
 Each device writes only its own state and reads those of the others. **Other than in the file to take along, all end up equal:** a newer version takes the place of an older one, and what was deleted goes everywhere. The order of reading does not matter, and reading the same again changes nothing.
 
@@ -449,26 +450,50 @@ Each device writes only its own state and reads those of the others. **Other tha
 - **What is left in a pot** is computed [as always](#what-is-left-in-a-pot). With one difference: a count has a list of the changes whose portions were gone when it was made, as far as the device knew. These are never taken off again, whatever the clocks say. Of the others only those are left out that were eaten at an earlier time than that of the count. A count without a list, from before there was one, goes by number and time as today. If two devices corrected one entry, each took its portions out; deleting one of these changes deletes all of that entry that the device knows.
 - **The bin** is tidied after every reading. An erased thing leaves its id and marks, so a device that was away for months brings back nothing. If it changed the thing without knowing of the deletion, it has the content still, and the thing is there again.
 
-**What the rules don't catch:** if somebody corrects a package on one device while a recipe with it is edited on another, the edited recipe keeps the package as an ingredient, with its old values, until somebody picks the corrected food there; other recipes get it. If two devices correct the same portion around a count and one clock is wrong, the pot can show too few portions until the next count. Beside that, portions given away from a pot that was erased since are missing if another device's portion brings the pot back. If a used recipe comes back whose own food was erased in a newer version than that device had, the recipe shows its own copy of the food. And the caller has to give dates for the bin that a wrong clock has not touched (`dateForBin`).
+**What the rules don't catch:** if the own food made from a corrected package is erased and the package is corrected again, the store gives the recipe the new food, while the rules keep the erased one; two devices could then hold different content for one version, which has to be solved before one reads the other (M6.2). If somebody corrects a package on one device while a recipe with it is edited on another, the edited recipe keeps the package as an ingredient, with its old values, until somebody picks the corrected food there; other recipes get it. If two devices correct the same portion around a count and one clock is wrong, the pot can show too few portions until the next count. Beside that, portions given away from a pot that was erased since are missing if another device's portion brings the pot back. If a used recipe comes back whose own food was erased in a newer version than that device had, the recipe shows its own copy of the food. And the caller has to give dates for the bin that a wrong clock has not touched (`dateForBin`).
 
-### What would have to be stored
+### Who wrote what
 
-No table and no file has any of this yet:
+Since version 5 (agreed by the maintainer on 2027-01-01) the phone remembers of each recipe, food, pot, entry of a day and so on which device changed, moved, brought back or deleted it, and when. Everything about that is in **one table, `version`**. It stays on this phone until the user switches on sharing with own devices (M6.2), and is not in a file to take along.
 
-1. **For every table that can be synced:** who last wrote the content, and when (`edited_by`, `edited_no`, `edited_at`, so far only in `recipe`). Deleting, bringing back and copying food values must leave these three as they are; today deleting a recipe writes them.
-2. **That a thing was brought back:** device, number and moment. There can be several at once, from devices that did not know of each other, so they need rows of their own.
-3. **The moves of a recipe:** device, number, moment and folder. Here too several at once: the last one decides, but any of them can keep the recipe in use.
-4. **The mark of a deletion on each of these:** when somebody who knew this version, this return or this move deleted it, and whether its time in the bin is over. One `deleted_at` per row is not enough: a device that deletes marks only what it knew, and what has no mark keeps the thing in use.
-5. **A place for further versions of a row,** in a table of its own: content, who wrote it and when, the marks of 4, since when it is in the bin and in place of which version, and whether somebody has gone on with the other one. The same place holds what a user had in front of them at a move or when bringing something back, if that is not the content of the row any more, and for a move that this is no longer needed, because the recipe was changed since.
-6. **That a version, or the folder of a recipe, came out of a file,** with the moment that file was saved.
-7. **In `pot_change`:** the entry of the day it belongs to (the file has it already as `entry_id`), and whether the pot was deleted by somebody who knew this version of the change.
-8. **For a count of a pot:** the ids of the changes whose portions were gone when somebody counted.
-9. **In the copy in which a recipe is changed:** the version of the recipe it was begun from.
-10. **In `erased`:** what 1 to 4 say, as well. An own food that a recipe still has keeps name and values there or in its row, marked as erased; so does a portion that an entry on a day names. The weights of an erased food and the changes of an erased pot leave an entry too, not marked as deleted, because both can come back.
+**One row is one write about a thing that still counts.** Usually a thing has one, its last edit. The table has no row for an ingredient (it belongs to its recipe), nor for a recipe that is not `saved`.
 
-The file to take along needs nothing new: what a count had taken in can be worked out from the order of the changes and their `writer`.
+| Column | Meaning |
+|---|---|
+| `table_name`, `id` | the thing. Its own row may be erased |
+| `part` | `content`: somebody wrote what the thing is. `return`: somebody brought it back. `move`: somebody put the recipe into a folder or into none |
+| `written_by`, `written_no`, `written_at` | which device, its change number, and when. These three with `table_name`, `id` and `part` name the row, but for the moment. The moment of something out of a file is that at which the file was saved: the beginning of its day in UTC, as the file has only the day |
+| `is_in_row` | 1: the content is the one that the thing's own row has. So the content that is used is stored once |
+| `content` | otherwise the content, as JSON: `values`, the columns of the row without those that say who changed it, where it is and what only a draft has; and `parts`, the ingredients of a recipe, in the same way. Empty if it is in the row, erased or not needed any more. Besides older versions, a move or a return has one if the recipe was something else then |
+| `folder_id` | of a move: the folder, or empty for none |
+| `deleted_at` | when somebody who knew this row deleted the thing. A row without it keeps the thing in use |
+| `passed_at` | since when this content lies in the bin because somebody went on with another one |
+| `beaten_by` | since when it lies there because a newer one is used that did not know of it: JSON, a list of `[device, number, moment]` of the newer ones |
+| `is_erased` | 1: its time in the bin is over |
+| `is_gone_with_pot` | 1, of a change of a pot: somebody who knew it deleted the pot, or it was written when the pot was in the bin. It does not keep the pot in use |
+| `is_replaced` | 1, of a move: the recipe was changed since, so what it was like then is not needed. Also if that is not known |
+| `is_copy` | 1: it came out of a file, and no user of these devices wrote it |
+| `knew` | of a count of a pot: JSON, the ids of the changes whose portions were gone when somebody counted. Empty if nobody wrote that down |
 
-No change of a table, but a rule for whoever writes them first: `body_data` has one row with a fixed id (`bodyId`), and `sync_state` one row per known device and area, also for devices that were only heard of through another one.
+**Who writes it.** Only `Change`, in the same transaction as the change itself, with `VersionKeeper` (`lib/data/version_keeper.dart`). That does not decide anything: it gives the rules in `lib/domain/sync/` what the change is about, and stores what they say. So the store and the rules can't drift apart, and `test/data/shared_store_random_test.dart` compares them after every step of made-up histories.
+
+**Who reads it.** `readShared` in `lib/data/shared_rows.dart` turns the whole database into the form of the rules, and `writeShared` writes back what came of reading others: rows, versions, what was erased, and in `sync_state` up to which number every known device is known, also those heard of through another one. The areas there are `kitchen`, `days` and `body`. A row that the rules take out of the bin or into it gets this device's stamp; otherwise the five columns are those of the version that is used. What stays on this phone, a draft or an ingredient in the bin, gets the name and values of an own food too.
+
+**What the pages show is as before.** They read the same rows as in version 4. What is left in a pot is still computed from `changed_by`, `change_no` and the times, without `knew`. On one phone both give the same number, unless a pot with portions out of a file was counted while the clock was far behind: the page may then show fewer left than the rules with `knew`. Once other devices are read, a page has to ask `SharedView.leftInPot`, since only that knows what each device had seen (M6.2).
+
+**A portion that is all that keeps a pot:** if another device had deleted the pot, putting that portion back puts the pot into the bin. "Undo" right after that brings back both.
+
+**What older data get.** The step to version 5 writes what the tables knew, and leaves the rest empty:
+
+- Each thing gets one content: that of its last edit for a recipe, that of its last change for the others. For something in the bin or brought back that can be the deleting or the bringing back, as nothing else is known. The date in the bin is that of the row.
+- **Moves:** the last one, with the moment from `folder_set_at` and the device and number of the row's last change. Who moved it is not known, and neither is what the recipe was like then (`is_replaced`). A folder without a moment gets the moment 0, so that any real move counts as later.
+- **Nobody is said to have brought something back,** and a count has no `knew`, so it goes by number and time as before.
+- Changes, entries and pots whose writer only stands for [a phone in a file](#cooked-pots-and-days) are marked as out of a file, with the moment they were read, since that of the file is not known. **Recipes and foods out of a file can't be told from the user's own** and count as those.
+- Changes of a pot that is not in use get `is_gone_with_pot`; `entry_id` comes from the entry that names the change.
+- Every entry in `erased` gets an erased row.
+- A draft that changes a recipe counts as begun from the recipe as it is: both were on this phone.
+
+What the file to take along says about a count can be worked out from the order of the changes and their `writer`; the store does that when it reads one.
 
 ## A file for somebody else
 

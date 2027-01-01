@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/device_id.dart';
 import 'package:macromamba/data/migrations.dart';
+import 'package:macromamba/domain/sync/content.dart' show bodyId;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'store_helper.dart';
@@ -273,6 +274,36 @@ void main() {
     4: (rows) {
       rows['recipe']!.first['note'] = 'Fry the onion.\n\nSimmer for 20 min 🌶';
     },
+    5: (rows) {
+      final [chili, _, _, changes, ...] = rows['recipe']!;
+      changes.addAll({
+        'begun_by': chili['edited_by'],
+        'begun_no': chili['edited_no'],
+      });
+      rows['pot_change']!.first['entry_id'] = id();
+      rows['body_data']!.first['id'] = bodyId;
+      rows['version'] = [
+        {
+          'table_name': 'recipe',
+          'id': chili['id'],
+          'part': 'move',
+          'written_by': phone,
+          'written_no': 7,
+          'written_at': at,
+          'is_in_row': 0,
+          'content': '{"values":{}}',
+          'folder_id': chili['folder_id'],
+          'deleted_at': at,
+          'beaten_by': '[]',
+          'passed_at': at,
+          'is_erased': 0,
+          'is_gone_with_pot': 0,
+          'is_replaced': 0,
+          'is_copy': 0,
+          'knew': '[]',
+        },
+      ];
+    },
   };
 
   /// All rows of [tables], each value with its type. Of [columns] only, which
@@ -352,7 +383,16 @@ void main() {
         options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
       );
       addTearDown(now.close);
-      expect(await read(now, columns), before);
+      final after = await read(now, columns);
+      if (version < 5) {
+        // The answers about the body are one thing, with the same id everywhere.
+        expect('${after['body_data']}', contains('{id: $bodyId,'));
+        before['body_data'] = [
+          for (final it in before['body_data']!)
+            it.replaceFirst(RegExp('id: [0-9a-f]{32}'), 'id: $bodyId'),
+        ];
+      }
+      expect(after, before);
       Future<List<Object?>> pragma(String it) async => [
         for (final row in await now.rawQuery('PRAGMA $it')) ...row.values,
       ];

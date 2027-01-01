@@ -200,7 +200,8 @@ void main() {
         };
         expect(filled, {
           for (final key in rows.first.keys)
-            if (key != 'origin_id') key,
+            // Where somebody began to change a recipe is only for this phone.
+            if (!const {'origin_id', 'begun_by', 'begun_no'}.contains(key)) key,
         }, reason: table);
       }
 
@@ -907,7 +908,7 @@ void main() {
         },
       ));
     }
-    await a.store.write((change) => change.insertCopies(rows));
+    await a.store.write((change) => change.insertCopies(rows, savedAt: 0));
 
     // The longest time in which a page could not draw.
     Future<T> timed<T>(String what, Future<T> Function() action) async {

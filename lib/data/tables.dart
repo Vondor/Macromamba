@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Macromamba contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import '../domain/sync/content.dart' show SyncKind;
+
 /// The columns that every row that can be synced has (docs/DATA_FORMAT.md).
 /// Only [Change] in app_database.dart writes them.
 const syncColumns = [
@@ -47,6 +49,7 @@ const wholeNumberColumns = {
   'is_own',
   'age',
   'folder_set_at',
+  'begun_no',
 };
 
 /// The tables whose rows the app writes and that can be synced. What the
@@ -99,6 +102,12 @@ enum SyncedTable {
       [sqlName, for (final column in keyColumns) values[column]].join(':');
 
   String get sqlName => _sqlName ?? name;
+
+  /// What the rules for several devices call it, or null for a part of something
+  /// else.
+  SyncKind? get kind => partOf == null ? SyncKind.values.byName(name) : null;
+
+  static SyncedTable of(SyncKind kind) => values.byName(kind.name);
 }
 
 /// What stays on this phone. A step that needs another setting adds it here

@@ -1225,7 +1225,7 @@ An extra wish of the maintainer.
 - [x] A device that was away for 6 months brings back nothing that was deleted.
 - [x] Two filled devices joined for the first time lose nothing.
 
-**Still open after M6.1:** the seven points hold for the rules in memory (`test/domain/sync/`). Nothing is stored and nothing in the app calls them. [`DATA_FORMAT.md`](DATA_FORMAT.md#what-would-have-to-be-stored) lists what the tables lack; that migration needs the maintainer's consent and comes before M6.2.
+**After M6.1:** the seven points hold for the rules in memory (`test/domain/sync/`). What they need is stored since version 5 of the data, see [Who wrote what](DATA_FORMAT.md#who-wrote-what) (D-055).
 
 #### M6.2 What goes into the cloud files
 
@@ -1235,7 +1235,7 @@ An extra wish of the maintainer.
 
 **Build:** Separate files for recipes and foods, for the day with pots, and for body data and targets; optional password; versions of the format.
 
-**Note from M6.1:** taking back the only portion that keeps a deleted pot, and then undoing that, leaves the pot in the bin, from where it can be brought back. Solve that, or say it on the page, before the store uses the rules.
+**Notes from storing (D-055):** once other devices are read, the pot pages must take what is left from `SharedView.leftInPot`, since the present computation doesn't know what each device had seen. An ingredient whose corrected package was erased and corrected again must come out the same in the store and in the rules ([`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices)). Filling a new phone may take long, so progress is shown.
 
 **Note from M2.3:** the entry that is left of an erased product, own weight or target still names its barcode, food or day, because its id is made of it ([`DATA_FORMAT.md`](DATA_FORMAT.md), "What stays after erasing"). Such entries go only into the file of their own area, never into a common one, and the text the user agrees to says that they stay.
 
@@ -1257,6 +1257,8 @@ An extra wish of the maintainer.
 
 **Build:** Sign-in through the browser with an app password of its own, reading and writing files, signing out.
 
+**Where the files lie:** the maintainer wants no folder of each app in the root of his cloud (2027-01-01). The user picks or names a folder above, such as one for all backups, and the app makes its own folder inside it.
+
 **Accepted when:**
 
 - [ ] Works against the current and the previous Nextcloud version in a container in CI: write, read, list, replace, delete.
@@ -1274,6 +1276,8 @@ An extra wish of the maintainer.
 **Screens:** Sync, SyncOn (Google Drive) · **Needs:** M6.2, M2.11 · **Tier:** strong, sign-in · **Gate:** D, S
 
 **Build:** Sign-in through the browser, only the permission for the app's own files, reading and writing.
+
+**Where the files lie:** the maintainer wants no folder of each app in the root of his cloud (2027-01-01). The user picks or names a folder above, such as one for all backups, and the app makes its own folder inside it. With `drive.file` the app sees only what it made or what the user picked for it, so how to get a folder above is to be tried in M2.11.
 
 **Accepted when:**
 

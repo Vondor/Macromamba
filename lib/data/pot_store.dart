@@ -8,6 +8,7 @@ import '../domain/kitchen_unit.dart';
 import '../domain/nutrition/meal.dart';
 import '../domain/pot.dart';
 import 'app_database.dart';
+import 'device_id.dart';
 import 'nutrients.dart';
 import 'open_meal.dart';
 import 'store_exception.dart';
@@ -367,12 +368,14 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
   /// [portions] or eaten [at] another time than [before]. Returns the new id.
   /// Whoever only corrects the amount does not say that the portion was eaten
   /// after a count that had it already. The pot can lie in the bin, so that it
-  /// is right when it comes back, or be erased.
+  /// is right when it comes back, or be erased. [entryId] is the entry of a day
+  /// for which it was taken.
   static Future<String> takeAnew(
     Change change,
     String potId,
     String id,
     Portions portions, {
+    required String entryId,
     required DayTime before,
     required DayTime at,
   }) async {
@@ -392,25 +395,35 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
         at == before
             ? (day: row['day']! as String, time: row['time']! as String)
             : at,
+        entryId,
       );
     }
     final pot = await _read(change.select, potId, isInBinToo: true);
     final isAfterCount = at == before ? pot.takesOff(id) : pot.wouldTakeOff(at);
     await change.delete(SyncedTable.potChange, id);
-    return _insertEaten(change, pot, portions, at, isAfterCount: isAfterCount);
+    return _insertEaten(
+      change,
+      pot,
+      portions,
+      at,
+      entryId,
+      isAfterCount: isAfterCount,
+    );
   }
 
   static Future<String> _insertEaten(
     Change change,
     Pot pot,
     Portions portions,
-    DayTime at, {
+    DayTime at,
+    String entryId, {
     required bool isAfterCount,
   }) => _insertAt(
     change,
     pot.id,
     portions,
     pot._placeOf(at, isAfterCount: isAfterCount),
+    entryId,
   );
 
   static Future<String> _insertAt(
@@ -418,12 +431,14 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     String potId,
     Portions portions,
     DayTime place,
+    String entryId,
   ) => change.insert(SyncedTable.potChange, {
     'pot_id': potId,
     'kind': PotChangeKind.eaten.name,
     'portions': portions.number,
     'day': place.day,
     'time': place.time,
+    'entry_id': entryId,
   });
 
   /// Inside of another change: the way back after the change [id] of a pot was
@@ -433,8 +448,19 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     Change change,
     String potId,
     String id, {
+    required String entryId,
     required bool isAfterCount,
   }) async {
+    // If that portion was all that kept the pot, which another device had
+    // deleted, the pot went to the bin in the same write, and comes back now.
+    final wentWithIt = await change.select(
+      '''
+SELECT 1 FROM pot p JOIN pot_change c ON c.id = ?
+  WHERE p.id = ? AND p.deleted_at IS NOT NULL AND p.changed_by = c.changed_by
+    AND p.change_no = c.change_no''',
+      [id, potId],
+    );
+    if (wentWithIt.isNotEmpty) await change.restore(SyncedTable.pot, potId);
     if (isAfterCount) {
       await change.restore(SyncedTable.potChange, id);
       return id;
@@ -449,6 +475,7 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
       await _read(change.select, potId),
       Portions.of(row['portions']! as num),
       (day: row['day']! as String, time: row['time']! as String),
+      entryId,
       isAfterCount: false,
     );
   }
@@ -473,14 +500,16 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
     }
     final eatenAt = at ?? dayTimeOf(now());
     final place = pot._placeOf(eatenAt, isAfterCount: pot.wouldTakeOff(at));
+    final entry = kind == PotChangeKind.eaten ? newId() : null;
     final id = await change.insert(SyncedTable.potChange, {
       'pot_id': pot.id,
       'kind': kind.name,
       'portions': portions.number,
       'day': place.day,
       'time': place.time,
+      'entry_id': entry,
     });
-    if (kind == PotChangeKind.eaten) {
+    if (entry != null) {
       await change.insert(SyncedTable.dayEntry, {
         'day': eatenAt.day,
         'time': eatenAt.time,
@@ -493,7 +522,7 @@ SELECT position, food_source, food_key, food_name, nutrients, amount, unit,
         'nutrients': encodeAmounts(pot.meal!.total),
         'whole_portions': pot.portions.number,
         'whole_grams': pot.finishedGrams,
-      });
+      }, id: entry);
     }
     return id;
   }

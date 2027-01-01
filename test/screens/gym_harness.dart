@@ -147,8 +147,10 @@ Future<String> storedRows(AppDatabase db) async {
   for (final it in tables) {
     if (it['name'] == 'setting') continue;
     all.writeln('## ${it['name']}');
+    // This one is WITHOUT ROWID, and lies in the order of its key.
+    final order = it['name'] == 'version' ? '1, 2, 3, 4, 5' : 'rowid';
     for (final row in await db.select(
-      'SELECT * FROM "${it['name']}" ORDER BY rowid',
+      'SELECT * FROM "${it['name']}" ORDER BY $order',
     )) {
       all.writeln(row);
     }

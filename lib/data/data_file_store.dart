@@ -407,7 +407,7 @@ SELECT (SELECT COUNT(*) FROM recipe
   /// same under another id that nothing else in the file stands for. So a file
   /// that is read again finds the copies it has made before.
   Future<AddedData> add(DataFile file) => _store.write(
-    (change) async => (await _addAll(_Rows(change), file)).counted,
+    (change) async => (await _addAll(_Rows(change, file), file)).counted,
   );
 
   /// What [keep] would do with a file from somebody now, worked out by the same
@@ -438,7 +438,7 @@ SELECT (SELECT COUNT(*) FROM recipe
       isBackup: now.isBackup,
       toAdd: now.toAdd,
       fate: await _addAll(
-        _Rows(change),
+        _Rows(change, shown.whole),
         now.toAdd,
         isFromSomebody: !now.isBackup,
       ),
@@ -977,6 +977,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
           'time': changed?.time ?? entry.time,
           'counted': null,
           'counted_at': null,
+          'entry_id': entry.id,
         },
       ));
     }
@@ -1084,6 +1085,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
             'time': it.time,
             'counted': it.counted,
             'counted_at': it.countedAt,
+            'entry_id': entry,
           },
         ));
       }
@@ -1139,6 +1141,7 @@ SELECT unit, food_source, food_key, grams FROM unit_weight
     await change.insertCopies(rows, devices: devices);
     // Entries that came earlier, when nothing was known of their portion.
     for (final MapEntry(key: entry, value: id) in links.entries) {
+      if (changesHere.containsKey(id)) await change.linkPortion(id, entry);
       if (here[entry]?.kind != DayEntryKind.pot) continue;
       await change.update(SyncedTable.dayEntry, entry, {'pot_change_id': id});
     }
@@ -1511,11 +1514,15 @@ bool _canBeFor(bool? a, bool? b) => a == null || b == null || a == b;
 /// What the reading of a file does with the tables. Read-only, it leaves out
 /// what it would write.
 final class _Rows {
-  const _Rows(this._change) : _isReadOnly = false;
-  const _Rows.readOnly(this._change) : _isReadOnly = true;
+  /// Nobody has written here what comes out of a [file], and only the day is
+  /// known on which that was saved.
+  _Rows(this._change, DataFile file)
+    : _savedAt = file.savedOn.millisecondsSinceEpoch;
+  const _Rows.readOnly(this._change) : _savedAt = null;
 
   final Change _change;
-  final bool _isReadOnly;
+  final int? _savedAt;
+  bool get _isReadOnly => _savedAt == null;
 
   Future<List<Map<String, Object?>>> select(
     String sql, [
@@ -1523,15 +1530,20 @@ final class _Rows {
   ]) => _change.select(sql, arguments);
 
   Future<void> insert(SyncedTable table, Map<String, Object?> values) async {
-    if (!_isReadOnly) await _change.insert(table, values);
+    if (!_isReadOnly) await _change.insert(table, values, savedAt: _savedAt);
   }
 
   Future<void> insertCopies(
     List<CopiedRow> rows, {
     required Map<int, String> devices,
   }) async {
-    if (_isReadOnly || rows.isEmpty) return;
-    await _change.insertCopies(rows, devices: devices);
+    final savedAt = _savedAt;
+    if (savedAt == null || rows.isEmpty) return;
+    await _change.insertCopies(rows, devices: devices, savedAt: savedAt);
+  }
+
+  Future<void> linkPortion(String id, String entryId) async {
+    if (!_isReadOnly) await _change.linkPortion(id, entryId);
   }
 
   Future<void> update(
@@ -1539,7 +1551,9 @@ final class _Rows {
     String id,
     Map<String, Object?> values,
   ) async {
-    if (!_isReadOnly) await _change.update(table, id, values);
+    if (!_isReadOnly) {
+      await _change.update(table, id, values, savedAt: _savedAt);
+    }
   }
 
   Future<void> insertWhole(
@@ -1556,6 +1570,7 @@ final class _Rows {
       values,
       partTable: partTable,
       parts: parts,
+      savedAt: _savedAt,
     );
   }
 }
