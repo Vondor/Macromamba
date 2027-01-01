@@ -325,7 +325,54 @@ void main() {
     await app.tapText('Take it');
     final body = (await app.rows('body_data')).single;
     expect(body['weight_kg'], 70.3);
+
+    // Back in kilograms the same target can be edited, and stays as it is.
+    await change(app, Units.metric);
+    await app.tapText('My target');
+    await app.next();
+    await app.next();
+    expect(
+      [for (var i = 0; i < 3; i++) fieldText(app, i)],
+      ['70.3', '70.307', '70.307'],
+    );
+    await app.show();
+    await app.tapText('Take it');
+    expect((await app.rows('body_data')).single, {
+      ...body,
+      'changed_at': anything,
+      'change_no': anything,
+    });
   });
+
+  for (final (language, weight) in [
+    ('de', '82,6'),
+    ('en', '82.6'),
+    ('pl', '82,6'),
+  ]) {
+    testWidgets('today as slim weight is what was typed, $language', (
+      tester,
+    ) async {
+      final app = await open(tester, units: Units.metric, language: language);
+      await app.man(app.texts.goalLean, [weight, '90']);
+      expect(find.text('$weight\u00a0kg'), findsOneWidget);
+      expect(find.text('83\u00a0kg'), findsNothing);
+      await app.type(weight, into: app.field(1));
+      await app.tapText(app.texts.changeIt);
+      expect(
+        find.text(app.texts.slimSuggested('$weight\u00a0kg')),
+        findsOneWidget,
+      );
+      await app.type('90', into: app.field(2));
+      await app.show();
+      expect(
+        find.text(app.texts.slimAboveToday('$weight\u00a0kg')),
+        findsOneWidget,
+      );
+      await app.type(weight, into: app.field(2));
+      await app.show();
+      expect(find.text(app.texts.takeIt), findsOneWidget);
+    });
+  }
 
   testWidgets('a range for a very slim person is not upside down', (
     tester,
