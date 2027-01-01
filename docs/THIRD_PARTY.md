@@ -23,7 +23,7 @@ A part under the GPL or LGPL that is not ours is checked first: it can block a l
 | sqflite | 2.4.8 | BSD-2-Clause | the database; uses the phone's own SQLite | D-014 |
 | sqflite_common_ffi | 2.4.8 | BSD-2-Clause | tests only: database tests without a phone | D-014 |
 | flutter_zxing | 4.2.0 | MIT | reads barcodes on the phone, brings the camera (below) | maintainer, 2026-12-31 (D-039) |
-| cryptography | 2.9.0 | Apache-2.0 | the password for a saved file: Argon2id and XChaCha20-Poly1305 (below) | open: waits for the maintainer (M4.8) |
+| cryptography | 2.9.0 | Apache-2.0 | the password for a saved file: Argon2id and XChaCha20-Poly1305 (below) | maintainer, 2027-01-01 (M4.8) |
 | flutter_lints | 6.0.0 | BSD-3-Clause | development only: code checks | D-014 |
 | Figtree | 2.002 | OFL-1.1 | the font; `assets/fonts/`, the unchanged variable font (upright, weights 300 to 900) and its licence, from [google/fonts](https://github.com/google/fonts) commit `d50d12f162efc7bde4ce60f64b03949c56c9f317`, `ofl/figtree/`. Copyright 2022 The Figtree Project Authors | D-014 |
 
