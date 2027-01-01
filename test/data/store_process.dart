@@ -48,6 +48,18 @@ Future<void> main(List<String> arguments) async {
           },
         ],
       );
+    case 'migrate-real':
+      // The last real one, on a file that is as the version before left it.
+      await openStore(
+        folder,
+        migrations: [
+          ...migrations.take(migrations.length - 1),
+          (Transaction txn) async {
+            await migrations.last(txn);
+            await _waitToBeKilled();
+          },
+        ],
+      );
     case 'migrate-full':
       await _reportProblem(
         () => openStore(folder, migrations: [...migrations, madeUpNext]),
