@@ -18,8 +18,10 @@ import '../domain/nutrition/average.dart';
 import '../domain/nutrition/nutrient.dart';
 import '../domain/nutrition/nutrients.dart';
 import '../domain/nutrition/rounding.dart';
+import '../domain/targets/daily_target.dart';
 import '../l10n/generated/app_texts.dart';
 import '../l10n/numbers.dart';
+import '../l10n/target_texts.dart';
 import '../widgets/app_box.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_icon.dart';
@@ -184,56 +186,59 @@ class _WeeksPageState extends State<WeeksPage> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, place) {
-      final texts = AppTexts.of(context);
-      void back() => closePage(context);
-      if (!_isRead) return WaitingPage(title: texts.weeks, onBack: back);
-      final month = IconAction(
-        AppIcons.day,
-        label: texts.goToDay,
-        onTap: _openMonth,
-      );
-      if (_first == null && !_isUnread) return _nothing(texts, month);
-      const least = 7 * AppSizes.touch;
-      final margin = place.maxWidth - 2 * AppSizes.page < least
-          ? AppSizes.narrowPage
-          : AppSizes.page;
-      final hasColumns =
-          !context.hasLargeText && place.maxWidth - 2 * margin >= least;
-      final week = _weeks[_week];
-      return AppPage(
-        title: texts.weeks,
-        onBack: back,
-        action: month,
-        topic: _topic,
-        margin: hasColumns ? margin : AppSizes.page,
-        children: [
-          _arrows(texts),
-          if (_isUnread) ...[
-            Semantics(
-              liveRegion: true,
-              child: AppNote(
-                texts.weeksUnread,
-                icon: AppIcons.warning,
-                isWarning: true,
-              ),
-            ),
-            AppButton(
-              texts.tryAgain,
-              kind: ButtonKind.secondary,
-              onTap: () => unawaited(_read()),
-            ),
-          ] else if (week != null) ...[
-            _average(texts, week),
-            _days(texts, week, hasColumns: hasColumns),
-            if (_toCome.isNotEmpty) _daysToCome(texts),
-            if (_before.isNotEmpty) _list(texts),
-          ],
-        ],
-      );
-    },
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.pages.targets,
+    builder: (context, _) => LayoutBuilder(builder: _page),
   );
+
+  Widget _page(BuildContext context, BoxConstraints place) {
+    final texts = AppTexts.of(context);
+    void back() => closePage(context);
+    if (!_isRead) return WaitingPage(title: texts.weeks, onBack: back);
+    final month = IconAction(
+      AppIcons.day,
+      label: texts.goToDay,
+      onTap: _openMonth,
+    );
+    if (_first == null && !_isUnread) return _nothing(texts, month);
+    const least = 7 * AppSizes.touch;
+    final margin = place.maxWidth - 2 * AppSizes.page < least
+        ? AppSizes.narrowPage
+        : AppSizes.page;
+    final hasColumns =
+        !context.hasLargeText && place.maxWidth - 2 * margin >= least;
+    final week = _weeks[_week];
+    return AppPage(
+      title: texts.weeks,
+      onBack: back,
+      action: month,
+      topic: _topic,
+      margin: hasColumns ? margin : AppSizes.page,
+      children: [
+        _arrows(texts),
+        if (_isUnread) ...[
+          Semantics(
+            liveRegion: true,
+            child: AppNote(
+              texts.weeksUnread,
+              icon: AppIcons.warning,
+              isWarning: true,
+            ),
+          ),
+          AppButton(
+            texts.tryAgain,
+            kind: ButtonKind.secondary,
+            onTap: () => unawaited(_read()),
+          ),
+        ] else if (week != null) ...[
+          _average(texts, week),
+          _days(texts, week, hasColumns: hasColumns),
+          if (_toCome.isNotEmpty) _daysToCome(texts),
+          if (_before.isNotEmpty) _list(texts),
+        ],
+      ],
+    );
+  }
 
   /// Before the first entry: no empty chart and no 0.
   Widget _nothing(AppTexts texts, IconAction month) => AppPage(
@@ -428,6 +433,29 @@ class _WeeksPageState extends State<WeeksPage> {
         final shown => texts.shownAmount(shown, Nutrient.calories.unit),
       };
 
+  /// The calories that somebody wanted to eat on that day, as it was then.
+  TargetAmount? _targetOf(String day) => widget.pages.targets.on(day)?.calories;
+
+  /// What the dashed line is, and from which day on it is another one.
+  String? _targetWords(AppTexts texts, Week week) {
+    final parts = <String>[];
+    TargetAmount? before;
+    for (final (i, it) in week.days.indexed) {
+      final target = _targetOf(it.day);
+      if (target == before) continue;
+      final day = texts.shortWeekday(dateOf(it.day));
+      parts.add(
+        target == null
+            ? texts.noTargetFromDay(day)
+            : i == 0
+            ? texts.kcal(target)
+            : texts.targetFromDay(day, texts.kcal(target)),
+      );
+      before = target;
+    }
+    return parts.isEmpty ? null : texts.weekTarget(parts.join(', '));
+  }
+
   BarDay _bar(AppTexts texts, Week week, WeekDay it) {
     final date = dateOf(it.day);
     final name = texts.weekdayAndDate(date);
@@ -473,13 +501,18 @@ class _WeeksPageState extends State<WeeksPage> {
       ),
     };
     final isToday = it.day == _day.today;
+    final target = _targetOf(it.day);
     return (
       weekday: isToday ? texts.today : texts.shortWeekday(date),
       date: texts.dayOfMonth(date),
       value: shown,
       words: words,
       bar: (value: value, look: look),
-      spoken: spoken,
+      target: target,
+      spoken: it.state == DayState.toCome || target == null
+          ? spoken
+          : '$spoken, '
+                '${texts.spokenTarget(texts.kcal(target, isSpoken: true))}',
       isToday: isToday,
       onTap: it.state == DayState.toCome ? null : () => _open(it.day),
     );
@@ -539,6 +572,9 @@ class _WeeksPageState extends State<WeeksPage> {
       }
     }
     return [
+      if (widget.pages.targets.problem != null)
+        AppNote(texts.targetsUnread, icon: AppIcons.warning, isWarning: true),
+      if (_targetWords(texts, week) case final words?) _Note(null, words),
       if (week.monday == _thisWeek && week.hasToday)
         _Note(BarLook.open, texts.todayNotOver),
       if (open.isNotEmpty)
@@ -709,11 +745,12 @@ class _WeeksPageState extends State<WeeksPage> {
   }
 }
 
-/// What a look of a bar means, with a piece of it.
+/// What a look of a bar means, with a piece of it, or the line of the target if
+/// it is null.
 class _Note extends StatelessWidget {
   const _Note(this.look, this.text);
 
-  final BarLook look;
+  final BarLook? look;
   final String text;
 
   @override
@@ -721,7 +758,10 @@ class _Note extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: AppSizes.smallGap,
     children: [
-      BarSample(look),
+      switch (look) {
+        final look? => BarSample(look),
+        null => const TargetSample(),
+      },
       Expanded(
         child: AppText(text, AppTextStyle.rowText, color: context.colors.muted),
       ),

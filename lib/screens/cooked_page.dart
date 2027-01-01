@@ -110,6 +110,7 @@ class _CookedPageState extends State<CookedPage> with Saving {
         cooking: _cooking,
         openFoods: widget.pages.openFoods,
         ownFoods: widget.pages.ownFoods,
+        targets: widget.pages.targets,
         onAdd: (from, foods) => widget.pages.addFood(from, foods, _cooking),
         onSave: closePage,
       ),

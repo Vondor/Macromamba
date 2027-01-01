@@ -178,6 +178,7 @@ const _same = {
   'milligrams': {'en', 'de', 'pl'},
   'micrograms': {'en', 'de', 'pl'},
   'kilocalories': {'en', 'de', 'pl'},
+  'kilograms': {'en', 'de', 'pl'},
   'ok': {'en', 'de', 'pl'},
   // The name of the app and a date.
   'fileFrom': {'en', 'de', 'pl'},

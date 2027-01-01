@@ -22,6 +22,7 @@ import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import '../widgets/steady_place.dart';
+import '../widgets/target_box.dart';
 import '../widgets/waiting_page.dart';
 import 'change_recipe_page.dart';
 import 'cooked_page.dart';
@@ -307,10 +308,19 @@ class _RecipePageState extends State<RecipePage> with Saving {
         // amount of the user's: the buttons below are tapped several times in a
         // row.
         KeptHeight(
-          child: PortionBox(
-            meal,
-            label: texts.onePortionHas,
-            mealsPerDay: original.mealsPerDay,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSizes.gap,
+            children: [
+              PortionBox(
+                meal,
+                label: texts.onePortionHas,
+                mealsPerDay: original.mealsPerDay,
+              ),
+              if (widget.pages.targets.current case final target?
+                  when target.hasMeal)
+                MealTargetBox(meal.portion, target: target),
+            ],
           ),
         ),
         CountStepper(
