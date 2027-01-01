@@ -2,7 +2,7 @@
 
 Step M2.10 of [`BUILD_PLAN.md`](BUILD_PLAN.md). A test version is the app as it will be released, but called **Macromamba Test** and with an id of its own, `io.github.vondor.macromamba.test`. So it stands on a phone beside the later release and shares no data with it.
 
-**Removing the app from the phone deletes the meals in it.** Save everything as a file first: More → Save or get data → Save the file. A meal that is not saved as a recipe is not in it, so save it as a recipe first. In the Play version, the same page gets them from the file. The file stays where you put it and is not encrypted. An update keeps them.
+**Removing the app from the phone deletes the meals in it.** Save everything as a file first: More → Save or get data → Save the file. A meal that is not saved as a recipe is not in it, so save it as a recipe first. In the Play version, the same page gets them from the file. The file stays where you put it, and anyone who gets it can read it unless you set a password. An update keeps them.
 
 ## Make one
 

@@ -12,6 +12,7 @@ import '../domain/recipe_note.dart';
 import 'device_id.dart';
 import 'day_store.dart';
 import 'food.dart';
+import 'locked_file.dart';
 import 'nutrients.dart';
 import 'open_food_facts.dart' show mostCalories, mostGrams;
 import 'pot_store.dart' show PotSize, PotStore, mostPotBytesInFile;
@@ -438,6 +439,12 @@ enum FileProblem {
   /// More than [mostBytes] or [mostRows]. Only when writing; one that is read
   /// is [damaged].
   tooLarge,
+
+  /// It has a password. Everything but the lock is unread.
+  locked,
+
+  /// This one does not open it, or something in it was changed.
+  wrongPassword,
 }
 
 class DataFileException implements Exception {
@@ -483,6 +490,10 @@ const _withFolders = 3;
 /// The fourth one had no notes for recipes.
 const _withDays = 4;
 const _version = 5;
+
+/// A file with a password takes the next number, [LockedFile.version], so that
+/// every older app says that it needs an update. What is locked is a whole file
+/// of one of the versions above. The next version of these is therefore 7.
 
 /// The licence of Open Food Facts for what it knows, as SPDX calls it. Whoever
 /// gets the file has to be told (docs/THIRD_PARTY.md).
@@ -681,6 +692,15 @@ Uint8List encodeDataFile(DataFile file) {
   return bytes;
 }
 
+/// The same, readable only with [password].
+Future<Uint8List> encodeLockedDataFile(DataFile file, String password) async {
+  final bytes = await LockedFile.lock(encodeDataFile(file), password);
+  if (bytes.length > mostBytes) {
+    throw const DataFileException(FileProblem.tooLarge);
+  }
+  return bytes;
+}
+
 Map<String, Object?> _writtenPot(
   FilePot pot,
   int Function(String nutrients) setOf,
@@ -741,18 +761,15 @@ Map<String, Object?> _writtenEntry(
 };
 
 /// Reads a file from anywhere. It is either right from the first to the last
-/// field or refused as a whole, with a [DataFileException].
+/// field or refused as a whole, with a [DataFileException]. One with a password
+/// is [FileProblem.locked].
 DataFile decodeDataFile(Uint8List bytes) {
-  if (bytes.length > mostBytes) {
-    throw const DataFileException(FileProblem.damaged);
-  }
   try {
-    _checkShape(bytes);
-    final file = jsonDecode(utf8.decode(bytes));
-    if (file is! Map<String, Object?> || file['format'] != _format) _refuse();
-    // Before anything else is looked at: a later version may have changed it.
-    final version = file['version'];
-    if (version is! int || version < _onlyGrams) _refuse();
+    final (file, version) = _outerOf(bytes);
+    if (version == LockedFile.version) {
+      LockedFile.read(file, bytes);
+      throw const DataFileException(FileProblem.locked);
+    }
     if (version > _version) {
       throw const DataFileException(FileProblem.newerApp);
     }
@@ -827,6 +844,37 @@ DataFile decodeDataFile(Uint8List bytes) {
   } on FormatException {
     throw const DataFileException(FileProblem.damaged);
   }
+}
+
+/// The same for a file with a [password]. One without is read as always.
+Future<DataFile> decodeLockedDataFile(Uint8List bytes, String password) async {
+  final Uint8List? plain;
+  try {
+    final (file, version) = _outerOf(bytes);
+    if (version != LockedFile.version) return decodeDataFile(bytes);
+    plain = await LockedFile.read(file, bytes).open(password);
+  } on FormatException {
+    throw const DataFileException(FileProblem.damaged);
+  }
+  if (plain == null) throw const DataFileException(FileProblem.wrongPassword);
+  try {
+    return decodeDataFile(plain);
+  } on DataFileException catch (error) {
+    if (error.problem != FileProblem.locked) rethrow;
+    throw const DataFileException(FileProblem.damaged);
+  }
+}
+
+/// The fields of the file and its version.
+(Map<String, Object?>, int) _outerOf(Uint8List bytes) {
+  if (bytes.length > mostBytes) _refuse();
+  _checkShape(bytes);
+  final file = jsonDecode(utf8.decode(bytes));
+  if (file is! Map<String, Object?> || file['format'] != _format) _refuse();
+  // Before anything else is looked at: a later version may have changed it.
+  final version = file['version'];
+  if (version is! int || version < _onlyGrams) _refuse();
+  return (file, version);
 }
 
 /// What this app writes is seven deep. Reading one that is a million deep takes

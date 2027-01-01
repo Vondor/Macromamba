@@ -36,7 +36,7 @@ All three share the same recipes and foods. Someone who only wants to calculate 
 - Cooking for several days: enter days and meals per day, for example 7 days with 3 meals, and the app makes 21 portions of it. It shows what one portion has and what the pot gives per day, and how many days the rest will last. Any number of days and portions works, and someone who cooks one meal never has to use it.
 - The weight of the cooked meal can be entered too, for values per 100 g of the finished dish.
 - Any number of recipes can be saved, reused, changed and copied. Deleted ones can be brought back for 4 weeks.
-- Everything can be saved to a file and restored on a new phone.
+- Everything can be saved to a file and restored on a new phone. The file can have a password, which is off by default (M4.8). Without one, anyone who gets the file can read it. Recipes sent to somebody have none.
 
 ## Added later: US units
 

@@ -37,6 +37,9 @@ class PhoneFiles {
   /// If set, the window stays open until this is completed.
   Completer<void>? open;
 
+  /// If set, writing a file takes until this is completed.
+  Completer<void>? writeSlowly;
+
   /// The error of a method, by its name.
   final errors = <String, PlatformException>{};
 
@@ -76,11 +79,18 @@ class PhoneFiles {
   /// The name proposed for the last new file.
   String? name;
 
+  /// Whether that one was to have a password.
+  bool? isLocked;
+
+  /// A letter and its mark as two signs, and as one.
+  static const _marks = {'z\u0307': 'ż', 'o\u0301': 'ó', 'u\u0308': 'ü'};
+
   Future<Object?> _answer(MethodCall call) async {
     if (!const {
       'takePicked',
       'takeOpened',
       'forgetOpened',
+      'composed',
     }.contains(call.method)) {
       calls.add(call.method);
     }
@@ -89,13 +99,22 @@ class PhoneFiles {
     switch (call.method) {
       case 'pickNewFile':
         name = arguments!['name']! as String;
+        isLocked = arguments['isLocked']! as bool;
         await open?.future;
         if (pick case final place?) files[place] = Uint8List(0);
         return pick;
+      case 'composed':
+        // As Java's Normalizer does it for these; tools/ci/store_check.dart asks
+        // the real one.
+        return _marks.entries.fold<String>(
+          arguments!['text']! as String,
+          (text, it) => text.replaceAll(it.key, it.value),
+        );
       case 'pickFile':
         await open?.future;
         return pick;
       case 'writeFile':
+        await writeSlowly?.future;
         files[arguments!['place']! as String] =
             arguments['bytes']! as Uint8List;
         return null;
@@ -115,7 +134,7 @@ class PhoneFiles {
       case 'takePicked':
         final picked = leftOver;
         leftOver = null;
-        return picked;
+        return picked == null ? null : {'isLocked': false, ...picked};
       case 'takeOpened':
         final id = opened.keys.firstOrNull;
         return id == null ? null : {'id': id, 'place': opened.remove(id)};

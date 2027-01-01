@@ -35,7 +35,8 @@ class AppField extends StatelessWidget {
     this.roomBelow = 20,
     this.lines,
     this.isLocked = false,
-  });
+    this.isSecret = false,
+  }) : assert(!isSecret || lines == null, 'hidden letters have no lines');
 
   final String label;
   final TextEditingController controller;
@@ -68,6 +69,10 @@ class AppField extends StatelessWidget {
   /// Takes no letters for the moment.
   final bool isLocked;
 
+  /// For a password: its letters are hidden, and neither the keyboard nor
+  /// Android learns or keeps them.
+  final bool isSecret;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -90,6 +95,11 @@ class AppField extends StatelessWidget {
       inputFormatters: inputFormatters,
       autofocus: hasFocusAtFirst,
       readOnly: isLocked,
+      obscureText: isSecret,
+      autocorrect: isSecret ? false : null,
+      enableSuggestions: !isSecret,
+      enableIMEPersonalizedLearning: !isSecret,
+      autofillHints: isSecret ? null : const [],
       scrollPadding: const EdgeInsets.all(20).copyWith(bottom: roomBelow),
       textInputAction: action,
       style: text.copyWith(color: colors.ink),

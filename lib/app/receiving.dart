@@ -23,10 +23,11 @@ class Receiving {
   final DataMoving _moving;
 
   /// What is at [place] beside what is on this phone. Changes nothing. Null
-  /// stands for something that can't be read.
-  Future<ReceivedFile> read(FilePlace? place) async {
+  /// stands for something that can't be read. The [password] as for
+  /// [DataMoving.read].
+  Future<ReceivedFile> read(FilePlace? place, {String? password}) async {
     if (place == null) throw const UserFileException(UserFileProblem.other);
-    final file = await _moving.read(place);
+    final file = await _moving.read(place, password: password);
     // Nobody cooks that, and a page about it would not end.
     if (file.recipes.any((it) => it.ingredients.length > _mostIngredients)) {
       throw const DataFileException(FileProblem.damaged);

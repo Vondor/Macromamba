@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:macromamba/app/theme.dart';
@@ -31,6 +32,7 @@ import 'package:macromamba/domain/nutrition/nutrients.dart';
 import 'package:macromamba/domain/often_used.dart';
 import 'package:macromamba/l10n/generated/app_texts.dart';
 import 'package:macromamba/platform/no_backup_folder.dart';
+import 'package:macromamba/platform/user_files.dart' show composed;
 import 'package:macromamba/screens/meal_pages.dart';
 import 'package:macromamba/screens/recipes_page.dart';
 import 'package:macromamba/domain/pot.dart';
@@ -448,10 +450,54 @@ Future<String> _checkRecipes(
   try {
     final list = await inTime(() => checkRecipesPage(store, show, frame));
     await putInFolders(store);
-    return '$list, ${await inTime(() => checkFolders(store, show, frame))}';
+    final folders = await inTime(() => checkFolders(store, show, frame));
+    return '$list, $folders, ${await inTime(() => checkLockedFile(store))}';
   } finally {
     await store.close();
   }
+}
+
+/// How long a file with a password may take to open (docs/BUILD_PLAN.md, step
+/// M4.8).
+const unlockingLimit = Duration(seconds: 3);
+
+/// Two words as some keyboards write them, each accent a sign of its own, and
+/// as Android has to put them together.
+const typedApart = 'Zaz\u{307}o\u{301}\u{142}c\u{301} u\u{308}ber \u{1F40D}';
+const typedTogether = 'Za\u{17C}\u{F3}\u{142}\u{107} \u{FC}ber \u{1F40D}';
+
+/// Locks everything in [store] with a password and opens it again, with the
+/// optimised code of a release on the processor of the phone.
+Future<String> checkLockedFile(
+  AppDatabase store, {
+  Duration limit = unlockingLimit,
+}) async {
+  final password = await composed(typedApart);
+  _expect(password == typedTogether, 'the password became "$password"');
+  final file = await DataFileStore(store).readAll(today: DateTime(2024, 2, 29));
+  final plain = encodeDataFile(file);
+  final locking = Stopwatch()..start();
+  final locked = await encodeLockedDataFile(file, password);
+  locking.stop();
+  final opening = Stopwatch()..start();
+  final opened = await decodeLockedDataFile(locked, password);
+  opening.stop();
+  _expect(
+    listEquals(encodeDataFile(opened), plain),
+    'what came out of the file with a password is not what went in',
+  );
+  FileProblem? problem;
+  try {
+    await decodeLockedDataFile(locked, typedApart);
+  } on DataFileException catch (error) {
+    problem = error.problem;
+  }
+  _expect(problem == FileProblem.wrongPassword, 'a wrong password: $problem');
+  final times =
+      '${plain.length} bytes locked in ${locking.elapsedMilliseconds} ms '
+      'and opened in ${opening.elapsedMilliseconds} ms';
+  if (opening.elapsed > limit) throw TooSlow(times);
+  return times;
 }
 
 /// Puts [manyRecipes] with 10 real foods each into the closed store at [path].
