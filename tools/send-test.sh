@@ -80,7 +80,14 @@ case $answer in
     *) fail "the file can't be read through its address: $answer" ;;
 esac
 
-adb shell input keyevent 4
+# A slow Android 7 may miss a key while its window is still moving, so the key
+# comes again, but only as long as that window is in front.
+for _ in $(seq 1 10); do
+    in_front | grep -Eq 'ChooserActivity|ResolverActivity' || break
+    adb shell input keyevent 4
+    sleep 2
+done
+echo "in front after going back: $(in_front | head -1)"
 wait_for 'Pick a messenger"'
 [ "$(sent)" = "$file" ] || fail "the file is gone while another app may still read it"
 # Not at the next start: a messenger may still need it. After a day it goes.
