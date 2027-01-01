@@ -1237,17 +1237,15 @@ An extra wish of the maintainer.
 
 **Build:** Separate files for recipes and foods, for the day with pots, and for body data and targets; optional password; versions of the format.
 
-**Notes from storing (D-055):** once other devices are read, the pot pages must take what is left from `SharedView.leftInPot`, since the present computation doesn't know what each device had seen. An ingredient whose corrected package was erased and corrected again must come out the same in the store and in the rules ([`DATA_FORMAT.md`](DATA_FORMAT.md#joining-several-devices)). Filling a new phone may take long, so progress is shown.
-
 **Note from M2.3:** the entry that is left of an erased product, own weight or target still names its barcode, food or day, because its id is made of it ([`DATA_FORMAT.md`](DATA_FORMAT.md), "What stays after erasing"). Such entries go only into the file of their own area, never into a common one, and the text the user agrees to says that they stay.
 
 **Accepted when:**
 
-- [ ] With only the first switch on, no word or number from days, pots, weight or targets is in any file; tested with marked data.
-- [ ] Switching an area off again removes its files from the cloud, and the app says that the provider may keep old versions for a while.
-- [ ] Setting a password later writes new locked files and deletes the open ones. Another device then asks for the password and overwrites nothing until it has it.
-- [ ] A half-uploaded or damaged file is ignored, the last good one stays in use, and the app says so.
-- [ ] A file from a newer app is not touched.
+- [x] With only the first switch on, no word or number from days, pots, weight or targets is in any file; tested with marked data.
+- [x] Switching an area off again removes its files from the cloud, and the app says that the provider may keep old versions for a while.
+- [x] Setting a password later writes new locked files and deletes the open ones. Another device then asks for the password and overwrites nothing until it has it.
+- [x] A half-uploaded or damaged file is ignored, the last good one stays in use, and the app says so.
+- [x] A file from a newer app is not touched.
 
 **The maintainer:** Agrees to which data goes where.
 
@@ -1260,6 +1258,8 @@ An extra wish of the maintainer.
 **Build:** Sign-in through the browser with an app password of its own, reading and writing files, signing out.
 
 **Where the files lie:** the maintainer wants no folder of each app in the root of his cloud (2027-01-01). The user picks or names a folder above, such as one for all backups, and the app makes its own folder inside it.
+
+**From M6.2 (D-057):** implement `CloudFolder` (`lib/data/cloud_folder.dart`). It maps its errors to the three kinds, has a time limit, finds a file by name right after writing it, and deletes all files of a name.
 
 **Accepted when:**
 
@@ -1281,6 +1281,8 @@ An extra wish of the maintainer.
 
 **Where the files lie:** the maintainer wants no folder of each app in the root of his cloud (2027-01-01). The user picks or names a folder above, such as one for all backups, and the app makes its own folder inside it. With `drive.file` the app sees only what it made or what the user picked for it, so how to get a folder above is to be tried in M2.11.
 
+**From M6.2 (D-057):** implement `CloudFolder` (`lib/data/cloud_folder.dart`). It maps its errors to the three kinds, has a time limit, finds a file by name right after writing it, and deletes all files of a name. Drive allows two files with one name, so it keeps the id that the upload returned.
+
 **Accepted when:**
 
 - [ ] The sign-in page asks for `drive.file` and nothing more; a test compares the address.
@@ -1299,6 +1301,8 @@ An extra wish of the maintainer.
 **Screens:** Sync, Consent, SyncPass (cloud), SyncOn, SyncFail, More (devices) · **Needs:** M6.3 · **Tier:** strong, consent for health data · **Gate:** S
 
 **Build:** The pages, the sync rhythm (when the app opens, after changes, on a tap), turning off.
+
+**From M6.2 (D-057):** rounds go on, also with every area off, until `notRemoved` is gone. The page has words for `full`, `signInRefused` and `passwordNotSet`. Both passwords are kept until `setPassword` has answered, in the secret store and in NFC form. `forget()` runs when the folder changes, and the pages are read again on `hasNews`. "Remove device" takes away the files of a lost phone or an old device id. The page with the cooked pots is slower once other days were read: measure it on a phone, and show progress while a new phone is filled.
 
 **Accepted when:**
 
