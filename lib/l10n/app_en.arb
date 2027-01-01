@@ -3131,7 +3131,7 @@
   "@saveFileHead": {
     "description": "Heading of the page saveOrGetData, for saving"
   },
-  "saveFileText": "The file has all your recipes and folders, your foods and your own weights in it, and what you cooked ahead and ate. You choose where it goes.",
+  "saveFileText": "The file has all your recipes and folders, your foods and your own weights in it, and what you cooked ahead and ate. Your target and what you said about yourself aren’t in it. You choose where it goes.",
   "@saveFileText": {
     "description": "Below saveFileHead"
   },
@@ -3438,6 +3438,14 @@
   "privacyDataText": "Stay on this phone, unless you save or send some of them yourself. If you set up a new phone directly from this one, Android may copy them there.",
   "@privacyDataText": {
     "description": "Goes on from privacyData"
+  },
+  "privacyBody": "Your target and what you say about yourself",
+  "@privacyBody": {
+    "description": "On the page about privacy"
+  },
+  "privacyBodyText": "Age, height, weights, formula, your day and training are saved on this phone only when you take a target. If you’re pregnant or breastfeeding, that is never saved. None of it goes into a file. You can delete it under My target.",
+  "@privacyBodyText": {
+    "description": "Below privacyBody"
   },
   "privacyNoAccount": "No account, no advertising",
   "@privacyNoAccount": {
@@ -4575,6 +4583,993 @@
   "logNothing": "You don’t have to log anything to use the app.",
   "@logNothing": {
     "description": "Below weeksLater"
+  },
+  "myTarget": "My target",
+  "@myTarget": {
+    "description": "Row on the pages My day and More, and the title of the pages that lead to a daily target"
+  },
+  "targetOptional": "If you like: see your day beside a number of your own",
+  "@targetOptional": {
+    "description": "Below myTarget if there is none"
+  },
+  "targetUnread": "We can’t read it right now. Tap to try again.",
+  "@targetUnread": {
+    "description": "Below myTarget. A tap on the row tries again"
+  },
+  "targetsUnread": "We can’t read your targets right now, so none is shown.",
+  "@targetsUnread": {
+    "description": "Warning on an earlier day and on the page weeks"
+  },
+  "targetNow": "Now: {target}",
+  "@targetNow": {
+    "description": "On the page whatDoYouWant if there is a target. target: from targetPerDay, targetPerMeal or both",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "targetPerDay": "{amounts} a day",
+  "@targetPerDay": {
+    "description": "amounts: such as 1,900 kcal, or 183 g protein, 2,870 kcal",
+    "placeholders": {
+      "amounts": {
+        "type": "String"
+      }
+    }
+  },
+  "targetPerMeal": "{amounts} per meal",
+  "@targetPerMeal": {
+    "description": "amounts as in targetPerDay",
+    "placeholders": {
+      "amounts": {
+        "type": "String"
+      }
+    }
+  },
+  "fromTo": "{from} to {to}",
+  "@fromTo": {
+    "description": "A range of numbers, read out by the screen reader. On the screen it is 128–176",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "kilograms": "{number} kg",
+  "@kilograms": {
+    "description": "number: as text, already in the format of the language",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "whatDoYouWant": "What do you want?",
+  "@whatDoYouWant": {
+    "description": "Heading above goalWeight, goalMuscle and goalLean"
+  },
+  "goalWeight": "Reach a weight",
+  "@goalWeight": {
+    "description": "A goal for the daily target"
+  },
+  "goalWeightText": "Lose some, gain some or stay",
+  "@goalWeightText": {
+    "description": "Below goalWeight"
+  },
+  "goalMuscle": "Build muscle",
+  "@goalMuscle": {
+    "description": "A goal for the daily target, and the title of its pages"
+  },
+  "goalMuscleText": "You train and want to grow",
+  "@goalMuscleText": {
+    "description": "Below goalMuscle"
+  },
+  "goalLean": "Lose fat, keep muscle",
+  "@goalLean": {
+    "description": "A goal for the daily target, and the title of its pages"
+  },
+  "goalLeanText": "You train and want to get leaner",
+  "@goalLeanText": {
+    "description": "Below goalLean"
+  },
+  "knowMyNumbers": "I know my numbers",
+  "@knowMyNumbers": {
+    "description": "Button that leads to ownNumbers"
+  },
+  "nextPage": "Next",
+  "@nextPage": {
+    "description": "Button to the next question"
+  },
+  "noTarget": "No target",
+  "@noTarget": {
+    "description": "Button on the page whatDoYouWant: go on without one"
+  },
+  "aboutYou": "About you",
+  "@aboutYou": {
+    "description": "Title of the page with the questions about the body"
+  },
+  "aboutYouText": "The formula needs this. It stays on this phone.",
+  "@aboutYouText": {
+    "description": "Below aboutYou"
+  },
+  "ageField": "Age",
+  "@ageField": {
+    "description": "Label of a field"
+  },
+  "heightField": "Height in cm",
+  "@heightField": {
+    "description": "Label of a field"
+  },
+  "formulaFor": "Formula for",
+  "@formulaFor": {
+    "description": "Above formulaWomen and formulaMen. There are two formulas and no third one"
+  },
+  "formulaWomen": "Women",
+  "@formulaWomen": {
+    "description": "Choice below formulaFor"
+  },
+  "formulaMen": "Men",
+  "@formulaMen": {
+    "description": "Choice below formulaFor"
+  },
+  "pregnantQuestion": "Are you pregnant or breastfeeding?",
+  "@pregnantQuestion": {
+    "description": "Above yes and no"
+  },
+  "pregnantNotSaved": "We don’t save this answer.",
+  "@pregnantNotSaved": {
+    "description": "Below pregnantQuestion"
+  },
+  "yes": "Yes",
+  "@yes": {
+    "description": "Choice"
+  },
+  "no": "No",
+  "@no": {
+    "description": "Choice"
+  },
+  "dayWithoutSport": "Your day, without sport",
+  "@dayWithoutSport": {
+    "description": "Above daySitting, dayStanding and dayPhysical"
+  },
+  "daySitting": "Mostly sitting",
+  "@daySitting": {
+    "description": "Choice below dayWithoutSport"
+  },
+  "dayStanding": "On my feet",
+  "@dayStanding": {
+    "description": "Choice below dayWithoutSport"
+  },
+  "dayPhysical": "Hard physical work",
+  "@dayPhysical": {
+    "description": "Choice below dayWithoutSport"
+  },
+  "trainingQuestion": "How often do you train in a week?",
+  "@trainingQuestion": {
+    "description": "Above the choices trainingNone, 1–2, 3 and trainingHigh"
+  },
+  "trainingText": "About 30 to 60 minutes each time",
+  "@trainingText": {
+    "description": "Below trainingQuestion"
+  },
+  "trainingNone": "Not at all",
+  "@trainingNone": {
+    "description": "Choice below trainingQuestion"
+  },
+  "trainingHigh": "4 or more",
+  "@trainingHigh": {
+    "description": "Choice below trainingQuestion"
+  },
+  "pleaseFillIn": "Please fill in: {what}.",
+  "@pleaseFillIn": {
+    "description": "what: one or more of the names from missingAge to missingSlim, with commas",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "missingAge": "age",
+  "@missingAge": {
+    "description": "In pleaseFillIn"
+  },
+  "missingHeight": "height",
+  "@missingHeight": {
+    "description": "In pleaseFillIn"
+  },
+  "missingFormula": "formula",
+  "@missingFormula": {
+    "description": "In pleaseFillIn: formulaFor"
+  },
+  "missingPregnancy": "pregnant or breastfeeding",
+  "@missingPregnancy": {
+    "description": "In pleaseFillIn: pregnantQuestion"
+  },
+  "missingDay": "your day",
+  "@missingDay": {
+    "description": "In pleaseFillIn: dayWithoutSport"
+  },
+  "missingTraining": "training",
+  "@missingTraining": {
+    "description": "In pleaseFillIn: trainingQuestion"
+  },
+  "missingToday": "weight today",
+  "@missingToday": {
+    "description": "In pleaseFillIn: weightToday"
+  },
+  "missingWanted": "the weight you want",
+  "@missingWanted": {
+    "description": "In pleaseFillIn: weightWanted"
+  },
+  "todayNeeded": "We also need your weight today.",
+  "@todayNeeded": {
+    "description": "The page asks for it only now, with the field weightToday"
+  },
+  "slipAge": "Is that right? We calculate for {from} to {to} years.",
+  "@slipAge": {
+    "description": "A typed age that is probably a slip",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "slipHeight": "Is that right? We calculate for {from} to {to} cm.",
+  "@slipHeight": {
+    "description": "A typed height that is probably a slip",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "slipWeight": "Is that right? We calculate for {from} to {to} kg.",
+  "@slipWeight": {
+    "description": "A typed weight that is probably a slip",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "wantedAboveToday": "That’s more than you weigh today. For that, choose another goal.",
+  "@wantedAboveToday": {
+    "description": "Somebody who picked goalLean wants to weigh more"
+  },
+  "slimAboveToday": "At most {weight}, your weight today.",
+  "@slimAboveToday": {
+    "description": "The typed slim weight is too high. weight: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "slimAboveHeight": "At most {weight} for your height.",
+  "@slimAboveHeight": {
+    "description": "The typed slim weight is too high. weight: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "whatWeight": "What weight do you want to have?",
+  "@whatWeight": {
+    "description": "Question above the number of wantedWeight"
+  },
+  "wantedWeight": "Weight you want",
+  "@wantedWeight": {
+    "description": "Spoken name of the number below whatWeight"
+  },
+  "forThisWeight": "We calculate for this weight, not for today’s.",
+  "@forThisWeight": {
+    "description": "Title of a box below whatWeight"
+  },
+  "forThisWeightText": "So weighing more doesn’t mean you get to eat more.",
+  "@forThisWeightText": {
+    "description": "Below forThisWeight"
+  },
+  "weightToday": "Weight today, kg",
+  "@weightToday": {
+    "description": "Label of a field"
+  },
+  "weightWanted": "Weight you want, kg",
+  "@weightWanted": {
+    "description": "Label of a field"
+  },
+  "showMyTarget": "Show my target",
+  "@showMyTarget": {
+    "description": "Button"
+  },
+  "slimWeight": "Your slim weight",
+  "@slimWeight": {
+    "description": "Title of a box. The weight without much body fat, which protein is counted for"
+  },
+  "slimField": "Slim weight, kg",
+  "@slimField": {
+    "description": "Label of a field"
+  },
+  "slimSame": "same as today, because you’re already slim",
+  "@slimSame": {
+    "description": "Beside the slim weight: why it is this one"
+  },
+  "slimTop": "top of the normal range for {height} cm",
+  "@slimTop": {
+    "description": "Beside the slim weight: why it is this one",
+    "placeholders": {
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "slimOwn": "your own number",
+  "@slimOwn": {
+    "description": "Beside the slim weight: why it is this one"
+  },
+  "slimMuscle": "Lots of muscle? Then your slim weight is higher.",
+  "@slimMuscle": {
+    "description": "Below the slim weight, above changeIt"
+  },
+  "changeIt": "Change it",
+  "@changeIt": {
+    "description": "Link in a box, to type another number"
+  },
+  "slimSuggested": "Take our {weight}",
+  "@slimSuggested": {
+    "description": "Link: take the slim weight that the app suggests. weight: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "slimNote": "Protein is counted for your slim weight, because fat needs hardly any. If you carry more fat, we suggest the top of the normal range for your height.",
+  "@slimNote": {
+    "description": "Hint"
+  },
+  "forWeightAbout": "For {weight}, about",
+  "@forWeightAbout": {
+    "description": "Above the big number of calories. weight: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "kcalPerDay": "kcal a day",
+  "@kcalPerDay": {
+    "description": "Unit beside the big number"
+  },
+  "whatToExpect": "What to expect",
+  "@whatToExpect": {
+    "description": "Title of a box"
+  },
+  "whatToExpectText": "If you weigh something else today, your weight moves towards {weight}. That takes time, and it probably won’t go all the way.",
+  "@whatToExpectText": {
+    "description": "Promises no weight and no date. weight: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "howWeGotThere": "How we got there",
+  "@howWeGotThere": {
+    "description": "Title of a box with how a target was calculated"
+  },
+  "howRestAndDay": "Your body at rest uses about {rest}. Your day adds about {day}.",
+  "@howRestAndDay": {
+    "description": "rest, day: such as 1,370 kcal",
+    "placeholders": {
+      "rest": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "howRestDayTraining": "Your body at rest uses about {rest}. Your day and your training add about {day}.",
+  "@howRestDayTraining": {
+    "description": "Like howRestAndDay for somebody who trains",
+    "placeholders": {
+      "rest": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "youUse": "You use about {amount}.",
+  "@youUse": {
+    "description": "Per day. amount: such as 2,870 kcal",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "youUseTraining": "You use about {amount}, training included.",
+  "@youUseTraining": {
+    "description": "Per day. amount: such as 2,870 kcal",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "wouldUse": "That’s what you would use at {weight}.",
+  "@wouldUse": {
+    "description": "Behind the calories a day. weight: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "wouldUseTraining": "That’s what you would use at {weight}, training included.",
+  "@wouldUseTraining": {
+    "description": "Behind the calories a day. weight: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "growingNeeds": "Growing needs {amount} more.",
+  "@growingNeeds": {
+    "description": "Behind youUseTraining. amount: such as 360 to 480 kcal",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingAddedTraining": "Without training, extra food doesn’t become muscle.",
+  "@nothingAddedTraining": {
+    "description": "Why no calories are added to build muscle"
+  },
+  "nothingAddedBody": "Your body can build muscle without extra food.",
+  "@nothingAddedBody": {
+    "description": "Why no calories are added to build muscle"
+  },
+  "maybeNoExtra": "Your body may also build muscle without the extra food.",
+  "@maybeNoExtra": {
+    "description": "In a hint: some calories were added"
+  },
+  "proteinPerKg": "Protein: {range} per kg of slim weight ({weight}).",
+  "@proteinPerKg": {
+    "description": "range: such as 1.6 to 2.2 g. weight: from kilograms",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "proteinForLean": "Protein: {grams} for each of your {weight} slim weight, to help keep your muscles.",
+  "@proteinForLean": {
+    "description": "grams: such as 2.2 g. weight: from kilograms",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "proteinPerDay": "Protein a day",
+  "@proteinPerDay": {
+    "description": "Above the number"
+  },
+  "caloriesADay": "Calories a day",
+  "@caloriesADay": {
+    "description": "Above the number"
+  },
+  "kidneys": "If your kidneys are weak, ask a doctor before you eat this much protein.",
+  "@kidneys": {
+    "description": "Below proteinPerDay and its number"
+  },
+  "whichStudies": "Which studies?",
+  "@whichStudies": {
+    "description": "Link to the page targetSources"
+  },
+  "estimateLong": "This is an estimate, not medical advice. Real people differ from it by a few hundred kcal.",
+  "@estimateLong": {
+    "description": "Hint below the target"
+  },
+  "estimateShort": "An estimate, not medical advice.",
+  "@estimateShort": {
+    "description": "Hint below the target, with one of the next texts behind it"
+  },
+  "lessExactTraining": "It’s less exact for people who train.",
+  "@lessExactTraining": {
+    "description": "Behind estimateLong or estimateShort"
+  },
+  "lessExactAge": "The formula was made with people of {from} to {to} years, so it’s less exact for you.",
+  "@lessExactAge": {
+    "description": "Behind estimateLong or estimateShort",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "weeksTell": "Your weight after a few weeks tells you if it fits.",
+  "@weeksTell": {
+    "description": "Behind lessExactTraining"
+  },
+  "timeDiffers": "How long it takes differs from person to person.",
+  "@timeDiffers": {
+    "description": "Behind lessExactTraining"
+  },
+  "largeStep": "That’s over {amount} less than you use today. A doctor can tell you if that’s right for you.",
+  "@largeStep": {
+    "description": "Hint below the target",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "takeIt": "Take it",
+  "@takeIt": {
+    "description": "Button: this is my target from now on"
+  },
+  "changeNumber": "Change the number",
+  "@changeNumber": {
+    "description": "Button below takeIt if there is one number"
+  },
+  "changeNumbers": "Change the numbers",
+  "@changeNumbers": {
+    "description": "Button below takeIt if there are several numbers"
+  },
+  "targetCounts": "Your target counts from today on. Earlier days stay as they are.",
+  "@targetCounts": {
+    "description": "Short message after a target was set"
+  },
+  "noSuggestion": "We don’t suggest a number here",
+  "@noSuggestion": {
+    "description": "Statement on a page: the app calculates no target"
+  },
+  "noSuggestionPregnant": "When you’re pregnant or breastfeeding, your body needs more, and our formula doesn’t know how much. A doctor or midwife can help you better.",
+  "@noSuggestionPregnant": {
+    "description": "Below noSuggestion"
+  },
+  "noSuggestionYoung": "Our formula is made for adults. A doctor can help you better.",
+  "@noSuggestionYoung": {
+    "description": "Below noSuggestion, for somebody under 18"
+  },
+  "noSuggestionToday": "Your weight today is below the normal range for your height. A doctor can help you better.",
+  "@noSuggestionToday": {
+    "description": "Below noSuggestion"
+  },
+  "noSuggestionFew": "That would be under {amount} a day. We don’t suggest so little.",
+  "@noSuggestionFew": {
+    "description": "Below noSuggestion. amount: such as 1,200 kcal",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noSuggestionProtein": "The protein alone would take too many of the calories. Check your slim weight.",
+  "@noSuggestionProtein": {
+    "description": "Below noSuggestion"
+  },
+  "stillOwn": "You can still type in your own number. Everything else in the app works as usual.",
+  "@stillOwn": {
+    "description": "Below one of the texts from noSuggestionPregnant to noSuggestionProtein"
+  },
+  "typeOwn": "Type in my own number",
+  "@typeOwn": {
+    "description": "Button that leads to ownNumbers"
+  },
+  "closeIt": "Close",
+  "@closeIt": {
+    "description": "Button: leave the pages about the target"
+  },
+  "changeAnswers": "Change my answers",
+  "@changeAnswers": {
+    "description": "Button: back to the page before"
+  },
+  "noSuggestionWeight": "We don’t suggest a number for this weight",
+  "@noSuggestionWeight": {
+    "description": "Statement on a page: the wanted weight is too low"
+  },
+  "weightTooLow": "{weight} is below the normal range for your height of {height} cm.",
+  "@weightTooLow": {
+    "description": "Below noSuggestionWeight. weight, from: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTooLowFrom": "We can calculate from {from} up.",
+  "@weightTooLowFrom": {
+    "description": "Behind weightTooLow, only if that weight leads to a target",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTooLowMore": "A doctor can help you better here. You can still type in your own number.",
+  "@weightTooLowMore": {
+    "description": "Below weightTooLow"
+  },
+  "calculateFor": "Calculate for {weight}",
+  "@calculateFor": {
+    "description": "Button. weight: from kilograms",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "anotherWeight": "Pick another weight",
+  "@anotherWeight": {
+    "description": "Button: back to the page before"
+  },
+  "ownNumbers": "My own numbers",
+  "@ownNumbers": {
+    "description": "Title of the page to type in a target"
+  },
+  "ownCaloriesMeal": "Calories per meal",
+  "@ownCaloriesMeal": {
+    "description": "Label of a field"
+  },
+  "ownProteinDay": "Protein a day, g",
+  "@ownProteinDay": {
+    "description": "Label of a field"
+  },
+  "ownProteinMeal": "Protein per meal, g",
+  "@ownProteinMeal": {
+    "description": "Label of a field"
+  },
+  "ownHint": "no target",
+  "@ownHint": {
+    "description": "In an empty field of ownNumbers"
+  },
+  "ownText": "Fill in only what you want to see. Leave the rest empty.",
+  "@ownText": {
+    "description": "Below the fields of ownNumbers"
+  },
+  "ownRange": "Your target is {range}. It stays like this as long as you don’t change the number.",
+  "@ownRange": {
+    "description": "The field shows only the first number of a range. range: such as 3,230–3,350 kcal",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "ownNothing": "Fill in at least one number.",
+  "@ownNothing": {
+    "description": "After a tap on save"
+  },
+  "ownSlip": "Is that right? A target can be from 1 up to {amounts}.",
+  "@ownSlip": {
+    "description": "After a tap on save. amounts: such as 20,000 kcal",
+    "placeholders": {
+      "amounts": {
+        "type": "String"
+      }
+    }
+  },
+  "ownVeryLow": "Under {amount} a day, please have a doctor go along with you.",
+  "@ownVeryLow": {
+    "description": "Hint while typing. It forbids nothing. amount: such as 800 kcal",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "removeTarget": "Remove my target",
+  "@removeTarget": {
+    "description": "Button"
+  },
+  "removeTargetQuestion": "Remove your target?",
+  "@removeTargetQuestion": {
+    "description": "Question above removeTarget and keepIt"
+  },
+  "removeTargetText": "From today on, the app shows only what you eat. Earlier days keep their target.",
+  "@removeTargetText": {
+    "description": "Below removeTargetQuestion"
+  },
+  "forgetBodyToo": "Also delete my details",
+  "@forgetBodyToo": {
+    "description": "A box to tick below removeTargetText"
+  },
+  "bodyDetails": "Age, height, weights, formula, your day and training",
+  "@bodyDetails": {
+    "description": "Below forgetBodyToo and forgetBodyQuestion: what those details are"
+  },
+  "forgetBody": "Delete my details",
+  "@forgetBody": {
+    "description": "Button on the page whatDoYouWant if there is no target"
+  },
+  "forgetBodyQuestion": "Delete what you said about yourself?",
+  "@forgetBodyQuestion": {
+    "description": "Question above forgetBody and keepIt"
+  },
+  "forgetBodyText": "We only use it to suggest a target. If you want one again, we ask you again.",
+  "@forgetBodyText": {
+    "description": "Below forgetBodyQuestion and bodyDetails"
+  },
+  "ofTarget": "of {target}",
+  "@ofTarget": {
+    "description": "Beside a big number of what was eaten. target: such as 1,900 kcal",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "eatenOfTarget": "{eaten} of {target}",
+  "@eatenOfTarget": {
+    "description": "eaten: such as 104 or at least 104. target: such as 183 g protein",
+    "placeholders": {
+      "eaten": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "overTarget": "{amount} over your target",
+  "@overTarget": {
+    "description": "It says no more than that. amount: such as 190 kcal",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "belowTarget": "{amount} below your target",
+  "@belowTarget": {
+    "description": "amount: such as 230 kcal",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "withinTarget": "Within your target",
+  "@withinTarget": {
+    "description": "The target is a range"
+  },
+  "exactlyTarget": "Exactly your target",
+  "@exactlyTarget": {
+    "description": "The target is one number"
+  },
+  "maybeMoreTarget": "There may be more: we don’t know all of it.",
+  "@maybeMoreTarget": {
+    "description": "Something that was eaten has no value"
+  },
+  "proteinToGo": "Still {amount} protein to go",
+  "@proteinToGo": {
+    "description": "Of today. amount: such as 24 g",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mealTarget": "Target per meal: {amounts}",
+  "@mealTarget": {
+    "description": "Title of a box on the page of a meal. amounts: such as 50 g protein",
+    "placeholders": {
+      "amounts": {
+        "type": "String"
+      }
+    }
+  },
+  "weekTarget": "Your target: {target}",
+  "@weekTarget": {
+    "description": "Beside a piece of the dashed line in the chart of the week. target: such as 1,900 kcal",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "targetFromDay": "from {day}: {target}",
+  "@targetFromDay": {
+    "description": "In weekTarget, behind another one, if it changed. day: such as Thu",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "noTargetFromDay": "from {day}: none",
+  "@noTargetFromDay": {
+    "description": "In weekTarget, behind another one, if it was removed. day: such as Thu",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenTarget": "target {target}",
+  "@spokenTarget": {
+    "description": "Read out behind the calories of a day. target: such as 1,900 kcal",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "targetSources": "Where the numbers come from",
+  "@targetSources": {
+    "description": "Title of the page behind whichStudies"
+  },
+  "sourcesText": "Each step with its source. What we decided ourselves says so. Tap a source to copy its internet address.",
+  "@sourcesText": {
+    "description": "Below targetSources"
+  },
+  "tagSolid": "solid",
+  "@tagSolid": {
+    "description": "At a source: well supported"
+  },
+  "tagLikely": "likely",
+  "@tagLikely": {
+    "description": "At a source: supported, but less certain"
+  },
+  "tagOwn": "our choice",
+  "@tagOwn": {
+    "description": "At a step without a source"
+  },
+  "sourceRest": "Calories at rest",
+  "@sourceRest": {
+    "description": "Title of a source"
+  },
+  "sourceRestText": "The formula by Mifflin and others, 1990, from 498 healthy adults",
+  "@sourceRestText": {
+    "description": "Below sourceRest"
+  },
+  "sourceSpread": "How exact that is",
+  "@sourceSpread": {
+    "description": "Title of a source"
+  },
+  "sourceSpreadText": "Frankenfield, 2013: within 10 percent for 87 of 100 adults without obesity and 75 of 100 with it",
+  "@sourceSpreadText": {
+    "description": "Below sourceSpread"
+  },
+  "sourceDay": "Your day on top",
+  "@sourceDay": {
+    "description": "Title of a source"
+  },
+  "sourceDayText": "1.4 to 2 times the calories at rest: European Food Safety Authority, 2017, and German Nutrition Society, 2015. A rough guide, they say.",
+  "@sourceDayText": {
+    "description": "Below sourceDay"
+  },
+  "sourceTraining": "Training on top",
+  "@sourceTraining": {
+    "description": "Title of a source"
+  },
+  "sourceTrainingText": "0.3 more for training 4 to 5 times a week: German Nutrition Society, 2015. The steps below that are our choice.",
+  "@sourceTrainingText": {
+    "description": "Below sourceTraining"
+  },
+  "sourceSurplus": "Extra calories for muscle",
+  "@sourceSurplus": {
+    "description": "Title of a source"
+  },
+  "sourceSurplusText": "360 to 480 kcal a day to start with: Slater and others, 2019. Never tested exactly, they say. Leaving it out with much body fat is our choice.",
+  "@sourceSurplusText": {
+    "description": "Below sourceSurplus"
+  },
+  "sourceProtein": "Protein for muscle",
+  "@sourceProtein": {
+    "description": "Title of a source"
+  },
+  "sourceProteinText": "49 studies together: Morton and others, 2018. About 1.6 g per kg of body weight, up to 2.2 g to be on the safe side.",
+  "@sourceProteinText": {
+    "description": "Below sourceProtein"
+  },
+  "sourceLean": "Protein while losing fat",
+  "@sourceLean": {
+    "description": "Title of a step without a source of its own"
+  },
+  "sourceLeanText": "2.2 g per kg, the upper end from above. No study we found says it for everybody.",
+  "@sourceLeanText": {
+    "description": "Below sourceLean"
+  },
+  "sourceSlim": "Protein for the slim weight",
+  "@sourceSlim": {
+    "description": "Title of a step without a source of its own"
+  },
+  "sourceSlimText": "The studies count body weight. We use at most a body mass index of 25, the top of the normal range.",
+  "@sourceSlimText": {
+    "description": "Below sourceSlim"
+  },
+  "sourceKidneys": "Protein and weak kidneys",
+  "@sourceKidneys": {
+    "description": "Title of a source"
+  },
+  "sourceKidneysText": "German Nutrition Society, 2021: much protein can make weak kidneys worse",
+  "@sourceKidneysText": {
+    "description": "Below sourceKidneys"
+  },
+  "sourceRange": "The normal range of weight",
+  "@sourceRange": {
+    "description": "Title of a source"
+  },
+  "sourceRangeText": "World Health Organization: a body mass index from 18.5 to 25. To suggest nothing below it is our choice.",
+  "@sourceRangeText": {
+    "description": "Below sourceRange"
+  },
+  "sourceWanted": "Calculating for the weight you want",
+  "@sourceWanted": {
+    "description": "Title of a step without a source of its own"
+  },
+  "sourceWantedText": "So the target stays the same on the way. No study tested it like this.",
+  "@sourceWantedText": {
+    "description": "Below sourceWanted"
+  },
+  "sourceTime": "Why it probably won’t go all the way",
+  "@sourceTime": {
+    "description": "Title of a source"
+  },
+  "sourceTimeText": "Hall and others, 2011: a lighter body uses less, so the weight follows slowly. For adults with overweight.",
+  "@sourceTimeText": {
+    "description": "Below sourceTime"
+  },
+  "sourceLeast": "The least we suggest",
+  "@sourceLeast": {
+    "description": "Title of a source"
+  },
+  "sourceLeastText": "1,200 kcal for women and 1,500 for men who lose weight or build muscle, 800 for all others: American guideline for overweight, 2013. To stop there is our choice.",
+  "@sourceLeastText": {
+    "description": "Below sourceLeast"
+  },
+  "sourcePregnant": "Pregnant, breastfeeding or under 18",
+  "@sourcePregnant": {
+    "description": "Title of a source"
+  },
+  "sourcePregnantText": "The formula has none of the extra need: European Food Safety Authority, 2017",
+  "@sourcePregnantText": {
+    "description": "Below sourcePregnant"
+  },
+  "sourceGrams": "Calories in protein and fat",
+  "@sourceGrams": {
+    "description": "Title of a source"
+  },
+  "sourceGramsText": "4 kcal in 1 g of protein, 9 in 1 g of fat: EU rules for food labels, 2011. We check that both fit into your calories, with 30 percent fat, which is our choice.",
+  "@sourceGramsText": {
+    "description": "Below sourceGrams"
   },
   "goToToday": "Go to today",
   "@goToToday": {

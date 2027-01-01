@@ -10,6 +10,7 @@ import '../app/eating.dart';
 import '../app/gym_view.dart';
 import '../app/pots.dart';
 import '../app/shown_day.dart';
+import '../app/targets.dart';
 import '../app/theme.dart';
 import '../data/day_store.dart';
 import '../domain/calendar.dart';
@@ -25,12 +26,14 @@ import '../widgets/app_rows.dart';
 import '../widgets/app_stepper.dart';
 import '../widgets/app_text.dart';
 import '../widgets/steady_place.dart';
+import '../widgets/target_box.dart';
 import '../widgets/waiting_page.dart';
 import 'add_eaten_page.dart';
 import 'eating_pages.dart';
 import 'meal_pages.dart';
 import 'meal_parts.dart';
 import 'saving.dart';
+import 'target_parts.dart';
 
 /// The tab with what was eaten today, or on an earlier day, added up. From here
 /// something is logged and corrected. Nothing in the app asks anybody to come here.
@@ -59,6 +62,7 @@ class _DayPageState extends State<DayPage> with Saving {
   ShownDay get _day => widget.pages.day;
   Eating get _eating => widget.pages.eating;
   Pots get _pots => widget.pages.pots;
+  Targets get _targets => widget.pages.targets;
 
   @override
   void initState() {
@@ -149,8 +153,9 @@ class _DayPageState extends State<DayPage> with Saving {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_day, _pots, _eating]),
-    builder: (context, _) => _day.wasLoaded && _pots.isLoaded
+    listenable: Listenable.merge([_day, _pots, _eating, _targets]),
+    builder: (context, _) =>
+        _day.wasLoaded && _pots.isLoaded && _targets.isLoaded
         ? _page(context)
         : WaitingPage(title: AppTexts.of(context).today),
   );
@@ -161,6 +166,7 @@ class _DayPageState extends State<DayPage> with Saving {
     final date = dateOf(_day.date), today = dateOf(_day.today);
     final isToday = _day.isToday;
     final isGym = GymView.of(context);
+    final target = _targets.on(_day.date);
     return AppPage(
       title: isToday ? texts.today : texts.dayName(date, today: today),
       subtitle: texts.belowDayName(date, today: today),
@@ -211,11 +217,19 @@ class _DayPageState extends State<DayPage> with Saving {
                 ...isToday ? _empty(texts, day) : _emptyEarlier(texts)
               else ...[
                 if (_day.isToCome) AppNote(texts.dayToCome),
-                ValuesBox(
-                  isGym ? _gymTotal(day) : day.total,
-                  chart: day.withoutNumbers,
-                  label: isToday ? texts.eatenSoFar : texts.eatenOnDay,
-                ),
+                if (target != null && target.hasDay)
+                  DayTargetBox(
+                    day.total,
+                    protein: day.wholeOf(Nutrient.protein),
+                    target: target,
+                    isToday: isToday,
+                  )
+                else
+                  ValuesBox(
+                    isGym ? _gymTotal(day) : day.total,
+                    chart: day.withoutNumbers,
+                    label: isToday ? texts.eatenSoFar : texts.eatenOnDay,
+                  ),
                 if (day.numbers.isNotEmpty)
                   AppNote(
                     day.numbers.length == 1
@@ -236,9 +250,16 @@ class _DayPageState extends State<DayPage> with Saving {
             text: _pots.problem == null
                 ? texts.portionsLeft(_pots.left.number)
                 : null,
-            isLast: true,
             onTap: () => _open(() => unawaited(_openPots())),
           ),
+        if (isToday)
+          TargetRow(
+            _targets,
+            isLast: true,
+            onOpen: () => _open(() => widget.pages.openTarget(context)),
+          )
+        else if (_targets.problem != null)
+          AppNote(texts.targetsUnread, icon: AppIcons.warning, isWarning: true),
       ],
     );
   }
