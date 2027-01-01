@@ -36,6 +36,7 @@ import '../widgets/calories_number.dart';
 import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
 import 'data_file_pages.dart' show AnyData, DataCountsInWords;
+import 'file_password_pages.dart';
 import 'folder_choice_pages.dart';
 import 'ingredient_page.dart';
 import 'meal_pages.dart';
@@ -177,12 +178,12 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
     return true;
   }
 
-  Future<void> _read() async {
+  Future<void> _read({String? password}) async {
     final reading = ++_reading;
     ReceivedFile? file;
     (FileProblem?,)? problem;
     try {
-      file = await _pages.receiving.read(_opened.place);
+      file = await _pages.receiving.read(_opened.place, password: password);
     } on DataFileException catch (error) {
       problem = (error.problem,);
     } catch (_) {
@@ -198,11 +199,11 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
     _meals.clear();
   });
 
-  void _readAgain() {
+  void _readAgain({String? password}) {
     _hasChanged = false;
     saveProblem = null;
     _show(null);
-    unawaited(_read());
+    unawaited(_read(password: password));
   }
 
   Future<void> _keep(ReceivedFile shown) async {
@@ -278,6 +279,15 @@ class _ReceivePageState extends State<ReceivePage> with Saving<ReceivePage> {
       (final file?, _) when isSaving => WaitingPage(title: _title(texts, file)),
       (final file?, _) when file.isKept => _donePage(texts, file),
       (final file?, _) => _page(texts, file),
+      (
+        _,
+        (final problem && (FileProblem.locked || FileProblem.wrongPassword),),
+      ) =>
+        AskPasswordPage(
+          isWrong: problem == FileProblem.wrongPassword,
+          onOpen: (password) => _readAgain(password: password),
+          onBack: goBack,
+        ),
       (_, (final problem,)) => _problemPage(texts, problem),
       _ => WaitingPage(title: texts.fromFile, onBack: goBack),
     });

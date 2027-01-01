@@ -22,6 +22,7 @@ import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.io.IOException
+import java.text.Normalizer
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -40,7 +41,7 @@ internal class UserFiles(private val activity: Activity) {
     fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
         when (call.method) {
             "pickNewFile" -> pick(
-                NEW_FILE,
+                if (call.argument<Boolean>("isLocked") == true) NEW_LOCKED_FILE else NEW_FILE,
                 Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .setType("application/json")
                     .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name")),
@@ -49,6 +50,11 @@ internal class UserFiles(private val activity: Activity) {
             // Any type: many apps that keep files don't know what JSON is, and
             // the file could then not be picked.
             "pickFile" -> pick(OLD_FILE, Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), result)
+            // Dart has nothing for it. What Unicode has once composed stays the same
+            // in all its later versions.
+            "composed" -> result.success(
+                Normalizer.normalize(call.argument<String>("text")!!, Normalizer.Form.NFC),
+            )
             "takePicked" -> {
                 result.success(leftOver)
                 leftOver = null
@@ -90,7 +96,7 @@ internal class UserFiles(private val activity: Activity) {
 
     /** Whether the answer was one for this class. */
     fun onAnswer(request: Int, answer: Int, data: Intent?): Boolean {
-        if (request != NEW_FILE && request != OLD_FILE) return false
+        if (request != NEW_FILE && request != NEW_LOCKED_FILE && request != OLD_FILE) return false
         val picked = if (answer == Activity.RESULT_OK) data?.data else null
         val asked = waiting
         waiting = null
@@ -99,7 +105,11 @@ internal class UserFiles(private val activity: Activity) {
             // gone, so the app fetches the answer at its start.
             asked == null ->
                 if (picked != null && isOfAnotherApp(activity, picked)) {
-                    leftOver = mapOf("place" to picked.toString(), "isNew" to (request == NEW_FILE))
+                    leftOver = mapOf(
+                        "place" to picked.toString(),
+                        "isNew" to (request != OLD_FILE),
+                        "isLocked" to (request == NEW_LOCKED_FILE),
+                    )
                 }
             picked == null -> asked.success(null)
             isOfAnotherApp(activity, picked) -> asked.success(picked.toString())
@@ -249,6 +259,9 @@ internal class UserFiles(private val activity: Activity) {
     private companion object {
         const val NEW_FILE = 0x4d01
         const val OLD_FILE = 0x4d02
+
+        /** A new file with a password. Android keeps the number with the window, and nobody the password. */
+        const val NEW_LOCKED_FILE = 0x4d03
         val worker: ExecutorService = Executors.newSingleThreadExecutor()
 
         /** Another app can take for ever to hand over a file. Nothing else waits for it. */

@@ -213,9 +213,12 @@ void main() {
     final rows = tester.widgetList<AppRow>(find.byType(AppRow));
     expect(
       [for (final row in rows) (row.title, row.value)],
-      [('Recipes', '2'), ('My foods', '1')],
+      [('Recipes', '2'), ('My foods', '1'), ('Password', null)],
     );
-    expect(find.text('Anyone who gets the file can read it.'), findsOneWidget);
+    expect(
+      find.text('Off. Anyone who gets the file can read it'),
+      findsOneWidget,
+    );
     expect(files.calls, isEmpty);
     await old.tapAndWait('Save the file', _saved);
     expect(files.calls, ['pickNewFile', 'writeFile']);

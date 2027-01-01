@@ -41,14 +41,16 @@ class UserFileException implements Exception {
 typedef FilePlace = String;
 
 /// A file that was picked before Android closed the app behind the window.
-/// [isNew] if it is to be written.
-typedef PickedFile = ({FilePlace place, bool isNew});
+/// [isNew] if it is to be written, and [isLocked] if that was to be with a
+/// password. The password itself is gone.
+typedef PickedFile = ({FilePlace place, bool isNew, bool isLocked});
 
 /// Asks where to put a new file, in Android's own window. Null if the user
-/// closed it. Android makes the empty file itself. The other side of all of
-/// these is UserFiles.kt; all throw a [UserFileException].
-Future<FilePlace?> pickNewFile(String name) =>
-    _call<String>('pickNewFile', {'name': name});
+/// closed it. Android makes the empty file itself. [isLocked] comes back with
+/// [takePicked]. The other side of all of these is UserFiles.kt; all throw a
+/// [UserFileException].
+Future<FilePlace?> pickNewFile(String name, {bool isLocked = false}) =>
+    _call<String>('pickNewFile', {'name': name, 'isLocked': isLocked});
 
 /// Asks for a file that is there, in Android's own window.
 Future<FilePlace?> pickFile() => _call<String>('pickFile');
@@ -65,12 +67,20 @@ Future<Uint8List> readFile(FilePlace place, {required int most}) async =>
 /// The answer that came when nobody waited for it any more, once.
 Future<PickedFile?> takePicked() async =>
     switch (await _call<Map<Object?, Object?>>('takePicked')) {
-      {'place': final String place, 'isNew': final bool isNew} => (
-        place: place,
-        isNew: isNew,
-      ),
+      {
+        'place': final String place,
+        'isNew': final bool isNew,
+        'isLocked': final bool isLocked,
+      } =>
+        (place: place, isNew: isNew, isLocked: isLocked),
       _ => null,
     };
+
+/// [password] with every letter in one sign: a keyboard can send "ż" as one or
+/// as "z" and a dot, which look the same and are other bytes (Unicode's NFC).
+Future<String> composed(String password) async =>
+    await _call<String>('composed', {'text': password}) ??
+    (throw const UserFileException(UserFileProblem.other));
 
 /// A file that another app has handed over. Without a [place] it is something
 /// that this app can't read. The [id] is for [forgetOpened].

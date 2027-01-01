@@ -3386,7 +3386,75 @@
   },
   "anyoneCanRead": "Anyone who gets the file can read it.",
   "@anyoneCanRead": {
-    "description": "The file has no password"
+    "description": "A recipe that is sent has no password"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Row on the page saveOrGetData, title of the pages about it, and label of the field"
+  },
+  "passwordOff": "Off. Anyone who gets the file can read it",
+  "@passwordOff": {
+    "description": "Below password in the row: the file will have none"
+  },
+  "passwordOn": "On. Nobody can open the file without it",
+  "@passwordOn": {
+    "description": "Below password in the row: one is set for the next file"
+  },
+  "passwordAgain": "Same password again",
+  "@passwordAgain": {
+    "description": "Label of the second field"
+  },
+  "forgottenIsGone": "Forgotten means gone",
+  "@forgottenIsGone": {
+    "description": "Heading of a warning about the password"
+  },
+  "forgottenIsGoneText": "Without it, nobody can open this file. Not even us.",
+  "@forgottenIsGoneText": {
+    "description": "Below forgottenIsGone"
+  },
+  "passwordNeededAgain": "You need it again when you open the file.",
+  "@passwordNeededAgain": {
+    "description": "It is the password"
+  },
+  "passwordAskedAgain": "Your phone closed the app in between, and the app doesn’t keep passwords. So type it once more, then we save the file.",
+  "@passwordAskedAgain": {
+    "description": "At the top of the page where a password is set, if it has to be set a second time"
+  },
+  "setPassword": "Set password",
+  "@setPassword": {
+    "description": "Button"
+  },
+  "noPassword": "No password",
+  "@noPassword": {
+    "description": "Button: the file gets none"
+  },
+  "passwordMissing": "Type a password first.",
+  "@passwordMissing": {
+    "description": "Below an empty field"
+  },
+  "passwordsDiffer": "These two are not the same. Type the password again.",
+  "@passwordsDiffer": {
+    "description": "Below the second field"
+  },
+  "fileHasPassword": "This file has a password",
+  "@fileHasPassword": {
+    "description": "Heading"
+  },
+  "fileHasPasswordText": "Type the one that was set for the file.",
+  "@fileHasPasswordText": {
+    "description": "Below fileHasPassword. It is the password"
+  },
+  "wrongPassword": "This password doesn’t open the file. If you’re sure it’s right, the file is damaged.",
+  "@wrongPassword": {
+    "description": "Below the field after a wrong password"
+  },
+  "wrongChangesNothing": "Wrong ones change nothing. Just try again.",
+  "@wrongChangesNothing": {
+    "description": "It is about wrong passwords"
+  },
+  "openIt": "Open",
+  "@openIt": {
+    "description": "Button: opens the file with the password"
   },
   "openMealNotInFile": "The meal you’re cooking isn’t in the file. To take it along, save it as a recipe first.",
   "@openMealNotInFile": {
@@ -3452,6 +3520,10 @@
         "type": "String"
       }
     }
+  },
+  "fileSavedLocked": "It only opens with your password.",
+  "@fileSavedLocked": {
+    "description": "Below inTheFile, if the file has a password"
   },
   "fileSavedNext": "To get it into another Macromamba, open “More” there, then “Save or get data”, and tap “Get data from a file”.",
   "@fileSavedNext": {
@@ -3708,7 +3780,7 @@
   "@privacyFiles": {
     "description": "Row on the page privacyTitle: the files of saveOrGetData"
   },
-  "privacyFilesText": "Stay where you put them, even without the app. They are not encrypted: anyone who gets one can read it. If you put one into a cloud, its provider has it too.",
+  "privacyFilesText": "Stay where you put them, even without the app. Anyone who gets one can read it, unless you set a password when you save it. If you put one into a cloud, its provider has it too.",
   "@privacyFilesText": {
     "description": "Goes on from privacyFiles"
   },

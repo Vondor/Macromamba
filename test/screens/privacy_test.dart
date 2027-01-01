@@ -122,9 +122,9 @@ void main() {
             'uses the internet for nothing else. The camera picture is read on '
             'this phone and never stored or sent.',
         'No account, no advertising\nAnd we don’t track what you do',
-        'Files you save\nStay where you put them, even without the app. They '
-            'are not encrypted: anyone who gets one can read it. If you '
-            'put one into a cloud, its provider has it too.',
+        'Files you save\nStay where you put them, even without the app. Anyone '
+            'who gets one can read it, unless you set a password when you save '
+            'it. If you put one into a cloud, its provider has it too.',
         'Recipes you send\nGo to the app you pick, with their amounts, '
             'portions, meals a day, finished weight and note, the own foods and '
             'scanned packages in them, and nothing else. That app and whoever '

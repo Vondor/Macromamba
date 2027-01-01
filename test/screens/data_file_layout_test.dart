@@ -106,9 +106,37 @@ void main() {
           await app.tapAndWait(texts.saveTheFile, texts.fileSaved);
           await check('06-saved');
           await app.tapText(texts.ok);
+          final file = files.files[_place]!;
+
+          // With a password.
+          Finder field(String label) => find.descendant(
+            of: find.byWidgetPredicate(
+              (it) => it is AppField && it.label == label,
+            ),
+            matching: find.byType(TextField),
+          );
+          await app.tapText(texts.saveOrGetData);
+          await app.tapText(texts.password);
+          await check('06a-password');
+          await app.tapText(texts.setPassword);
+          await check('06b-password-missing');
+          await app.type('Kresse', into: field(texts.password));
+          await app.tapText(texts.setPassword);
+          await check('06c-passwords-differ');
+          await app.type('Kresse', into: field(texts.passwordAgain));
+          await app.tapText(texts.setPassword);
+          expect(find.text(texts.passwordOn), findsOneWidget);
+          await check('06d-password-on');
+          await app.tapAndWait(texts.saveTheFile, texts.fileSaved);
+          await check('06e-saved-with-password');
+          final locked = files.files[_place]!;
+          files.leftOver = {'place': _place, 'isNew': true, 'isLocked': true};
+          await app.restart(size: smallScreen, text: text, language: language);
+          await app.waitFor(find.text(texts.passwordAskedAgain));
+          await check('06f-password-asked-again');
+          files.files[_place] = file;
 
           // Now another phone.
-          final file = files.files[_place]!;
           await tester.pumpWidget(const SizedBox());
           final other = CookingTester(tester);
           await other.start(size: smallScreen, text: text, language: language);
@@ -128,6 +156,14 @@ void main() {
           await other.tapText(texts.addIt);
           expect(find.text(texts.nothingNew), findsOneWidget);
           await check('10-nothing-new');
+          await other.systemBack();
+
+          files.files[_place] = locked;
+          await other.tapAndWait(texts.getFromFile, texts.fileHasPassword);
+          await check('10a-asks-password');
+          await other.type('Salbei');
+          await other.tapAndWait(texts.openIt, texts.wrongPassword);
+          await check('10b-wrong-password');
           await other.systemBack();
 
           files.files[_place] = Uint8List(3);

@@ -22,6 +22,7 @@ import '../widgets/app_rows.dart';
 import '../widgets/app_text.dart';
 import '../widgets/navigation.dart';
 import '../widgets/waiting_page.dart';
+import 'file_password_pages.dart';
 import 'meal_pages.dart';
 import 'saving.dart';
 
@@ -47,19 +48,31 @@ final class DataFilePages {
   void goOn(BuildContext from, PickedFile picked) => openPage(
     from,
     picked.isNew
-        ? SaveFilePage(pages: this, place: picked.place)
+        ? SaveFilePage(
+            pages: this,
+            place: picked.place,
+            isLocked: picked.isLocked,
+          )
         : FromFilePage(pages: this, place: picked.place),
   );
 }
 
 /// Saves everything as a file, and leads to getting it back from one.
 class SaveFilePage extends StatefulWidget {
-  const SaveFilePage({super.key, required this.pages, this.place});
+  const SaveFilePage({
+    super.key,
+    required this.pages,
+    this.place,
+    this.isLocked = false,
+  });
 
   final DataFilePages pages;
 
   /// Picked already: then the file is written at once.
   final FilePlace? place;
+
+  /// That file was to have a password, which has to be typed once more.
+  final bool isLocked;
 
   @override
   State<SaveFilePage> createState() => _SaveFilePageState();
@@ -72,6 +85,11 @@ class _SaveFilePageState extends State<SaveFilePage> {
   var _isBusy = false;
   var _isWriting = false;
   DataCounts? _saved;
+
+  /// For the next file. Kept until it is written, so that another try after
+  /// something went wrong makes no open file.
+  String? _password;
+  var _wasLocked = false;
 
   /// What did not work, in the words of the page.
   List<String> Function(AppTexts texts)? _problem;
@@ -91,8 +109,44 @@ class _SaveFilePageState extends State<SaveFilePage> {
     // The page below shows other numbers after something was added.
     _data.addListener(_count);
     unawaited(_count());
-    if (widget.place case final place?) unawaited(_saveTo(place));
+    final place = widget.place;
+    if (place == null) return;
+    if (widget.isLocked) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_askAgain(place)),
+      );
+    } else {
+      unawaited(_saveTo(place));
+    }
   }
+
+  /// Never writes the file open only because the password is gone.
+  Future<void> _askAgain(FilePlace place) async {
+    var isAnswered = false;
+    await openPage(
+      context,
+      SetPasswordPage(
+        isAskedAgain: true,
+        onDone: (password) {
+          _password = password;
+          isAnswered = true;
+        },
+      ),
+    );
+    if (!mounted) return;
+    if (isAnswered) return _saveTo(place);
+    // Android has made the empty file already.
+    setState(() => _problem = (texts) => [texts.fileNotWhole]);
+  }
+
+  void _openPassword() => unawaited(
+    openPage(
+      context,
+      SetPasswordPage(
+        onDone: (password) => setState(() => _password = password),
+      ),
+    ),
+  );
 
   @override
   void dispose() {
@@ -138,8 +192,11 @@ class _SaveFilePageState extends State<SaveFilePage> {
 
   /// Null if it did not work.
   Future<PreparedFile?> _prepare({bool isPicked = false}) async {
+    final password = _password;
+    // Takes its time on purpose.
+    if (password != null) setState(() => _isWriting = true);
     try {
-      return await _moving.prepare();
+      return await _moving.prepare(password: password);
     } catch (_) {
       if (!mounted) return null;
       setState(
@@ -150,6 +207,8 @@ class _SaveFilePageState extends State<SaveFilePage> {
         ],
       );
       return null;
+    } finally {
+      if (mounted && _isWriting) setState(() => _isWriting = false);
     }
   }
 
@@ -158,7 +217,9 @@ class _SaveFilePageState extends State<SaveFilePage> {
   Future<void> _save() => _once(() async {
     final file = await _prepare();
     if (file == null || !mounted) return;
-    final place = await _pick(() => pickNewFile(_moving.newFileName));
+    final place = await _pick(
+      () => pickNewFile(_moving.newFileName, isLocked: _password != null),
+    );
     if (place != null && mounted) await _write(place, file);
   });
 
@@ -180,6 +241,8 @@ class _SaveFilePageState extends State<SaveFilePage> {
       _isWriting = false;
       if (error == null) {
         _saved = file.counts;
+        _wasLocked = _password != null;
+        _password = null;
       } else {
         final UserFileException(:problem, :isLeft, :isOldLost) = error;
         _problem = (texts) => [
@@ -276,7 +339,12 @@ class _SaveFilePageState extends State<SaveFilePage> {
                 ),
             ],
           ),
-          AppNote(texts.anyoneCanRead),
+          AppRow(
+            texts.password,
+            text: _password == null ? texts.passwordOff : texts.passwordOn,
+            isLast: true,
+            onTap: _openPassword,
+          ),
           if (meals.hasMeal) AppNote(texts.openMealNotInFile),
           if (meals.recipes.find('').any((it) => it.isChanged))
             AppNote(texts.changesNotInFile),
@@ -289,7 +357,11 @@ class _SaveFilePageState extends State<SaveFilePage> {
     title: texts.saveOrGetData,
     icon: AppIcons.check,
     heading: texts.fileSaved,
-    lines: [texts.inTheFile(texts.dataCounts(saved)), texts.fileSavedNext],
+    lines: [
+      texts.inTheFile(texts.dataCounts(saved)),
+      if (_wasLocked) texts.fileSavedLocked,
+      texts.fileSavedNext,
+    ],
     note: texts.fileSavedKeep,
     foot: [AppButton(texts.ok, onTap: () => closePage(context))],
   );
@@ -319,11 +391,11 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
     unawaited(_read());
   }
 
-  Future<void> _read() async {
+  Future<void> _read({String? password}) async {
     DataFile? file;
     (FileProblem?,)? problem;
     try {
-      file = await widget.pages.moving.read(widget.place);
+      file = await widget.pages.moving.read(widget.place, password: password);
     } on DataFileException catch (error) {
       problem = (error.problem,);
     } catch (_) {
@@ -336,9 +408,9 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
     });
   }
 
-  void _readAgain() {
+  void _readAgain({String? password}) {
     setState(() => _problem = null);
-    unawaited(_read());
+    unawaited(_read(password: password));
   }
 
   Future<void> _add(DataFile file) => save(() async {
@@ -354,6 +426,16 @@ class _FromFilePageState extends State<FromFilePage> with Saving<FromFilePage> {
       _ when isSaving => WaitingPage(title: texts.fromFile),
       (final file?, _, final added?) => _donePage(texts, file, added),
       (final file?, _, _) => _questionPage(texts, file),
+      (
+        _,
+        (final problem && (FileProblem.locked || FileProblem.wrongPassword),),
+        _,
+      ) =>
+        AskPasswordPage(
+          isWrong: problem == FileProblem.wrongPassword,
+          onOpen: (password) => _readAgain(password: password),
+          onBack: goBack,
+        ),
       (_, (final problem,), _) => _problemPage(texts, problem),
       _ => WaitingPage(title: texts.fromFile, onBack: goBack),
     });
