@@ -854,6 +854,10 @@ Future<void> _check() async {
   _expect(db.deviceId == deviceId, 'the phone got a new id');
   await _compareAll(db, written);
   await _sharesAll(db);
+  // What is known of each device stays, and is not one of the rows from above.
+  final raw = await openDatabase(path, singleInstance: false);
+  await raw.delete('sync_state', where: "area <> 'food'");
+  await raw.close();
   await _compareAll(db, written);
   await db.close();
 
@@ -1006,22 +1010,21 @@ Future<void> _sharesAll(AppDatabase db) => db.write((change) async {
     ),
     passedAt: 0,
   );
-  // Whoever has a version knows it.
-  final more = data
-      .joinedWith(
-        SharedData({
-          SyncArea.kitchen: AreaData(knowledge: {older.id.by: older.id.no}),
-        }),
-      )
-      .withThings({
-        (SyncKind.recipe, id): recipe.changed(
-          contents: {...recipe.contents, older.id: older},
-        ),
-      });
+  // Whoever has a version knows it, and still does when it is gone.
+  final known = data.joinedWith(
+    SharedData({
+      SyncArea.kitchen: AreaData(knowledge: {older.id.by: older.id.no}),
+    }),
+  );
+  final more = known.withThings({
+    (SyncKind.recipe, id): recipe.changed(
+      contents: {...recipe.contents, older.id: older},
+    ),
+  });
   await change.writeShared(more);
   _expect(await change.readShared() == more, 'the shared data have changed');
-  await change.writeShared(data);
-  _expect(await change.readShared() == data, 'a version did not go again');
+  await change.writeShared(known);
+  _expect(await change.readShared() == known, 'a version did not go again');
 });
 
 /// The columns with their values, for each table.
