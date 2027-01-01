@@ -468,6 +468,7 @@ Each device writes only its own state and reads those of the others. **Other tha
 - **Two edits that did not know of each other:** the newer one is used, the other lies in the bin as an older version for four weeks. The same content written twice is no conflict. Every older version can be used again (`useOlder`); the one used so far then lies in the bin instead. One of a recipe can also become a recipe beside it (`bringBackOlder`).
 - **Out of a file** (`takeFromFile`), for example on a new phone: nobody knows what happened since it was saved, so it is marked. Whatever a user has written on any device goes before it, also an older edit, a move or a deletion. If the content differs, the one from the file lies in the bin as an older version. If the thing was deleted elsewhere, also long ago, it lies in the bin for four weeks from the moment this is noticed. If nobody has written or deleted anything, it is used, and of two files the one saved later. Changed, moved or brought back by the user it counts like any other change.
 - **Moves** follow [Folders](#folders); ingredients of own foods follow [Changed and edited](#changed-and-edited): a recipe always says what the food says now.
+- **A join never leaves a thing without content.** If each side claims to know all that the other has, both keep theirs. Devices that count properly never come to that, only a made-up number does.
 - **What is left in a pot** is computed [as always](#what-is-left-in-a-pot). With one difference: a count has a list of the changes whose portions were gone when it was made, as far as the device knew. These are never taken off again, whatever the clocks say. Of the others only those are left out that were eaten at an earlier time than that of the count. A count without a list, from before there was one, goes by number and time as today. If two devices corrected one entry, each took its portions out; deleting one of these changes deletes all of that entry that the device knows.
 - **The bin** is tidied after every reading. An erased thing leaves its id and marks, so a device that was away for months brings back nothing. If it changed the thing without knowing of the deletion, it has the content still, and the thing is there again.
 
@@ -553,19 +554,23 @@ One line of text, and behind it bytes:
 
 The same data always give the same content, so a phone can tell that it has nothing new to write. **What is not in any file:** unfinished meals, settings, the bin of ingredients, the last change number of the phone, and anything of an area that is off. A change of this form gets a new `version`, also if a table gets a new column: the test that compares the columns fails then.
 
-**What is refused:** more than 16 MiB, or more than 64 MiB unpacked (unpacking stops there); a first line that is not as above, which is looked at before anything is computed; more than 1,000 devices, 400,000 things or versions, 1,000 versions of one part or 10,000 ingredients; any unknown field, any value the tables would refuse, an id that does not fit to what it names; a version that the file's own `knowledge` does not cover; and a file that claims to know a change this phone has not made yet. One wrong field refuses the whole file.
+**What is refused:** more than 16 MiB, or more than 64 MiB unpacked (unpacking stops there); a first line that is not as above, which is looked at before anything is computed; more than 1,000 devices, 400,000 things or versions, 1,000 versions of one part or 10,000 ingredients; any unknown field, any value the tables would refuse, an id that does not fit to what it names; a version that the file's own `knowledge` does not cover; and a file that has a change of this phone that it has not made yet. One wrong field refuses the whole file. If a file only claims in `knowledge` to know more changes of this phone than there are, the claim is cut to the real number and the rest counts, because the other device can have that from a made-up file.
+
+**Numbers that are not believed**, as after the highest one there is no other: a `password_no` above 1,000,000, or more than 1,000 above the one this phone knows (the first time: above 0, or above the lowest if all files are locked); such a file is `damaged`, and the one before is tried. And a file with this phone's own id and a higher number than it has given counts only if it is whole and at most 1,000,000 ahead.
 
 ### A round
 
 `CloudSync.run(areas, password)` does one round. At most one runs at a time.
 
-1. **List** the folder. Delete this phone's files of every area that is off, before anything else and also if the password is missing. If the cloud refuses, that is reported (`notRemoved`) and tried again in the next round.
-2. **Read** the newest file of every other device and area that is on, if its number is higher than that of the last one read. If it is broken, the one before is tried, three at most. At most 20 devices, those known already first.
+1. **List** the folder. Delete this phone's files of every area that is off, before anything else, also if the password is missing and if all areas are off. That is all files that are listed and all that this phone remembers to have begun, as the list may not show one yet. Then list again. Until every deletion has worked and a list shows none of them, that is reported (`notRemoved`) and tried again in the next round. So whoever switches an area off calls rounds until that note is gone.
+2. **Read** the newest file of every other device and area that is on, if its number is higher than that of the last one read. If it is broken, the one before is tried, three at most. At most 20 devices, those known already first. Of a device of which no file was loaded, or one was of no use, the first line of its newest readable file of any area is looked at as well: it can say that there is a password. This is done once for each new file.
 3. **Look at the password.** If one is needed and missing or wrong, the round ends here, and nothing but step 1 has been written or deleted.
 4. **Join** everything with the data of this phone by [the rules](#joining-several-devices), in one transaction. If the user changes something meanwhile, it is joined again. Nothing is erased for its age here; that is done at the start of the app, by a clock that it believes.
-5. **Write** each area whose content or password is another than that of this phone's last file, under a new number, and read it back. Only when all are there as they were sent are the older files of this phone deleted.
+5. **Write** each area whose content or password is another than that of this phone's last file, under a new number, and read it back. Only when one is there as it was sent are all other files of this phone in that area deleted, and deletions are only begun after the last area. If the cloud is full, the other areas are still tried.
 
-So a stop at any point loses nothing: either the old file is there or the new one, or both. A half one has no right length or checksum and is passed over. Reading a file twice or an old one again changes nothing.
+So a stop at any point loses nothing: either the old file is there or the new one, or both. A half one has no right length or checksum and is passed over. One that was cut off on its way down, so that it has another length than listed, is loaded again in the next round; any other bad one is not loaded again until the app starts anew. Reading a file twice or an old one again changes nothing.
+
+**How it ends** (`CloudOutcome`): `done`, `passwordNeeded`, `passwordWrong`, `filesAreOpen`, `passwordNotSet`, or what was wrong with the folder: `full`, `signInRefused` or `unreachable`.
 
 **What is reported** (`CloudNote`, with the area and device): `damaged` (half, changed, swapped or hostile), `newerApp` (a higher `version` or an unknown area; not read, not touched), `older` (the newest file of a device is older than one read before), `otherPassword`, `stillOpen`, `tooMany`, `tooLarge`, `notWritten` and `notRemoved`. In all these cases the last good state stays in use, because it is already in this phone's data.
 
@@ -575,7 +580,9 @@ Every file says which setting of the password it was written under: `password_no
 
 **Whoever does it** first joins what the others have, then writes all own files anew, and only then deletes the old ones. If that is stopped, the next round goes on: the phone notes the new setting before it writes the first file.
 
-**The others** find a file with a higher setting. With a password they end with `passwordNeeded` or `passwordWrong` until they have the right one, and write nothing. Then they write their own files anew and delete their old ones. So files without a password of a device that has not been opened since stay in the cloud until then, and that is reported (`stillOpen`).
+**The others** find a file with a higher setting. With a password they end with `passwordNeeded` or `passwordWrong` until they have the right one, and write nothing. Then they write their own files anew and delete their old ones. So files without a password of a device that has not been opened since stay in the cloud until then, and that is reported (`stillOpen`). The same is reported of this phone's own open files as long as they are not deleted, for example because the cloud has no room for the locked ones.
+
+**If the number can't go up any more** (1,000,000), setting a password ends with `passwordNotSet` and changes nothing. Only made-up files lead there; another folder helps.
 
 **If the password was removed,** a phone that has one ends with `filesAreOpen` and writes nothing until somebody says that this is right (a round without a password) or sets one. Otherwise whoever runs the cloud could take the password away by putting an open file there.
 
@@ -583,22 +590,24 @@ Every file says which setting of the password it was written under: `password_no
 
 `CloudFolder` has four calls, all that Nextcloud (WebDAV) and Google Drive both offer:
 
-- **list** gives the names and sizes of all files. It may be out of date: a new file may be missing and a deleted one still named.
-- **read** gives all bytes of a file, or nothing if it is not there. It gives up if there are more than it was told to take at most.
+- **list** gives the names and sizes of all files. It may be out of date: a new file may be missing and a deleted one still named. If a name is there more than once, as Drive allows, it is listed once, with the size of the file that `read` gives.
+- **read** gives all bytes of a file, or nothing if it is not there. Of several with one name it takes the one made last. **A file must be found by its name right after it was written,** also if the list does not show it yet; otherwise every file would count as not written. It gives up if there are more than it was told to take at most.
 - **write** puts a file under a name that was never used before. It may stop half-way and leave a part under that name. Nobody has to rename, lock or write over anything.
-- **delete** is done also if the file is gone already.
+- **delete** removes all files of that name. It is done also if there is none any more, or the list has never shown it.
 
-Everything else that goes wrong is one error, and the round ends or goes on with the next file. Drive allows two files with one name; the connection has to give both as entries or the newer one, since both would be by the same device and with the same number. The order, times and owners of files are not used.
+What goes wrong is one of three things, so that a page can say what to do: `full` (no room), `signInRefused` (sign in again) or `unreachable` (no internet, no answer, anything else). **Each call has to end after a while,** also if the cloud never answers, since nothing above it stops it. The order, times and owners of files are not used.
 
 ### What this phone remembers
 
-The setting `cloud`: `device`, the id it belongs to; `number`, the last one given to a file; `password`, the setting that counts with its `lock` and `check`, four bytes of the SHA-256 of `macromamba-cloud` and the key; `own`, per area the number, size, checksum of the content and setting of the password of the last own file; `seen`, per area and device the number of the last file that was read. If the phone gets [a new id](#the-device-id), the files of the old one are those of another device from then on.
+The setting `cloud`: `device`, the id it belongs to; `number`, the last one given to a file; `password`, the setting that counts with its `lock` and `check`, four bytes of the SHA-256 of `macromamba-cloud` and the key; `own`, per area the number, size, checksum of the content and setting of the password of the last own file; `seen`, per area and device the number of the last file that was read; `looked`, per device the number of its newest file whose first line is known; `files`, per area the numbers of this phone's files that were begun and are not known to be gone, each with `open` if it has no password and `deleted` if only the list has to confirm it. What is empty is left out.
+
+If the phone gets [a new id](#the-device-id), for example because its database was copied to a new phone, the files of the old one are those of another device from then on. **Switching an area off does not remove them,** because this phone can't know whether the old one still uses them. Somebody has to switch it off on the old phone, or delete the files in the cloud. The page for it (M6.5) has to say so.
 
 ### What the files still tell
 
 - **Without a password** whoever can read the folder reads everything in the areas that are on, and whoever can write there can change it.
 - **With one,** the names, first lines and sizes still tell: which areas are on, how many devices there are and their ids, how often and when they write, about how much is in them, and that there is a password.
-- **With only the recipes switched on,** the numbers of the writes in it have gaps where the phone wrote something else. How many such writes lie between two changes of recipes can be seen, not what they were.
+- **With only the recipes switched on,** the numbers of the writes in it have gaps where the phone wrote something else. How many such writes lie between two changes of recipes can be seen, not what they were. Each change has its time too, and the files come one after the other, so this shows roughly how much was written when, for example that somebody logs every evening.
 - **An older file** can only be told from a new one by a phone that has read the newer one. A new phone takes what is there. If all files of a device vanish, that is not reported.
 
 ## A file for somebody else

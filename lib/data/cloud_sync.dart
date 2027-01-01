@@ -16,7 +16,8 @@ import 'cloud_state.dart';
 import 'locked_file.dart';
 import 'tables.dart';
 
-/// How a round has ended. Only after [done] has this phone written anything.
+/// How a round has ended. If it is about the password, this phone has written
+/// nothing.
 enum CloudOutcome {
   done,
 
@@ -31,6 +32,17 @@ enum CloudOutcome {
   /// whoever runs the cloud could have put them there. Somebody has to say
   /// whether to go on without one or to set it ([CloudSync.setPassword]).
   filesAreOpen,
+
+  /// The password could not be set, and nothing was changed: the number of its
+  /// setting can't go up any more. Nobody sets one a million times, so somebody has
+  /// put a made-up file into the folder. Another folder helps ([CloudSync.forget]).
+  passwordNotSet,
+
+  /// There is no room in the cloud for some of the files. All else was done.
+  full,
+
+  /// The cloud wants somebody to sign in again.
+  signInRefused,
 
   /// The folder did not answer. What was read until then is kept.
   unreachable,
@@ -51,8 +63,9 @@ enum CloudNoteKind {
   /// Under an earlier password. That device has to get the new one.
   otherPassword,
 
-  /// Another device's file without a password, although there is one now. Only
-  /// that device deletes it, once it has the password.
+  /// A file without a password, although there is one now. Only the device that
+  /// wrote it deletes it, once it has the password. It can be this phone's, if the
+  /// new one could not be written.
   stillOpen,
 
   /// More devices or files than the app looks at.
@@ -65,7 +78,8 @@ enum CloudNoteKind {
   /// there.
   notWritten,
 
-  /// An old file of this phone is still in the cloud. The next round tries again.
+  /// An old file of this phone is still in the cloud, or one of an area that is
+  /// off. The next round tries again, also one without any areas.
   notRemoved,
 }
 
@@ -216,6 +230,11 @@ const _mostDevices = 20;
 /// Of one device and area, if the newest ones are of no use.
 const _mostTries = 3;
 
+/// How far a number may be ahead of what is known. Anybody can write a file with
+/// any number in the folder, and after the highest one there is no other.
+const _mostAhead = 1000000;
+const _mostTurnsAhead = 1000;
+
 /// Keys that are made in one round. Each takes about a second.
 const _mostKeys = 6;
 
@@ -238,10 +257,18 @@ final class _Round {
   var hasNews = false;
   var hasNewPassword = false;
 
-  late CloudState _state;
+  CloudState? _stateOrNull;
+  CloudState get _state => _stateOrNull!;
+  set _state(CloudState it) => _stateOrNull = it;
   final _names = <CloudEntry, CloudName>{};
   var _hasMore = false;
   var _keysMade = 0;
+
+  /// Devices with a file in these areas that is of no use, and those that are left
+  /// for the next round.
+  final _failed = <String>{};
+  final _later = <String>{};
+  CloudFolderProblem? _problem;
 
   String get _me => _sync._store.deviceId;
   CloudFolder get _folder => _sync._folder;
@@ -253,8 +280,26 @@ final class _Round {
   Future<CloudOutcome?> run() async {
     try {
       return await _run();
-    } on CloudFolderException {
-      return CloudOutcome.unreachable;
+    } on CloudFolderException catch (error) {
+      _noteOpen();
+      return _outcomeOf(error.problem);
+    }
+  }
+
+  static CloudOutcome _outcomeOf(CloudFolderProblem problem) =>
+      switch (problem) {
+        CloudFolderProblem.full => CloudOutcome.full,
+        CloudFolderProblem.signInRefused => CloudOutcome.signInRefused,
+        CloudFolderProblem.unreachable => CloudOutcome.unreachable,
+      };
+
+  /// This phone's own files that the password has not reached.
+  void _noteOpen() {
+    if (_stateOrNull?.known?.lock == null) return;
+    for (final MapEntry(key: (area, _), value: it) in _state.files.entries) {
+      if (it.isOpen && !it.isDeleted) {
+        _note(CloudNoteKind.stillOpen, area, _me);
+      }
     }
   }
 
@@ -265,12 +310,21 @@ final class _Round {
       if (CloudName.of(it.name) case final name?) _names[it] = name;
     }
     _state = await _sync._store.write(_sync._read);
+    await _confirmDeleted();
     // First, and whatever else is wrong: somebody has said no to these.
-    await _remove((it) => !_areas.contains(it.known), isOff: true);
-    if (_areas.isEmpty) return CloudOutcome.done;
+    await _removeOff();
+    if (_areas.isEmpty) {
+      return _problem == CloudFolderProblem.signInRefused
+          ? CloudOutcome.signInRefused
+          : CloudOutcome.done;
+    }
 
     final loaded = await _load();
-    final files = [for (final it in loaded.values) it.file, ...await _others()];
+    final others = await _others(loaded);
+    await _dropFarTurns(loaded, others);
+    final files = [
+      for (final it in [...loaded.values, ...others]) it.file,
+    ];
     final before = _state.known;
     final latest = files.fold<CloudFile?>(
       null,
@@ -303,14 +357,26 @@ final class _Round {
       known = (isNews ? latest.turn : before?.turn ?? neverLocked).withoutLock;
     }
     // Before anything is read that says so, as that is not read again.
-    _state = await _sync._update((it) => it.copyWith(known: (known,)));
+    final looked = {..._state.looked};
+    for (final (:name, entry: _, file: _) in [...loaded.values, ...others]) {
+      if (name.device != _me && name.number > (looked[name.device] ?? 0)) {
+        looked[name.device] = name.number;
+      }
+    }
+    _state = await _sync._update(
+      (it) => it.copyWith(known: (known,), looked: looked),
+    );
 
-    final isReachable = await _takeOver(loaded, known);
-    if (!isReachable) return CloudOutcome.unreachable;
+    await _takeOver(loaded, known);
+    if (_problem case final problem?) {
+      _noteOpen();
+      return _outcomeOf(problem);
+    }
     if (_hasMore) return null;
 
     if (_next case (final to,)) {
       final no = known.turn.no + 1;
+      if (no > mostTurns) return CloudOutcome.passwordNotSet;
       known = to == null
           ? (no: no, by: _me).withoutLock
           : await _newLock(to, no);
@@ -321,7 +387,46 @@ final class _Round {
         .._password = to;
     }
     await _write(known, to: _next == null ? password : _next.$1);
-    return CloudOutcome.done;
+    _noteOpen();
+    return switch (_problem) {
+      final problem? => _outcomeOf(problem),
+      null => CloudOutcome.done,
+    };
+  }
+
+  /// A file can say that the password was set a million times, and then nobody
+  /// could set it any more. What is far ahead of this phone is not believed; the
+  /// first time, what is far ahead of any other file, and an open file that is
+  /// far from the first setting. For a locked one this phone needs the password in
+  /// any case.
+  Future<void> _dropFarTurns(
+    Map<(SyncArea, String), _Loaded> loaded,
+    List<_Loaded> others,
+  ) async {
+    final all = [...loaded.values, ...others];
+    if (all.isEmpty) return;
+    final least =
+        _state.known?.turn.no ??
+        all
+            .map((it) => it.file.lock == null ? 0 : it.file.turn.no)
+            .reduce(math.min);
+    bool isFar(_Loaded it) => it.file.turn.no > least + _mostTurnsAhead;
+    for (final it in others.where(isFar)) {
+      _isUseless(it.entry, CloudNoteKind.damaged);
+    }
+    others.removeWhere(isFar);
+    for (final MapEntry(:key, value: first) in loaded.entries.toList()) {
+      _Loaded? it = first;
+      while (it != null && isFar(it)) {
+        _isUseless(it.entry, CloudNoteKind.damaged);
+        it = await _nextOf(key);
+      }
+      if (it == null) {
+        loaded.remove(key);
+      } else {
+        loaded[key] = it;
+      }
+    }
   }
 
   Future<KnownLock> _newLock(String password, int no) async {
@@ -351,6 +456,15 @@ final class _Round {
     }
     return false;
   }
+
+  static Future<bool> _isWhole(CloudFile file, Uint8List? key) =>
+      Isolate.run(() async {
+        try {
+          return await file.open(key) != null;
+        } on CloudFaultException {
+          return false;
+        }
+      });
 
   static Future<bool> _opens(CloudFile file, Uint8List key) =>
       Isolate.run(() async {
@@ -382,11 +496,7 @@ final class _Round {
       _note(CloudNoteKind.newerApp, null, it);
     }
     final devices = {for (final (_, device) in files.keys) device}.toList()
-      ..sort((a, b) {
-        // Those that are known come first, so that many new ones can't hide them.
-        final isKnown = _isKnown(b) ? 1 : 0, other = _isKnown(a) ? 1 : 0;
-        return isKnown != other ? isKnown - other : a.compareTo(b);
-      });
+      ..sort(_knownFirst);
     if (devices.length > _mostDevices) _note(CloudNoteKind.tooMany);
     for (final device in devices.take(_mostDevices)) {
       for (final area in SyncArea.values) {
@@ -409,6 +519,12 @@ final class _Round {
     }
   }
 
+  /// So that many new ones can't hide them.
+  int _knownFirst(String a, String b) {
+    final isKnown = _isKnown(b) ? 1 : 0, other = _isKnown(a) ? 1 : 0;
+    return isKnown != other ? isKnown - other : a.compareTo(b);
+  }
+
   bool _isKnown(String device) =>
       SyncArea.values.any((it) => _state.seen.containsKey((it, device)));
 
@@ -424,6 +540,9 @@ final class _Round {
       _sync._tell(CloudStep.reading, i++ / _unread.length);
       if (bytes > _mostAtOnce - mostCloudBytes) {
         _hasMore = true;
+        _later.addAll([
+          for (final (_, device) in _unread.keys.skip(i - 1)) device,
+        ]);
         break;
       }
       if (await _nextOf(key) case final it?) {
@@ -434,40 +553,61 @@ final class _Round {
     return loaded;
   }
 
-  /// One file of each other device that has none in these areas, and one of this
-  /// phone if it has forgotten what it knew of the folder. Nothing of it is read
-  /// but the first line: it can say that there is a password.
-  Future<List<CloudFile>> _others() async {
-    final others = <String, CloudEntry>{};
-    final isHere = {for (final (_, device) in _unread.keys) device};
+  /// The first line of one more file of each other device of which none was
+  /// loaded, or one that was of no use, and of this phone if it has forgotten what
+  /// it knew of the folder. It can say that there is a password. Nothing else of it
+  /// is read, whatever its area.
+  Future<List<_Loaded>> _others(Map<(SyncArea, String), _Loaded> loaded) async {
+    final isHere = {
+      for (final (_, device) in loaded.keys)
+        if (!_failed.contains(device)) device,
+      ..._later,
+    };
+    final others = <String, List<CloudEntry>>{};
     for (final MapEntry(key: entry, value: name) in _names.entries) {
-      if (name.device == _me && _state.known != null) continue;
-      if (name.known == null) continue;
-      if (isHere.contains(name.device)) continue;
-      final other = others[name.device];
-      if (other == null || name.number > _names[other]!.number) {
-        others[name.device] = entry;
+      final CloudName(:device, :number, :known) = name;
+      if (known == null || isHere.contains(device)) continue;
+      if (device == _me && _state.known != null) continue;
+      if (number <= (_state.looked[device] ?? 0)) continue;
+      if (_areas.contains(known) &&
+          number <= (_state.seen[(known, device)] ?? 0)) {
+        continue;
       }
+      (others[device] ??= []).add(entry);
     }
-    final files = <CloudFile>[];
-    for (final entry in others.values.take(_mostDevices)) {
+    final devices = others.keys.toList()..sort(_knownFirst);
+    return [
+      for (final device in devices.take(_mostDevices))
+        ?await _headOf(others[device]!),
+    ];
+  }
+
+  /// Of the newest one that can be read.
+  Future<_Loaded?> _headOf(List<CloudEntry> files) async {
+    files.sort((a, b) => _names[b]!.number.compareTo(_names[a]!.number));
+    var tries = 0;
+    for (final entry in files) {
+      final name = _names[entry]!;
       if (_sync._heads[entry] case final file?) {
-        files.add(file);
-      } else if (entry.size <= mostCloudBytes &&
-          !_sync._useless.containsKey(entry)) {
-        final bytes = await _folder.read(entry.name, most: mostCloudBytes);
-        if (bytes == null) continue;
-        try {
-          files.add(
-            _sync._heads[entry] = CloudFile.read(_names[entry]!, bytes),
-          );
-        } on CloudFaultException {
-          // It is no area of this phone, so nobody here misses it.
+        return (entry: entry, name: name, file: file);
+      }
+      if (entry.size > mostCloudBytes || _sync._useless.containsKey(entry)) {
+        continue;
+      }
+      if (++tries > _mostTries) break;
+      final bytes = await _folder.read(entry.name, most: mostCloudBytes);
+      if (bytes == null) continue;
+      try {
+        final file = _sync._heads[entry] = CloudFile.read(name, bytes);
+        return (entry: entry, name: name, file: file);
+      } on CloudFaultException {
+        // Nobody here misses an area that is off, so it is not in the notes.
+        if (bytes.length == entry.size) {
           _sync._useless[entry] = CloudNoteKind.damaged;
         }
       }
     }
-    return files;
+    return null;
   }
 
   final _tries = <(SyncArea, String), int>{};
@@ -482,9 +622,11 @@ final class _Round {
       final entry = files.removeAt(0);
       if (_sync._useless[entry] case final kind?) {
         _note(kind, area, device);
+        _failed.add(device);
         continue;
       }
       if (entry.size > mostCloudBytes) {
+        _failed.add(device);
         _isUseless(entry, CloudNoteKind.damaged);
         continue;
       }
@@ -498,6 +640,13 @@ final class _Round {
           file: CloudFile.read(_names[entry]!, bytes),
         );
       } on CloudFaultException catch (error) {
+        _failed.add(device);
+        if (bytes.length != entry.size) {
+          // Cut off on the way, or another one than was listed. The next round
+          // loads it again.
+          _note(CloudNoteKind.damaged, area, device);
+          continue;
+        }
         _isUseless(entry, switch (error.fault) {
           CloudFault.damaged => CloudNoteKind.damaged,
           CloudFault.newerApp => CloudNoteKind.newerApp,
@@ -514,15 +663,14 @@ final class _Round {
     _sync._useless[entry] = kind;
   }
 
-  /// Opens what was loaded and joins it with the data of this phone. False if the
-  /// folder did not answer any more.
-  Future<bool> _takeOver(
+  /// Opens what was loaded and joins it with the data of this phone. There is a
+  /// [_problem] if the folder did not answer any more.
+  Future<void> _takeOver(
     Map<(SyncArea, String), _Loaded> loaded,
     KnownLock known,
   ) async {
     final news = <((SyncArea, String), int, AreaData)>[];
     final lastNo = await _sync._store.write((it) => _lastNo(it, _me));
-    var isReachable = true;
     for (final MapEntry(:key, value: first) in loaded.entries) {
       _Loaded? it = first;
       while (it != null) {
@@ -533,14 +681,13 @@ final class _Round {
         }
         try {
           it = await _nextOf(key);
-        } on CloudFolderException {
-          isReachable = false;
+        } on CloudFolderException catch (error) {
+          _problem = error.problem;
           break;
         }
       }
     }
     if (news.isNotEmpty) await _join(news);
-    return isReachable;
   }
 
   Future<AreaData?> _open(_Loaded it, KnownLock known, int lastNo) async {
@@ -574,8 +721,19 @@ final class _Round {
         );
         return null;
       }
-      // Nobody else can know of something that this phone has not written yet.
       if ((data.knowledge[_me] ?? 0) <= lastNo) return data;
+      // Nobody else can know of something that this phone has not written yet, nor
+      // have it. The claim can have come from a made-up file that the other device
+      // has read, so all else in this one counts.
+      final hasIt = data.things.values.any(
+        (it) => it.all.any((it) => it.id.by == _me && it.id.no > lastNo),
+      );
+      if (!hasIt) {
+        return AreaData(
+          knowledge: {...data.knowledge, _me: lastNo},
+          things: data.things,
+        );
+      }
     } on CloudFaultException {
       // See below.
     }
@@ -686,16 +844,13 @@ final class _Round {
       final its = data[area];
       final (content, checksum) = await _contentOf(area, its);
       final last = _state.own[area];
-      final newest = [
-        for (final MapEntry(key: entry, value: name) in _names.entries)
-          if (name.device == _me && name.known == area)
-            (number: name.number, size: entry.size),
-      ].fold((number: 0, size: 0), (a, b) => b.number > a.number ? b : a);
-      // One after the last that is known is half, or nobody has looked at it.
       if (last != null &&
           last.content == checksum &&
           last.turn == known.turn &&
-          newest == (number: last.number, size: last.size)) {
+          _names.containsKey((
+            name: '${CloudName(area.name, _me, last.number)}',
+            size: last.size,
+          ))) {
         good[area] = last.number;
         continue;
       }
@@ -704,20 +859,44 @@ final class _Round {
         continue;
       }
       // The number first: none is ever used twice, whatever happens to the file.
-      final inFolder = _names.values
-          .where((it) => it.device == _me)
-          .fold(0, (most, it) => math.max(most, it.number));
-      _state = await _sync._update(
-        (it) => it.copyWith(number: math.max(it.number, inFolder) + 1),
-      );
-      final name = CloudName(area.name, _me, _state.number);
+      final least = await _lastNumber(known.lock, key);
+      final isThere = {
+        for (final it in _names.values)
+          if (it.device == _me) it.number,
+      };
+      var number = least + 1;
+      while (isThere.contains(number)) {
+        number++;
+      }
+      if (number > CloudName.mostNumber) {
+        _note(CloudNoteKind.notWritten, area);
+        continue;
+      }
+      _state = await _sync._update((it) => it.copyWith(number: number));
+      final name = CloudName(area.name, _me, number);
       final turn = known.turn, lock = known.lock?.forNextFile();
       final bytes = await _fileOf(name, turn, content, lock, key);
       if (bytes.length > mostCloudBytes) {
         _note(CloudNoteKind.tooLarge, area);
         continue;
       }
-      await _folder.write('$name', bytes);
+      _state = await _sync._update(
+        (it) => it.copyWith(
+          files: {
+            ...it.files,
+            (area, number): (isOpen: lock == null, isDeleted: false),
+          },
+        ),
+      );
+      try {
+        await _folder.write('$name', bytes);
+      } on CloudFolderException catch (error) {
+        if (error.problem != CloudFolderProblem.full) rethrow;
+        // A smaller one may still fit.
+        _problem = error.problem;
+        _note(CloudNoteKind.notWritten, area);
+        continue;
+      }
       _names[(name: '$name', size: bytes.length)] = name;
       final arrived = await _folder.read('$name', most: mostCloudBytes);
       if (arrived == null || !_areSame(arrived, bytes)) {
@@ -740,7 +919,7 @@ final class _Round {
       good[area] = name.number;
     }
     // All the new ones are there before the first old one goes.
-    await _remove((it) => it.number < (good[it.known] ?? 0));
+    await _remove((area, number) => good[area] != null && number != good[area]);
     _sync._tell(CloudStep.writing, 1);
   }
 
@@ -760,20 +939,127 @@ final class _Round {
     () => CloudFile.write(name, turn, content, lock: lock, key: key),
   );
 
-  /// Deletes files of this phone.
-  Future<void> _remove(
-    bool Function(CloudName) isOld, {
-    bool isOff = false,
-  }) async {
-    for (final MapEntry(key: entry, value: name) in _names.entries.toList()) {
-      if (name.device != _me || name.known == null || !isOld(name)) continue;
+  /// The last number that this phone has given to a file. If it has lost what it
+  /// knew, a file in the folder can have a higher one. That counts only if the file
+  /// is whole, and not if it is far ahead: then the other devices would not read
+  /// what comes after the end of all numbers.
+  Future<int> _lastNumber(FileLock? lock, Uint8List? key) async {
+    final last = _state.number;
+    final ahead = [
+      for (final MapEntry(key: entry, value: name) in _names.entries)
+        if (name.device == _me &&
+            name.number > last &&
+            name.number <= last + _mostAhead &&
+            entry.size <= mostCloudBytes)
+          entry,
+    ]..sort((a, b) => _names[b]!.number.compareTo(_names[a]!.number));
+    for (final entry in ahead.take(_mostDevices)) {
+      final bytes = await _folder.read(entry.name, most: mostCloudBytes);
+      if (bytes == null) continue;
       try {
-        await _folder.delete(entry.name);
-        _names.remove(entry);
-      } on CloudFolderException {
-        _note(CloudNoteKind.notRemoved, name.known);
+        final file = CloudFile.read(_names[entry]!, bytes);
+        // One under an earlier password can't be opened here.
+        final isOther =
+            file.lock != null && !(lock?.hasKeyOf(file.lock!) ?? false);
+        if (isOther || await _isWhole(file, file.lock == null ? null : key)) {
+          return _names[entry]!.number;
+        }
+      } on CloudFaultException {
+        continue;
       }
     }
+    return last;
+  }
+
+  /// What was deleted and is not listed any more is gone.
+  Future<void> _confirmDeleted() async {
+    final isListed = {
+      for (final it in _names.values)
+        if (it.device == _me) (it.known, it.number),
+    };
+    bool isGone((SyncArea, int) file, FileMark it) =>
+        it.isDeleted && !isListed.contains(file);
+    if (_state.files.entries.any((it) => isGone(it.key, it.value))) {
+      _state = await _sync._update(
+        (it) => it.copyWith(files: {...it.files}..removeWhere(isGone)),
+      );
+    }
+  }
+
+  /// The files of areas that are off. The list can be late, so those that it does
+  /// not show are deleted too, and it is asked again whether they are gone.
+  Future<void> _removeOff() async {
+    bool isOff(SyncArea area) => !_areas.contains(area);
+    final areas = await _remove((area, _) => isOff(area));
+    if (_state.own.keys.any(isOff)) {
+      // Switched on again, it is written again.
+      _state = await _sync._update(
+        (it) => it.copyWith(
+          own: {...it.own}..removeWhere((area, _) => isOff(area)),
+        ),
+      );
+    }
+    if (areas.isEmpty) return;
+    final List<CloudEntry> entries;
+    try {
+      entries = await _folder.list();
+    } on CloudFolderException {
+      for (final it in areas) {
+        _note(CloudNoteKind.notRemoved, it);
+      }
+      rethrow;
+    }
+    for (final it in entries) {
+      final name = CloudName.of(it.name);
+      if (name == null || name.device != _me) continue;
+      if (name.known case final area? when isOff(area)) {
+        _names[it] = name;
+        _note(CloudNoteKind.notRemoved, area);
+      }
+    }
+    await _confirmDeleted();
+  }
+
+  /// Deletes files of this phone, those that are listed and those that it has
+  /// written itself. Returns the areas of those that the cloud says are deleted.
+  Future<Set<SyncArea>> _remove(
+    bool Function(SyncArea area, int number) isOld,
+  ) async {
+    final files = {
+      for (final name in _names.values)
+        if (name.device == _me)
+          if (name.known case final area?) (area, name.number),
+      for (final MapEntry(key: file, value: it) in _state.files.entries)
+        if (!it.isDeleted) file,
+    };
+    final deleted = <(SyncArea, int)>{};
+    for (final (area, number) in files) {
+      if (!isOld(area, number)) continue;
+      final name = '${CloudName(area.name, _me, number)}';
+      try {
+        await _folder.delete(name);
+        _names.removeWhere((it, _) => it.name == name);
+        deleted.add((area, number));
+      } on CloudFolderException catch (error) {
+        _note(CloudNoteKind.notRemoved, area);
+        if (error.problem == CloudFolderProblem.signInRefused) {
+          _problem = error.problem;
+        }
+      }
+    }
+    if (deleted.isNotEmpty) {
+      _state = await _sync._update(
+        (it) => it.copyWith(
+          files: {
+            ...it.files,
+            for (final file in deleted)
+              if (it.files[file] case final mark?)
+                file: (isOpen: mark.isOpen, isDeleted: true),
+          },
+        ),
+      );
+    }
+    return {for (final (area, _) in deleted) area};
   }
 
   static bool _areSame(Uint8List a, Uint8List b) {

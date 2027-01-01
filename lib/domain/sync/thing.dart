@@ -334,14 +334,19 @@ final class Thing {
     return isSame ? this : now;
   }
 
-  Thing joinedWith(Thing other, Knowledge mine, Knowledge theirs) =>
-      identical(this, other)
-      ? this
-      : Thing(
-          contents: _join(contents, other.contents, mine, theirs),
-          returns: _join(returns, other.returns, mine, theirs),
-          moves: _join(moves, other.moves, mine, theirs),
-        );
+  Thing joinedWith(Thing other, Knowledge mine, Knowledge theirs) {
+    if (identical(this, other)) return this;
+    final its = _join(contents, other.contents, mine, theirs);
+    return Thing(
+      // If each claims to know what the other has, one of them is wrong: somebody
+      // has made up a number, as the devices never do that. Then nothing goes.
+      contents: its.isEmpty
+          ? _join(contents, other.contents, const {}, const {})
+          : its,
+      returns: _join(returns, other.returns, mine, theirs),
+      moves: _join(moves, other.moves, mine, theirs),
+    );
+  }
 
   /// What only one of them has stays, unless the other knew it: then that one
   /// has written something in its place.

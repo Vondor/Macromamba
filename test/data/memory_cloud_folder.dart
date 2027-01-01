@@ -10,7 +10,7 @@ final class Stopped extends Error {}
 
 /// A folder in the user's cloud, in memory. Each device has one of its own on the
 /// same [files], so that only one of them can fail.
-final class MemoryCloudFolder implements CloudFolder {
+base class MemoryCloudFolder implements CloudFolder {
   MemoryCloudFolder([Map<String, Uint8List>? files]) : files = files ?? {};
 
   final Map<String, Uint8List> files;
@@ -24,6 +24,15 @@ final class MemoryCloudFolder implements CloudFolder {
 
   /// Deleting does not work.
   bool keepsAll = false;
+
+  /// What is wrong if something fails.
+  CloudFolderProblem problem = CloudFolderProblem.unreachable;
+
+  /// So many bytes fit into one file, as if the cloud were nearly full.
+  int? room;
+
+  /// Changes what arrives of a file.
+  Uint8List Function(String name, Uint8List bytes)? arrives;
 
   /// What [list] says of it, instead of what is there.
   Iterable<String> Function(Iterable<String> names)? shows;
@@ -41,7 +50,7 @@ final class MemoryCloudFolder implements CloudFolder {
     if (failAt case final at? when done.length >= at) {
       if (done.length == at) half?.call();
       done.add('no $what');
-      throw const CloudFolderException();
+      throw CloudFolderException(problem);
     }
     done.add(what);
   }
@@ -63,7 +72,9 @@ final class MemoryCloudFolder implements CloudFolder {
     if (bytes != null && bytes.length > most) {
       throw const CloudFolderException();
     }
-    return bytes == null ? null : Uint8List.fromList(bytes);
+    return bytes == null
+        ? null
+        : Uint8List.fromList(arrives?.call(name, bytes) ?? bytes);
   }
 
   @override
@@ -72,13 +83,16 @@ final class MemoryCloudFolder implements CloudFolder {
     _next('write $name', () {
       files[name] = Uint8List.sublistView(bytes, 0, bytes.length ~/ 2);
     });
+    if (bytes.length > (room ?? bytes.length)) {
+      throw const CloudFolderException(CloudFolderProblem.full);
+    }
     files[name] = Uint8List.fromList(bytes);
   }
 
   @override
   Future<void> delete(String name) async {
     _next('delete $name');
-    if (keepsAll) throw const CloudFolderException();
+    if (keepsAll) throw CloudFolderException(problem);
     files.remove(name);
   }
 }

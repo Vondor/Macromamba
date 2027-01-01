@@ -16,6 +16,10 @@ typedef KnownLock = ({LockTurn turn, FileLock? lock, String? check});
 /// checksum of what is in it.
 typedef OwnFile = ({int number, int size, String content, LockTurn turn});
 
+/// A file of this phone that it has begun to write and that may still be there.
+/// [isDeleted]: the cloud said so, but no list has shown it yet.
+typedef FileMark = ({bool isOpen, bool isDeleted});
+
 /// What this phone has to remember about the files in the cloud, as the setting
 /// `cloud` (docs/DATA_FORMAT.md, "Tables that stay on this phone").
 final class CloudState {
@@ -24,7 +28,9 @@ final class CloudState {
     this.number = 0,
     this.known,
     this.own = const {},
+    this.files = const {},
     this.seen = const {},
+    this.looked = const {},
   });
 
   /// Nothing, if [text] is null or can't be read. The files of an earlier id are
@@ -56,6 +62,22 @@ final class CloudState {
                   turn: _turn(it),
                 ),
         },
+        files: {
+          if (isSame)
+            for (final MapEntry(key: area, value: it)
+                in (json['files'] as Map<String, Object?>? ?? const {}).entries)
+              for (final MapEntry(key: number, value: marks)
+                  in (it! as Map<String, Object?>).entries)
+                (SyncArea.values.byName(area), int.parse(number)): (
+                  isOpen: (marks! as List).contains('open'),
+                  isDeleted: (marks as List).contains('deleted'),
+                ),
+        },
+        looked: {
+          for (final MapEntry(key: device, value: number)
+              in (json['looked'] as Map<String, Object?>? ?? const {}).entries)
+            device: number! as int,
+        },
         seen: {
           for (final MapEntry(key: area, value: it)
               in (json['seen'] as Map<String, Object?>? ?? const {}).entries)
@@ -83,19 +105,30 @@ final class CloudState {
   final KnownLock? known;
   final Map<SyncArea, OwnFile> own;
 
+  /// By area and number. So files can be deleted that the cloud does not list yet.
+  final Map<(SyncArea, int), FileMark> files;
+
   /// The number of the newest file of each other device that was read.
   final Map<(SyncArea, String), int> seen;
+
+  /// The number of the newest file of each other device, whatever its area, whose
+  /// first line this phone knows.
+  final Map<String, int> looked;
 
   CloudState copyWith({
     int? number,
     (KnownLock?,)? known,
     Map<SyncArea, OwnFile>? own,
+    Map<(SyncArea, int), FileMark>? files,
+    Map<String, int>? looked,
     Map<(SyncArea, String), int>? seen,
   }) => CloudState(
     device: device,
     number: number ?? this.number,
     known: known == null ? this.known : known.$1,
     own: own ?? this.own,
+    files: files ?? this.files,
+    looked: looked ?? this.looked,
     seen: seen ?? this.seen,
   );
 
@@ -119,6 +152,15 @@ final class CloudState {
           'by': it.turn.by,
         },
     },
+    'files': {
+      for (final area in {for (final (area, _) in files.keys) area})
+        area.name: {
+          for (final MapEntry(key: (its, number), value: it) in files.entries)
+            if (its == area)
+              '$number': [if (it.isOpen) 'open', if (it.isDeleted) 'deleted'],
+        },
+    },
+    'looked': looked,
     'seen': {
       for (final area in SyncArea.values)
         area.name: {

@@ -29,6 +29,9 @@ final class CloudName {
         : CloudName(match[1]!, match[2]!, int.parse(match[3]!));
   }
 
+  /// The highest number that a name can have.
+  static const mostNumber = 999999999999;
+
   static final _form = RegExp(
     r'^macromamba-([a-z]{1,20})-([0-9a-f]{32})-([1-9][0-9]{0,11})\.cloud$',
   );
@@ -54,6 +57,9 @@ const LockTurn neverLocked = (
   no: 0,
   by: '00000000000000000000000000000000', //
 );
+
+/// No setting has a higher number. It goes up by one each time.
+const mostTurns = 1000000;
 
 bool isLaterTurn(LockTurn one, LockTurn other) =>
     one.no != other.no ? one.no > other.no : one.by.compareTo(other.by) > 0;
@@ -112,7 +118,7 @@ final class CloudFile {
             'area': final String area,
             'device': final String device,
             'number': final int number,
-            'password_no': final int no && >= 0 && <= _mostTurns,
+            'password_no': final int no && >= 0 && <= mostTurns,
             'password_by': final String by,
             'length': final int length,
           }
@@ -139,8 +145,6 @@ final class CloudFile {
       throw const CloudFaultException(CloudFault.damaged);
     }
   }
-
-  static const _mostTurns = 1000000000;
 
   /// What was written. Null if it is locked and the [key] does not open it, or
   /// something was changed: nobody can tell the two apart. Throws a

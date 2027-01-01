@@ -41,6 +41,25 @@ void main() {
   void onTablet(void Function(SharedChange) action, {int at = 0}) =>
       tablet.write(start + at, action);
 
+  test('a made-up number costs no thing, and all end up with the same', () {
+    onTablet((it) => it.put(_recipe, 'r', recipe('Chili')));
+    meet(start);
+    // Somebody tells the phone that it knows all that the tablet ever writes.
+    phone.readAt(start, const [
+      SharedData({
+        SyncArea.kitchen: AreaData(knowledge: {'tablet': 1 << 40}),
+      }),
+    ]);
+    onTablet((it) => it.put(_recipe, 'r', recipe('Hot chili')), at: minute);
+    // Each claims to know what the other has.
+    phone.readAt(start + day, [tablet.data]);
+    expect(phone.view.inUse(_recipe), {'r'});
+    meet(start + 2 * day);
+    for (final it in [phone, tablet, third]) {
+      expect(it.view.inUse(_recipe), {'r'});
+    }
+  });
+
   group('pots', () {
     setUp(() {
       onPhone((it) => it.put(SyncKind.pot, 'pot', pot(9)));

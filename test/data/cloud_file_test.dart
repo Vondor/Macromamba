@@ -451,26 +451,70 @@ void main() {
     isRefused('${'[' * 100000}${']' * 100000}');
   });
 
-  test('another device that knows of writes this phone has still to make is '
-      'refused', () async {
+  /// A file that anybody could have put there, without a password.
+  Future<Uint8List> madeUp(Map<String, int> knowledge) => CloudFile.write(
+    _name,
+    neverLocked,
+    encodeArea(
+      SyncArea.kitchen,
+      AreaData(knowledge: knowledge, things: const {}),
+    ),
+  );
+
+  test('nobody can know of writes this phone has still to make', () async {
     final files = <String, Uint8List>{};
     final phone = await SharedPhone.open();
     await phone.recipe('Chili', [part('basic', 'X000000')]);
-    final lie = await CloudFile.write(
-      _name,
-      neverLocked,
-      encodeArea(
-        SyncArea.kitchen,
-        AreaData(knowledge: {phone.id: 1000, _device: 1}, things: const {}),
-      ),
-    );
-    files['$_name'] = lie;
-    final result = await CloudSync(
-      phone.store,
-      MemoryCloudFolder(files),
-    ).run({SyncArea.kitchen});
-    expect(result.notes.single.kind, CloudNoteKind.damaged);
-    expect((await phone.read())[SyncArea.kitchen].knowledge.keys, [phone.id]);
+    files['$_name'] = await madeUp({phone.id: 1000, _device: 1});
+    final sync = CloudSync(phone.store, MemoryCloudFolder(files));
+    await sync.run({SyncArea.kitchen});
+    final data = await phone.read();
+    expect(data[SyncArea.kitchen].knowledge, {phone.id: 2, _device: 1});
+    expect((await phone.recipes.readAll()).single.name, 'Chili');
+  });
+
+  test('a made-up file that claims to know what nobody has written yet costs '
+      'no recipe', () async {
+    final files = <String, Uint8List>{};
+    final a = await SharedPhone.open(), b = await SharedPhone.open();
+    final syncs = {
+      for (final it in [a, b])
+        it: CloudSync(it.store, MemoryCloudFolder(files)),
+    };
+    Future<void> run(SharedPhone it) async =>
+        syncs[it]!.run({SyncArea.kitchen});
+    Future<List<String>> names(SharedPhone it) async => [
+      for (final it in await it.recipes.readAll()) it.name,
+    ];
+    final id = await b.recipe('Chili', [part('basic', 'X000000')]);
+    for (final it in [b, a, b]) {
+      await run(it);
+    }
+    files['$_name'] = await madeUp({b.id: 1 << 52, _device: 1});
+    await run(a);
+    files.remove('$_name');
+    b.wait(const Duration(minutes: 1));
+    await b.recipes.rename(id, 'Hot chili');
+    await run(b);
+    await run(a);
+    // Its new name can count as known there, but the recipe stays.
+    expect(await names(a), hasLength(1));
+    await run(b);
+    await run(a);
+    expect(await names(a), hasLength(1));
+    expect(await names(b), await names(a));
+    expect(told(await a.read()), told(await b.read()));
+    // What the phone that was lied to writes reaches the other one as ever.
+    a.wait(const Duration(minutes: 2));
+    await a.recipes.rename(id, 'Mild chili');
+    for (final it in [a, b, a, b]) {
+      await run(it);
+    }
+    expect(await names(a), ['Mild chili']);
+    expect(await names(b), ['Mild chili']);
+    expect(told(await a.read()), told(await b.read()));
+    await expectRowsFit(a);
+    await expectRowsFit(b);
   });
 }
 

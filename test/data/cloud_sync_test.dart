@@ -2,12 +2,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macromamba/data/cloud_file.dart';
+import 'package:macromamba/data/cloud_folder.dart';
+import 'package:macromamba/data/cloud_state.dart';
 import 'package:macromamba/data/cloud_sync.dart';
 import 'package:macromamba/data/day_store.dart';
+import 'package:macromamba/data/tables.dart';
 import 'package:macromamba/domain/pot.dart';
 import 'package:macromamba/domain/sync/content.dart';
 import 'package:macromamba/domain/sync/shared_view.dart';
@@ -52,6 +56,20 @@ final class _Device {
 CloudFile _read(Map<String, Uint8List> files, String name) =>
     CloudFile.read(CloudName.of(name)!, files[name]!);
 
+/// Its list shows what there was the first time.
+final class _LateFolder extends MemoryCloudFolder {
+  _LateFolder(super.files);
+
+  bool isLate = true;
+  List<CloudEntry>? _first;
+
+  @override
+  Future<List<CloudEntry>> list() async {
+    final now = await super.list();
+    return isLate ? _first ??= now : now;
+  }
+}
+
 void main() {
   late Map<String, Uint8List> files;
   late _Device a, b;
@@ -73,6 +91,149 @@ void main() {
 
   Future<String> onion(_Device it, String name) =>
       it.phone.recipe(name, [part('basic', 'X000000')]);
+
+  test('an area that is switched off goes also if the list does not show its '
+      'file, or still shows it', () async {
+    await onion(a, 'Chili');
+    await a.run();
+    a.folder.shows = (names) => names.where((it) => !it.contains('body'));
+    await isGood(a.run({SyncArea.kitchen, SyncArea.days}));
+    expect(a.own.map((it) => CloudName.of(it)!.area), ['kitchen', 'days']);
+    // All of it, by a list that shows nothing.
+    a.folder.shows = (_) => const [];
+    await isGood(a.run({}));
+    expect(files, isEmpty);
+
+    // One that could not be deleted is not forgotten, whatever the list says.
+    a.folder.shows = null;
+    await a.run();
+    a.folder
+      ..shows = ((_) => const [])
+      ..keepsAll = true;
+    a.restart();
+    for (var i = 0; i < 2; i++) {
+      final result = await a.run({});
+      expect(result.notes, {
+        for (final it in SyncArea.values)
+          (kind: CloudNoteKind.notRemoved, area: it, device: null),
+      });
+    }
+    a.folder.keepsAll = false;
+    a.restart();
+    await isGood(a.run({}));
+    expect(files, isEmpty);
+
+    // A list that still shows what was deleted.
+    a.folder.shows = null;
+    await a.run();
+    final slow = _LateFolder(files);
+    final sync = CloudSync(a.phone.store, slow);
+    final result = await sync.run(_kitchen);
+    expect(
+      {for (final it in result.notes) (it.kind, it.area)},
+      {
+        (CloudNoteKind.notRemoved, SyncArea.days),
+        (CloudNoteKind.notRemoved, SyncArea.body),
+      },
+    );
+    slow.isLate = false;
+    await isGood(sync.run(_kitchen));
+    slow.done.clear();
+    await isGood(sync.run(_kitchen));
+    expect(slow.done, ['list']);
+  });
+
+  test(
+    'a made-up file under the name of this phone, with the last number there '
+    'is',
+    () async {
+      await onion(a, 'Chili');
+      await a.run(_all, 'secret');
+      await b.run(_all, 'secret');
+      final junk = CloudName('kitchen', a.phone.id, CloudName.mostNumber);
+      for (final password in ['secret', 'secret']) {
+        files['$junk'] = Uint8List(1);
+        await onion(a, 'New ${files.length}');
+        await isGood(a.run(_all, password));
+        expect(files, isNot(contains('$junk')));
+        await isGood(b.run(_all, 'secret'));
+        expect(await b.names(), await a.names());
+      }
+      expect(a.own.map((it) => CloudName.of(it)!.number < 20), [
+        true,
+        true,
+        true,
+      ]);
+      // A phone that has lost what it knew still goes on behind its real files.
+      final last = a.own.map((it) => CloudName.of(it)!.number).reduce(max);
+      await a.phone.store.writeSetting(SettingKey.cloud, 'lost');
+      files['$junk'] = Uint8List(1);
+      files['${CloudName('days', a.phone.id, last + 5)}'] = Uint8List(1);
+      a.restart();
+      await onion(a, 'After');
+      await isGood(a.run(_all, 'secret'));
+      expect(a.own.map((it) => CloudName.of(it)!.number > last), [
+        true,
+        true,
+        true,
+      ]);
+      expect(a.own, hasLength(3));
+      expect(a.own.every((it) => files[it]!.length > 100), isTrue);
+      await isGood(b.run(_all, 'secret'));
+      expect(await b.names(), contains('After'));
+    },
+  );
+
+  test('a download that was cut off once', () async {
+    await onion(a, 'Chili');
+    await a.run(_kitchen);
+    var cuts = 1;
+    b.folder.arrives = (_, bytes) =>
+        cuts-- > 0 ? bytes.sublist(0, bytes.length ~/ 2) : bytes;
+    final result = await b.run(_kitchen);
+    expect(result.notes.single.kind, CloudNoteKind.damaged);
+    expect(await b.names(), isEmpty);
+    await isGood(b.run(_kitchen));
+    expect(await b.names(), {'Chili'});
+  });
+
+  test('what the folder says is wrong is the outcome', () async {
+    await onion(a, 'Chili');
+    await a.run();
+    await onion(a, 'Soup');
+    for (final (problem, outcome) in [
+      (CloudFolderProblem.signInRefused, CloudOutcome.signInRefused),
+      (CloudFolderProblem.unreachable, CloudOutcome.unreachable),
+      (CloudFolderProblem.full, CloudOutcome.full),
+    ]) {
+      a.folder
+        ..reset()
+        ..problem = problem
+        ..failAt = 0;
+      expect((await a.run()).outcome, outcome);
+    }
+    // Nothing but a delete, which the cloud refuses.
+    a.folder
+      ..reset()
+      ..problem = CloudFolderProblem.signInRefused
+      ..keepsAll = true;
+    expect((await a.run({})).outcome, CloudOutcome.signInRefused);
+    a.folder
+      ..keepsAll = false
+      ..room = 500;
+    // The recipes don't fit any more, all else does.
+    await onion(a, 'Bread');
+    await a.phone.targets.set(null, from: '2027-03-01');
+    final result = await a.run();
+    expect(result.outcome, CloudOutcome.full);
+    expect(result.notes, {
+      (kind: CloudNoteKind.notWritten, area: SyncArea.kitchen, device: null),
+    });
+    a.folder.room = null;
+    await isGood(a.run());
+    await isGood(b.run());
+    expect(await b.names(), {'Chili', 'Soup', 'Bread'});
+  });
 
   test('two phones end with the same, and then nothing is written any more', () async {
     await onion(a, 'Chili');
@@ -269,6 +430,130 @@ void main() {
         for (final it in files.keys) _read(files, it).turn,
       }, hasLength(1));
     });
+
+    test('is found in another area if the file of this one is of no use, or '
+        'never came', () async {
+      for (final isThere in [true, false]) {
+        files.clear();
+        a = _Device(await SharedPhone.open(), files);
+        b = _Device(await SharedPhone.open(), files);
+        await onion(a, 'Chili');
+        await a.run();
+        await b.run(_kitchen);
+        await a.run();
+        await onion(a, 'More');
+        await a.sync.setPassword(_all, from: null, to: 'secret');
+        final kitchen = a.own.firstWhere((it) => it.contains('kitchen'));
+        if (isThere) {
+          files[kitchen] = files[kitchen]!.sublist(0, 400);
+        } else {
+          files.remove(kitchen);
+        }
+        final before = {...files};
+        await onion(b, 'After');
+        for (var i = 0; i < 2; i++) {
+          final result = await b.run(_kitchen);
+          expect(result.outcome, CloudOutcome.passwordNeeded);
+          expect(files, before);
+        }
+        // Nothing is loaded again and again once that is known.
+        await b.run(_kitchen, 'secret');
+        b.restart();
+        b.folder.reset();
+        await b.run(_kitchen, 'secret');
+        expect(b.folder.done.where((it) => !it.contains('kitchen')), ['list']);
+      }
+    });
+
+    test('can be set although a made-up file has the last number of a '
+        'setting', () async {
+      await onion(a, 'Chili');
+      final c = '1' * 32;
+      Future<void> forge(int no) async {
+        final name = CloudName('kitchen', c, no);
+        files['$name'] = await CloudFile.write(name, (
+          no: no,
+          by: c,
+        ), utf8.encode('{"knowledge":{},"things":[]}'));
+      }
+
+      // Also for a phone that sees the folder for the first time.
+      await forge(mostTurns);
+      await onion(b, 'Soup');
+      await b.run();
+      await a.run();
+      await b.run();
+      expect((await a.run()).notes.map((it) => it.kind), [
+        CloudNoteKind.damaged,
+      ]);
+      await a.sync.setPassword(_all, from: null, to: 'secret');
+      await onion(a, 'New');
+      await a.run(_all, 'secret');
+      expect((await b.run()).outcome, CloudOutcome.passwordNeeded);
+      await b.run(_all, 'secret');
+      expect(await b.names(), {'Chili', 'Soup', 'New'});
+    });
+
+    test('that has no number left is not set', () async {
+      await a.run();
+      final state = CloudState.of(
+        await a.phone.store.readSetting(SettingKey.cloud),
+        device: a.phone.id,
+      );
+      await a.phone.store.writeSetting(
+        SettingKey.cloud,
+        state
+            .copyWith(
+              known: (
+                (turn: (no: mostTurns, by: 'f' * 32), lock: null, check: null),
+              ),
+            )
+            .text,
+      );
+      final before = {...files};
+      final result = await a.sync.setPassword(_all, from: null, to: 'secret');
+      expect(result.outcome, CloudOutcome.passwordNotSet);
+      expect(result.hasNewPassword, isFalse);
+      expect(files, before);
+      // In another folder it can be.
+      await a.sync.forget();
+      files.clear();
+      await isGood(a.sync.setPassword(_all, from: null, to: 'secret'));
+    });
+
+    test(
+      'set while the cloud is full: the open files that stay are reported',
+      () async {
+        await onion(a, 'Chili');
+        await a.run();
+        a.folder.room = 0;
+        for (var i = 0; i < 2; i++) {
+          final result = i == 0
+              ? await a.sync.setPassword(_all, from: null, to: 'secret')
+              : await a.run(_all, 'secret');
+          expect(result.outcome, CloudOutcome.full);
+          expect(result.hasNewPassword, i == 0);
+          expect(result.notes, {
+            for (final it in SyncArea.values) ...[
+              (kind: CloudNoteKind.notWritten, area: it, device: null),
+              (kind: CloudNoteKind.stillOpen, area: it, device: a.phone.id),
+            ],
+          });
+          a.restart();
+        }
+        // Also if nothing answers any more.
+        a.folder
+          ..reset()
+          ..failAt = 0;
+        final result = await a.run(_all, 'secret');
+        expect(result.outcome, CloudOutcome.unreachable);
+        a.folder
+          ..reset()
+          ..room = null;
+        await isGood(a.run(_all, 'secret'));
+        expect(a.own, hasLength(3));
+      },
+    );
 
     test('also holds for somebody who shares other areas', () async {
       await a.run(_kitchen, 'secret');
